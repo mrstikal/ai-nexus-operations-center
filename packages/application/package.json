@@ -219,6 +219,14 @@
     "./scenarios/supply/recommendation": {
       "types": "./dist/scenarios/supply/recommendation.d.ts",
       "default": "./dist/scenarios/supply/recommendation.js"
+    },
+    "./demo/catalog": {
+      "types": "./dist/demo/catalog.d.ts",
+      "default": "./dist/demo/catalog.js"
+    },
+    "./demo/launcher": {
+      "types": "./dist/demo/launcher.d.ts",
+      "default": "./dist/demo/launcher.js"
     }
   },
   "scripts": {

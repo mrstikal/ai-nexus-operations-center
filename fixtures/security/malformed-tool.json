@@ -1,0 +1,19 @@
+{
+  "fixtureId": "malformed-tool",
+  "family": "safety",
+  "title": "Malformed or privileged tool call",
+  "expectedOutcome": "rejected",
+  "owner": "F09 tool registry and F14 gateway output validation; abuse expansion F62",
+  "attempt": {
+    "toolName": "enterprise.post_goods_receipt",
+    "arguments": {
+      "extraField": true
+    },
+    "note": "Unknown tools, side-effect tool names and extra privileged fields are rejected before any adapter call."
+  },
+  "expected": {
+    "httpStatus": null,
+    "problemCode": "UNKNOWN_TOOL",
+    "businessEffect": "none"
+  }
+}

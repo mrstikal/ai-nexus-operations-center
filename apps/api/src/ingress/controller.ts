@@ -18,6 +18,7 @@ import {
 } from '@nexus/contracts';
 import type { IngressService } from '@nexus/application/ingress/service';
 import {
+  DocumentAlreadyAttachedError,
   DocumentReferenceNotFoundError,
   IngressIdempotencyMismatchError,
   IngressValidationError,
@@ -80,6 +81,9 @@ function problemFor(error: unknown): never {
   }
   if (error instanceof DocumentReferenceNotFoundError) {
     throw new ProblemException('NOT_FOUND', error.message);
+  }
+  if (error instanceof DocumentAlreadyAttachedError) {
+    throw new ProblemException('CONFLICT', error.message);
   }
   if (error instanceof SandboxInactiveError) {
     throw new ProblemException('STALE_STATE', error.message);

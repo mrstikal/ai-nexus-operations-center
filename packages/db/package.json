@@ -159,6 +159,10 @@
     "./repositories/supply-workflow": {
       "types": "./dist/repositories/supply-workflow.d.ts",
       "default": "./dist/repositories/supply-workflow.js"
+    },
+    "./repositories/demo": {
+      "types": "./dist/repositories/demo.d.ts",
+      "default": "./dist/repositories/demo.js"
     }
   },
   "scripts": {

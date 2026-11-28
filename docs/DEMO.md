@@ -5,6 +5,41 @@ mode: no model key, provider call or paid service is required. Passwords are gen
 `pnpm demo:init` into the ignored local environment and printed once to the terminal; never paste
 them into evidence, screenshots or tickets.
 
+## Start the first supply replay in the browser (F23)
+
+The launcher is available at `/demo` and needs no CLI command, API key or prewritten resolution.
+
+1. Start the local stack and initialize the demo exactly as in [DEVELOPMENT.md](DEVELOPMENT.md):
+   `pnpm infra:up`, `pnpm demo:init`, then `pnpm dev` (API, worker, document extractor as locally
+   configured, and web). Sign in as `operator`.
+2. Open **Demo**. The catalog shows the replay-only scenarios with:
+   - the expected situation, not a prepared outcome;
+   - the digital intake/extraction, exact matching, deterministic calculation, approval and
+     simulated execution capabilities;
+   - the fixture document, its supplier and purchase order;
+   - the zero-cost replay label: `Replay: zero inference cost`;
+   - the simulated business date `2026-11-02T09:00:00Z`.
+3. Activate **Launch replay** by mouse, touch or keyboard. The server resolves the active sandbox,
+   reserves the scenario's mutable fixture keys, uploads the checked-in document through the
+   ordinary document intake service, creates the case through ordinary case intake and lets the
+   shared workflow journal create the run. The launch response and the status link point at the
+   real case workbench; the demo does not use a separate workflow, executor or model.
+4. Open the linked case to follow progress, evidence, proposals, approvals and execution history.
+   The launcher returns the case immediately; a missing worker or extractor is visible as an
+   honest queued or waiting state, never a fabricated success.
+5. Repeat the launch with the same `Idempotency-Key` to receive the original result. A different key
+   that targets the same mutable fixture (for example the same purchase order) returns `409` and
+   does not overwrite, reset or duplicate the earlier case. The full non-destructive reset is F56;
+   the launcher never offers a hidden reset.
+6. A viewer-only account can inspect the catalog, but launch is disabled in the UI and the API
+   rejects the attempt with `403`.
+
+The initial catalog contains `a-supplier-delay` (`PO-2026-1001`) and
+`a-supplier-delay-rhine` (`PO-2026-1002`). `fixtures/scenarios/manifest.json` is authoritative for
+the fixture IDs, document hashes and mutable fixture keys. The rejection-only security variants
+(`forged-approval`, `cross-sandbox`, `malformed-tool`) are listed in the catalog and bound to the
+existing server-side rejection paths; they are not launchable and never reach a simulator command.
+
 ## Role-separated approval walkthrough (F22)
 
 Use the seeded local accounts in `fixtures/users/roles.json`:
@@ -50,3 +85,9 @@ last-editor self-approval block; the distributed demo accounts above do not incl
 - `tests/e2e/f22-approvals.spec.ts` drives the role-separated browser flow, stale/expired responses,
   CSRF, duplicate click, rejection, clarification/resume, reanalysis and no-action against a real
   PostgreSQL database and the compiled API/web servers.
+- `tests/e2e/f23-launcher.spec.ts` drives the browser launcher at 360 CSS pixels with the keyboard,
+  deduplication, fixture conflict, invalid fixture and viewer denial. The launch never calls a
+  model, embedding or simulator command.
+- `tests/integration/f23-launcher.test.ts` proves the launch binds the manifest document and purchase
+  order to a real case, attaches the document, schedules the ordinary `supply-v1` journal run and
+  leaves zero inference/execution rows.

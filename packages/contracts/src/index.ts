@@ -15,6 +15,7 @@ export * from './supply.js';
 export * from './models.js';
 export * from './documents.js';
 export * from './knowledge.js';
+export * from './demo.js';
 export * from './ai-outputs.js';
 export * from './ui.js';
 export * from './events/index.js';

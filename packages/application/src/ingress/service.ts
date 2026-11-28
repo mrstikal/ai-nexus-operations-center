@@ -35,6 +35,7 @@ export type IngressStoreResult =
   | { readonly status: 'accepted'; readonly response: CaseIntakeResponse }
   | { readonly status: 'duplicate'; readonly response: CaseIntakeResponse }
   | { readonly status: 'conflict' }
+  | { readonly status: 'document_conflict' }
   | { readonly status: 'sandbox_inactive' }
   | { readonly status: 'sandbox_unavailable' };
 
@@ -61,6 +62,13 @@ export class DocumentReferenceNotFoundError extends Error {
   constructor(message = 'Document reference does not exist') {
     super(message);
     this.name = 'DocumentReferenceNotFoundError';
+  }
+}
+
+export class DocumentAlreadyAttachedError extends Error {
+  constructor(message = 'The referenced document is already attached to another case') {
+    super(message);
+    this.name = 'DocumentAlreadyAttachedError';
   }
 }
 
@@ -127,6 +135,8 @@ export class IngressService {
         });
       case 'conflict':
         throw new IngressIdempotencyMismatchError();
+      case 'document_conflict':
+        throw new DocumentAlreadyAttachedError();
       case 'sandbox_inactive':
         throw new SandboxInactiveError();
       case 'sandbox_unavailable':

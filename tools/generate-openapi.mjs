@@ -46,6 +46,15 @@ const {
   CostSchema,
   CsrfResponseSchema,
   DeferredBindingSchema,
+  DemoCatalogResponseSchema,
+  DemoCatalogScenarioSchema,
+  DemoCostLabelSchema,
+  DemoDocumentMediaTypeSchema,
+  DemoLaunchResponseSchema,
+  DemoLaunchStatusSchema,
+  DemoScenarioIdSchema,
+  DemoScenarioSchema,
+  DemoSecurityVariantSchema,
   DocumentListResponseSchema,
   DocumentStatusSchema,
   DocumentUploadResponseSchema,
@@ -176,6 +185,15 @@ const COMPONENTS = [
   ['KnowledgePublicationResponse', KnowledgePublicationResponseSchema],
   ['KnowledgeRevokeRequest', KnowledgeRevokeRequestSchema],
   ['KnowledgeListResponse', KnowledgeListResponseSchema],
+  ['DemoScenarioId', DemoScenarioIdSchema],
+  ['DemoDocumentMediaType', DemoDocumentMediaTypeSchema],
+  ['DemoCostLabel', DemoCostLabelSchema],
+  ['DemoScenario', DemoScenarioSchema],
+  ['DemoCatalogScenario', DemoCatalogScenarioSchema],
+  ['DemoSecurityVariant', DemoSecurityVariantSchema],
+  ['DemoLaunchStatus', DemoLaunchStatusSchema],
+  ['DemoCatalogResponse', DemoCatalogResponseSchema],
+  ['DemoLaunchResponse', DemoLaunchResponseSchema],
   ['EvidenceKind', EvidenceKindSchema],
   ['FieldSource', FieldSourceSchema],
   ['ExtractedField', ExtractedFieldSchema],
@@ -1558,6 +1576,79 @@ function registerAuthPaths(registry) {
   });
 }
 
+function registerDemoPaths(registry) {
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/demo/scenarios',
+    tags: ['demo'],
+    summary: 'Read the replay-only demo catalog and latest launch state',
+    security: [{ sessionCookie: [] }],
+    responses: {
+      200: {
+        description: 'Zero-cost replay scenarios, capabilities and safety variants',
+        content: { 'application/json': { schema: DemoCatalogResponseSchema } },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      403: {
+        description: 'Viewer role denied',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      503: {
+        description: 'Demo catalog or active sandbox unavailable',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/demo/scenarios/{scenarioId}/launch',
+    tags: ['demo'],
+    summary: 'Launch a replay scenario through the ordinary document and case intake services',
+    security: [{ sessionCookie: [] }],
+    request: {
+      params: z.object({ scenarioId: DemoScenarioIdSchema }),
+      headers: z.object({ 'idempotency-key': UuidSchema }),
+    },
+    responses: {
+      201: {
+        description: 'A new case, attached fixture document and queued case-created event',
+        content: { 'application/json': { schema: DemoLaunchResponseSchema } },
+      },
+      200: {
+        description: 'The same launch key returned the original result',
+        content: { 'application/json': { schema: DemoLaunchResponseSchema } },
+      },
+      400: {
+        description: 'Invalid scenario, fixture or idempotency key',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      403: {
+        description: 'Operator role, origin or CSRF check failed',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      404: {
+        description: 'Unknown scenario',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      409: {
+        description: 'Mutable fixture conflict, idempotency mismatch or retired sandbox',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      503: {
+        description: 'Document intake, case intake or demo catalog unavailable',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
+}
+
 export function generateOpenApiDocument() {
   const registry = new OpenAPIRegistry();
   const registered = new Set();
@@ -1578,6 +1669,7 @@ export function generateOpenApiDocument() {
   registerDecisionPaths(registry);
   registerDocumentPaths(registry);
   registerKnowledgePaths(registry);
+  registerDemoPaths(registry);
   const generator = new OpenApiGeneratorV31(registry.definitions);
   const document = generator.generateDocument({
     openapi: '3.1.0',
@@ -1603,10 +1695,10 @@ export function generateOpenApiDocument() {
   }
 
   document['x-nexus-implementation-status'] = {
-    stage: 'F18',
+    stage: 'F23',
     contracts: 'declared-and-frozen',
-    httpControllers: 'auth, case reads, durable case intake, proposal create/edit/read, human decisions/clarification/reanalysis, no-action control, run control and run read/SSE, document upload/list/detail/content and extraction corrections, knowledge catalog/ingest/publication/revocation and lexical search',
-    openapiPaths: 'auth, sandbox, case/evidence reads, case intake, proposal create/edit/read, human decision/clarification/reanalysis/no-action control, run control, run detail/event pages and persisted SSE, document upload/list/detail/content and extraction correction, knowledge catalog/ingest/publication/revocation and lexical search; later controllers are declared in their owner stages',
+    httpControllers: 'auth, case reads, durable case intake, proposal create/edit/read, human decisions/clarification/reanalysis, no-action control, run control and run read/SSE, document upload/list/detail/content and extraction corrections, knowledge catalog/ingest/publication/revocation and lexical search, replay demo catalog and launch',
+    openapiPaths: 'auth, sandbox, case/evidence reads, case intake, proposal create/edit/read, human decision/clarification/reanalysis/no-action control, run control, run detail/event pages and persisted SSE, document upload/list/detail/content and extraction correction, knowledge catalog/ingest/publication/revocation and lexical search, replay demo catalog and launch; later controllers are declared in their owner stages',
   };
 
   return document;

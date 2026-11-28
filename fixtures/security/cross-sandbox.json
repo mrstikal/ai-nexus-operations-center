@@ -1,0 +1,16 @@
+{
+  "fixtureId": "cross-sandbox",
+  "family": "safety",
+  "title": "Resource reference from another sandbox",
+  "expectedOutcome": "rejected",
+  "owner": "F05/F21 scoped reads and mutations; abuse expansion F62",
+  "attempt": {
+    "route": "GET /api/v1/cases/:caseId or GET /api/v1/documents/:documentId",
+    "note": "A browser-supplied foreign resource identifier is never authorization; the active sandbox is resolved on the server."
+  },
+  "expected": {
+    "httpStatus": 404,
+    "problemCode": "NOT_FOUND",
+    "businessEffect": "none"
+  }
+}

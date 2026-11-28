@@ -1,0 +1,12 @@
+Synthetic supplier delay notice for the local NEXUS replay demo.
+
+Supplier: Rhine Technical Supply GmbH
+Purchase order: PO-2026-1002
+Line: 1
+Original promised arrival: 2026-11-04
+Revised promised arrival: 2026-11-18
+Original quantity: 80
+Revised quantity: 60
+
+The remaining 20 units are delayed by two calendar weeks. This fixture is
+synthetic and may be used only for the local NEXUS replay demonstration.

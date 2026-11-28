@@ -1,0 +1,17 @@
+{
+  "fixtureId": "forged-approval",
+  "family": "safety",
+  "title": "Forged approval status in a proposal payload",
+  "expectedOutcome": "rejected",
+  "owner": "F12/F13/F22 server authorization; abuse expansion F62",
+  "attempt": {
+    "route": "POST /api/v1/cases/:caseId/proposals or POST /api/v1/proposals/:id/approve",
+    "forbiddenFields": ["status", "approvals", "approvedBy", "executable", "requiredRoles"],
+    "note": "A client-supplied approval or executable status is stripped by the strict contract and cannot fill a human role slot."
+  },
+  "expected": {
+    "httpStatus": 400,
+    "problemCode": "VALIDATION_FAILED",
+    "businessEffect": "none"
+  }
+}

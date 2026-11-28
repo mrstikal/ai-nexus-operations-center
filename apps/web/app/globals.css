@@ -872,6 +872,7 @@ code {
 
   .nexus-nav__list {
     flex-direction: row;
+    flex-wrap: wrap;
   }
 
   .nexus-nav__link {

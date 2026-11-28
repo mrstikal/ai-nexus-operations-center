@@ -15,6 +15,7 @@ are not created here.
 | Enterprise supply/sales | `sandboxes`, `suppliers`, `products`, `customers`, `agreements`, `purchase_orders`, `purchase_order_lines`, `sales_orders`, `sales_order_lines`, `inventory`, `inventory_reservations` | F07 |
 | Enterprise commands | `command_receipts`, `command_receipt_base_versions`, `command_receipt_entity_changes`, `communications`, `communication_parts`, `event_outbox` | F08 |
 | Knowledge | `knowledge_documents`, `knowledge_versions`, `knowledge_chunks`, `knowledge_retrieval_state` | F18 |
+| Demo launcher | `demo_launches`, `demo_launch_claims` | F23 |
 | Events/workflows/actions/documents/memory/assistant/evaluation | their own migrations | later stages |
 
 Migrations are monotonically numbered SQL files under `packages/db/migrations/` and
@@ -190,6 +191,25 @@ for the publisher. Neither runtime role can read the other schema.
 The F10 tables do not create workflow, approval, proposal, run, document, knowledge or action
 tables. The inbox is the durable accepted queue, not a substitute for the F11 workflow job
 tables. See [EVENTS.md](EVENTS.md) for topology, delivery, retry and DLQ behavior.
+
+## Demo launcher (F23)
+
+Migration `packages/db/migrations/0018_demo_launches.sql` adds two Nexus tables. They persist the
+browser launcher identity; they are not a second workflow or simulator store.
+
+- `demo_launches` stores one row per accepted launch: scenario ID, actor ID, the UUID
+  `Idempotency-Key`, a canonical request hash, the created case/document/event IDs, the immutable
+  response and timestamps. `(sandbox_id, actor_id, idempotency_key)` is unique. The composite
+  `(sandbox_id, case_id)` foreign key uses the F05 case identity.
+- `demo_launch_claims` reserves the mutable fixture keys named by the scenario manifest.
+  `(sandbox_id, fixture_key)` is unique, so a second launch that would target an already bound
+  purchase order conflicts instead of overwriting or resetting it. Reset becomes a non-destructive
+  new sandbox in F56.
+
+`nexus_api` may select/insert launches and select/insert/delete claims. `nexus_worker` has no
+grant; the launcher writes during the API request, and the ordinary case-created event remains the
+only workflow trigger. The launcher records the fixture document hash from the manifest and the
+attachment is written through the existing `nexus.documents.case_id` column granted in F15.
 
 ## Workflow journal (F11)
 

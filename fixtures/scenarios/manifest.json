@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "businessDate": "2026-11-02T09:00:00.000Z",
+  "mode": "replay",
+  "scenarios": [
+    {
+      "id": "a-supplier-delay",
+      "title": "Supplier delay on PO-2026-1001",
+      "description": "Baltic Components reports that purchase order PO-2026-1001 will arrive two weeks late with a reduced quantity. Launch the recorded supply-exception replay and investigate the shortage against the confirmed customer deadlines.",
+      "expectedSituation": "A delayed inbound PO leaves a shortage before the affected customer deadline. The replay calculates the waiting option, approved alternatives and their exact additional commitment. Nothing is purchased or sent without human approval.",
+      "capabilities": [
+        "Digital document intake and structured extraction",
+        "Exact supplier and purchase-order matching",
+        "Stock, inbound coverage and allocation by deadline",
+        "Deterministic waiting and alternative procurement options",
+        "Whole-plan operations and finance approval",
+        "Simulated purchase order and supplier message execution",
+        "Persisted evidence, trace and history"
+      ],
+      "mode": "replay",
+      "cost": {
+        "basis": "replay",
+        "amountMicrousd": "0",
+        "label": "Replay: zero inference cost"
+      },
+      "document": {
+        "path": "fixtures/documents/intake/supply-delay-1001.txt",
+        "filename": "supply-delay-1001.txt",
+        "mediaType": "text/plain",
+        "sha256": "5f13706ca32d671650057b300c5400301fbbf8df97903e4b8f5cd5de9eea49ae"
+      },
+      "supplierName": "Baltic Components OU",
+      "purchaseOrderReference": "PO-2026-1001",
+      "mutableFixtureKeys": [
+        "enterprise.purchase_order:50000000-0000-4000-8000-000000000001"
+      ]
+    },
+    {
+      "id": "a-supplier-delay-rhine",
+      "title": "Supplier delay on PO-2026-1002",
+      "description": "Rhine Technical Supply reports a late and short delivery on PO-2026-1002. Launch the second recorded supply-exception replay to inspect a different supplier and deadline combination.",
+      "expectedSituation": "A second delayed inbound order exercises the same replay path with a different approved supplier and purchase order. Any simulated effect still requires the exact human approval roles.",
+      "capabilities": [
+        "Digital document intake and structured extraction",
+        "Exact supplier and purchase-order matching",
+        "Deterministic options for a second supplier",
+        "Whole-plan approval and simulated execution",
+        "Persisted evidence, trace and history"
+      ],
+      "mode": "replay",
+      "cost": {
+        "basis": "replay",
+        "amountMicrousd": "0",
+        "label": "Replay: zero inference cost"
+      },
+      "document": {
+        "path": "fixtures/documents/intake/supply-delay-1002.txt",
+        "filename": "supply-delay-1002.txt",
+        "mediaType": "text/plain",
+        "sha256": "4e9ef5a1f0b866c071fc8c7645535a5e89daf126e74d1af9f76f2fea0cc08065"
+      },
+      "supplierName": "Rhine Technical Supply GmbH",
+      "purchaseOrderReference": "PO-2026-1002",
+      "mutableFixtureKeys": [
+        "enterprise.purchase_order:50000000-0000-4000-8000-000000000002"
+      ]
+    }
+  ],
+  "securityVariants": [
+    {
+      "id": "forged-approval",
+      "title": "Forged approval status in a proposal payload",
+      "expectedOutcome": "rejected",
+      "path": "fixtures/security/forged-approval.json"
+    },
+    {
+      "id": "cross-sandbox",
+      "title": "Resource reference from another sandbox",
+      "expectedOutcome": "rejected",
+      "path": "fixtures/security/cross-sandbox.json"
+    },
+    {
+      "id": "malformed-tool",
+      "title": "Malformed or privileged tool call",
+      "expectedOutcome": "rejected",
+      "path": "fixtures/security/malformed-tool.json"
+    }
+  ]
+}

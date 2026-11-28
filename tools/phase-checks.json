@@ -2806,9 +2806,59 @@
       ],
       "checkpoint": false,
       "unitTests": [],
-      "integrationTests": [],
-      "e2eTests": [],
-      "artifacts": []
+      "integrationTests": [
+        "tests/integration/f23-launcher.test.ts"
+      ],
+      "e2eTests": [
+        "tests/e2e/f23-launcher.spec.ts"
+      ],
+      "artifacts": [
+        {
+          "path": "apps/api/src/demo/controller.ts",
+          "minBytes": 4000
+        },
+        {
+          "path": "packages/application/src/demo/catalog.ts",
+          "minBytes": 8000
+        },
+        {
+          "path": "packages/application/src/demo/launcher.ts",
+          "minBytes": 6000
+        },
+        {
+          "path": "apps/web/app/demo/page.tsx",
+          "minBytes": 1500
+        },
+        {
+          "path": "apps/web/src/features/demo/demo-launcher.tsx",
+          "minBytes": 8000
+        },
+        {
+          "path": "fixtures/scenarios/manifest.json",
+          "minBytes": 3000
+        },
+        {
+          "path": "fixtures/security/forged-approval.json",
+          "minBytes": 200
+        },
+        {
+          "path": "fixtures/security/cross-sandbox.json",
+          "minBytes": 200
+        },
+        {
+          "path": "fixtures/security/malformed-tool.json",
+          "minBytes": 200
+        },
+        {
+          "path": "tests/e2e/f23-launcher.spec.ts",
+          "minBytes": 8000
+        },
+        {
+          "path": "tests/integration/f23-launcher.test.ts",
+          "minBytes": 8000
+        }
+      ],
+      "requiresInfrastructure": true
     },
     {
       "id": "F24",

@@ -47,15 +47,31 @@ function storedResponse(stored: Record<string, unknown>): CaseIntakeResponse {
   return CaseIntakeResponseSchema.parse(stored);
 }
 
+class DocumentConflictRollback extends Error {
+  constructor() {
+    super('document_conflict');
+    this.name = 'DocumentConflictRollback';
+  }
+}
+
 export function createIngressStore(db: NexusDb): IngressStore {
   return {
-    async documentExists(): Promise<boolean> {
-      return false;
+    async documentExists(documentId: string): Promise<boolean> {
+      const rows = await db.execute(sql`
+        SELECT 1
+        FROM nexus.documents AS document
+        JOIN nexus.active_sandbox AS active ON true
+        WHERE document.sandbox_id = active.sandbox_id
+          AND document.id = ${documentId}
+        LIMIT 1
+      `);
+      return rows.rows.length === 1;
     },
 
     async ingest(input: IngressStoreInput): Promise<IngressStoreResult> {
-      return db.transaction(async (tx) => {
-        const sandbox = await resolveSandbox(tx);
+      try {
+        return await db.transaction(async (tx) => {
+          const sandbox = await resolveSandbox(tx);
         if (!('id' in sandbox)) {
           return { status: sandbox.status };
         }
@@ -138,6 +154,21 @@ export function createIngressStore(db: NexusDb): IngressStore {
           throw new Error('Case intake insert returned no row');
         }
 
+        if (input.source.type === 'document') {
+          const attached = await tx.execute(sql`
+            UPDATE nexus.documents
+            SET case_id = ${caseId},
+                version = version + 1,
+                updated_at = clock_timestamp()
+            WHERE sandbox_id = ${sandboxId}
+              AND id = ${input.source.documentId}
+              AND case_id IS NULL
+          `);
+          if (attached.rowCount !== 1) {
+            throw new DocumentConflictRollback();
+          }
+        }
+
         await appendAuditInTransaction(tx, {
           actor: input.actor,
           requestId: input.requestId,
@@ -156,6 +187,9 @@ export function createIngressStore(db: NexusDb): IngressStore {
             caseStatus: 'new',
             caseVersion: 1,
             sourceKind: input.sourceType,
+            ...(input.source.type === 'document'
+              ? { documentId: input.source.documentId }
+              : {}),
           },
         });
 
@@ -219,7 +253,13 @@ export function createIngressStore(db: NexusDb): IngressStore {
         });
 
         return { status: 'accepted', response };
-      });
+        });
+      } catch (error) {
+        if (error instanceof DocumentConflictRollback) {
+          return { status: 'document_conflict' };
+        }
+        throw error;
+      }
     },
   };
 }

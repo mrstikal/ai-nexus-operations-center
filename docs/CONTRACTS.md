@@ -430,3 +430,27 @@ keep the heading path and text. The OpenAPI paths are `GET /api/v1/knowledge`,
 `POST /api/v1/knowledge`, `POST /api/v1/knowledge/{documentId}/publish`,
 `POST /api/v1/knowledge/{documentId}/revoke` and `POST /api/v1/knowledge/search`. See
 [KNOWLEDGE.md](KNOWLEDGE.md).
+
+## Demo launcher contracts (F23)
+
+`packages/contracts/src/demo.ts` declares the replay-only launcher vocabulary. `DemoScenario` is
+the closed scenario description: bounded ID/title/description, expected situation, capabilities,
+`mode: 'replay'`, a `DemoCostLabel` whose basis is `replay` and micro-USD amount is `"0"`, the
+fixture document filename/media type/hash, supplier and purchase-order reference, and an explicit
+launchable/unavailable reason. `DemoCatalogScenario` adds the latest `DemoLaunchStatus`;
+`DemoCatalogResponse` carries the replay mode, simulated business date, active sandbox, scenarios
+and rejection-only `DemoSecurityVariant` entries. The catalog never claims a prewritten
+resolution.
+
+`DemoLaunchResponse` returns the launch, scenario, case, document and case-created event IDs,
+current case status, nullable latest run ID/status, a deduplicated flag and the creation time.
+The body is not authoritative: the launcher resolves the active sandbox server-side, uploads the
+manifest fixture through the ordinary document intake service, creates the case through ordinary
+case intake and leaves the workflow to the shared journal.
+
+Routes are `GET /api/v1/demo/scenarios` (viewer) and
+`POST /api/v1/demo/scenarios/{scenarioId}/launch` (operator, CSRF, UUID `Idempotency-Key`).
+An identical key returns `200` with the original result; a new key targeting an already bound
+mutable fixture, a changed scenario for the same key or a retired sandbox returns `409`. Unknown
+scenarios return `404`; non-launchable rejection fixtures and invalid keys return `400`. OpenAPI
+components/paths are generated from these schemas. See [DEMO.md](DEMO.md).
