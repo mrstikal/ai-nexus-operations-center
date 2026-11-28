@@ -137,6 +137,7 @@ describe('F11B run events and read contracts', () => {
     const store: RunQueryStore = {
       getActiveSandboxId: async () => 'sandbox',
       getRunDetail: async () => null,
+      getLatestRunIdForCase: async () => null,
       listTraceEvents: async (_sandbox, _run, after, limit) => ({
         rows: rows.filter((row) => row.sequence > after).slice(0, limit),
         hasMore: rows.filter((row) => row.sequence > after).length > limit,

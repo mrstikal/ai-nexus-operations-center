@@ -1,0 +1,506 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import {
+  ActionProposalListResponseSchema,
+  CaseDetailSchema,
+  CaseHistoryResponseSchema,
+  DocumentListResponseSchema,
+  EvidenceSchema,
+  RunDetailSchema,
+  RunEventsPageSchema,
+  SupplyCalculationResultSchema,
+  type ActionProposalDetail,
+  type CaseDetail,
+  type CaseHistoryItem,
+  type DocumentVersion,
+  type Evidence,
+  type RunDetail,
+  type RunEvent,
+  type SupplyCalculationResult,
+} from '@nexus/contracts';
+import { Feedback, StatusBadge, Tabs } from '@nexus/ui';
+import { readProblem } from '../../lib/browser';
+import { Alternatives } from './alternatives';
+import { caseTone } from './case-table';
+import { EvidencePanel } from './evidence-panel';
+import { History } from './history';
+import { Overview } from './overview';
+import { RunTrace, type ModelCostSummary } from './run-trace';
+
+const MAX_EVENTS = 200;
+const MAX_EVIDENCE = 20;
+
+interface LoadedData {
+  readonly caseDetail: CaseDetail;
+  readonly proposals: readonly ActionProposalDetail[];
+  readonly history: readonly CaseHistoryItem[];
+  readonly evidence: readonly Evidence[];
+  readonly evidenceLinkedCount: number;
+  readonly documents: readonly DocumentVersion[];
+  readonly run: RunDetail | null;
+}
+
+type Tap = 'overview' | 'alternatives' | 'evidence' | 'history' | 'trace';
+
+function calculationFrom(evidence: readonly Evidence[]): SupplyCalculationResult | null {
+  for (const entry of evidence) {
+    if (entry.kind !== 'calculation') {
+      continue;
+    }
+    const facts = entry.capturedFacts;
+    if (facts === null || typeof facts !== 'object' || Array.isArray(facts)) {
+      continue;
+    }
+    const parsed = SupplyCalculationResultSchema.safeParse(
+      (facts as { result?: unknown }).result,
+    );
+    if (parsed.success) {
+      return parsed.data;
+    }
+  }
+  return null;
+}
+
+function recommendationFrom(evidence: readonly Evidence[]): Evidence | null {
+  return (
+    evidence.find((entry) => {
+      if (entry.kind !== 'ai_recommendation') {
+        return false;
+      }
+      const facts = entry.capturedFacts;
+      return (
+        facts !== null &&
+        typeof facts === 'object' &&
+        !Array.isArray(facts) &&
+        (facts as { artifact?: unknown }).artifact === 'supply_recommendation'
+      );
+    }) ?? null
+  );
+}
+
+function recommendedOptionFrom(recommendation: Evidence | null): string | null {
+  if (recommendation === null) {
+    return null;
+  }
+  const facts = recommendation.capturedFacts;
+  if (facts === null || typeof facts !== 'object' || Array.isArray(facts)) {
+    return null;
+  }
+  const value = (facts as { recommendedOptionId?: unknown }).recommendedOptionId;
+  return typeof value === 'string' && value.length > 0 ? value : null;
+}
+
+function modelCostFrom(recommendation: Evidence | null): ModelCostSummary | null {  if (recommendation === null) {
+    return null;
+  }
+  const facts = recommendation.capturedFacts;
+  if (facts === null || typeof facts !== 'object' || Array.isArray(facts)) {
+    return null;
+  }
+  const model = (facts as { model?: unknown }).model;
+  if (model === null || typeof model !== 'object' || Array.isArray(model)) {
+    return null;
+  }
+  const cost = (model as { cost?: unknown }).cost;
+  if (cost === null || typeof cost !== 'object' || Array.isArray(cost)) {
+    return null;
+  }
+  const amountMicrousd = (cost as { amountMicrousd?: unknown }).amountMicrousd;
+  const basis = (cost as { basis?: unknown }).basis;
+  if (typeof amountMicrousd !== 'string' || typeof basis !== 'string') {
+    return null;
+  }
+  const provider = (model as { provider?: unknown }).provider;
+  const name = (model as { model?: unknown }).model;
+  return {
+    provider: typeof provider === 'string' ? provider : null,
+    model: typeof name === 'string' ? name : null,
+    amountMicrousd,
+    basis,
+  };
+}
+
+async function fetchEvidence(ids: readonly string[]): Promise<Evidence[]> {
+  const unique = [...new Set(ids)].slice(0, MAX_EVIDENCE);
+  const results = await Promise.allSettled(
+    unique.map(async (id) => {
+      const response = await fetch(`/api/v1/evidence/${id}`, {
+        cache: 'no-store',
+        credentials: 'same-origin',
+      });
+      if (!response.ok) {
+        return null;
+      }
+      const parsed = EvidenceSchema.safeParse(await response.json());
+      return parsed.success ? parsed.data : null;
+    }),
+  );
+  return results.flatMap((result) =>
+    result.status === 'fulfilled' && result.value !== null ? [result.value] : [],
+  );
+}
+
+export interface CaseWorkbenchProps {
+  readonly caseId: string;
+  readonly canOperate: boolean;
+}
+
+export function CaseWorkbench({ caseId, canOperate }: CaseWorkbenchProps) {
+  const [data, setData] = useState<LoadedData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tap>('overview');
+  const [selectedEvidence, setSelectedEvidence] = useState<string | null>(null);
+  const [events, setEvents] = useState<RunEvent[]>([]);
+  const [connection, setConnection] = useState<'connecting' | 'live' | 'polling' | 'closed' | 'error'>('connecting');
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelMessage, setCancelMessage] = useState<string | null>(null);
+  const eventsRef = useRef<RunEvent[]>([]);
+  const lastEventId = useRef(0);
+  const sourceRef = useRef<EventSource | null>(null);
+  const pollTimer = useRef<number | null>(null);
+
+  const mergeEvents = useCallback((incoming: readonly RunEvent[]) => {
+    const byId = new Map(eventsRef.current.map((event) => [event.id, event]));
+    for (const event of incoming) {
+      byId.set(event.id, event);
+    }
+    const merged = [...byId.values()].sort((left, right) => left.id - right.id).slice(-MAX_EVENTS);
+    eventsRef.current = merged;
+    lastEventId.current = merged.at(-1)?.id ?? 0;
+    setEvents(merged);
+  }, []);
+
+  const load = useCallback(async (signal: AbortSignal) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [caseResponse, proposalResponse, historyResponse, documentResponse, runResponse] =
+        await Promise.all([
+          fetch(`/api/v1/cases/${caseId}`, { cache: 'no-store', credentials: 'same-origin', signal }),
+          fetch(`/api/v1/cases/${caseId}/proposals?limit=25`, { cache: 'no-store', credentials: 'same-origin', signal }),
+          fetch(`/api/v1/cases/${caseId}/history?limit=25`, { cache: 'no-store', credentials: 'same-origin', signal }),
+          fetch('/api/v1/documents?limit=100', { cache: 'no-store', credentials: 'same-origin', signal }),
+          fetch(`/api/v1/cases/${caseId}/run`, { cache: 'no-store', credentials: 'same-origin', signal }),
+        ]);
+      if (!caseResponse.ok) {
+        const problem = await readProblem(caseResponse);
+        setError(problem.message ?? 'The case could not be loaded.');
+        return;
+      }
+      const caseParsed = CaseDetailSchema.safeParse(await caseResponse.json());
+      if (!caseParsed.success) {
+        setError('The case response was not valid.');
+        return;
+      }
+      const proposalsParsed = proposalResponse.ok
+        ? ActionProposalListResponseSchema.safeParse(await proposalResponse.json())
+        : null;
+      const historyParsed = historyResponse.ok
+        ? CaseHistoryResponseSchema.safeParse(await historyResponse.json())
+        : null;
+      const documentsParsed = documentResponse.ok
+        ? DocumentListResponseSchema.safeParse(await documentResponse.json())
+        : null;
+      const runParsed =
+        runResponse.ok ? RunDetailSchema.safeParse(await runResponse.json()) : null;
+      const proposals = proposalsParsed?.success ? proposalsParsed.data.items : [];
+      const latest = proposals[0] ?? null;
+      const evidenceIds = latest
+        ? [...new Set(latest.revision.items.flatMap((item) => item.evidenceIds))]
+        : [];
+      const evidence = await fetchEvidence(evidenceIds);
+      setData({
+        caseDetail: caseParsed.data,
+        proposals,
+        history: historyParsed?.success ? historyParsed.data.items : [],
+        evidence,
+        evidenceLinkedCount: evidenceIds.length,
+        documents: documentsParsed?.success
+          ? documentsParsed.data.items.filter((document) => document.caseId === caseId)
+          : [],
+        run: runParsed?.success ? runParsed.data : null,
+      });
+    } catch (caught) {
+      if (!signal.aborted) {
+        setError(
+          caught instanceof Error && caught.name === 'AbortError'
+            ? 'The case request was cancelled.'
+            : 'The case could not reach the server.',
+        );
+      }
+    } finally {
+      if (!signal.aborted) {
+        setLoading(false);
+      }
+    }
+  }, [caseId]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
+  }, [load]);
+
+  const loadEventsPage = useCallback(async (after: number): Promise<RunEvent[]> => {
+    const run = data?.run;
+    if (!run) {
+      return [];
+    }
+    const response = await fetch(
+      `/api/v1/runs/${run.id}/events/page?after=${after}&limit=200`,
+      { cache: 'no-store', credentials: 'same-origin' },
+    );
+    if (!response.ok) {
+      return [];
+    }
+    const parsed = RunEventsPageSchema.safeParse(await response.json());
+    return parsed.success ? [...parsed.data.items] : [];
+  }, [data?.run]);
+
+  useEffect(() => {
+    const run = data?.run;
+    eventsRef.current = [];
+    lastEventId.current = 0;
+    setEvents([]);
+    if (!run) {
+      setConnection('closed');
+      return;
+    }
+    let stopped = false;
+    setConnection('connecting');
+    void (async () => {
+      const initial = await loadEventsPage(0);
+      if (stopped) {
+        return;
+      }
+      mergeEvents(initial);
+      if (['completed', 'failed', 'cancelled'].includes(run.status)) {
+        setConnection('closed');
+        return;
+      }
+      if (typeof window.EventSource !== 'function') {
+        setConnection('polling');
+        return;
+      }
+      const source = new EventSource(
+        `/api/v1/runs/${run.id}/events?after=${lastEventId.current}`,
+      );
+      sourceRef.current = source;
+      const handle = (event: MessageEvent<string>): void => {
+        try {
+          const parsed = JSON.parse(event.data) as Omit<RunEvent, 'id'>;
+          const id = Number(event.lastEventId);
+          if (!Number.isInteger(id) || id <= 0) {
+            return;
+          }
+          mergeEvents([{ ...parsed, id } as RunEvent]);
+          if (parsed.event === 'final' || parsed.event === 'error') {
+            source.close();
+            setConnection('closed');
+          }
+        } catch {
+          setConnection('error');
+        }
+      };
+      for (const type of ['step', 'status', 'text_delta', 'final', 'error'] as const) {
+        source.addEventListener(type, handle as EventListener);
+      }
+      source.onopen = () => {
+        if (!stopped) {
+          setConnection('live');
+        }
+      };
+      source.onerror = () => {
+        if (stopped) {
+          return;
+        }
+        source.close();
+        sourceRef.current = null;
+        setConnection('polling');
+      };
+    })();
+    return () => {
+      stopped = true;
+      sourceRef.current?.close();
+      sourceRef.current = null;
+      if (pollTimer.current !== null) {
+        window.clearInterval(pollTimer.current);
+        pollTimer.current = null;
+      }
+    };
+  }, [data?.run, loadEventsPage, mergeEvents]);
+
+  useEffect(() => {
+    if (connection !== 'polling') {
+      return;
+    }
+    pollTimer.current = window.setInterval(() => {
+      void (async () => {
+        const page = await loadEventsPage(lastEventId.current);
+        mergeEvents(page);
+      })();
+    }, 3000);
+    return () => {
+      if (pollTimer.current !== null) {
+        window.clearInterval(pollTimer.current);
+        pollTimer.current = null;
+      }
+    };
+  }, [connection, loadEventsPage, mergeEvents]);
+
+  const cancelRun = useCallback(async () => {
+    const run = data?.run;
+    if (!run) {
+      return;
+    }
+    setCancelling(true);
+    setCancelMessage(null);
+    try {
+      const challenge = await fetch('/api/v1/auth/csrf', {
+        cache: 'no-store',
+        credentials: 'same-origin',
+      });
+      if (!challenge.ok) {
+        setCancelMessage('The cancellation security token could not be loaded.');
+        return;
+      }
+      const token = (await challenge.json()) as { csrfToken?: unknown };
+      const response = await fetch(`/api/v1/runs/${run.id}/cancel`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'content-type': 'application/json',
+          ...(typeof token.csrfToken === 'string' ? { 'x-csrf-token': token.csrfToken } : {}),
+        },
+        body: JSON.stringify({ cause: 'operator_request' }),
+      });
+      if (!response.ok) {
+        const problem = await readProblem(response);
+        setCancelMessage(problem.message ?? 'Cancellation was rejected.');
+        return;
+      }
+      setCancelMessage('Cancellation recorded. Unresolved effects remain visible until reconciled.');
+      const runResponse = await fetch(`/api/v1/cases/${caseId}/run`, {
+        cache: 'no-store',
+        credentials: 'same-origin',
+      });
+      if (runResponse.ok) {
+        const parsed = RunDetailSchema.safeParse(await runResponse.json());
+        if (parsed.success) {
+          setData((current) => (current ? { ...current, run: parsed.data } : current));
+        }
+      }
+    } catch {
+      setCancelMessage('Cancellation could not reach the server.');
+    } finally {
+      setCancelling(false);
+    }
+  }, [caseId, data?.run]);
+
+  if (loading) {
+    return <Feedback variant="loading" title="Loading case" testId="case-loading" />;
+  }
+  if (error !== null || data === null) {
+    return (
+      <Feedback variant="error" title="Case unavailable" testId="case-error">
+        {error ?? 'The case could not be loaded.'}
+      </Feedback>
+    );
+  }
+
+  const latest = data.proposals[0] ?? null;
+  const calculation = calculationFrom(data.evidence);
+  const recommendation = recommendationFrom(data.evidence);
+  const recommendedOptionId = recommendedOptionFrom(recommendation);
+  const tabs = [
+    {
+      key: 'overview',
+      label: 'Overview',
+      panel: (
+        <Overview
+          caseDetail={data.caseDetail}
+          proposal={latest}
+          calculation={calculation}
+          recommendation={recommendation}
+          recommendedOptionId={recommendedOptionId}
+          run={data.run}
+          documents={data.documents}
+          evidenceCount={data.evidence.length}
+          evidenceLinkedCount={data.evidenceLinkedCount}
+        />
+      ),
+    },
+    {
+      key: 'alternatives',
+      label: 'Alternatives',
+      panel: (
+        <Alternatives
+          calculation={calculation}
+          recommendedOptionId={recommendedOptionId}
+        />
+      ),
+    },
+    {
+      key: 'evidence',
+      label: 'Evidence',
+      panel: (
+        <EvidencePanel
+          evidence={data.evidence}
+          documents={data.documents}
+          selectedId={selectedEvidence}
+          onSelect={setSelectedEvidence}
+        />
+      ),
+    },
+    { key: 'history', label: 'History', panel: <History history={data.history} run={data.run} /> },
+    {
+      key: 'trace',
+      label: 'Run trace',
+      panel: (
+        <RunTrace
+          run={data.run}
+          events={events}
+          connection={connection}
+          cancelling={cancelling}
+          cancelMessage={cancelMessage}
+          modelCost={modelCostFrom(recommendation)}
+          canCancel={canOperate}
+          onCancel={() => {
+            void cancelRun();
+          }}
+        />
+      ),
+    },
+  ];
+
+  return (
+    <div className="nexus-stack" data-testid="case-workbench">
+      <div className="nexus-page-heading">
+        <div>
+          <p className="nexus-eyebrow">
+            <Link href="/cases">Cases</Link> / {data.caseDetail.id.slice(0, 8)}…
+          </p>
+          <h1>{data.caseDetail.title}</h1>
+          <p className="nexus-lede">
+            Verified facts come from the deterministic calculation and persisted evidence. Model text
+            is labeled interpretation; missing data stays unresolved.
+          </p>
+        </div>
+        <div className="nexus-inline-status">
+          <StatusBadge tone={caseTone(data.caseDetail.status)}>{data.caseDetail.status}</StatusBadge>
+          {!canOperate ? <StatusBadge tone="neutral">Viewer read-only</StatusBadge> : null}
+        </div>
+      </div>
+      <Tabs
+        tabs={tabs}
+        activeKey={tab}
+        onChange={(key) => setTab(key as Tap)}
+        label="Case detail"
+        testId="case-tabs"
+      />
+    </div>
+  );
+}

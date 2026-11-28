@@ -12,6 +12,7 @@ const REQUEST_HEADER_ALLOWLIST = [
   'sec-fetch-site',
   'x-csrf-token',
   'x-request-id',
+  'last-event-id',
 ] as const;
 
 const RESPONSE_HEADER_ALLOWLIST = [

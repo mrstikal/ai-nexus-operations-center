@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import path from 'node:path';
 
 type WebServer = {
   command: string;
@@ -24,6 +25,7 @@ if (apiPort !== null && (!Number.isInteger(apiPort) || apiPort < 1 || apiPort > 
 
 const webOrigin = `http://127.0.0.1:${port}`;
 const apiOrigin = apiPort === null ? null : `http://127.0.0.1:${apiPort}`;
+const e2eBlobRoot = path.resolve('.data/e2e-blobs');
 
 const webServers: WebServer[] = [];
 
@@ -35,6 +37,7 @@ if (apiPort !== null && apiOrigin !== null) {
     timeout: 60000,
     env: {
       PORT: String(apiPort),
+      NEXUS_BLOB_ROOT: e2eBlobRoot,
     },
   });
 }

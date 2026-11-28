@@ -1,13 +1,10 @@
 import { redirect } from 'next/navigation';
-import { AppShell, Feedback, StatusBadge, type ShellNavItem } from '@nexus/ui';
+import { AppShell, Feedback, StatusBadge } from '@nexus/ui';
 import { readSessionState } from '../src/lib/session';
+import { NAVIGATION } from '../src/lib/navigation';
 import { SignOutButton } from './sign-out-button';
 
 export const dynamic = 'force-dynamic';
-
-const NAVIGATION: readonly ShellNavItem[] = [
-  { key: 'overview', label: 'Overview', href: '/' },
-];
 
 function formatUtcTimestamp(value: string): string {
   const date = new Date(value);
@@ -216,12 +213,16 @@ export default async function HomePage() {
 
       <Feedback
         variant="empty"
-        title="No cases in this sandbox yet"
+        title="Open the case workbench"
         testId="empty-state"
-        action={<span className="nexus-feedback__hint">Case workbench is scheduled for F21.</span>}
+        action={
+          <a className="nexus-button nexus-button--primary" href="/cases">
+            View cases
+          </a>
+        }
       >
-        This phase exposes the authenticated session and server-resolved sandbox only. No
-        case list, approval center, or assistant screen is claimed complete.
+        The authenticated shell and server-resolved sandbox are ready. Open Cases to inspect a
+        supply investigation, its alternatives, evidence and persisted execution trace.
       </Feedback>
     </AppShell>
   );

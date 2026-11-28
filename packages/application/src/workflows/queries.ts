@@ -57,6 +57,7 @@ export interface RunEventPageRow {
 export interface RunQueryStore {
   getActiveSandboxId(): Promise<string | null>;
   getRunDetail(sandboxId: string, runId: string): Promise<RunDetailRow | null>;
+  getLatestRunIdForCase(sandboxId: string, caseId: string): Promise<string | null>;
   listTraceEvents(
     sandboxId: string,
     runId: string,
@@ -201,6 +202,21 @@ export class RunQueryService {
     if (!row) {
       return null;
     }
+    return this.#mapDetail(row);
+  }
+
+  async getLatestForCase(
+    sandboxId: string,
+    caseId: string,
+  ): Promise<RunDetail | null> {
+    const runId = await this.store.getLatestRunIdForCase(sandboxId, caseId);
+    if (!runId) {
+      return null;
+    }
+    return this.getDetail(sandboxId, runId);
+  }
+
+  #mapDetail(row: RunDetailRow): RunDetail {
     return RunDetailSchema.parse({
       id: row.id,
       sandboxId: row.sandboxId,

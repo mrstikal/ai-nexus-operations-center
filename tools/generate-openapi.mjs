@@ -403,6 +403,45 @@ function registerCasePaths(registry) {
   });
   registry.registerPath({
     method: 'get',
+    path: '/api/v1/cases/{caseId}/run',
+    tags: ['runs'],
+    summary: 'Read the latest workflow run for a case',
+    security: [{ sessionCookie: [] }],
+    request: { params: z.object({ caseId: z.string().uuid() }) },
+    responses: {
+      200: {
+        description: 'Latest persisted run detail for the case',
+        content: { 'application/json': { schema: RunDetailSchema } },
+      },
+      400: {
+        description: 'Invalid case ID',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      403: {
+        description: 'Viewer role denied',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      404: {
+        description: 'Case has no run in the active sandbox',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      409: {
+        description: 'No active sandbox or stale resource scope',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      503: {
+        description: 'Run read storage unavailable',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
     path: '/api/v1/runs/{runId}',
     tags: ['runs'],
     summary: 'Read a workflow run and its step summary',
@@ -419,6 +458,10 @@ function registerCasePaths(registry) {
       },
       401: {
         description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      403: {
+        description: 'Viewer role denied',
         content: { 'application/problem+json': { schema: ProblemSchema } },
       },
       404: {
@@ -456,6 +499,10 @@ function registerCasePaths(registry) {
       },
       401: {
         description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      403: {
+        description: 'Viewer role denied',
         content: { 'application/problem+json': { schema: ProblemSchema } },
       },
       404: {
@@ -496,6 +543,10 @@ function registerCasePaths(registry) {
       },
       401: {
         description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      403: {
+        description: 'Viewer role denied',
         content: { 'application/problem+json': { schema: ProblemSchema } },
       },
       404: {

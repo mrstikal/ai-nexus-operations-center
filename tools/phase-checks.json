@@ -2668,8 +2668,60 @@
       "checkpoint": false,
       "unitTests": [],
       "integrationTests": [],
-      "e2eTests": [],
-      "artifacts": []
+      "e2eTests": [
+        "tests/e2e/f21-case-workbench.spec.ts"
+      ],
+      "artifacts": [
+        {
+          "path": "apps/web/app/cases/page.tsx",
+          "minBytes": 1000
+        },
+        {
+          "path": "apps/web/app/cases/[id]/page.tsx",
+          "minBytes": 1000
+        },
+        {
+          "path": "apps/web/src/features/cases/case-table.tsx",
+          "minBytes": 5000
+        },
+        {
+          "path": "apps/web/src/features/cases/overview.tsx",
+          "minBytes": 5000
+        },
+        {
+          "path": "apps/web/src/features/cases/alternatives.tsx",
+          "minBytes": 3000
+        },
+        {
+          "path": "apps/web/src/features/cases/evidence-panel.tsx",
+          "minBytes": 3000
+        },
+        {
+          "path": "apps/web/src/features/cases/history.tsx",
+          "minBytes": 1500
+        },
+        {
+          "path": "apps/web/src/features/cases/run-trace.tsx",
+          "minBytes": 3000
+        },
+        {
+          "path": "packages/ui/src/data-table.tsx",
+          "minBytes": 1000
+        },
+        {
+          "path": "packages/ui/src/tabs.tsx",
+          "minBytes": 1500
+        },
+        {
+          "path": "packages/ui/src/source-locator.tsx",
+          "minBytes": 500
+        },
+        {
+          "path": "tests/e2e/f21-case-workbench.spec.ts",
+          "minBytes": 10000
+        }
+      ],
+      "requiresInfrastructure": true
     },
     {
       "id": "F22",

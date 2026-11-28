@@ -21,7 +21,7 @@ import {
 import type { RunQueryService } from '@nexus/application/workflows/queries';
 import type { AuthenticatedSession } from '@nexus/application/identity/sessions';
 import { ProblemException } from '../errors.js';
-import { SessionAuthGuard } from '../auth/guards.js';
+import { Roles, RolesGuard, SessionAuthGuard } from '../auth/guards.js';
 import { NEXUS_RUN_QUERY } from './tokens.js';
 
 const DEFAULT_PAGE_SIZE = 100;
@@ -147,7 +147,8 @@ export class RunQueryController {
   }
 
   @Get('runs/:runId')
-  @UseGuards(SessionAuthGuard)
+  @UseGuards(SessionAuthGuard, RolesGuard)
+  @Roles('viewer')
   async detail(@Param('runId') runId: string): Promise<RunDetail> {
     const { service } = this.requireServices();
     const id = this.requireRunId(runId);
@@ -159,8 +160,33 @@ export class RunQueryController {
     return RunDetailSchema.parse(detail);
   }
 
+  @Get('cases/:caseId/run')
+  @UseGuards(SessionAuthGuard, RolesGuard)
+  @Roles('viewer')
+  async latestForCase(@Param('caseId') caseId: string): Promise<RunDetail> {
+    const { service } = this.requireServices();
+    if (!UuidSchema.safeParse(caseId).success) {
+      throw new ProblemException('VALIDATION_FAILED', 'Case ID is invalid');
+    }
+    const sandboxId = await this.sandboxId(service);
+    let detail: RunDetail | null;
+    try {
+      detail = await service.getLatestForCase(sandboxId, caseId);
+    } catch {
+      throw new ProblemException(
+        'DEPENDENCY_UNAVAILABLE',
+        'Run read storage is unavailable',
+      );
+    }
+    if (!detail) {
+      throw new ProblemException('NOT_FOUND', 'Run was not found');
+    }
+    return RunDetailSchema.parse(detail);
+  }
+
   @Get('runs/:runId/events/page')
-  @UseGuards(SessionAuthGuard)
+  @UseGuards(SessionAuthGuard, RolesGuard)
+  @Roles('viewer')
   async eventsPage(
     @Param('runId') runId: string,
     @Query() query: unknown,
@@ -191,7 +217,8 @@ export class RunQueryController {
   }
 
   @Get('runs/:runId/events')
-  @UseGuards(SessionAuthGuard)
+  @UseGuards(SessionAuthGuard, RolesGuard)
+  @Roles('viewer')
   async events(
     @Req() request: AuthedRequest,
     @Res() response: Response,

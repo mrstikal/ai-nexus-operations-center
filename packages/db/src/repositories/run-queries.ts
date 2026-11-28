@@ -1,4 +1,4 @@
-import { and, eq, gt } from 'drizzle-orm';
+import { and, desc, eq, gt } from 'drizzle-orm';
 import type {
   RunDetailRow,
   RunEventPageRow,
@@ -83,6 +83,24 @@ export function createRunQueryStore(db: NexusDb): RunQueryStore {
           finishedAt: step.finishedAt,
         })),
       };
+    },
+
+    async getLatestRunIdForCase(
+      sandboxId: string,
+      caseId: string,
+    ): Promise<string | null> {
+      const rows = await db
+        .select({ id: workflowRuns.id })
+        .from(workflowRuns)
+        .where(
+          and(
+            eq(workflowRuns.sandboxId, sandboxId),
+            eq(workflowRuns.caseId, caseId),
+          ),
+        )
+        .orderBy(desc(workflowRuns.createdAt), desc(workflowRuns.id))
+        .limit(1);
+      return rows[0]?.id ?? null;
     },
 
     async listTraceEvents(
