@@ -249,6 +249,7 @@
   ],
   "recordFixtures": [
     "extraction/supply-notice-classify.json",
-    "extraction/supply-notice-extract.json"
+    "extraction/supply-notice-extract.json",
+    "supply/analysis-recommendation.json"
   ]
 }

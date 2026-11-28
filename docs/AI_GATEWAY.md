@@ -197,5 +197,10 @@ feasible option) cannot select any option and escalates; a procurement-required 
 an option from the latest cumulative-deadline set unless waiting is feasible for every short
 product. The finance decision is recomputed from the
 option commitments the recommendation selects, never from an unrelated canonical option. This deterministic verifier is pure, makes no
-model call, and cannot be overruled by the reviewer (F28) or by a human override. See
+model call, and cannot be overruled by the reviewer (F28) or by a human override. The F20 `supply-v1` workflow invokes the `analyse` role after the calculation and
+policy retrieval, with the F19 option aliases and untrusted policy excerpts; the recommendation
+is verified before any proposal and never carries tools or execution authority. If an external
+target change expires the pending proposal, the recorded human-input resume reruns the reads,
+calculation, retrieval and one fresh `analyse` request before a new approval; the expired plan is
+never executed. See
 [SCENARIOS.md](SCENARIOS.md).

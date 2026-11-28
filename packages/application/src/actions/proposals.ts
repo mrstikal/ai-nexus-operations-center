@@ -775,6 +775,104 @@ export class ProposalService {
     }
   }
 
+  async createWorkflow(input: {
+    readonly caseId: string;
+    readonly items: ReadonlyArray<{
+      readonly target: ActionPlanItem['target'];
+      readonly evidenceIds: readonly string[];
+      readonly payload: ActionPlanItem['payload'];
+      readonly dependsOn: readonly number[];
+    }>;
+    readonly rationale: string;
+    readonly idempotencyKey: string;
+    readonly actor: Actor;
+    readonly requestId: string;
+    readonly correlationId: string;
+  }): Promise<ActionProposalDetail> {
+    let idempotency: string;
+    try {
+      idempotency = UuidSchema.parse(input.idempotencyKey).toLowerCase();
+    } catch {
+      throw new ProposalValidationError(
+        'VALIDATION_FAILED',
+        'A deterministic UUID idempotency key is required',
+      );
+    }
+    const sandbox = await this.#mutationSandbox();
+    const requestHash = canonicalJsonSha256({
+      caseId: input.caseId,
+      rationale: input.rationale,
+      items: input.items.map((item) => ({
+        target: item.target,
+        evidenceIds: [...item.evidenceIds],
+        payload: item.payload,
+        dependsOn: [...item.dependsOn],
+      })),
+    });
+    const existing = await this.#store.findIdempotentProposal({
+      sandboxId: sandbox.id,
+      route: PROPOSAL_CREATE_ROUTE,
+      idempotencyKey: idempotency,
+      actor: input.actor,
+    });
+    if (existing) {
+      if (existing.requestHash !== requestHash) {
+        throw new ProposalIdempotencyMismatchError();
+      }
+      return ActionProposalDetailSchema.parse(existing.detail);
+    }
+    const caseSnapshot = await this.#store.getCaseForAction(
+      sandbox.id,
+      input.caseId,
+    );
+    if (!caseSnapshot) {
+      throw new ProposalNotFoundError('Case was not found in the active sandbox');
+    }
+    if (isTerminalCaseStatus(caseSnapshot.status)) {
+      throw new ProposalValidationError(
+        'CASE_TERMINAL',
+        'A terminal case cannot receive a new proposal',
+      );
+    }
+    const policy = await this.#loadPolicy();
+    const itemIds = input.items.map(() => randomUUID());
+    const items = input.items.map((item, index) => ({
+      itemId: itemIds[index]!,
+      target: item.target,
+      evidenceIds: [...item.evidenceIds],
+      payload: item.payload,
+      dependsOnItemIds: item.dependsOn.map((dependency) => itemIds[dependency]!),
+      baseExpectedVersions: [],
+    }));
+    const prepared = await this.#preparePlan(items, input.rationale, {
+      sandbox,
+      caseId: input.caseId,
+      policy,
+    });
+    const result = await this.#store.createProposal({
+      sandboxId: sandbox.id,
+      caseId: input.caseId,
+      proposalId: randomUUID(),
+      revisionId: randomUUID(),
+      planHash: prepared.planHash,
+      items: prepared.items,
+      requiredRoles: prepared.requiredRoles,
+      aggregateImpactMinor: prepared.aggregateImpactMinor,
+      isProcurement: prepared.isProcurement,
+      policyRevision: policy.bundle.revision,
+      policyContentHash: policy.contentHash,
+      rationale: input.rationale,
+      ttlHours: policy.bundle.approval.ttlHours,
+      route: PROPOSAL_CREATE_ROUTE,
+      idempotencyKey: idempotency,
+      requestHash,
+      actor: input.actor,
+      requestId: input.requestId,
+      correlationId: input.correlationId,
+    });
+    return this.#createResult(result);
+  }
+
   #reviseResult(result: ProposalReviseStoreResult): ActionProposalDetail {
     switch (result.status) {
       case 'revised':

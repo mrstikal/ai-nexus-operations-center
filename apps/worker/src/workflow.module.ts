@@ -5,20 +5,26 @@ import {
   type OnModuleInit,
 } from '@nestjs/common';
 import {
+  WorkflowDefinitionRegistry,
   createDefaultTriggerMap,
-  createDefaultWorkflowRegistry,
+  createTestWorkflowDefinitions,
+  testDefinitionsEnabled,
 } from '@nexus/application/workflows/definitions';
 import { DependencyCoordinator } from '@nexus/application/workflows/dependency-events';
 import { WorkflowRunner } from '@nexus/application/workflows/runner';
 import { createNexusDb, createNexusPool } from '@nexus/db/connection';
 import { createWorkflowControlStore } from '@nexus/db/repositories/workflow-control';
 import { createWorkflowJournal } from '@nexus/db/repositories/workflows';
+import { ScenariosModule } from './scenarios.module.js';
+import type { SupplyScenarioRuntime } from './scenarios.module.js';
 
 @Injectable()
 export class WorkflowRuntime implements OnModuleInit, OnModuleDestroy {
   #runner: WorkflowRunner | null = null;
   #coordinator: DependencyCoordinator | null = null;
   #pool: ReturnType<typeof createNexusPool> | null = null;
+
+  constructor(private readonly scenarios: SupplyScenarioRuntime) {}
 
   onModuleInit(): void {
     let pool: ReturnType<typeof createNexusPool>;
@@ -27,8 +33,16 @@ export class WorkflowRuntime implements OnModuleInit, OnModuleDestroy {
     } catch {
       return;
     }
-    const registry = createDefaultWorkflowRegistry(process.env);
-    const triggerMap = createDefaultTriggerMap(process.env);
+    const scenario = this.scenarios.get();
+    const testEnabled = testDefinitionsEnabled(process.env);
+    const registry = new WorkflowDefinitionRegistry([
+      ...(testEnabled ? createTestWorkflowDefinitions() : []),
+      ...(scenario ? [scenario.definition] : []),
+    ]);
+    const triggerMap = {
+      ...createDefaultTriggerMap(process.env),
+      ...(scenario ? scenario.triggerMap : {}),
+    };
     const runner = new WorkflowRunner({
       journal: createWorkflowJournal(createNexusDb(pool)),
       registry,
@@ -60,6 +74,7 @@ export class WorkflowRuntime implements OnModuleInit, OnModuleDestroy {
 }
 
 @Module({
+  imports: [ScenariosModule],
   providers: [WorkflowRuntime],
 })
 export class WorkflowModule {}

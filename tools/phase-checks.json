@@ -2610,9 +2610,53 @@
       ],
       "checkpoint": false,
       "unitTests": [],
-      "integrationTests": [],
+      "integrationTests": [
+        "tests/integration/f20-supply-workflow.test.ts"
+      ],
       "e2eTests": [],
-      "artifacts": []
+      "artifacts": [
+        {
+          "path": "packages/application/src/scenarios/supply/definition.ts",
+          "minBytes": 100
+        },
+        {
+          "path": "packages/application/src/scenarios/supply/steps.ts",
+          "minBytes": 20000
+        },
+        {
+          "path": "packages/application/src/scenarios/supply/recommendation.ts",
+          "minBytes": 50
+        },
+        {
+          "path": "packages/db/src/repositories/supply-workflow.ts",
+          "minBytes": 5000
+        },
+        {
+          "path": "packages/db/migrations/0017_supply_workflow.sql",
+          "minBytes": 200
+        },
+        {
+          "path": "apps/worker/src/scenarios.module.ts",
+          "minBytes": 2000
+        },
+        {
+          "path": "apps/api/src/cases/input-controller.ts",
+          "minBytes": 3000
+        },
+        {
+          "path": "fixtures/replay/v1/supply/analysis-recommendation.json",
+          "minBytes": 500
+        },
+        {
+          "path": "tests/integration/f20-supply-workflow.test.ts",
+          "minBytes": 15000
+        },
+        {
+          "path": "docs/SCENARIOS.md",
+          "minBytes": 1500
+        }
+      ],
+      "requiresInfrastructure": true
     },
     {
       "id": "F21",

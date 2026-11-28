@@ -114,6 +114,59 @@ verifies a structured recommendation before it can become an executable proposal
 Verification is pure and uses no model call. F20 calls it in `supply-v1` before proposing an
 action DAG; F28 adds the independent live reviewer on top, never replacing these checks.
 
+### supply-v1 workflow (F20)
+
+The supply workflow composes only existing services: the case's extracted source fields (with
+human input overrides), exact enterprise reads, the F19 calculation and verifier, F18 lexical
+policy retrieval and the shared replay/live gateway. Steps are `validate_source` ->
+`match_enterprise` -> `read_enterprise` -> `calculate` -> `retrieve_policy` ->
+`compose_recommendation` -> `verify` -> `propose` -> (`approval` wait) -> `execute` ->
+`summarize`. Missing or ambiguous identity/fields produce a registered human-input wait recorded
+as `human_input` evidence and resumed through `POST /api/v1/cases/{caseId}/input`. An infeasible
+or policy-unavailable result fails the run and escalates without a business write. A feasible
+wait-and-notify outcome produces an approval-gated notification without a purchase order. A
+procurement proposal contains one purchase order per selected supplier plus a dependent customer
+message; approval uses the existing F12/F13 decision path and the F13A executor performs the real
+simulator commands. Every artifact (enterprise entity evidence, snapshot, calculation,
+recommendation, proposal) is durable evidence with its input/result hash; the workflow never
+treats model text as a source fact.
+
+If an external change invalidates the pending proposal, the existing invalidation path moves the
+run to a human-input wait. Resuming it reruns the enterprise reads, calculation, policy retrieval,
+recommendation and deterministic verification, then creates a new whole-plan proposal that needs
+its own approval; the expired plan is never executed. The checked-in replay record
+`fixtures/replay/v1/supply/analysis-recommendation.json` matches the `analyse` request of the
+seeded F20 scenario, including the schema/prompt/config identity, and the integration test loads it
+through the real shared gateway (not a scenario-specific fake).
+
+### supply-v1 backend walkthrough (F20)
+
+After a supply-notice document has been extracted and attached to a case, the worker owns the
+entire run; no browser request stays open. With the API and worker running:
+
+1. Create the case from the document source:
+   `POST /api/v1/cases` with `Idempotency-Key: <uuid>`, `X-CSRF-Token: <session token>` and
+   `{"title":"Supplier delay PO-2026-1001","summary":null,"source":{"type":"document","documentId":"<document-id>"}}`.
+2. Watch the run with `GET /api/v1/runs/{runId}/events` (SSE, `Last-Event-ID` resume) or
+   `GET /api/v1/runs/{runId}`. A missing or ambiguous identity shows `waiting_input`; supply the
+   registered fields with
+   `POST /api/v1/cases/{caseId}/input` and
+   `{"fields":[{"field":"purchase_order_number","value":"PO-2026-1001"}],"reason":"Matched the scanned notice"}`.
+3. The proposal appears under `GET /api/v1/cases/{caseId}/proposals`. Approve the exact revision
+   and plan hash through `POST /api/v1/proposals/{proposalId}/approve` with
+   `{"actionRevisionId":"<revision-id>","planHash":"<plan-hash>","reason":"Checked the option and impact"}`.
+   A procurement plan above the cumulative EUR 500 threshold also requires the finance role; the
+   same user cannot fill both slots. Rejection moves the run to a human-input wait and never calls
+   the simulator.
+4. The executor dispatches the approved items sequentially. `GET /api/v1/runs/{runId}` and the
+   audit/evidence APIs show the real purchase order/message receipts. A failed predecessor leaves
+   the dependent message unsent and the case escalated; no duplicate key or compensating command
+   is invented.
+
+Placeholders `<...>` and session tokens are redacted here; never put real cookies, tokens or keys
+in logs or evidence. `pnpm test:integration F20` exercises the same path with the real PostgreSQL,
+simulator, HTTP input API and replay gateway, and records the trace IDs in its failure output.
+
 ### Fixtures
 
 `fixtures/scenarios/a-*.json` each carry the full request and the explicit expected option set and

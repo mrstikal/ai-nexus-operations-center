@@ -155,6 +155,10 @@
     "./repositories/knowledge": {
       "types": "./dist/repositories/knowledge.d.ts",
       "default": "./dist/repositories/knowledge.js"
+    },
+    "./repositories/supply-workflow": {
+      "types": "./dist/repositories/supply-workflow.d.ts",
+      "default": "./dist/repositories/supply-workflow.js"
     }
   },
   "scripts": {

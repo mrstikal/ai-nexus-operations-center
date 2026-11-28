@@ -14,6 +14,8 @@ export const EvidenceKindSchema = z.enum([
   'policy_version',
   'knowledge_chunk',
   'calculation',
+  'ai_recommendation',
+  'human_input',
   'historical_memory',
   'reconciliation_report',
 ]);

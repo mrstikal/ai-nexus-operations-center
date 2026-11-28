@@ -203,6 +203,22 @@
     "./verification/deterministic": {
       "types": "./dist/verification/deterministic.d.ts",
       "default": "./dist/verification/deterministic.js"
+    },
+    "./ports/model-gateway": {
+      "types": "./dist/ports/model-gateway.d.ts",
+      "default": "./dist/ports/model-gateway.js"
+    },
+    "./scenarios/supply/steps": {
+      "types": "./dist/scenarios/supply/steps.d.ts",
+      "default": "./dist/scenarios/supply/steps.js"
+    },
+    "./scenarios/supply/definition": {
+      "types": "./dist/scenarios/supply/definition.d.ts",
+      "default": "./dist/scenarios/supply/definition.js"
+    },
+    "./scenarios/supply/recommendation": {
+      "types": "./dist/scenarios/supply/recommendation.d.ts",
+      "default": "./dist/scenarios/supply/recommendation.js"
     }
   },
   "scripts": {

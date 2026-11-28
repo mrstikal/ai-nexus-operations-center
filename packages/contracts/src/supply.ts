@@ -4,6 +4,7 @@ import {
   IsoUtcTimestampSchema,
   MoneyAmountMinorSchema,
   UuidSchema,
+  plainTextSchema,
 } from './common.js';
 import {
   EnterpriseIdentifierSchema,
@@ -443,6 +444,51 @@ export const SupplyRecommendationClaimSchema = z
   .strict();
 export type SupplyRecommendationClaim = z.infer<
   typeof SupplyRecommendationClaimSchema
+>;
+
+export const SUPPLY_HUMAN_INPUT_FIELDS = [
+  'supplier_name',
+  'purchase_order_number',
+  'delivery_date',
+  'revised_quantity',
+  'delay_tolerated_until',
+] as const;
+export const SupplyHumanInputFieldNameSchema = z.enum(SUPPLY_HUMAN_INPUT_FIELDS);
+export type SupplyHumanInputFieldName = z.infer<
+  typeof SupplyHumanInputFieldNameSchema
+>;
+
+export const SupplyHumanInputRequestSchema = z
+  .object({
+    fields: z
+      .array(
+        z
+          .object({
+            field: SupplyHumanInputFieldNameSchema,
+            value: z.string().min(1).max(5000),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(5),
+    reason: plainTextSchema(1000),
+  })
+  .strict();
+export type SupplyHumanInputRequest = z.infer<
+  typeof SupplyHumanInputRequestSchema
+>;
+
+export const SupplyHumanInputResponseSchema = z
+  .object({
+    caseId: UuidSchema,
+    runId: UuidSchema,
+    fields: z.array(SupplyHumanInputFieldNameSchema).max(5),
+    status: z.string().min(1).max(50),
+    deduplicated: z.boolean(),
+  })
+  .strict();
+export type SupplyHumanInputResponse = z.infer<
+  typeof SupplyHumanInputResponseSchema
 >;
 
 export const SupplyRecommendationInputSchema = z

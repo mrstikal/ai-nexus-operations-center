@@ -393,6 +393,21 @@
       "@nexus/application/knowledge/lexical-retriever": [
         "./packages/application/src/knowledge/lexical-retriever.ts"
       ],
+      "@nexus/application/ports/model-gateway": [
+        "./packages/application/src/ports/model-gateway.ts"
+      ],
+      "@nexus/application/scenarios/supply/steps": [
+        "./packages/application/src/scenarios/supply/steps.ts"
+      ],
+      "@nexus/application/scenarios/supply/definition": [
+        "./packages/application/src/scenarios/supply/definition.ts"
+      ],
+      "@nexus/application/scenarios/supply/recommendation": [
+        "./packages/application/src/scenarios/supply/recommendation.ts"
+      ],
+      "@nexus/db/repositories/supply-workflow": [
+        "./packages/db/src/repositories/supply-workflow.ts"
+      ],
       "@nexus/db/schema/knowledge": [
         "./packages/db/src/schema/knowledge.ts"
       ],
