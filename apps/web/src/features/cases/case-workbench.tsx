@@ -26,8 +26,10 @@ import { Alternatives } from './alternatives';
 import { caseTone } from './case-table';
 import { EvidencePanel } from './evidence-panel';
 import { History } from './history';
+import { InputForm } from './input-form';
 import { Overview } from './overview';
 import { RunTrace, type ModelCostSummary } from './run-trace';
+import { NoActionControl, ProposalEditor } from '../actions/proposal-editor';
 
 const MAX_EVENTS = 200;
 const MAX_EVIDENCE = 20;
@@ -42,7 +44,7 @@ interface LoadedData {
   readonly run: RunDetail | null;
 }
 
-type Tap = 'overview' | 'alternatives' | 'evidence' | 'history' | 'trace';
+type Tap = 'overview' | 'alternatives' | 'evidence' | 'history' | 'trace' | 'actions';
 
 function calculationFrom(evidence: readonly Evidence[]): SupplyCalculationResult | null {
   for (const entry of evidence) {
@@ -157,6 +159,8 @@ export function CaseWorkbench({ caseId, canOperate }: CaseWorkbenchProps) {
   const [connection, setConnection] = useState<'connecting' | 'live' | 'polling' | 'closed' | 'error'>('connecting');
   const [cancelling, setCancelling] = useState(false);
   const [cancelMessage, setCancelMessage] = useState<string | null>(null);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [reloadToken, setReloadToken] = useState(0);
   const eventsRef = useRef<RunEvent[]>([]);
   const lastEventId = useRef(0);
   const sourceRef = useRef<EventSource | null>(null);
@@ -242,7 +246,7 @@ export function CaseWorkbench({ caseId, canOperate }: CaseWorkbenchProps) {
     const controller = new AbortController();
     void load(controller.signal);
     return () => controller.abort();
-  }, [load]);
+  }, [load, reloadToken]);
 
   const loadEventsPage = useCallback(async (after: number): Promise<RunEvent[]> => {
     const run = data?.run;
@@ -400,6 +404,11 @@ export function CaseWorkbench({ caseId, canOperate }: CaseWorkbenchProps) {
     }
   }, [caseId, data?.run]);
 
+  const refreshAfterAction = useCallback((message: string) => {
+    setActionNotice(message);
+    setReloadToken((value) => value + 1);
+  }, []);
+
   if (loading) {
     return <Feedback variant="loading" title="Loading case" testId="case-loading" />;
   }
@@ -415,6 +424,8 @@ export function CaseWorkbench({ caseId, canOperate }: CaseWorkbenchProps) {
   const calculation = calculationFrom(data.evidence);
   const recommendation = recommendationFrom(data.evidence);
   const recommendedOptionId = recommendedOptionFrom(recommendation);
+  const waitPrompt =
+    data.run?.waitReason?.kind === 'human_input' ? data.run.waitReason.prompt : null;
   const tabs = [
     {
       key: 'overview',
@@ -474,6 +485,48 @@ export function CaseWorkbench({ caseId, canOperate }: CaseWorkbenchProps) {
         />
       ),
     },
+    ...(canOperate
+      ? [
+          {
+            key: 'actions',
+            label: 'Actions',
+            panel: (
+              <div className="nexus-stack" data-testid="case-actions">
+                {actionNotice ? (
+                  <Feedback variant="notice" title="Control recorded" testId="action-notice">
+                    {actionNotice}
+                  </Feedback>
+                ) : null}
+                {waitPrompt ? (
+                  <InputForm
+                    caseId={caseId}
+                    prompt={waitPrompt}
+                    onSubmitted={refreshAfterAction}
+                  />
+                ) : null}
+                {latest ? (
+                  <ProposalEditor
+                    key={latest.revision.id}
+                    detail={latest}
+                    onChanged={(_detail, message) => refreshAfterAction(message)}
+                    onConflict={refreshAfterAction}
+                  />
+                ) : (
+                  <Feedback variant="empty" title="No editable proposal">
+                    This case has no current proposal. Edit, clarification and reanalysis require an
+                    existing revision.
+                  </Feedback>
+                )}
+                <NoActionControl
+                  caseId={caseId}
+                  caseStatus={data.caseDetail.status}
+                  onChanged={refreshAfterAction}
+                />
+              </div>
+            ),
+          },
+        ]
+      : []),
   ];
 
   return (

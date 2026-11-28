@@ -5,6 +5,8 @@ const REQUEST_HEADER_ALLOWLIST = [
   'accept-language',
   'content-type',
   'cookie',
+  'if-match',
+  'idempotency-key',
   'origin',
   'referer',
   'sec-fetch-dest',

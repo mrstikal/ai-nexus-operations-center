@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { PolicyBundle } from '@nexus/contracts';
@@ -27,7 +28,7 @@ export interface FilePolicyBundleSourceOptions {
 export function createFilePolicySource(
   options: FilePolicyBundleSourceOptions = {},
 ): PolicyBundleSource {
-  const root = options.root ?? process.cwd();
+  const root = options.root ?? defaultPolicyRoot();
   const bundlePath = path.resolve(
     root,
     options.bundlePath ?? DEFAULT_POLICY_BUNDLE_PATH,
@@ -45,6 +46,25 @@ export function createFilePolicySource(
       return cached;
     },
   };
+}
+
+function defaultPolicyRoot(): string {
+  const configured = process.env['NEXUS_POLICY_ROOT'];
+  if (typeof configured === 'string' && configured.trim() !== '') {
+    return path.resolve(configured.trim());
+  }
+  let candidate = process.cwd();
+  for (let depth = 0; depth < 4; depth += 1) {
+    if (existsSync(path.join(candidate, DEFAULT_POLICY_BUNDLE_PATH))) {
+      return candidate;
+    }
+    const parent = path.dirname(candidate);
+    if (parent === candidate) {
+      break;
+    }
+    candidate = parent;
+  }
+  return process.cwd();
 }
 
 async function loadPolicyFiles(bundlePath: string): Promise<LoadedPolicyBundle> {

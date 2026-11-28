@@ -15,3 +15,20 @@ export { Tabs } from './tabs';
 export type { TabDefinition, TabsProps } from './tabs';
 export { SourceLocator } from './source-locator';
 export type { SourceLocatorProps } from './source-locator';
+export {
+  ConfirmField,
+  ControlledField,
+  NumberField,
+  SelectField,
+  TextAreaField,
+  TextField,
+} from './controlled-form';
+export type {
+  ConfirmFieldProps,
+  ControlledFieldProps,
+  NumberFieldProps,
+  SelectFieldProps,
+  SelectOption,
+  TextAreaFieldProps,
+  TextFieldProps,
+} from './controlled-form';

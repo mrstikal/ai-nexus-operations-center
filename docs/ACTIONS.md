@@ -45,9 +45,15 @@ must match the bundle. The bundle path is checked against the revision.
 | `enabledActionKinds` | Unique subset of the compiled catalog; cannot enable an absent handler. |
 
 The bundle is registered in `nexus.policy_bundles` on first use. The row is keyed by revision
-and keeps the canonical bundle hash and canonical text hash. A later file change that reuses
-the same revision is a `POLICY_REVISION_CONFLICT` and fails closed. Proposals pin the bundle
+and keeps the canonical bundle hash and canonical text hash. A later file change that reuses the
+same revision is a `POLICY_REVISION_CONFLICT` and fails closed. Proposals pin the bundle
 revision and bundle content hash.
+
+`createFilePolicySource` resolves the default bundle from `NEXUS_POLICY_ROOT` when set, otherwise
+from the nearest ancestor working directory (at most four levels) that contains
+`config/policies/northstar-v1.json`. This keeps `pnpm --filter @nexus/api dev/start` working from
+the package directory without a second policy copy; an explicit root is still preferred when the
+process working directory is outside the repository.
 
 ## Finite action catalog
 

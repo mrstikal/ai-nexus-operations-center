@@ -2734,8 +2734,44 @@
       "checkpoint": false,
       "unitTests": [],
       "integrationTests": [],
-      "e2eTests": [],
-      "artifacts": []
+      "e2eTests": [
+        "tests/e2e/f22-approvals.spec.ts"
+      ],
+      "artifacts": [
+        {
+          "path": "apps/web/app/approvals/page.tsx",
+          "minBytes": 1000
+        },
+        {
+          "path": "apps/web/src/features/actions/approval-table.tsx",
+          "minBytes": 5000
+        },
+        {
+          "path": "apps/web/src/features/actions/proposal-review.tsx",
+          "minBytes": 4000
+        },
+        {
+          "path": "apps/web/src/features/actions/proposal-editor.tsx",
+          "minBytes": 10000
+        },
+        {
+          "path": "apps/web/src/features/actions/decision-form.tsx",
+          "minBytes": 4000
+        },
+        {
+          "path": "apps/web/src/features/cases/input-form.tsx",
+          "minBytes": 3000
+        },
+        {
+          "path": "packages/ui/src/controlled-form.tsx",
+          "minBytes": 3000
+        },
+        {
+          "path": "tests/e2e/f22-approvals.spec.ts",
+          "minBytes": 15000
+        }
+      ],
+      "requiresInfrastructure": true
     },
     {
       "id": "F23",
