@@ -248,6 +248,10 @@ export const CreateReturnAuthorizationPayloadSchema = z
   })
   .strict();
 
+export type CreateReturnAuthorizationPayload = z.infer<
+  typeof CreateReturnAuthorizationPayloadSchema
+>;
+
 export const CreateCreditNoteDraftPayloadSchema = z
   .object({
     kind: z.literal('enterprise.create_credit_note_draft'),

@@ -32,7 +32,12 @@ export interface CommandOutboxEvent {
     | 'enterprise.order.changed.v1'
     | 'enterprise.invoice.changed.v1'
     | 'enterprise.communication.created.v1';
-  readonly aggregateType: 'inventory' | 'purchase_order' | 'invoice' | 'communication';
+  readonly aggregateType:
+    | 'inventory'
+    | 'purchase_order'
+    | 'invoice'
+    | 'communication'
+    | 'return_authorization';
   readonly aggregateId: string;
   readonly aggregateVersion: number;
   readonly payload: Record<string, unknown>;
@@ -43,7 +48,8 @@ export interface CommandEffect {
     | 'purchase_order'
     | 'communication'
     | 'delivery'
-    | 'invoice';
+    | 'invoice'
+    | 'return_authorization';
   readonly resultEntityId: string;
   readonly resultEntityVersion: number;
   readonly entityChanges: EnterpriseCommandEntityChange[];
@@ -182,6 +188,12 @@ async function resolveEntityReference(
       break;
     case 'invoice':
       query = 'SELECT version, reference FROM enterprise.invoices WHERE sandbox_id = $1 AND id = $2';
+      break;
+    case 'sales_order':
+      query = 'SELECT version, reference FROM enterprise.sales_orders WHERE sandbox_id = $1 AND id = $2';
+      break;
+    case 'return_authorization':
+      query = 'SELECT version, NULL::text AS reference FROM enterprise.return_authorizations WHERE sandbox_id = $1 AND id = $2';
       break;
   }
 

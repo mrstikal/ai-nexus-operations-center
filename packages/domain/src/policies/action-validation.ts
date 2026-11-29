@@ -18,7 +18,8 @@ export type CompiledActionHandler =
   | 'purchase_order'
   | 'message'
   | 'goods_receipt'
-  | 'invoice_status';
+  | 'invoice_status'
+  | 'return_authorization';
 
 export interface CompiledActionRule {
   readonly handler: CompiledActionHandler;
@@ -61,6 +62,12 @@ export const ACTION_HANDLER_CATALOG = {
   'enterprise.hold_invoice': {
     handler: 'invoice_status',
     approvalRoles: ['approver_finance'],
+    automaticAllowed: false,
+    financeThresholdApplies: false,
+  },
+  'enterprise.create_return_authorization': {
+    handler: 'return_authorization',
+    approvalRoles: ['approver_ops'],
     automaticAllowed: false,
     financeThresholdApplies: false,
   },

@@ -20095,7 +20095,8 @@
               "sales_order",
               "invoice",
               "customer",
-              "delivery"
+              "delivery",
+              "return_authorization"
             ]
           },
           "entityId": {

@@ -55,13 +55,13 @@ export const commandReceipts = enterpriseSchema.table(
     ),
     check(
       'command_receipts_kind_check',
-      sql`${table.commandKind} IN ('enterprise.create_purchase_order', 'enterprise.send_message', 'enterprise.post_goods_receipt', 'enterprise.mark_invoice_reconciled', 'enterprise.hold_invoice')`,
+      sql`${table.commandKind} IN ('enterprise.create_purchase_order', 'enterprise.send_message', 'enterprise.post_goods_receipt', 'enterprise.mark_invoice_reconciled', 'enterprise.hold_invoice', 'enterprise.create_return_authorization')`,
     ),
     check('command_receipts_plan_hash_check', sql`${table.planHash} ~ ${sql.raw(`'${hashCheck}'`)}`),
     check('command_receipts_item_hash_check', sql`${table.itemHash} ~ ${sql.raw(`'${hashCheck}'`)}`),
     check(
       'command_receipts_result_type_check',
-      sql`${table.resultEntityType} IN ('purchase_order', 'communication', 'delivery', 'invoice')`,
+      sql`${table.resultEntityType} IN ('purchase_order', 'communication', 'delivery', 'invoice', 'return_authorization')`,
     ),
     check(
       'command_receipts_result_version_check',
@@ -74,7 +74,7 @@ export const commandReceipts = enterpriseSchema.table(
     ),
     check(
       'command_receipts_kind_result_check',
-      sql`(${table.commandKind} = 'enterprise.create_purchase_order' AND ${table.resultEntityType} = 'purchase_order') OR (${table.commandKind} = 'enterprise.send_message' AND ${table.resultEntityType} = 'communication') OR (${table.commandKind} = 'enterprise.post_goods_receipt' AND ${table.resultEntityType} = 'delivery') OR (${table.commandKind} IN ('enterprise.mark_invoice_reconciled', 'enterprise.hold_invoice') AND ${table.resultEntityType} = 'invoice')`,
+      sql`(${table.commandKind} = 'enterprise.create_purchase_order' AND ${table.resultEntityType} = 'purchase_order') OR (${table.commandKind} = 'enterprise.send_message' AND ${table.resultEntityType} = 'communication') OR (${table.commandKind} = 'enterprise.post_goods_receipt' AND ${table.resultEntityType} = 'delivery') OR (${table.commandKind} IN ('enterprise.mark_invoice_reconciled', 'enterprise.hold_invoice') AND ${table.resultEntityType} = 'invoice') OR (${table.commandKind} = 'enterprise.create_return_authorization' AND ${table.resultEntityType} = 'return_authorization')`,
     ),
   ],
 );
@@ -114,7 +114,7 @@ export const commandReceiptBaseVersions = enterpriseSchema.table(
     ),
     check(
       'command_receipt_base_versions_entity_type_check',
-      sql`${table.entityType} IN ('sandbox', 'supplier', 'product', 'customer', 'agreement', 'purchase_order', 'inventory', 'invoice')`,
+      sql`${table.entityType} IN ('sandbox', 'supplier', 'product', 'customer', 'agreement', 'purchase_order', 'inventory', 'invoice', 'sales_order', 'return_authorization')`,
     ),
     check(
       'command_receipt_base_versions_reference_check',
@@ -162,7 +162,7 @@ export const commandReceiptEntityChanges = enterpriseSchema.table(
     ),
     check(
       'command_receipt_changes_entity_type_check',
-      sql`${table.entityType} IN ('purchase_order', 'purchase_order_line', 'inventory', 'communication', 'delivery', 'delivery_line', 'invoice')`,
+      sql`${table.entityType} IN ('purchase_order', 'purchase_order_line', 'inventory', 'communication', 'delivery', 'delivery_line', 'invoice', 'return_authorization')`,
     ),
     check(
       'command_receipt_changes_versions_check',
@@ -315,7 +315,7 @@ export const eventOutbox = enterpriseSchema.table(
     check('event_outbox_correlation_check', sql`char_length(${table.correlationId}) BETWEEN 1 AND 128`),
     check(
       'event_outbox_aggregate_type_check',
-      sql`${table.aggregateType} IN ('inventory', 'communication', 'purchase_order', 'supplier', 'invoice')`,
+      sql`${table.aggregateType} IN ('inventory', 'communication', 'purchase_order', 'supplier', 'invoice', 'return_authorization')`,
     ),
     check('event_outbox_aggregate_version_check', sql`${table.aggregateVersion} >= 1`),
     check(

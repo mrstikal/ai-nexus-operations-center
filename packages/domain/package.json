@@ -75,6 +75,10 @@
     "./evaluation/retrieval-metrics": {
       "types": "./dist/evaluation/retrieval-metrics.d.ts",
       "default": "./dist/evaluation/retrieval-metrics.js"
+    },
+    "./customer/eligibility": {
+      "types": "./dist/customer/eligibility.d.ts",
+      "default": "./dist/customer/eligibility.js"
     }
   },
   "scripts": {

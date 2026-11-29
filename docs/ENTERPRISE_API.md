@@ -267,9 +267,10 @@ customer's facts and no write route is added.
 ### `POST /v1/commands/:kind`
 
 Supported kinds are `enterprise.create_purchase_order`, `enterprise.send_message`,
-`enterprise.post_goods_receipt`, `enterprise.mark_invoice_reconciled` and
-`enterprise.hold_invoice`. An unknown kind returns `NOT_FOUND`. The route kind must match
-`payloadTemplate.kind`; the body sandbox must match `X-Nexus-Sandbox-Id`.
+`enterprise.post_goods_receipt`, `enterprise.mark_invoice_reconciled`,
+`enterprise.hold_invoice` and `enterprise.create_return_authorization`. An unknown kind returns
+`NOT_FOUND`. The route kind must match `payloadTemplate.kind`; the body sandbox must match
+`X-Nexus-Sandbox-Id`.
 
 The JSON body is the accepted constant-payload transport envelope:
 
@@ -405,6 +406,31 @@ the table already accepts the plan's event types and the publisher statuses
 `UPDATE (status, attempt_count, next_attempt_at, version, updated_at)` for the later F10
 publisher, not a table-wide update. No publisher or external delivery is implemented here.
 
+`enterprise.create_return_authorization` requires a sales-order base version and a payload with
+`orderId`, `deliveryId` and 1-100 `lines` of `{lineId, quantity, reason}`, where `lineId` is a
+sales-order line and `reason` is `damaged|wrong_item|not_needed|other`. The current model has no
+separate customer delivery row, so `deliveryId` must equal the delivered sales order ID; a different
+value is `VALIDATION_FAILED`. The simulator derives the customer from the order and, when a customer
+base version is supplied, requires it to name the same customer (`CONFLICT` otherwise) with the same
+version (`STALE_STATE` otherwise). It recomputes eligibility from authoritative rows (never from an
+application flag):
+
+- the customer must be active and the order `delivered` with a delivery date
+  (`customer_inactive`/`order_not_delivered`/`missing_delivery_date`, `CONFLICT`);
+- the sandbox business date must be at most `min(30, terms.returnWindowDays)` calendar days after
+  delivery; day 30 is eligible, day 31 is not, and a non-positive terms window is non-returnable
+  (`CONFLICT`);
+- every requested line must belong to the order (`VALIDATION_FAILED` for an unknown or duplicate
+  line) and its quantity must not exceed the delivered line quantity minus quantities already
+  authorized by prior RMAs (`CONFLICT`).
+
+A successful command inserts one `authorized` RMA header and its lines, records one
+`return_authorization` entity change and emits one `enterprise.order.changed.v1` outbox row with
+`aggregate_type='return_authorization'`. It does not change stock, money, the sales order or its
+delivery, and it is not a refund. The command is ops-owned (`approver_ops` in the policy catalog);
+the same action revision/plan and item key replay the existing receipt without a second RMA.
+`GET /v1/customer-context` exposes the customer's prior RMAs with their lines after this migration.
+
 ### `GET /v1/command-receipts/:idempotencyKey`
 
 The key is the composite value printed in `receipt.idempotencyKey`. An existing receipt is
@@ -420,7 +446,7 @@ Receipt fields are `id`, `sandboxId`, `idempotencyKey`, `commandKind`, `actionRe
 `authorizationValidUntil`, `baseExpectedVersions`, sorted `priorReceiptKeys`, `result`
 (`entityType`, `id`, `version`), `entityChanges`, and `createdAt`. A create result is a purchase
 order; a message result is a communication; a goods-receipt result is a delivery; an invoice
-disposition result is an invoice.
+disposition result is an invoice; a return authorization result is a return authorization.
 
 The command endpoint is not exposed to AI tools, the browser or the Nexus application. F08
 accepts the command token only from the private test/operator caller; the application executor

@@ -865,12 +865,15 @@ describe('F12 action proposals and deterministic policy', () => {
               },
               evidenceIds: [availableEvidence],
               payload: {
-                kind: 'enterprise.create_return_authorization',
+                kind: 'enterprise.change_delivery_address',
                 orderId: randomUUID(),
-                deliveryId: randomUUID(),
-                lines: [
-                  { lineId: randomUUID(), quantity: 1, reason: 'damaged' },
-                ],
+                address: {
+                  line1: 'Unsupported handler street 1',
+                  line2: null,
+                  city: 'Hamburg',
+                  postalCode: '20095',
+                  countryCode: 'DE',
+                },
               },
             },
           ],

@@ -3,6 +3,7 @@ import {
   CustomerContextResponseSchema,
   CustomerOrderSummarySchema,
   CustomerOrderSchema,
+  CustomerReturnAuthorizationSchema,
   CustomerTermsSchema,
   CustomerIdentitySchema,
   GetCustomerContextArgsSchema,
@@ -12,6 +13,7 @@ import {
   type CustomerOrder,
   type CustomerOrderSummary,
   type CustomerOrderLine,
+  type CustomerReturnAuthorization,
   type CustomerTerms,
   type CustomerIdentity,
   type EnterpriseProductSummary,
@@ -107,6 +109,31 @@ interface CommunicationRow {
   version: number;
 }
 
+interface ReturnAuthorizationRow {
+  id: string;
+  sales_order_id: string;
+  delivery_id: string;
+  status: string;
+  version: number;
+  created_at: Date;
+}
+
+interface ReturnAuthorizationLineRow {
+  return_authorization_id: string;
+  sales_order_line_id: string;
+  quantity: number;
+  reason: string;
+  version: number;
+  product_id: string;
+  sku: string;
+  product_name: string;
+  category: string;
+  product_status: string;
+  product_version: number;
+  product_created_at: Date;
+  product_updated_at: Date;
+}
+
 function requestContext(request: EnterpriseRequest): EnterpriseReadContext {
   if (!request.enterpriseContext) {
     throw new ProblemException('DEPENDENCY_UNAVAILABLE', 'Sandbox context is unavailable');
@@ -185,7 +212,16 @@ async function queryRows<T>(pool: Pool, text: string, values: unknown[]): Promis
   }
 }
 
-function mapProduct(row: OrderLineRow): EnterpriseProductSummary {
+function mapProduct(row: {
+  product_id: string;
+  sku: string;
+  product_name: string;
+  category: string;
+  product_status: string;
+  product_version: number;
+  product_created_at: Date;
+  product_updated_at: Date;
+}): EnterpriseProductSummary {
   return {
     id: asText(row.product_id),
     sku: asText(row.sku),
@@ -572,6 +608,58 @@ export class CustomerReadController {
       [context.sandboxId, customer.id],
     );
 
+    const returnRows = await queryRows<ReturnAuthorizationRow>(
+      this.pool,
+      `SELECT id, sales_order_id, delivery_id, status, version, created_at
+       FROM enterprise.return_authorizations
+       WHERE sandbox_id = $1 AND customer_id = $2
+       ORDER BY created_at DESC, id DESC
+       LIMIT 21`,
+      [context.sandboxId, customer.id],
+    );
+    const visibleReturns = returnRows.slice(0, 20);
+    const returnLines =
+      visibleReturns.length === 0
+        ? []
+        : await queryRows<ReturnAuthorizationLineRow>(
+            this.pool,
+            `SELECT rl.return_authorization_id, rl.sales_order_line_id, rl.quantity,
+                    rl.reason, rl.version,
+                    pr.id AS product_id, pr.sku, pr.name AS product_name, pr.category,
+                    pr.status AS product_status, pr.version AS product_version,
+                    pr.created_at AS product_created_at, pr.updated_at AS product_updated_at
+             FROM enterprise.return_authorization_lines rl
+             JOIN enterprise.products pr
+               ON pr.sandbox_id = rl.sandbox_id AND pr.id = rl.product_id
+             WHERE rl.sandbox_id = $1 AND rl.return_authorization_id = ANY($2::uuid[])
+             ORDER BY rl.return_authorization_id, rl.sales_order_line_id`,
+            [context.sandboxId, visibleReturns.map((row) => row.id)],
+          );
+    const linesByReturn = new Map<string, ReturnAuthorizationLineRow[]>();
+    for (const line of returnLines) {
+      const group = linesByReturn.get(line.return_authorization_id) ?? [];
+      group.push(line);
+      linesByReturn.set(line.return_authorization_id, group);
+    }
+    const returnAuthorizations: CustomerReturnAuthorization[] = visibleReturns.map(
+      (row) =>
+        checked(CustomerReturnAuthorizationSchema, {
+          id: asText(row.id),
+          salesOrderId: asText(row.sales_order_id),
+          deliveryId: asText(row.delivery_id),
+          status: asText(row.status) as 'authorized',
+          version: asInteger(row.version),
+          createdAt: asIso(row.created_at),
+          lines: (linesByReturn.get(row.id) ?? []).map((line) => ({
+            salesOrderLineId: asText(line.sales_order_line_id),
+            product: mapProduct(line),
+            quantity: asInteger(line.quantity),
+            reason: line.reason as CustomerReturnAuthorization['lines'][number]['reason'],
+            version: asInteger(line.version),
+          })),
+        }),
+    );
+
     return checked(CustomerContextResponseSchema, {
       sandboxId: context.sandboxId,
       businessEffectiveAt: context.businessEffectiveAt.toISOString(),
@@ -594,6 +682,8 @@ export class CustomerReadController {
       communications,
       communicationNextCursor: nextCursor,
       priorCommunicationCount: Number(countRows[0]?.count ?? '0'),
+      returnAuthorizations,
+      returnAuthorizationsTruncated: returnRows.length > 20,
     });
   }
 }

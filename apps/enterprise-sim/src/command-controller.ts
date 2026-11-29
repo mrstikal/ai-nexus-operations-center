@@ -26,6 +26,7 @@ import {
 import { executeCreatePurchaseOrder } from './commands/create-purchase-order.js';
 import { executeInvoiceStatus } from './commands/invoice-status.js';
 import { executePostGoodsReceipt } from './commands/post-goods-receipt.js';
+import { executeReturnAuthorization } from './commands/return-authorization.js';
 import { executeSendMessage } from './commands/send-message.js';
 import { runCommandTransaction } from './commands/transaction.js';
 
@@ -96,6 +97,12 @@ export class CommandController {
       async (commandContext) => {
         if (parsed.data.payloadTemplate.kind === 'enterprise.create_purchase_order') {
           return executeCreatePurchaseOrder(
+            commandContext,
+            parsed.data.payloadTemplate,
+          );
+        }
+        if (parsed.data.payloadTemplate.kind === 'enterprise.create_return_authorization') {
+          return executeReturnAuthorization(
             commandContext,
             parsed.data.payloadTemplate,
           );

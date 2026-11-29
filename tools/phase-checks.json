@@ -3612,9 +3612,33 @@
       ],
       "checkpoint": false,
       "unitTests": [],
-      "integrationTests": [],
+      "integrationTests": [
+        "tests/integration/f37-returns.test.ts"
+      ],
       "e2eTests": [],
-      "artifacts": []
+      "artifacts": [
+        {
+          "path": "packages/enterprise-db/src/schema/returns.ts",
+          "minBytes": 3000
+        },
+        {
+          "path": "packages/enterprise-db/migrations/0013_returns.sql",
+          "minBytes": 3000
+        },
+        {
+          "path": "packages/domain/src/customer/eligibility.ts",
+          "minBytes": 2500
+        },
+        {
+          "path": "apps/enterprise-sim/src/commands/return-authorization.ts",
+          "minBytes": 6000
+        },
+        {
+          "path": "tests/integration/f37-returns.test.ts",
+          "minBytes": 12000
+        }
+      ],
+      "requiresInfrastructure": true
     },
     {
       "id": "F38",

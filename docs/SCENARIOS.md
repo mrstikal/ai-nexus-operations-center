@@ -310,3 +310,26 @@ fixture deliberately omits the invoice number. A reviewer:
 
 The F35 E2E also covers duplicate bytes, a 409 stale correction, a 403 viewer correction, a hostile
 filename/content fixture (inert rendering) and mobile-width keyboard source navigation.
+
+## C return authorization (F37)
+
+`enterprise.create_return_authorization` records a bounded eligible RMA and never a refund, credit or
+stock movement. The application proposes it only from the F36 customer context (exact customer,
+delivered order, terms and current versions). The simulator independently recomputes eligibility:
+
+1. The customer must be active and the order delivered with a delivery date.
+2. The sandbox business date must be at most `min(30, customer terms return window)` calendar days
+   after the delivery date. Day 30 is eligible; day 31, a missing delivery date and a non-positive
+   terms window are rejected (`CONFLICT`).
+3. Each requested line must belong to the order (unknown/duplicate lines are `VALIDATION_FAILED`) and
+   the requested quantity must not exceed the delivered quantity minus quantities already authorized
+   by earlier RMAs (`CONFLICT`). Two concurrent requests are serialized by the command transaction,
+   so the second sees the first RMA and cannot overauthorize.
+4. A stale sales-order/customer version or a customer identifier that does not match the order is
+   rejected (`STALE_STATE`/`CONFLICT`). The whole payload is bound by the canonical item hash, and an
+   ops-approved plan (`approver_ops`) is required before the executor sends it.
+
+A success inserts one `authorized` RMA with its line reasons and emits an
+`enterprise.order.changed.v1` outbox row whose aggregate is the RMA. The existing customer context
+then lists the prior RMAs. Nothing is deleted, paid or returned to inventory; a failed command
+rolls back the RMA, receipt and outbox together.

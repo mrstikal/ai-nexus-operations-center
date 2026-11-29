@@ -176,6 +176,34 @@ export const CUSTOMER_ORDER_MATCHES = ['exact', 'ambiguous', 'none'] as const;
 export const CustomerOrderMatchSchema = z.enum(CUSTOMER_ORDER_MATCHES);
 export type CustomerOrderMatch = z.infer<typeof CustomerOrderMatchSchema>;
 
+export const CustomerReturnAuthorizationLineSchema = z
+  .object({
+    salesOrderLineId: UuidSchema,
+    product: EnterpriseProductSummarySchema,
+    quantity: EnterpriseQuantitySchema,
+    reason: z.enum(['damaged', 'wrong_item', 'not_needed', 'other']),
+    version: EnterpriseVersionSchema,
+  })
+  .strict();
+export type CustomerReturnAuthorizationLine = z.infer<
+  typeof CustomerReturnAuthorizationLineSchema
+>;
+
+export const CustomerReturnAuthorizationSchema = z
+  .object({
+    id: UuidSchema,
+    salesOrderId: UuidSchema,
+    deliveryId: UuidSchema,
+    status: z.literal('authorized'),
+    version: EnterpriseVersionSchema,
+    createdAt: IsoUtcTimestampSchema,
+    lines: z.array(CustomerReturnAuthorizationLineSchema).max(100),
+  })
+  .strict();
+export type CustomerReturnAuthorization = z.infer<
+  typeof CustomerReturnAuthorizationSchema
+>;
+
 export const CustomerContextResponseSchema = z
   .object({
     sandboxId: UuidSchema,
@@ -191,6 +219,8 @@ export const CustomerContextResponseSchema = z
     communications: z.array(CustomerCommunicationSchema).max(CUSTOMER_CONTEXT_MAX_LIMIT),
     communicationNextCursor: z.string().max(512).nullable(),
     priorCommunicationCount: z.number().int().min(0).max(100_000),
+    returnAuthorizations: z.array(CustomerReturnAuthorizationSchema).max(20),
+    returnAuthorizationsTruncated: z.boolean(),
   })
   .strict();
 export type CustomerContextResponse = z.infer<typeof CustomerContextResponseSchema>;
