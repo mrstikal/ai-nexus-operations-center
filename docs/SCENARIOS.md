@@ -247,3 +247,44 @@ tolerance-boundary, price/tax/arithmetic/net mismatch, cumulative partial, over-
 receipt, missing field, duplicate identity/document, wrong currency, ambiguous line, missing PO and
 missing PO line. `pnpm test:integration F33` proves the evidence creation path and the compute tool;
 `pnpm test:unit`/`pnpm verify:phase F33` compare every fixture report exactly.
+
+### reconciliation-v1 workflow (F34)
+
+`reconciliation-v1` composes the shared components in this order:
+
+1. `validate_extract` loads the case document/extraction revision. A missing document, pending
+   extraction, a review-required extraction or any missing required field is a human-input wait
+   with the exact field list; a human correction/reanalysis supplies the values and resumes.
+2. `match_enterprise` resolves the exact purchase order reference through the simulator read port,
+   checks the supplier identity against the order, and calls `enterprise.get_invoice_context` with
+   the supplier, invoice number, PO ID and document hash. An unknown/unregistered invoice is a
+   human-input wait (no AP subsystem creates it). The invoice snapshot is saved as enterprise
+   evidence with its exact invoice version.
+3. `reconcile` re-reads the context, builds the F33 snapshot (stored invoice lines, PO lines,
+   prior invoiced quantities/totals, identity and document-hash matches), runs the pure
+   reconciliation and persists one `reconciliation_report` evidence row with the snapshot, report,
+   `inputHash` and `reportHash`.
+4. `retrieve_policy` binds the current policy revision/content hash and any retrieved policy
+   evidence; missing policy evidence is allowed but never replaces the deterministic result.
+5. `verify` reloads the persisted report, recomputes it from the stored snapshot and refuses a
+   changed hash. A missing-receipt result is a human-input wait and the `reconcile` step is rerun
+   after the goods receipt so it re-reads receipt versions (a delivery-note comparison itself never
+   posts a receipt). An optional independent-review hook may return `supported`, `disputed`,
+   `insufficient` or `unavailable`; anything except `supported` is a human-input wait and no
+   proposal is created. Failed financial checks cannot be overruled by AI.
+6. `compose_report` writes a bounded draft artifact (recommended `mark_reconciled` or
+   `hold_invoice`, report hash, policy evidence IDs, discrepancy count, missing fields).
+7. `propose` creates one immutable finance proposal: `enterprise.mark_invoice_reconciled` for a
+   clean report, or `enterprise.hold_invoice` with a reason mapped from the first blocking rule
+   (duplicate, price/net, tax, quantity, missing receipt, other) for a discrepancy. The bounded
+   report snapshot is the F32 payload; the report ID/hash are evidence references, not authority.
+   Duplicate/mismatch reports never create or re-post an invoice. The run waits for the complete
+   finance approval; rejection/expiry is a permanent workflow failure and nothing is executed.
+8. `execute` lets the shared F13A/F13B executor process the approved revision and surfaces
+   `unknown`/failed execution as unresolved without re-proposing the item; `summarize` records the
+   execution outcome and report hash.
+
+The shipped `northstar-v1` bundle enables the goods-receipt and invoice-disposition kinds for this
+workflow; all of them require `approver_finance` and none is automatic. Replay B is fully
+deterministic: the only model-capable hook is the optional reviewer, and its absence does not
+change the reconciliation or the finance gate.

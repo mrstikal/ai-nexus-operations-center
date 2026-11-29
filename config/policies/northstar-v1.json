@@ -21,6 +21,9 @@
   "enabledActionKinds": [
     "case.add_internal_note",
     "enterprise.create_purchase_order",
-    "enterprise.send_message"
+    "enterprise.send_message",
+    "enterprise.post_goods_receipt",
+    "enterprise.mark_invoice_reconciled",
+    "enterprise.hold_invoice"
   ]
 }

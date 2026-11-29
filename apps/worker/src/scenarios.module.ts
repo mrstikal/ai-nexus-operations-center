@@ -20,6 +20,10 @@ import {
   createSupplyWorkflowDefinition,
   type SupplyWorkflowDependencies,
 } from '@nexus/application/scenarios/supply/steps';
+import {
+  createReconciliationWorkflowDefinition,
+  type ReconciliationWorkflowDependencies,
+} from '@nexus/application/scenarios/reconciliation/steps';
 import type {
   WorkflowDefinition,
   WorkflowTriggerMap,
@@ -37,6 +41,7 @@ import type { Pool } from 'pg';
 
 export interface SupplyScenarioRuntimeValue {
   readonly definition: WorkflowDefinition;
+  readonly reconciliationDefinition: WorkflowDefinition;
   readonly triggerMap: WorkflowTriggerMap;
 }
 
@@ -104,8 +109,20 @@ export function createSupplyScenarioRuntime(
         gateway,
       ),
     };
+    const reconciliationDependencies: ReconciliationWorkflowDependencies = {
+      store: createSupplyWorkflowStore(db),
+      enterprise,
+      policySource,
+      retriever: dependencies.retriever,
+      proposals: dependencies.proposals,
+      // The generic supply store exposes the same artifact/proposal/execution
+      // surface the reconciliation workflow needs.
+      executor: dependencies.executor,
+    };
     return {
       definition: createSupplyWorkflowDefinition(dependencies),
+      reconciliationDefinition:
+        createReconciliationWorkflowDefinition(reconciliationDependencies),
       triggerMap: createSupplyTriggerMap(),
     };
   } catch (error) {

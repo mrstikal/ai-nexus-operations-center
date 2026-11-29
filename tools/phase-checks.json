@@ -3455,9 +3455,29 @@
       ],
       "checkpoint": false,
       "unitTests": [],
-      "integrationTests": [],
+      "integrationTests": [
+        "tests/integration/f34-reconciliation-workflow.test.ts"
+      ],
       "e2eTests": [],
-      "artifacts": []
+      "artifacts": [
+        {
+          "path": "packages/application/src/scenarios/reconciliation/steps.ts",
+          "minBytes": 12000
+        },
+        {
+          "path": "packages/application/src/scenarios/reconciliation/report.ts",
+          "minBytes": 2000
+        },
+        {
+          "path": "packages/application/src/scenarios/reconciliation/definition.ts",
+          "minBytes": 400
+        },
+        {
+          "path": "tests/integration/f34-reconciliation-workflow.test.ts",
+          "minBytes": 12000
+        }
+      ],
+      "requiresInfrastructure": false
     },
     {
       "id": "F35",

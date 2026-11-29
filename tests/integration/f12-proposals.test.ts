@@ -581,6 +581,9 @@ describe('F12 action proposals and deterministic policy', () => {
       'case.add_internal_note',
       'enterprise.create_purchase_order',
       'enterprise.send_message',
+      'enterprise.post_goods_receipt',
+      'enterprise.mark_invoice_reconciled',
+      'enterprise.hold_invoice',
     ]);
     expect(isPolicyAutomatic('case.add_internal_note', bundle)).toBe(true);
     expect(isPolicyAutomatic('enterprise.create_purchase_order', bundle)).toBe(false);
@@ -862,11 +865,12 @@ describe('F12 action proposals and deterministic policy', () => {
               },
               evidenceIds: [availableEvidence],
               payload: {
-                kind: 'enterprise.post_goods_receipt',
-                purchaseOrderId,
-                deliveryReference: 'DELIVERY-1',
-                documentVersionId: randomUUID(),
-                lines: [{ lineId: randomUUID(), quantity: 1 }],
+                kind: 'enterprise.create_return_authorization',
+                orderId: randomUUID(),
+                deliveryId: randomUUID(),
+                lines: [
+                  { lineId: randomUUID(), quantity: 1, reason: 'damaged' },
+                ],
               },
             },
           ],

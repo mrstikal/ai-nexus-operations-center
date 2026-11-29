@@ -71,9 +71,9 @@ Only action kinds that have a compiled policy rule are accepted:
 The other closed `ActionKind` values remain declared contracts for later owning stages. They
 have no compiled handler, so they are rejected regardless of the declared schema. A future kind
 requires an explicit handler, policy rule, tests and an authorizing stage; it does not become
-enabled by adding it to the bundle. The shipped `northstar-v1` bundle still enables only the
-internal note and the F08 purchase-order/message kinds; F34 enables the B kinds for
-`reconciliation-v1`.
+enabled by adding it to the bundle. Since F34 the shipped `northstar-v1` bundle enables the B
+goods-receipt and invoice disposition kinds used by `reconciliation-v1`; the customer kinds
+remain disabled until their owner stages.
 
 No communication, money, inventory or business-status write is automatic. The internal note
 is limited to plain text of at most 2,000 characters and cannot send or mutate enterprise
