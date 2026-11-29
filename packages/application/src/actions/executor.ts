@@ -120,7 +120,8 @@ function itemHash(
 function commandKind(kind: string): EnterpriseCommandKind {
   if (
     kind !== 'enterprise.create_purchase_order' &&
-    kind !== 'enterprise.send_message'
+    kind !== 'enterprise.send_message' &&
+    kind !== 'enterprise.post_goods_receipt'
   ) {
     throw new Error(`Unsupported enterprise execution kind ${kind}`);
   }

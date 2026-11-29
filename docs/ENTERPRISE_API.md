@@ -3,9 +3,10 @@
 Status: F07 exposes read-only purchase-order, inventory, affected-order and supplier-alternative
 facts. F08 adds the private command transport, purchase-order creation, simulated supplier
 messages, command receipts and an origin-tagged enterprise outbox. F30 adds the read-only
-invoice-context route over seeded deliveries and staged invoices. It does not implement the
-application executor, approvals, automatic publishing, goods-receipt or invoice-status commands,
-returns, customer addresses or financial effects; those arrive in later stages.
+invoice-context route over seeded deliveries and staged invoices. F31 adds the verified
+goods-receipt command; it does not implement the application executor, approvals, automatic
+publishing, invoice-status commands, returns, customer addresses or financial effects; those
+arrive in later stages.
 
 ## Runtime boundary
 
@@ -231,15 +232,16 @@ The response contains:
 
 The route performs no reconciliation, tolerance check or status write. Unknown suppliers and
 purchase orders return `NOT_FOUND`; a stored `invoiceId` whose normalized number differs returns
-`CONFLICT`. F30 exposes no receipt or invoice-status command; those are F31/F32.
+`CONFLICT`. F30 exposes no receipt or invoice-status command; F31 adds the goods-receipt command
+and F32 the invoice-status commands.
 
 ## Command transport (F08)
 
 ### `POST /v1/commands/:kind`
 
-Supported kinds are `enterprise.create_purchase_order` and `enterprise.send_message`. An unknown
-kind returns `NOT_FOUND`. The route kind must match `payloadTemplate.kind`; the body sandbox must
-match `X-Nexus-Sandbox-Id`.
+Supported kinds are `enterprise.create_purchase_order`, `enterprise.send_message` and
+`enterprise.post_goods_receipt`. An unknown kind returns `NOT_FOUND`. The route kind must match
+`payloadTemplate.kind`; the body sandbox must match `X-Nexus-Sandbox-Id`.
 
 The JSON body is the accepted constant-payload transport envelope:
 
@@ -319,6 +321,38 @@ deferred receipt bindings are rejected until F13A. It emits one
 `enterprise.communication.created.v1` outbox row with entity ID, `version`, `changedFields` and
 origin. It does not send email or call a supplier.
 
+`enterprise.post_goods_receipt` requires a purchase-order base version and payload fields
+`purchaseOrderId`, `deliveryReference`, `documentVersionId` and 1-32 `lines` of
+`{lineId, quantity}` where `lineId` is a purchase-order line. The 32-line bound keeps the receipt
+inside the 100-row entity-change ledger (delivery + purchase-order + up to three changes per line).
+It locks the purchase order and its lines in line-number order and the sandbox advisory command
+lock, normalizes the delivery reference (NFKC, upper case, alphanumerics only), and rejects:
+
+- a malformed delivery reference (`VALIDATION_FAILED`),
+- a cancelled purchase order, a line outside the order, or a quantity above
+  `orderedQuantity - receivedQuantity` (`CONFLICT`),
+- a base purchase-order version or reference that changed (`STALE_STATE`),
+- a delivery identity already registered, void, or bound to another purchase order (`CONFLICT`),
+- a staged delivery whose product quantities do not match the approved receipt (`CONFLICT`).
+
+A new delivery identity is inserted as `registered` with its lines; an existing staged delivery of
+the same supplier and normalized reference is promoted to `registered` without inserting a second
+identity. Each payload line increments the purchase-order line `receivedQuantity` and the product
+inventory `onHandQuantity` exactly once. The purchase order becomes `received` only when every line
+is fully received; otherwise its status is unchanged. The command emits
+`enterprise.inventory.changed.v1` per product and `enterprise.order.changed.v1` for the order, and
+records delivery/delivery-line/purchase-order/line/inventory entity changes (the inventory change
+uses the product ID, matching the inventory base-version identity). It never marks an invoice,
+creates a payment or moves money. The F30 delivery identity constraints make the same supplier +
+normalized reference unique, so a repeated delivery cannot be posted as a second row.
+
+`documentVersionId` is a Nexus document-version identifier. Under the data-ownership boundary the
+enterprise schema stores no Nexus IDs, so the simulator cannot compare it with a persisted column;
+it is part of the signed canonical payload/item hash and therefore bound to the receipt, while the
+F34 reconciliation workflow must check it against the extracted and corrected document before
+proposing the receipt. The simulator itself verifies the delivery-note identity and quantities
+against the purchase order and any staged delivery row.
+
 The business mutation, receipt, base versions, entity changes and origin-tagged outbox rows
 commit in one transaction. A failure rolls all of them back. F08 writes the outbox as `pending`;
 the table already accepts the plan's event types and the publisher statuses
@@ -340,7 +374,7 @@ Receipt fields are `id`, `sandboxId`, `idempotencyKey`, `commandKind`, `actionRe
 `itemId`, `planHash`, `itemHash`, `status: "succeeded"`, `executeBefore`,
 `authorizationValidUntil`, `baseExpectedVersions`, sorted `priorReceiptKeys`, `result`
 (`entityType`, `id`, `version`), `entityChanges`, and `createdAt`. A create result is a purchase
-order; a message result is a communication.
+order; a message result is a communication; a goods-receipt result is a delivery.
 
 The command endpoint is not exposed to AI tools, the browser or the Nexus application. F08
 accepts the command token only from the private test/operator caller; the application executor
@@ -387,12 +421,12 @@ for the accepted read model.
 
 ## Boundaries
 
-F08 provides only the command transport and two command kinds. It does not provide application
-approval, the executor, automatic outbox publishing, supplier delay messages, goods receipts,
-invoices, returns, customer addresses, chosen alternatives or financial effects. It does not
-expose the Nexus API, create workflow runs, write Nexus audit rows or send real email. Later
-stages add the executor, approval binding, recovery and cross-store workflow behavior behind
-their own contracts.
+F08 provides the command transport and the first two command kinds; F31 extends it with the
+verified goods-receipt kind. F08 itself does not provide application approval, the executor,
+automatic outbox publishing, supplier delay messages, goods receipts, invoices, returns, customer
+addresses, chosen alternatives or financial effects. It does not expose the Nexus API, create
+workflow runs, write Nexus audit rows or send real email. Later stages add the executor, approval
+binding, recovery and cross-store workflow behavior behind their own contracts.
 
 ## Application executor additions (F13A)
 

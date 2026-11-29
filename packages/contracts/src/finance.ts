@@ -25,16 +25,21 @@ export const InvoiceNumberSchema = z
   );
 export type InvoiceNumber = z.infer<typeof InvoiceNumberSchema>;
 
-/** Supplier + normalized invoice number + currency is the duplicate key. */
-export function normalizeInvoiceNumber(value: string): string {
+/** NFKC, upper case, alphanumerics only; preserves nothing else. */
+export function normalizeDocumentNumber(value: string): string {
   const normalized = value
     .normalize('NFKC')
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, '');
   if (normalized.length === 0 || normalized.length > 64) {
-    throw new Error('Invoice number cannot be normalized to a bounded value');
+    throw new Error('Document number cannot be normalized to a bounded value');
   }
   return normalized;
+}
+
+/** Supplier + normalized invoice number + currency is the duplicate key. */
+export function normalizeInvoiceNumber(value: string): string {
+  return normalizeDocumentNumber(value);
 }
 
 export const INVOICE_STATUSES = [

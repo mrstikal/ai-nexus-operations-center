@@ -183,14 +183,18 @@ to Nexus.
 The F30 seed adds exactly 8 baseline deliveries and 10 staged invoices under
 `fixtures/company/{deliveries,invoices}.json`. Registered deliveries reproduce the F07
 received-quantity facts of the existing purchase orders; staged deliveries stay within the
-unreceived quantity. Invoice line/header totals are validated at seed time. These are read facts:
-the receipt write arrives in F31 and invoice status writes in F32, so no finance DML exists yet.
-`enterprise_app` receives `SELECT` only on the five finance tables.
+unreceived quantity. Invoice line/header totals are validated at seed time. The F31 goods-receipt
+command adds scoped `INSERT` on `deliveries`/`delivery_lines`, column-scoped
+`UPDATE (status, version, updated_at)` on `deliveries` and
+`UPDATE (received_quantity, version, updated_at)` on `purchase_order_lines`; its receipt effects
+change the delivery status, purchase-order line/inventory quantities and versions atomically.
+Invoice status writes are still absent (F32), and `enterprise_app` keeps `SELECT` only on the
+invoice tables.
 
-Source: `packages/enterprise-db/migrations/0009_finance.sql`,
+Source: `packages/enterprise-db/migrations/{0009_finance,0010_goods_receipt}.sql`,
 `packages/enterprise-db/src/{schema/finance,seed}.ts`, `fixtures/company/{deliveries,invoices}.json`,
-[ENTERPRISE_API.md](ENTERPRISE_API.md). Recheck when the finance schema, seed counts or read
-contracts change.
+[ENTERPRISE_API.md](ENTERPRISE_API.md). Recheck when the finance schema, seed counts, receipt
+grants or read contracts change.
 
 ## Durable events (F10)
 

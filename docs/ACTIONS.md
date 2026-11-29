@@ -64,11 +64,14 @@ Only action kinds that have a compiled policy rule are accepted:
 | `case.add_internal_note` | Internal note | none | no | yes, if enabled |
 | `enterprise.create_purchase_order` | Purchase order | `approver_ops` | yes | never |
 | `enterprise.send_message` | Message | `approver_ops` | no | never |
+| `enterprise.post_goods_receipt` | Goods receipt | `approver_finance` | no | never |
 
 The other closed `ActionKind` values remain declared contracts for later owning stages. They
-have no F12 handler, so F12 rejects them regardless of the declared schema. A future kind
+have no compiled handler, so they are rejected regardless of the declared schema. A future kind
 requires an explicit handler, policy rule, tests and an authorizing stage; it does not become
-enabled by adding it to the bundle.
+enabled by adding it to the bundle. The shipped `northstar-v1` bundle still enables only the
+internal note and the F08 purchase-order/message kinds; F34 enables the B kinds for
+`reconciliation-v1`.
 
 No communication, money, inventory or business-status write is automatic. The internal note
 is limited to plain text of at most 2,000 characters and cannot send or mutate enterprise

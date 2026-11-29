@@ -3332,9 +3332,25 @@
       ],
       "checkpoint": false,
       "unitTests": [],
-      "integrationTests": [],
+      "integrationTests": [
+        "tests/integration/f31-goods-receipt.test.ts"
+      ],
       "e2eTests": [],
-      "artifacts": []
+      "artifacts": [
+        {
+          "path": "apps/enterprise-sim/src/commands/post-goods-receipt.ts",
+          "minBytes": 6000
+        },
+        {
+          "path": "packages/enterprise-db/migrations/0010_goods_receipt.sql",
+          "minBytes": 800
+        },
+        {
+          "path": "tests/integration/f31-goods-receipt.test.ts",
+          "minBytes": 8000
+        }
+      ],
+      "requiresInfrastructure": true
     },
     {
       "id": "F32",

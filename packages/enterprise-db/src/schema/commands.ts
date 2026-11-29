@@ -55,13 +55,13 @@ export const commandReceipts = enterpriseSchema.table(
     ),
     check(
       'command_receipts_kind_check',
-      sql`${table.commandKind} IN ('enterprise.create_purchase_order', 'enterprise.send_message')`,
+      sql`${table.commandKind} IN ('enterprise.create_purchase_order', 'enterprise.send_message', 'enterprise.post_goods_receipt')`,
     ),
     check('command_receipts_plan_hash_check', sql`${table.planHash} ~ ${sql.raw(`'${hashCheck}'`)}`),
     check('command_receipts_item_hash_check', sql`${table.itemHash} ~ ${sql.raw(`'${hashCheck}'`)}`),
     check(
       'command_receipts_result_type_check',
-      sql`${table.resultEntityType} IN ('purchase_order', 'communication')`,
+      sql`${table.resultEntityType} IN ('purchase_order', 'communication', 'delivery')`,
     ),
     check(
       'command_receipts_result_version_check',
@@ -74,7 +74,7 @@ export const commandReceipts = enterpriseSchema.table(
     ),
     check(
       'command_receipts_kind_result_check',
-      sql`(${table.commandKind} = 'enterprise.create_purchase_order' AND ${table.resultEntityType} = 'purchase_order') OR (${table.commandKind} = 'enterprise.send_message' AND ${table.resultEntityType} = 'communication')`,
+      sql`(${table.commandKind} = 'enterprise.create_purchase_order' AND ${table.resultEntityType} = 'purchase_order') OR (${table.commandKind} = 'enterprise.send_message' AND ${table.resultEntityType} = 'communication') OR (${table.commandKind} = 'enterprise.post_goods_receipt' AND ${table.resultEntityType} = 'delivery')`,
     ),
   ],
 );
@@ -162,7 +162,7 @@ export const commandReceiptEntityChanges = enterpriseSchema.table(
     ),
     check(
       'command_receipt_changes_entity_type_check',
-      sql`${table.entityType} IN ('purchase_order', 'purchase_order_line', 'inventory', 'communication')`,
+      sql`${table.entityType} IN ('purchase_order', 'purchase_order_line', 'inventory', 'communication', 'delivery', 'delivery_line')`,
     ),
     check(
       'command_receipt_changes_versions_check',

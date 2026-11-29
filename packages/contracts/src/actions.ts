@@ -188,9 +188,16 @@ export const PostGoodsReceiptPayloadSchema = z
     purchaseOrderId: UuidSchema,
     deliveryReference: z.string().min(1).max(100),
     documentVersionId: UuidSchema,
-    lines: z.array(GoodsReceiptLineSchema).min(1).max(100),
+    // Each line yields a delivery-line, purchase-order-line and at most one
+    // inventory entity change; 32 lines stay within the 100-change receipt
+    // ledger bound together with the delivery and purchase-order changes.
+    lines: z.array(GoodsReceiptLineSchema).min(1).max(32),
   })
   .strict();
+
+export type PostGoodsReceiptPayload = z.infer<
+  typeof PostGoodsReceiptPayloadSchema
+>;
 
 export const CreateReplacementShipmentPayloadSchema = z
   .object({

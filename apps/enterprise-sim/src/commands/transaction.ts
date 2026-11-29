@@ -29,15 +29,16 @@ export interface CommandContext {
 export interface CommandOutboxEvent {
   readonly eventType:
     | 'enterprise.inventory.changed.v1'
+    | 'enterprise.order.changed.v1'
     | 'enterprise.communication.created.v1';
-  readonly aggregateType: 'inventory' | 'communication';
+  readonly aggregateType: 'inventory' | 'purchase_order' | 'communication';
   readonly aggregateId: string;
   readonly aggregateVersion: number;
   readonly payload: Record<string, unknown>;
 }
 
 export interface CommandEffect {
-  readonly resultEntityType: 'purchase_order' | 'communication';
+  readonly resultEntityType: 'purchase_order' | 'communication' | 'delivery';
   readonly resultEntityId: string;
   readonly resultEntityVersion: number;
   readonly entityChanges: EnterpriseCommandEntityChange[];

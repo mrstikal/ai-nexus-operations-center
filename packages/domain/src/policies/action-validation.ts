@@ -13,7 +13,11 @@ export const MAX_ACTION_PLAN_ITEMS = 6;
 export const HARD_FINANCE_THRESHOLD_MINOR = 50_000n;
 export const HARD_APPROVAL_TTL_HOURS = 24;
 
-export type CompiledActionHandler = 'internal_note' | 'purchase_order' | 'message';
+export type CompiledActionHandler =
+  | 'internal_note'
+  | 'purchase_order'
+  | 'message'
+  | 'goods_receipt';
 
 export interface CompiledActionRule {
   readonly handler: CompiledActionHandler;
@@ -38,6 +42,12 @@ export const ACTION_HANDLER_CATALOG = {
   'enterprise.send_message': {
     handler: 'message',
     approvalRoles: ['approver_ops'],
+    automaticAllowed: false,
+    financeThresholdApplies: false,
+  },
+  'enterprise.post_goods_receipt': {
+    handler: 'goods_receipt',
+    approvalRoles: ['approver_finance'],
     automaticAllowed: false,
     financeThresholdApplies: false,
   },

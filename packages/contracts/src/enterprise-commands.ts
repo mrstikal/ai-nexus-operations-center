@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   CreatePurchaseOrderPayloadSchema,
+  PostGoodsReceiptPayloadSchema,
   SendMessagePayloadSchema,
 } from './actions.js';
 import {
@@ -12,6 +13,7 @@ import {
 export const ENTERPRISE_COMMAND_KINDS = [
   'enterprise.create_purchase_order',
   'enterprise.send_message',
+  'enterprise.post_goods_receipt',
 ] as const;
 
 export const EnterpriseCommandKindSchema = z.enum(ENTERPRISE_COMMAND_KINDS);
@@ -56,13 +58,14 @@ export const EnterpriseReceiptKeySchema = z
   .min(1)
   .max(400)
   .regex(
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}:enterprise\.(?:create_purchase_order|send_message)$/i,
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}:enterprise\.(?:create_purchase_order|send_message|post_goods_receipt)$/i,
     'Expected the composite sandbox:revision:item:command receipt key',
   );
 
 export const EnterpriseCommandPayloadSchema = z.union([
   CreatePurchaseOrderPayloadSchema,
   SendMessagePayloadSchema,
+  PostGoodsReceiptPayloadSchema,
 ]);
 export type EnterpriseCommandPayload = z.infer<
   typeof EnterpriseCommandPayloadSchema
@@ -93,6 +96,8 @@ export const EnterpriseCommandEntityChangeSchema = z
       'purchase_order_line',
       'inventory',
       'communication',
+      'delivery',
+      'delivery_line',
     ]),
     id: UuidSchema,
     beforeVersion: z.number().int().min(0).max(2_147_483_647).nullable(),
@@ -120,7 +125,7 @@ export const EnterpriseCommandReceiptSchema = z
     priorReceiptKeys: z.array(EnterpriseReceiptKeySchema).max(20),
     result: z
       .object({
-        entityType: z.enum(['purchase_order', 'communication']),
+        entityType: z.enum(['purchase_order', 'communication', 'delivery']),
         id: UuidSchema,
         version: z.number().int().min(1).max(2_147_483_647),
       })
