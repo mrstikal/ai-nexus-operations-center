@@ -97,6 +97,45 @@ export const DocumentExtractionV1Schema = z
   });
 export type DocumentExtractionV1 = z.infer<typeof DocumentExtractionV1Schema>;
 
+export const DocumentVisionFieldV1Schema = z
+  .object({
+    values: z
+      .array(
+        z
+          .object({
+            field: ExtractionFieldNameSchema,
+            value: z.string().min(1).max(5000).nullable(),
+            confidence: z.number().min(0).max(100),
+            reviewReason: z.string().min(1).max(500).nullable(),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(20),
+  })
+  .strict()
+  .superRefine((output, context) => {
+    const seen = new Set<string>();
+    for (const entry of output.values) {
+      if (seen.has(entry.field)) {
+        context.addIssue({
+          code: 'custom',
+          path: ['values'],
+          message: 'A vision result may contain each field only once',
+        });
+      }
+      seen.add(entry.field);
+      if (entry.value === null && entry.reviewReason === null) {
+        context.addIssue({
+          code: 'custom',
+          path: ['values'],
+          message: 'A missing vision value requires a review reason',
+        });
+      }
+    }
+  });
+export type DocumentVisionFieldV1 = z.infer<typeof DocumentVisionFieldV1Schema>;
+
 export const AnalysisFindingV1Schema = z
   .object({
     kind: z.enum(['verified_fact', 'assumption', 'interpretation', 'unresolved']),
@@ -192,6 +231,12 @@ export const AI_OUTPUT_REGISTRY: readonly AiOutputRegistration[] = Object.freeze
     1,
     'extract',
     DocumentExtractionV1Schema as z.ZodType<JsonValue>,
+  ),
+  registration(
+    'document.vision_field.v1',
+    1,
+    'vision',
+    DocumentVisionFieldV1Schema as z.ZodType<JsonValue>,
   ),
   registration(
     'analysis.recommendation.v1',

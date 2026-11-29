@@ -5,16 +5,18 @@ import {
   IsoUtcTimestampSchema,
   UuidSchema,
 } from './common.js';
-import { FieldSourceSchema } from './evidence.js';
+import { BoundingBoxSchema, FieldSourceSchema } from './evidence.js';
 
 export const MAX_DOCUMENT_BYTES = 15 * 1024 * 1024;
 export const MAX_DOCUMENT_FILENAME_LENGTH = 200;
 export const MAX_EXTRACTED_PAGES = 20;
 export const MAX_PAGE_TEXT_CHARS = 200_000;
+export const MAX_EXTRACTED_WORDS_PER_PAGE = 5_000;
+export const MAX_EXTRACTED_WORD_CHARS = 200;
 export const MAX_EMAIL_ATTACHMENTS = 10;
 export const MAX_ATTACHMENT_BASE64_CHARS =
   Math.ceil((MAX_DOCUMENT_BYTES * 4) / 3) + 16;
-export const DOCUMENT_PARSER_VERSION = 'f16-digital-v1';
+export const DOCUMENT_PARSER_VERSION = 'f26-ocr-v1';
 export const DOCUMENT_TEXT_DENSITY_MIN_CHARS = 40;
 
 export const DOCUMENT_STATUSES = [
@@ -111,6 +113,11 @@ export type DocumentExtractionStatus = z.infer<
 
 export const EXTRACTION_REASON_CODES = [
   'OCR_REQUIRED',
+  'LOW_OCR_CONFIDENCE',
+  'OCR_FAILED',
+  'OCR_TIMEOUT',
+  'VISION_PRICING_UNKNOWN',
+  'VISION_UNAVAILABLE',
   'ENCRYPTED',
   'MALFORMED',
   'PAGE_LIMIT',
@@ -124,13 +131,55 @@ export const EXTRACTION_REASON_CODES = [
 export const ExtractionReasonCodeSchema = z.enum(EXTRACTION_REASON_CODES);
 export type ExtractionReasonCode = z.infer<typeof ExtractionReasonCodeSchema>;
 
+export const ExtractedWordSchema = z
+  .object({
+    text: z.string().min(1).max(MAX_EXTRACTED_WORD_CHARS),
+    start: z.number().int().nonnegative().max(MAX_PAGE_TEXT_CHARS),
+    end: z.number().int().positive().max(MAX_PAGE_TEXT_CHARS),
+    confidence: z.number().min(0).max(100),
+    bbox: BoundingBoxSchema,
+  })
+  .strict()
+  .refine((word) => word.end > word.start, 'word end must be greater than start');
+export type ExtractedWord = z.infer<typeof ExtractedWordSchema>;
+
 export const ExtractedPageSchema = z
   .object({
     page: z.number().int().min(1).max(MAX_EXTRACTED_PAGES),
     text: z.string().max(MAX_PAGE_TEXT_CHARS),
     charCount: z.number().int().nonnegative().max(MAX_PAGE_TEXT_CHARS),
+    words: z.array(ExtractedWordSchema).max(MAX_EXTRACTED_WORDS_PER_PAGE).optional(),
   })
-  .strict();
+  .strict()
+  .superRefine((page, context) => {
+    if (!page.words) {
+      return;
+    }
+    const characters = Array.from(page.text);
+    let previousEnd = 0;
+    for (const word of page.words) {
+      if (
+        word.end > page.charCount ||
+        characters.slice(word.start, word.end).join('') !== word.text
+      ) {
+        context.addIssue({
+          code: 'custom',
+          message: 'A word box must point at its exact page-text span',
+          path: ['words'],
+        });
+        return;
+      }
+      if (word.start < previousEnd) {
+        context.addIssue({
+          code: 'custom',
+          message: 'Word boxes must be ordered and must not overlap',
+          path: ['words'],
+        });
+        return;
+      }
+      previousEnd = word.end;
+    }
+  });
 export type ExtractedPage = z.infer<typeof ExtractedPageSchema>;
 
 export const ExtractedAttachmentSchema = z

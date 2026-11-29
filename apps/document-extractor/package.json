@@ -10,11 +10,14 @@
     "start": "node dist/main.js"
   },
   "dependencies": {
+    "@napi-rs/canvas": "1.2.1",
     "@nexus/contracts": "workspace:*",
     "mailparser": "3.15.0",
-    "pdfjs-dist": "6.5.438"
+    "pdfjs-dist": "6.5.438",
+    "sharp": "0.35.5"
   },
   "devDependencies": {
-    "@types/node": "26.6.11"
+    "@types/node": "26.6.11",
+    "pdf-lib": "1.17.1"
   }
 }

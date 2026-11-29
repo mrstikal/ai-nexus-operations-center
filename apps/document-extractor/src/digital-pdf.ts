@@ -3,11 +3,20 @@ import {
   MAX_EXTRACTED_PAGES,
   type DocumentExtractionResult,
   type ExtractedPage,
+  type ExtractionReasonCode,
 } from '@nexus/contracts';
+import { OCR_REVIEW_MEAN_CONFIDENCE, effectiveOcrBudget } from './limits.js';
+import {
+  OcrFailureError,
+  OcrTimeoutError,
+  OcrUnavailableError,
+  type OcrEngine,
+} from './ocr.js';
+import { hasPdfEncryptionMarker, rasterizePdfPages } from './rasterize.js';
 import {
   ExtractorRejection,
   buildPage,
-  hasInsufficientText,
+  isLowDensityPage,
   validatePages,
 } from './validate.js';
 
@@ -34,14 +43,20 @@ function isMalformedError(error: unknown): boolean {
   );
 }
 
+function hasContent(value: string): boolean {
+  return /\S/u.test(value);
+}
+
 export async function extractDigitalPdf(input: {
   readonly bytes: Buffer;
   readonly jobToken: string;
+  readonly requestTimeoutMs: number;
+  readonly ocr: OcrEngine | null;
 }): Promise<DocumentExtractionResult> {
-  const trailer = input.bytes
-    .subarray(Math.max(0, input.bytes.length - 8192))
-    .toString('latin1');
-  if (/\/Encrypt\s+\d+\s+\d+\s+R/.test(trailer)) {
+  // The budget covers PDF text extraction, rasterization and OCR, not only the
+  // OCR calls, so the whole extraction phase stays below the request timeout.
+  const deadline = Date.now() + effectiveOcrBudget(input.requestTimeoutMs);
+  if (hasPdfEncryptionMarker(input.bytes)) {
     throw new ExtractorRejection('ENCRYPTED', 'Encrypted PDFs are rejected');
   }
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
@@ -92,16 +107,92 @@ export async function extractDigitalPdf(input: {
       page.cleanup();
       pages.push(buildPage(pageNumber, text));
     }
-    const ordered = validatePages(pages, document.numPages);
-    const needsReview = hasInsufficientText(ordered);
+    const ordered = [...validatePages(pages, document.numPages)];
+    const lowDensity = ordered.filter(isLowDensityPage);
+    if (lowDensity.length === 0) {
+      return {
+        jobToken: input.jobToken,
+        parserVersion: DOCUMENT_PARSER_VERSION,
+        format: 'digital_pdf',
+        status: 'ready',
+        reasonCode: null,
+        pageCount: ordered.length,
+        pages: ordered,
+        attachments: [],
+      };
+    }
+    if (!input.ocr) {
+      return {
+        jobToken: input.jobToken,
+        parserVersion: DOCUMENT_PARSER_VERSION,
+        format: 'digital_pdf',
+        status: 'needs_review',
+        reasonCode: 'OCR_REQUIRED',
+        pageCount: ordered.length,
+        pages: ordered,
+        attachments: [],
+      };
+    }
+
+    const byPage = new Map<number, ExtractedPage>();
+    for (const page of ordered) {
+      byPage.set(page.page, page);
+    }
+    let ocrFailure: ExtractionReasonCode | null = null;
+    let lowConfidence = false;
+    let emptyPage = false;
+    for await (const raster of rasterizePdfPages({
+      bytes: input.bytes,
+      pageNumbers: lowDensity.map((page) => page.page),
+    })) {
+      const source = byPage.get(raster.page);
+      if (!source) {
+        continue;
+      }
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) {
+        ocrFailure = 'OCR_TIMEOUT';
+        break;
+      }
+      try {
+        const ocr = await input.ocr.recognize({
+          png: raster.png,
+          timeoutMs: remaining,
+        });
+        if (!hasContent(ocr.text)) {
+          emptyPage = true;
+        } else if (ocr.meanConfidence < OCR_REVIEW_MEAN_CONFIDENCE) {
+          lowConfidence = true;
+        }
+        byPage.set(raster.page, buildPage(raster.page, ocr.text, ocr.words));
+      } catch (error) {
+        if (error instanceof ExtractorRejection) {
+          throw error;
+        }
+        ocrFailure =
+          error instanceof OcrTimeoutError
+            ? 'OCR_TIMEOUT'
+            : error instanceof OcrUnavailableError
+              ? 'OCR_REQUIRED'
+              : error instanceof OcrFailureError
+                ? 'OCR_FAILED'
+                : 'OCR_FAILED';
+        break;
+      }
+    }
+    const finalPages = ordered.map(
+      (page) => byPage.get(page.page) ?? page,
+    );
+    const reasonCode: ExtractionReasonCode | null =
+      ocrFailure ?? (emptyPage ? 'NO_TEXT' : lowConfidence ? 'LOW_OCR_CONFIDENCE' : null);
     return {
       jobToken: input.jobToken,
       parserVersion: DOCUMENT_PARSER_VERSION,
       format: 'digital_pdf',
-      status: needsReview ? 'needs_review' : 'ready',
-      reasonCode: needsReview ? 'OCR_REQUIRED' : null,
-      pageCount: ordered.length,
-      pages: ordered,
+      status: reasonCode === null ? 'ready' : 'needs_review',
+      reasonCode,
+      pageCount: finalPages.length,
+      pages: finalPages,
       attachments: [],
     };
   } catch (error) {

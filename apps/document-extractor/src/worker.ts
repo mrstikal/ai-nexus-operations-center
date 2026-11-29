@@ -7,6 +7,7 @@ interface WorkerInput {
   readonly jobToken: string;
   readonly mediaType: DocumentMediaType;
   readonly bytes: Uint8Array;
+  readonly requestTimeoutMs: number;
 }
 
 if (!parentPort) {
@@ -18,6 +19,7 @@ void dispatch({
   jobToken: input.jobToken,
   mediaType: input.mediaType,
   bytes: Buffer.from(input.bytes),
+  requestTimeoutMs: input.requestTimeoutMs,
 })
   .then((result) => {
     parentPort?.postMessage({ ok: true, result });

@@ -109,11 +109,17 @@ export function replayKeyFor(
       content: message.content.map((content) =>
         content.kind === 'text'
           ? { kind: 'text' as const, text: normalizeReplayText(content.text) }
-          : {
-              kind: 'image_ref' as const,
-              documentVersionId: content.documentVersionId,
-              page: content.page,
-            },
+          : content.kind === 'image_ref'
+            ? {
+                kind: 'image_ref' as const,
+                documentVersionId: content.documentVersionId,
+                page: content.page,
+              }
+            : {
+                kind: 'image_data' as const,
+                mediaType: content.mediaType,
+                base64: content.base64,
+              },
       ),
     })),
   };

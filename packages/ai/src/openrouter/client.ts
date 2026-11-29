@@ -71,6 +71,15 @@ function mapMessageContent(
             false,
           );
         }
+        if (content.kind === 'image_data') {
+          parts.push({
+            type: 'image_url',
+            image_url: {
+              url: `data:${content.mediaType};base64,${content.base64}`,
+            },
+          });
+          continue;
+        }
         if (!options.resolveImage) {
           throw new GatewayProviderError(
             'UNAVAILABLE',

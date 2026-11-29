@@ -1,9 +1,43 @@
 # Isolated document extractor image. F66 owns the final multi-service packaging;
 # this stage builds and runs only the parser service with no application data.
+
+# Tesseract CLI 5.5.4 is built from the pinned source archive and the English
+# tessdata_fast model is commit- and hash-pinned; the distro's older binary is not
+# used. This stage is first so it can be built and verified on its own.
+FROM node:26.13.1-bookworm-slim AS tesseract
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential cmake pkg-config ca-certificates curl \
+    libpng-dev libjpeg62-turbo-dev libtiff-dev libwebp-dev libopenjp2-7-dev \
+    zlib1g-dev libpango1.0-dev libicu-dev libarchive-dev libcurl4-openssl-dev \
+    libgif-dev libleptonica-dev \
+    && rm -rf /var/lib/apt/lists/*
+RUN curl -fsSL -o /tmp/tesseract.tar.gz \
+      https://github.com/tesseract-ocr/tesseract/archive/refs/tags/5.5.4.tar.gz \
+    && echo "a8dbf8b8c8ee427ff6ad1d99116502feaf59440af1adb893caf60a6576826cf4  /tmp/tesseract.tar.gz" \
+      | sha256sum -c - \
+    && mkdir -p /src \
+    && tar -xzf /tmp/tesseract.tar.gz -C /src --strip-components=1 \
+    && cmake -S /src -B /src/build \
+      -DCMAKE_BUILD_TYPE=Release \
+      -DCMAKE_INSTALL_PREFIX=/opt/tesseract \
+      -DBUILD_TRAINING_TOOLS=OFF \
+      -DBUILD_TESTS=OFF \
+      -DINSTALL_CONFIGS=ON \
+    && cmake --build /src/build --target install -j2 \
+    && mkdir -p /opt/tesseract/tessdata \
+    && curl -fsSL -o /opt/tesseract/tessdata/eng.traineddata \
+      https://github.com/tesseract-ocr/tessdata_fast/raw/923915d4ced2a7235221788285785a29c4a42d4a/eng.traineddata \
+    && echo "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2  /opt/tesseract/tessdata/eng.traineddata" \
+      | sha256sum -c - \
+    && cp -r /opt/tesseract/share/tessdata/configs /opt/tesseract/tessdata/ \
+    && cp -r /opt/tesseract/share/tessdata/tessconfigs /opt/tesseract/tessdata/
+
 FROM node:26.13.1-bookworm-slim AS build
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
-RUN corepack enable
+# Node 26 images no longer ship Corepack; install the pinned pnpm directly.
+RUN npm install --global pnpm@12.23.0
 WORKDIR /app
 COPY . .
 RUN pnpm install --frozen-lockfile
@@ -11,7 +45,18 @@ RUN pnpm --filter @nexus/contracts --filter @nexus/document-extractor build
 
 FROM node:26.13.1-bookworm-slim AS runtime
 ENV NODE_ENV=production
+ENV LD_LIBRARY_PATH=/opt/tesseract/lib
+ENV PATH=/opt/tesseract/bin:$PATH
+ENV NEXUS_TESSERACT_BIN=/opt/tesseract/bin/tesseract
+ENV NEXUS_TESSDATA_DIR=/opt/tesseract/tessdata
+ENV NEXUS_TESSERACT_LIB_DIR=/opt/tesseract/lib
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libpng16-16 libjpeg62-turbo libtiff6 libwebp7 libopenjp2-7 \
+    libpango-1.0-0 libpangocairo-1.0-0 libicu72 libarchive13 libcurl4 libgif7 \
+    liblept5 libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
+COPY --from=tesseract /opt/tesseract /opt/tesseract
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/apps/document-extractor/node_modules ./apps/document-extractor/node_modules
 COPY --from=build /app/apps/document-extractor/package.json ./apps/document-extractor/package.json

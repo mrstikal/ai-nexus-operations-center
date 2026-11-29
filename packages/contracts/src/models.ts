@@ -68,6 +68,8 @@ export const ToolDefinitionSchema = z
   .strict();
 export type ToolDefinition = z.infer<typeof ToolDefinitionSchema>;
 
+export const MAX_VISION_CROP_BASE64_CHARS = 8 * 1024 * 1024;
+
 export const ModelMessageContentSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('text'), text: z.string().min(1).max(16_000) }).strict(),
   z
@@ -75,6 +77,13 @@ export const ModelMessageContentSchema = z.discriminatedUnion('kind', [
       kind: z.literal('image_ref'),
       documentVersionId: EntityIdSchema,
       page: z.number().int().positive().max(1000),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal('image_data'),
+      mediaType: z.enum(['image/png', 'image/jpeg']),
+      base64: z.string().min(1).max(MAX_VISION_CROP_BASE64_CHARS),
     })
     .strict(),
 ]);

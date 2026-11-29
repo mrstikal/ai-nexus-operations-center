@@ -239,6 +239,62 @@
         },
         "recordedUsage": null
       }
+    },
+    {
+      "recordId": "vision-invoice-number-success",
+      "request": {
+        "role": "vision",
+        "capabilities": [
+          "vision",
+          "structured_json"
+        ],
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "kind": "text",
+                "text": "Read only these fields from the selected page crops: invoice_number. Return a value only when it is legible."
+              },
+              {
+                "kind": "image_data",
+                "mediaType": "image/png",
+                "base64": "aGVsbG8="
+              }
+            ]
+          }
+        ],
+        "outputSchemaId": "document.vision_field.v1",
+        "allowedToolNames": [],
+        "workflowRunId": null,
+        "budgetAccountId": null,
+        "maxOutputTokens": 1000,
+        "stream": false
+      },
+      "promptVersion": "aeef0bb0ec5c1ff823dcee63049667040f2412173963be4dd80e0e0b2726930c",
+      "configRevision": "models-default-2026-11-26",
+      "schemaVersion": 1,
+      "route": {
+        "provider": "replay",
+        "model": "replay-v1"
+      },
+      "outcome": {
+        "kind": "success",
+        "output": {
+          "values": [
+            {
+              "field": "invoice_number",
+              "value": "INV-2026-0042",
+              "confidence": 92,
+              "reviewReason": null
+            }
+          ]
+        },
+        "recordedUsage": {
+          "inputTokens": 120,
+          "outputTokens": 24
+        }
+      }
     }
   ],
   "failureFixtures": [

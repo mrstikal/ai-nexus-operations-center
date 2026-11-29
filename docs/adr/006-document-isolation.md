@@ -97,12 +97,14 @@ architecture. F16 extends this file with the isolated parser as built.
   `(sandbox, blob hash, parser version)`, retry transport failures at most
   three times and finalize status, audit and `nexus.document.ready.v1`
   transactionally.
-- Encrypted, malformed and oversized documents become `rejected`. PDF pages
-  (and image documents until F26) with fewer than 40 non-whitespace characters
-  become `needs_review` with `OCR_REQUIRED`; text and email pages require only
-  at least one non-whitespace character, and whitespace-only content becomes
-  `needs_review` with `NO_TEXT`. Nothing is marked `ready` without actual
-  extracted content.
+- Encrypted, malformed and oversized documents become `rejected`. A PDF page
+  with fewer than 40 non-whitespace characters is rasterized and OCR'd by the
+  F26 pipeline; without an available OCR engine it becomes `needs_review` with
+  `OCR_REQUIRED`, and an OCR failure, timeout or low confidence becomes
+  `needs_review` with the typed reason. PNG/JPEG uploads are normalized and
+  OCR'd directly. Text and email pages require only at least one non-whitespace
+  character, and whitespace-only content becomes `needs_review` with `NO_TEXT`.
+  Nothing is marked `ready` without actual extracted content.
 - `apps/worker/src/document.module.ts` runs the document loop when
   `NEXUS_EXTRACTOR_URL` is configured. The API process has no parser
   dependency.

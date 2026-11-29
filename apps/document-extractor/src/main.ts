@@ -33,6 +33,8 @@ const DEFAULT_PORT = 8091;
 const DEFAULT_TIMEOUT_MS = 120_000;
 const MAX_CONFIGURED_BODY_BYTES = 64 * 1024 * 1024;
 const WORKER_MEMORY_MB = 256;
+const DEFAULT_CONCURRENCY = 1;
+const MAX_CONCURRENCY = 4;
 
 function positiveInteger(value: string | undefined, fallback: number): number {
   if (value === undefined || value.trim() === '') {
@@ -189,11 +191,15 @@ export interface ExtractorOptions {
   readonly port: number;
   readonly timeoutMs: number;
   readonly maxBodyBytes: number;
+  readonly maxConcurrent: number;
 }
 
 export function createExtractorServer(options: ExtractorOptions) {
+  let activeJobs = 0;
   return createServer((request, response) => {
-    void handle(request, response, options);
+    void handle(request, response, options, () => activeJobs, (delta) => {
+      activeJobs += delta;
+    });
   });
 }
 
@@ -201,6 +207,8 @@ async function handle(
   request: IncomingMessage,
   response: ServerResponse,
   options: ExtractorOptions,
+  activeJobs: () => number,
+  adjustActive: (delta: number) => void,
 ): Promise<void> {
   if (request.method === 'GET' && request.url === '/healthz') {
     sendJson(response, 200, {
@@ -244,9 +252,19 @@ async function handle(
     return;
   }
 
+  if (activeJobs() >= options.maxConcurrent) {
+    sendProblem(response, 429, 'Extractor concurrency limit reached');
+    return;
+  }
+  adjustActive(1);
   try {
     const result = await runExtraction(
-      { jobToken, mediaType: mediaType.data, bytes },
+      {
+        jobToken,
+        mediaType: mediaType.data,
+        bytes,
+        requestTimeoutMs: options.timeoutMs,
+      },
       options.timeoutMs,
     );
     sendJson(response, 200, result);
@@ -264,6 +282,8 @@ async function handle(
       return;
     }
     sendProblem(response, 500, 'Extraction failed safely');
+  } finally {
+    adjustActive(-1);
   }
 }
 
@@ -278,7 +298,19 @@ function main(): void {
     MAX_DOCUMENT_BYTES,
   );
   const maxBodyBytes = Math.min(configuredMaxBody, MAX_CONFIGURED_BODY_BYTES);
-  const server = createExtractorServer({ port, timeoutMs, maxBodyBytes });
+  const maxConcurrent = Math.min(
+    positiveInteger(
+      process.env['NEXUS_EXTRACTOR_CONCURRENCY'],
+      DEFAULT_CONCURRENCY,
+    ),
+    MAX_CONCURRENCY,
+  );
+  const server = createExtractorServer({
+    port,
+    timeoutMs,
+    maxBodyBytes,
+    maxConcurrent,
+  });
   server.listen(port, '0.0.0.0', () => {
     const address = server.address();
     const actualPort =

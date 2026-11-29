@@ -99,6 +99,13 @@ services:
       PORT: "8091"
       NEXUS_EXTRACTOR_TIMEOUT_MS: "120000"
       NEXUS_EXTRACTOR_MAX_BODY_BYTES: "15728640"
+      NEXUS_EXTRACTOR_CONCURRENCY: "1"
+      NEXUS_TESSERACT_BIN: /opt/tesseract/bin/tesseract
+      NEXUS_TESSDATA_DIR: /opt/tesseract/tessdata
+      NEXUS_TESSERACT_LIB_DIR: /opt/tesseract/lib
+      NEXUS_OCR_LANG: eng
+      NEXUS_OCR_TIMEOUT_MS: "60000"
+      NEXUS_OCR_TOTAL_BUDGET_MS: "90000"
       NODE_ENV: production
     networks:
       - parser

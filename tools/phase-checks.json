@@ -3035,9 +3035,57 @@
       ],
       "checkpoint": false,
       "unitTests": [],
-      "integrationTests": [],
+      "integrationTests": [
+        "tests/integration/f26-ocr.test.ts"
+      ],
       "e2eTests": [],
-      "artifacts": []
+      "artifacts": [
+        {
+          "path": "apps/document-extractor/src/rasterize.ts",
+          "minBytes": 2500
+        },
+        {
+          "path": "apps/document-extractor/src/normalize.ts",
+          "minBytes": 1000
+        },
+        {
+          "path": "apps/document-extractor/src/ocr.ts",
+          "minBytes": 5000
+        },
+        {
+          "path": "apps/document-extractor/src/limits.ts",
+          "minBytes": 800
+        },
+        {
+          "path": "packages/application/src/documents/vision-fallback.ts",
+          "minBytes": 3000
+        },
+        {
+          "path": "infra/Dockerfile.extractor",
+          "minBytes": 2500
+        },
+        {
+          "path": "infra/tessdata-manifest.json",
+          "minBytes": 400
+        },
+        {
+          "path": "fixtures/documents/scans/scan-invoice.png",
+          "minBytes": 1000
+        },
+        {
+          "path": "fixtures/documents/scans/scan-invoice.pdf",
+          "minBytes": 1000
+        },
+        {
+          "path": "fixtures/documents/images/rotated-invoice.jpg",
+          "minBytes": 1000
+        },
+        {
+          "path": "tests/integration/f26-ocr.test.ts",
+          "minBytes": 8000
+        }
+      ],
+      "requiresInfrastructure": false
     },
     {
       "id": "F27",

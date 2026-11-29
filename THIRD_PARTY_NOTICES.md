@@ -14,13 +14,17 @@ Original project source is licensed under the MIT License in `LICENSE`.
 | `@nestjs/common` | 12.6.2 | MIT |
 | `@nestjs/core` | 12.6.2 | MIT |
 | `@nestjs/platform-express` | 12.6.2 | MIT |
+| `@napi-rs/canvas` | 1.2.1 | MIT |
 | `drizzle-orm` | 0.45.4 | Apache-2.0 |
+| `mailparser` | 3.15.0 | MIT |
 | `next` | 16.4.6 | MIT |
+| `pdfjs-dist` | 6.5.438 | Apache-2.0 |
 | `pg` | 8.23.1 | MIT |
 | `react` | 19.3.1 | MIT |
 | `react-dom` | 19.3.1 | MIT |
 | `reflect-metadata` | 0.2.2 | Apache-2.0 |
 | `rxjs` | 7.8.2 | Apache-2.0 |
+| `sharp` | 0.35.5 | Apache-2.0 |
 | `zod` | 4.6.7 | MIT |
 
 ## Development dependencies
@@ -31,6 +35,7 @@ Original project source is licensed under the MIT License in `LICENSE`.
 | `@eslint/js` | 10.0.1 | MIT |
 | `@nestjs/cli` | 12.0.15 | MIT |
 | `@playwright/test` | 1.65.1 | Apache-2.0 |
+| `@types/express` | 5.0.3 | MIT |
 | `@types/node` | 26.6.11 | MIT |
 | `@types/pg` | 8.23.1 | MIT |
 | `@types/redis-errors` | 1.2.3 | MIT |
@@ -39,6 +44,7 @@ Original project source is licensed under the MIT License in `LICENSE`.
 | `amqplib` | 2.4.2 | MIT |
 | `eslint` | 10.15.0 | MIT |
 | `ioredis` | 6.1.0 | MIT |
+| `pdf-lib` | 1.17.1 | MIT |
 | `pg` | 8.23.1 | MIT |
 | `typescript` | 6.0.3 | Apache-2.0 |
 | `typescript-eslint` | 8.74.0 | MIT |
@@ -63,6 +69,18 @@ Notable transitive binary dependencies installed through Next.js image support:
 The libvips shared library and its notices are installed in the package tree. Any
 distribution must preserve its license text and the relinking/replacement rights
 required by the LGPL. This project does not relicense those binaries.
+
+The F26 extractor image adds `@napi-rs/canvas` (MIT source; native Skia third-party
+notices), `sharp` (Apache-2.0; bundled libvips LGPL-2.1) and the Tesseract OCR stack.
+Tesseract CLI 5.5.4 and the English `tessdata_fast` model are Apache-2.0; the source
+archive and model are hash-pinned in `infra/tessdata-manifest.json`. Tesseract's
+Leptonica image-processing dependency (`libleptonica-dev` in the build stage and
+`liblept5` at runtime) is BSD-2-Clause. The extractor image is not wholly MIT/Apache,
+and `pnpm licenses:check` inventories the installed JavaScript graph.
+
+A license expression such as `MIT OR EUPL-1.1+` is accepted when one offered
+alternative is on the allowlist; the project selects the allowed alternative. An
+`AND` expression requires every part to be allowed.
 
 ## Container images
 

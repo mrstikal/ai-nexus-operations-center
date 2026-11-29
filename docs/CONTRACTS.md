@@ -400,12 +400,23 @@ dates, currency, description), `DocumentExtractionField`, immutable
 existing `FieldSource` contract (`documentVersionId`, page, start, end, optional bbox) from
 `evidence.ts`; offsets are exact indexes into the stored page text.
 
-`packages/contracts/src/ai-outputs.ts` registers `document.extraction.v1` for the `extract` role.
-The model output carries only `{ page, start, end }` spans; the server binds the document version
+`packages/contracts/src/ai-outputs.ts` registers `document.extraction.v1` for the `extract` role and
+`document.vision_field.v1` for the `vision` role. The extraction model output carries only
+`{ page, start, end }` spans; the server binds the document version
 and rejects extracted values without a source. `document.classification.v1` remains the classify
 schema. The correction request contains a top-level reason and per-field reasons; `If-Match`
 carries the expected immutable revision number. The resulting revision exposes the request-level
 `requestReason` and stays nullable for model-authored revisions.
+
+F26 extends the extractor result contract: `ExtractedPage` may carry
+`words: [{ text, start, end, confidence, bbox }]`, where the offsets are exact code-point spans
+into the page text and the contract rejects a span that does not equal the word text or overlapping
+boxes. `DOCUMENT_PARSER_VERSION` is `f26-ocr-v1`. The new review reason codes are
+`LOW_OCR_CONFIDENCE`, `OCR_FAILED`, `OCR_TIMEOUT`, `VISION_PRICING_UNKNOWN` and `VISION_UNAVAILABLE`;
+the existing `OCR_REQUIRED` still marks a low-text page when no OCR engine is available. The model
+message content union also admits `{ kind: 'image_data', mediaType, base64 }` (bounded to eight MiB
+of base64) so a selected page crop is transmitted to the vision route; `image_ref` remains the
+document/page reference variant.
 
 ## Knowledge contracts (F18)
 

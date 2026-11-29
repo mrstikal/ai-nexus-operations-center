@@ -235,6 +235,10 @@
     "./admin/runtime-capabilities": {
       "types": "./dist/admin/runtime-capabilities.d.ts",
       "default": "./dist/admin/runtime-capabilities.js"
+    },
+    "./documents/vision-fallback": {
+      "types": "./dist/documents/vision-fallback.d.ts",
+      "default": "./dist/documents/vision-fallback.js"
     }
   },
   "scripts": {

@@ -88,11 +88,87 @@ function licenseTokens(expression) {
     .filter(Boolean);
 }
 
+/**
+ * Split a SPDX expression on a boolean operator at parenthesis depth zero.
+ * `MIT OR EUPL-1.1+` is a choice (one allowed alternative is enough), while
+ * `A AND B` requires both parts to be allowed.
+ */
+function splitTopLevel(expression, operator) {
+  const parts = [];
+  let depth = 0;
+  let current = '';
+  const op = operator.toUpperCase();
+  for (let index = 0; index < expression.length; index += 1) {
+    const character = expression[index];
+    if (character === '(') {
+      depth += 1;
+      current += character;
+      continue;
+    }
+    if (character === ')') {
+      depth = Math.max(0, depth - 1);
+      current += character;
+      continue;
+    }
+    if (depth === 0) {
+      const match = new RegExp(`^\\s+${op}\\s+`, 'i').exec(
+        expression.slice(index),
+      );
+      if (match) {
+        parts.push(current);
+        current = '';
+        index += match[0].length - 1;
+        continue;
+      }
+    }
+    current += character;
+  }
+  parts.push(current);
+  return parts.map((part) => part.trim()).filter(Boolean);
+}
+
+function stripOuterParens(expression) {
+  let value = expression.trim();
+  while (value.startsWith('(') && value.endsWith(')')) {
+    let depth = 0;
+    let enclosesWholeExpression = true;
+    for (let index = 0; index < value.length; index += 1) {
+      if (value[index] === '(') {
+        depth += 1;
+      } else if (value[index] === ')') {
+        depth -= 1;
+        if (depth === 0 && index < value.length - 1) {
+          enclosesWholeExpression = false;
+          break;
+        }
+      }
+    }
+    if (!enclosesWholeExpression) {
+      break;
+    }
+    value = value.slice(1, -1).trim();
+  }
+  return value;
+}
+
 function isAllowedExpression(expression) {
   if (!expression) {
     return false;
   }
-  const tokens = licenseTokens(expression);
+  const value = stripOuterParens(expression);
+  const alternatives = splitTopLevel(value, 'OR');
+  if (alternatives.length > 1) {
+    return alternatives.some((alternative) => isAllowedExpression(alternative));
+  }
+  const conjuncts = splitTopLevel(value, 'AND');
+  if (conjuncts.length > 1) {
+    return conjuncts.every((conjunct) => isAllowedExpression(conjunct));
+  }
+  const withParts = splitTopLevel(value, 'WITH');
+  if (withParts.length > 1) {
+    return withParts.every((part) => isAllowedExpression(part));
+  }
+  const tokens = licenseTokens(value);
   if (tokens.length === 0) {
     return false;
   }

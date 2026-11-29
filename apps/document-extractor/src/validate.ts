@@ -5,12 +5,15 @@ import {
   MAX_DOCUMENT_BYTES,
   MAX_DOCUMENT_FILENAME_LENGTH,
   MAX_EXTRACTED_PAGES,
+  MAX_EXTRACTED_WORD_CHARS,
+  MAX_EXTRACTED_WORDS_PER_PAGE,
   MAX_PAGE_TEXT_CHARS,
   type DocumentExtractionResult,
   type DocumentMediaType,
   type ExtractionReasonCode,
   type ExtractedAttachment,
   type ExtractedPage,
+  type ExtractedWord,
 } from '@nexus/contracts';
 
 export class ExtractorRejection extends Error {
@@ -45,7 +48,11 @@ export function countNonWhitespace(value: string): number {
   return [...value].filter((character) => !/\s/u.test(character)).length;
 }
 
-export function buildPage(pageNumber: number, value: string): ExtractedPage {
+export function buildPage(
+  pageNumber: number,
+  value: string,
+  words?: readonly ExtractedWord[],
+): ExtractedPage {
   const text = normalizeText(value);
   const charCount = [...text].length;
   if (charCount > MAX_PAGE_TEXT_CHARS) {
@@ -54,7 +61,23 @@ export function buildPage(pageNumber: number, value: string): ExtractedPage {
       `Page ${pageNumber} exceeds the ${MAX_PAGE_TEXT_CHARS} character limit`,
     );
   }
-  return { page: pageNumber, text, charCount };
+  const page: ExtractedPage = { page: pageNumber, text, charCount };
+  if (words !== undefined && words.length > 0) {
+    if (words.length > MAX_EXTRACTED_WORDS_PER_PAGE) {
+      throw new ExtractorRejection(
+        'TEXT_LIMIT',
+        `Page ${pageNumber} exceeds the ${MAX_EXTRACTED_WORDS_PER_PAGE} word limit`,
+      );
+    }
+    if (words.some((word) => word.text.length > MAX_EXTRACTED_WORD_CHARS)) {
+      throw new ExtractorRejection(
+        'TEXT_LIMIT',
+        `Page ${pageNumber} has an OCR word longer than ${MAX_EXTRACTED_WORD_CHARS} characters`,
+      );
+    }
+    page.words = [...words];
+  }
+  return page;
 }
 
 export function validatePages(
@@ -89,6 +112,10 @@ export function hasInsufficientText(pages: ExtractedPage[]): boolean {
   return pages.some(
     (page) => countNonWhitespace(page.text) < DOCUMENT_TEXT_DENSITY_MIN_CHARS,
   );
+}
+
+export function isLowDensityPage(page: ExtractedPage): boolean {
+  return countNonWhitespace(page.text) < DOCUMENT_TEXT_DENSITY_MIN_CHARS;
 }
 
 export function validateDocumentResult(

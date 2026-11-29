@@ -375,6 +375,9 @@
       "@nexus/application/documents/correct": [
         "./packages/application/src/documents/correct.ts"
       ],
+      "@nexus/application/documents/vision-fallback": [
+        "./packages/application/src/documents/vision-fallback.ts"
+      ],
       "@nexus/application/ports/knowledge": [
         "./packages/application/src/ports/knowledge.ts"
       ],

@@ -1,9 +1,9 @@
 # Documents: upload, admission, blob storage and download
 
-This document describes the F15 document intake boundary and the F16 isolated digital parser.
-It covers inert byte storage, digital page text, email attachments and job status. OCR and
-vision are F26, structured extraction and human corrections are F17, and the document
-workbench UI is F35.
+This document describes the F15 document intake boundary, the F16 isolated digital parser and the
+F26 OCR/image path. It covers inert byte storage, digital page text, email attachments, scanned
+pages, image inputs, job status and the bounded vision-fallback policy. Structured extraction and
+human corrections are F17, and the document workbench UI is F35.
 
 ## Contract
 
@@ -106,20 +106,22 @@ database lease, streams the current version's bytes over the private parser netw
   with a capped tmpfs and no egress network, and enforces a per-request timeout in a bounded
   worker thread. The worker re-checks every page, attachment, hash and size; parser output is
   untrusted. The parser is not an antivirus or malware-scanning certification.
-- Parser version: `f16-digital-v1`. Pinned `pdfjs-dist` 6.5.438 extracts digital PDF page
-  text; pinned `mailparser` 3.15.0 reads plain text and attachments from `.eml`. HTML, remote
-  images, PDF actions/JavaScript, scripts and external URLs are never rendered, executed or
-  fetched.
-- Limits: 20 pages, 40 megapixels per page, 200,000 characters per page, 10 email attachments,
-  15 MiB per attachment and 120 seconds per job by default. `charCount` counts Unicode
-  characters (code points), so text outside the Basic Multilingual Plane is valid. Encrypted,
-  malformed, oversized or otherwise invalid documents become `rejected` with a typed reason;
-  they are never `ready`.
-- A PDF page (or an image document until F26) with fewer than 40 non-whitespace characters
-  marks the document `needs_review` with `OCR_REQUIRED`, because it may be a scan rather than
-  digital text. Text and email pages do not use that density rule: they are valid with at
-  least one non-whitespace character, and only whitespace-only content becomes `needs_review`
-  (`NO_TEXT`). Text pages are stored in `document_page_texts` as immutable
+- Parser version: `f26-ocr-v1`. Pinned `pdfjs-dist` 6.5.438 extracts digital PDF page
+  text and rasterizes low-density pages for OCR; pinned `@napi-rs/canvas` 1.2.1 renders those
+  pages, pinned `sharp` 0.35.5 normalizes images and pinned `mailparser` 3.15.0 reads plain text
+  and attachments from `.eml`. HTML, remote images, PDF actions/JavaScript, scripts and external
+  URLs are never rendered, executed or fetched.
+- Limits: 20 pages, 40 megapixels per page, 200,000 characters per page, 5,000 OCR words per
+  page, 10 email attachments, 15 MiB per attachment and 120 seconds per job by default.
+  `charCount` counts Unicode characters (code points), so text outside the Basic Multilingual
+  Plane is valid. Encrypted, malformed, oversized or otherwise invalid documents become
+  `rejected` with a typed reason; they are never `ready`.
+- A PDF page with fewer than 40 non-whitespace characters is treated as a possible scan: F26
+  rasterizes that page and runs OCR on it. If no OCR engine is available it stays `needs_review`
+  with `OCR_REQUIRED`; a successful OCR replaces the page text and carries word boxes. PNG/JPEG
+  uploads are normalized and OCR'd directly. Text and email pages do not use that density rule:
+  they are valid with at least one non-whitespace character, and only whitespace-only content
+  becomes `needs_review` (`NO_TEXT`). Text pages are stored in `document_page_texts` as immutable
   `(documentVersionId, page, text, charCount)` rows with a valid page locator.
 - Allowed email attachments (PDF, PNG, JPEG, EML, TXT) are stored as new child documents through
   the same blob/document/version/job tables and linked in `document_attachments`. A disallowed
@@ -135,8 +137,10 @@ database lease, streams the current version's bytes over the private parser netw
   the same job and cannot duplicate page rows or ready events. A cache row keyed by
   `(sandbox, blob SHA-256, parser version)` reuses an earlier extraction for duplicate bytes
   without calling the parser again.
-- Configuration: `NEXUS_EXTRACTOR_URL` (worker target), `NEXUS_EXTRACTOR_TIMEOUT_MS` and
-  `NEXUS_EXTRACTOR_MAX_BODY_BYTES` (extractor limits). The extractor is built by
+- Configuration: `NEXUS_EXTRACTOR_URL` (worker target), `NEXUS_EXTRACTOR_TIMEOUT_MS`,
+  `NEXUS_EXTRACTOR_MAX_BODY_BYTES`, `NEXUS_EXTRACTOR_CONCURRENCY`, `NEXUS_TESSERACT_BIN`,
+  `NEXUS_TESSDATA_DIR`, `NEXUS_TESSERACT_LIB_DIR`, `NEXUS_OCR_LANG`, `NEXUS_OCR_TIMEOUT_MS` and
+  `NEXUS_OCR_TOTAL_BUDGET_MS` (extractor limits). The extractor is built by
   `infra/Dockerfile.extractor` and declared with `read_only`, `cap_drop: ALL`, `no-new-privileges`,
   a 512 MiB / 1 CPU bound and only the internal `parser` network.
 
@@ -199,16 +203,98 @@ characters) to the classify/extract roles, and validates the result against the 
 - Blob filesystem failure: 503 `DEPENDENCY_UNAVAILABLE`.
 - Extractor timeout, refusal, process kill or unavailable parser: the job is retried with a
   bounded delay (at most three attempts) and then becomes `failed` with an audit event. A typed
-  parser rejection becomes document status `rejected`; a low-text scan becomes `needs_review`
-  with `OCR_REQUIRED`. None of them emits `document.ready`.
+  parser rejection becomes document status `rejected`; a low-text scan without an available OCR
+  engine becomes `needs_review` with `OCR_REQUIRED`; an OCR failure, timeout or low confidence
+  becomes `needs_review` with `OCR_FAILED`, `OCR_TIMEOUT`, `NO_TEXT` or `LOW_OCR_CONFIDENCE`. None
+  of them emits `document.ready`.
 
 Failed finalization removes only the upload's own temporary or just-created
 blob file. No retention or bulk deletion is implemented in F15; F57 owns
 reference-safe cleanup.
 
+## OCR, image inputs and bounded vision fallback (F26)
+
+The extractor now handles scanned PDF pages and PNG/JPEG uploads. The parser version is
+`f26-ocr-v1`, so a cached F16 digital extraction is not reused for the new pipeline.
+
+- **Rasterization.** Only PDF pages below the density trigger are rendered. The same pinned
+  `pdfjs-dist` 6.5.438 build used for text extraction is combined with `@napi-rs/canvas` 1.2.1;
+  there is no second PDF.js wrapper. A page is rendered at a 300-DPI target and reduced when
+  necessary so the decoded page stays within the 40-megapixel cap; the scale is derived from the
+  rounded dimensions and reduced again if needed, so a large-format page is rendered at a smaller
+  scale instead of being rejected. The extractor rejects more than 20 pages and any page that still
+  exceeds the pixel cap after reduction.
+- **Image normalization.** `sharp` 0.35.5 decodes the upload with `limitInputPixels` set to the same
+  40-megapixel cap, applies the EXIF orientation, converts to grayscale PNG and re-checks the decoded
+  dimensions. A decompression bomb is rejected with `PIXEL_LIMIT`; a malformed image is `MALFORMED`.
+- **Density trigger.** A PDF page needs OCR when it has fewer than 40 non-whitespace characters
+  (`DOCUMENT_TEXT_DENSITY_MIN_CHARS`). Digital pages with sufficient text never invoke OCR; the
+  integration test asserts the OCR binary is not called for a digital PDF. Text and email files are
+  not subject to this heuristic.
+- **OCR.** The extractor spawns the Tesseract CLI (`eng`, `--psm 6`, TSV output) with a bounded
+  timeout, a bounded output size, a minimal environment and a temporary working directory. The CLI
+  is Tesseract 5.5.4 built from the pinned source archive; the English `tessdata_fast` model is
+  pinned to the `tessdata_fast` commit `923915d4ced2a7235221788285785a29c4a42d4a` and its SHA-256
+  in `infra/tessdata-manifest.json`, so a rebuild does not depend on a mutable branch. The distro's
+  older binary is not used.
+- **Word boxes.** Each OCR page carries `words: [{ text, start, end, confidence, bbox }]` where
+  `start`/`end` are exact Unicode code-point offsets into the page text and `bbox` is the engine's
+  TSV box in the raster image. The shared contract rejects a word whose span does not equal its text
+  or whose boxes overlap; no coordinate is invented. The page text and character count are
+  persisted as before; the word boxes are transient (available to the caller for crop selection and
+  verification). The F17 field locator remains the exact
+  `{ documentVersionId, page, start, end }` span into the stored page text.
+- **Review triggers.** An OCR page with mean word confidence below 85 is `needs_review` with
+  `LOW_OCR_CONFIDENCE`; an empty OCR result is `NO_TEXT`; an OCR timeout is `OCR_TIMEOUT`; a failed
+  OCR process is `OCR_FAILED`; an unavailable engine is `OCR_REQUIRED`. Confidence is not a
+  correctness guarantee, and missing required extraction fields remain F17's review trigger.
+- **Vision fallback.** `packages/application/src/documents/vision-fallback.ts` is the optional
+  bounded fallback for a field the digital/OCR path could not read. It runs only when the feature is
+  enabled and the image price is known; unknown pricing is `VISION_PRICING_UNKNOWN` and produces an
+  actionable review outcome, never an unbounded provider call. It transmits at most three selected
+  page crops, each within four megapixels and eight MiB of base64, as `image_data` content in the
+  normal `document.vision_field.v1` gateway request, so the four-megapixel bound applies to the
+  payload actually sent. Replay uses the checked-in `vision-invoice-number-success` record whose
+  request carries `image_data` content; a replay miss or a failed provider call becomes
+  `VISION_UNAVAILABLE`. The workbench wiring is F35; F26 provides and tests the service.
+- **Resources and isolation.** One extraction runs at a time per extractor
+  (`NEXUS_EXTRACTOR_CONCURRENCY`, default 1; a second request is 429 and the worker treats it as a
+  retryable outage). The job timeout is 120 seconds, the per-call OCR timeout defaults to 60
+  seconds and is capped at 100 seconds, and the cumulative extraction budget defaults to 90 seconds
+  (maximum 100 seconds). The effective OCR budget is `min(NEXUS_OCR_TOTAL_BUDGET_MS,
+  requestTimeout - 20s)`, so lowering `NEXUS_EXTRACTOR_TIMEOUT_MS` also lowers the OCR budget and
+  keeps the `OCR_TIMEOUT` review outcome ahead of the request timeout. The cumulative deadline starts
+  before PDF text extraction and rasterization (and at the start of the image path) and is checked
+  before each OCR call, so the extraction phase stays below the request timeout and a slow
+  multi-page scan or image returns `OCR_TIMEOUT` as an actionable review state instead of being
+  killed as a generic outage; it does not bound the final result construction. The worker thread is
+  capped at 256 MiB (below the 512 MiB container limit so Tesseract and the main thread have
+  headroom), and rasterized pages are streamed to OCR one at a time instead of retaining every page
+  image. The Compose extractor service has no host ports, no egress (`parser` network
+  `internal: true`), a read-only root, a 64 MiB `/tmp` tmpfs, `cap_drop: ALL`,
+  `no-new-privileges`, one CPU and 512 MiB memory. It receives no database, broker, cache or model
+  secret.
+- **License inventory.** `pdfjs-dist` is Apache-2.0; `@napi-rs/canvas` is MIT source with native/Skia
+  third-party notices; `sharp` is Apache-2.0 with bundled libvips LGPL-2.1; Tesseract and
+  `tessdata_fast` are Apache-2.0; Leptonica (the Tesseract image-processing dependency installed as
+  `libleptonica-dev`/`liblept5`) is BSD-2-Clause. The image is not wholly MIT/Apache, and the native
+  notices are inventoried by `pnpm licenses:check` and `THIRD_PARTY_NOTICES.md`.
+- **Measured accuracy.** The F26 integration test uses a deterministic fake Tesseract binary to
+  prove the pipeline, TSV parsing, boxes, review states, caps, concurrency, timeout and
+  reproducibility. The real-engine measurement was made against the checked-in fixtures through the
+  built extractor image (`docker build -f infra/Dockerfile.extractor`, then the image's HTTP
+  `/v1/extract`): `fixtures/documents/scans/scan-invoice.pdf` returned `ready` with 43 word boxes and
+  the exact ground-truth lines (`BALTIC COMPONENTS OU`, `SUPPLIER INVOICE`, `Invoice number:
+  INV-2026-0042`, `Purchase order: PO-2026-1001`, and the amount/date lines);
+  `fixtures/documents/scans/scan-invoice.png` through the CLI returned the same 43 words; and
+  `fixtures/documents/images/rotated-invoice.jpg` returned `ready` with 43 word boxes and the same
+  upright text after EXIF normalization. The image reports Tesseract 5.5.4 with Leptonica 1.82.0.
+  These are measurements of these synthetic fixtures only, not a general OCR accuracy claim; other
+  scans, fonts, languages and camera conditions are unmeasured.
+
 ## Out of scope
 
-No OCR, rasterization, vision fallback, image field extraction, preview rendering, content
-searching or document workbench UI are implemented
-in F15/F16. Image and scanned documents become `needs_review` until F26. The API never executes
-a document, and parsing never runs in the API or browser process.
+The F15/F16 stages do not implement OCR, rasterization, vision fallback, image field extraction,
+preview rendering, content searching or document workbench UI; F26 implements the OCR/image path and
+the vision-fallback service, while the workbench and preview remain F35. The API never executes a
+document, and parsing never runs in the API or browser process.

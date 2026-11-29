@@ -17527,6 +17527,35 @@
                           "page"
                         ],
                         "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "image_data"
+                            ]
+                          },
+                          "mediaType": {
+                            "type": "string",
+                            "enum": [
+                              "image/png",
+                              "image/jpeg"
+                            ]
+                          },
+                          "base64": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 8388608
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "mediaType",
+                          "base64"
+                        ],
+                        "additionalProperties": false
                       }
                     ]
                   },
