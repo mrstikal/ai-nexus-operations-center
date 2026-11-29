@@ -3717,9 +3717,33 @@
       ],
       "checkpoint": false,
       "unitTests": [],
-      "integrationTests": [],
+      "integrationTests": [
+        "tests/integration/f40-address.test.ts"
+      ],
       "e2eTests": [],
-      "artifacts": []
+      "artifacts": [
+        {
+          "path": "packages/enterprise-db/src/schema/delivery-addresses.ts",
+          "minBytes": 2000
+        },
+        {
+          "path": "packages/enterprise-db/migrations/0016_delivery_addresses.sql",
+          "minBytes": 2500
+        },
+        {
+          "path": "packages/domain/src/customer/eligibility.ts",
+          "minBytes": 6000
+        },
+        {
+          "path": "apps/enterprise-sim/src/commands/delivery-address.ts",
+          "minBytes": 5000
+        },
+        {
+          "path": "tests/integration/f40-address.test.ts",
+          "minBytes": 12000
+        }
+      ],
+      "requiresInfrastructure": true
     },
     {
       "id": "F41",

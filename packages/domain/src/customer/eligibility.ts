@@ -263,3 +263,62 @@ export function evaluateReplacementEligibility(
   }
   return { eligible: true, lines: accepted };
 }
+
+export type AddressChangeIneligibilityReason =
+  | 'order_not_confirmed'
+  | 'order_allocated'
+  | 'order_shipped'
+  | 'address_invalid';
+
+export interface AddressChangeInput {
+  readonly orderStatus: string;
+  readonly hasActiveReservation: boolean;
+  readonly shippedAt: string | null;
+  readonly deliveredAt: string | null;
+  readonly address: {
+    readonly line1: string;
+    readonly line2: string | null;
+    readonly city: string;
+    readonly postalCode: string;
+    readonly countryCode: string;
+  };
+}
+
+export type AddressChangeResult =
+  | { readonly eligible: true }
+  | { readonly eligible: false; readonly reason: AddressChangeIneligibilityReason };
+
+/**
+ * Pre-dispatch delivery address eligibility (F40). Only a confirmed,
+ * unallocated, unshipped order may receive exactly one bounded structured
+ * address; no price, quantity, customer or payment field is part of this
+ * predicate.
+ */
+export function evaluateAddressChange(input: AddressChangeInput): AddressChangeResult {
+  if (input.orderStatus !== 'confirmed') {
+    return { eligible: false, reason: 'order_not_confirmed' };
+  }
+  if (input.hasActiveReservation) {
+    return { eligible: false, reason: 'order_allocated' };
+  }
+  if (input.shippedAt !== null || input.deliveredAt !== null) {
+    return { eligible: false, reason: 'order_shipped' };
+  }
+  const address = input.address;
+  const postalValid = /^[A-Za-z0-9][A-Za-z0-9 -]*$/.test(address.postalCode);
+  if (
+    address.line1.trim().length === 0 ||
+    address.line1.length > 200 ||
+    (address.line2 !== null &&
+      (address.line2.trim().length === 0 || address.line2.length > 200)) ||
+    address.city.trim().length === 0 ||
+    address.city.length > 100 ||
+    address.postalCode.length < 2 ||
+    address.postalCode.length > 20 ||
+    !postalValid ||
+    !/^[A-Z]{2}$/.test(address.countryCode)
+  ) {
+    return { eligible: false, reason: 'address_invalid' };
+  }
+  return { eligible: true };
+}

@@ -282,6 +282,10 @@ export const ChangeDeliveryAddressPayloadSchema = z
   })
   .strict();
 
+export type ChangeDeliveryAddressPayload = z.infer<
+  typeof ChangeDeliveryAddressPayloadSchema
+>;
+
 export const ActionPayloadSchema = z.discriminatedUnion('kind', [
   AddInternalNotePayloadSchema,
   CreatePurchaseOrderPayloadSchema,

@@ -269,9 +269,9 @@ customer's facts and no write route is added.
 Supported kinds are `enterprise.create_purchase_order`, `enterprise.send_message`,
 `enterprise.post_goods_receipt`, `enterprise.mark_invoice_reconciled`,
 `enterprise.hold_invoice`, `enterprise.create_return_authorization`,
-`enterprise.create_replacement_shipment` and `enterprise.create_credit_note_draft`. An unknown kind
-returns `NOT_FOUND`. The route kind must match `payloadTemplate.kind`; the body sandbox must match
-`X-Nexus-Sandbox-Id`.
+`enterprise.create_replacement_shipment`, `enterprise.create_credit_note_draft` and
+`enterprise.change_delivery_address`. An unknown kind returns `NOT_FOUND`. The route kind must match
+`payloadTemplate.kind`; the body sandbox must match `X-Nexus-Sandbox-Id`.
 
 The JSON body is the accepted constant-payload transport envelope:
 
@@ -473,6 +473,19 @@ negative or above-remaining amount is rejected (`VALIDATION_FAILED`/`CONFLICT`).
 issues a credit, refunds, pays, changes the invoice status/money or mutates a ledger. The command is
 finance-owned (`approver_finance`) and same-key replay returns the stored receipt unchanged.
 
+`enterprise.change_delivery_address` requires a sales-order base version and a payload with `orderId`
+and a bounded structured `address` (`line1`, nullable `line2`, `city`, `postalCode`, ISO country
+code). An optional customer base version must name the order customer (`CONFLICT`) with its current
+version (`STALE_STATE`). The simulator requires a `confirmed` order with no shipped/delivered
+timestamp and no active inventory reservation (unallocated), checks an active customer, rejects any
+existing address for the order and stores exactly one immutable address row. It never updates price,
+quantity, customer, payment, order status or shipment state. The address text is validated by the
+closed contract (HTML tags and control characters are `VALIDATION_FAILED`, not stored) and the outbox
+row carries only `changedFields: ['address']`, never the raw address. A success records one
+`delivery_address` entity change, the receipt and one `enterprise.order.changed.v1` outbox row whose
+aggregate is the address. The command is ops-owned; same-key replay returns the stored receipt and a
+second distinct address command for the same order is `CONFLICT`.
+
 ### `GET /v1/command-receipts/:idempotencyKey`
 
 The key is the composite value printed in `receipt.idempotencyKey`. An existing receipt is
@@ -489,7 +502,8 @@ Receipt fields are `id`, `sandboxId`, `idempotencyKey`, `commandKind`, `actionRe
 (`entityType`, `id`, `version`), `entityChanges`, and `createdAt`. A create result is a purchase
 order; a message result is a communication; a goods-receipt result is a delivery; an invoice
 disposition result is an invoice; a return authorization result is a return authorization; a
-replacement result is a replacement shipment; a credit-note draft result is a credit-note draft.
+replacement result is a replacement shipment; a credit-note draft result is a credit-note draft; an
+address result is a delivery address.
 
 The command endpoint is not exposed to AI tools, the browser or the Nexus application. F08
 accepts the command token only from the private test/operator caller; the application executor

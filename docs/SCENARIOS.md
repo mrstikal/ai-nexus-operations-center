@@ -374,3 +374,15 @@ remaining discrepancy. An over-amount, a forged report hash paired with wrong mo
 identity, a stale invoice/supplier version or an unknown invoice is rejected before any draft; a
 same-key replay returns the stored receipt without a second draft. The stored row is always
 `status='draft'`; downstream UI must label it as a draft, and no payment/paid status is reachable.
+
+## C pre-dispatch address correction (F40)
+
+`enterprise.change_delivery_address` applies one bounded structured address to an exact matched
+customer order before dispatch. The application proposes it only from the F36 customer context and
+the ops approval gate; the whole new address is bound by the approved item hash. The simulator
+requires a confirmed order with no shipped/delivered timestamp and no active inventory reservation
+(unallocated), cross-checks any customer base version, and stores exactly one immutable address row.
+It never edits quantities, prices, customer/payment data or a shipped order. The closed contract
+rejects HTML/control characters and oversized fields (`VALIDATION_FAILED`); the outbox row names only
+the changed field and never contains the raw address. A second distinct address command for the same
+order is `CONFLICT`; same-key replay returns the stored receipt without a second row.
