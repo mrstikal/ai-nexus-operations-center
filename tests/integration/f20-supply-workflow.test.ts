@@ -530,6 +530,7 @@ function dependencies(gateway: ModelGatewayPort) {
         }),
         policySource,
       ),
+      extraction: null,
     }),
   };
 }

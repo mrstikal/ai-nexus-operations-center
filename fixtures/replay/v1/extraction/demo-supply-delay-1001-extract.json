@@ -1,0 +1,88 @@
+{
+  "recordId": "f24-extract-demo-supply-delay-1001",
+  "request": {
+    "role": "extract",
+    "capabilities": [
+      "structured_json"
+    ],
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "kind": "text",
+            "text": "Document kind: supply_exception\n--- page 1 ---\nSynthetic supplier delay notice for the local NEXUS replay demo.\n\nSupplier: Baltic Components OU\nPurchase order: PO-2026-1001\nLine: 1\nOriginal promised arrival: 2026-11-06\nRevised promised arrival: 2026-11-20\nOriginal quantity: 120\nRevised quantity: 100\n\nThe remaining 20 units are delayed by two calendar weeks because of a\nmanufacturing line change. This fixture is synthetic and may be used only for\nthe local NEXUS replay demonstration.\n"
+          }
+        ]
+      }
+    ],
+    "outputSchemaId": "document.extraction.v1",
+    "allowedToolNames": [],
+    "workflowRunId": null,
+    "budgetAccountId": null,
+    "maxOutputTokens": 2000,
+    "stream": false
+  },
+  "promptVersion": "a4333cfb9c62fd1e6dd9f8c24e345355af134a44f9d829c487f7b92897944133",
+  "configRevision": "models-default-2026-11-26",
+  "schemaVersion": 1,
+  "route": {
+    "provider": "replay",
+    "model": "replay-v1"
+  },
+  "outcome": {
+    "kind": "success",
+    "output": {
+      "kind": "supply_exception",
+      "fields": [
+        {
+          "field": "supplier_name",
+          "value": "Baltic Components OU",
+          "source": {
+            "page": 1,
+            "start": 76,
+            "end": 96
+          },
+          "status": "extracted"
+        },
+        {
+          "field": "purchase_order_number",
+          "value": "PO-2026-1001",
+          "source": {
+            "page": 1,
+            "start": 113,
+            "end": 125
+          },
+          "status": "extracted"
+        },
+        {
+          "field": "delivery_date",
+          "value": "2026-11-20",
+          "source": {
+            "page": 1,
+            "start": 198,
+            "end": 208
+          },
+          "status": "extracted",
+          "alternatives": [
+            "2026-11-06"
+          ]
+        },
+        {
+          "field": "total_quantity",
+          "value": "100",
+          "source": {
+            "page": 1,
+            "start": 232,
+            "end": 253
+          },
+          "status": "extracted"
+        }
+      ]
+    },
+    "recordedUsage": {
+      "inputTokens": 180,
+      "outputTokens": 80
+    }
+  }
+}

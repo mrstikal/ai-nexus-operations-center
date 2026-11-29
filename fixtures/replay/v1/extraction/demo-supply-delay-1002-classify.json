@@ -1,0 +1,45 @@
+{
+  "recordId": "f24-classify-demo-supply-delay-1002",
+  "request": {
+    "role": "classify",
+    "capabilities": [
+      "structured_json"
+    ],
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "kind": "text",
+            "text": "--- page 1 ---\nSynthetic supplier delay notice for the local NEXUS replay demo.\n\nSupplier: Rhine Technical Supply GmbH\nPurchase order: PO-2026-1002\nLine: 1\nOriginal promised arrival: 2026-11-04\nRevised promised arrival: 2026-11-18\nOriginal quantity: 80\nRevised quantity: 60\n\nThe remaining 20 units are delayed by two calendar weeks. This fixture is\nsynthetic and may be used only for the local NEXUS replay demonstration.\n"
+          }
+        ]
+      }
+    ],
+    "outputSchemaId": "document.classification.v1",
+    "allowedToolNames": [],
+    "workflowRunId": null,
+    "budgetAccountId": null,
+    "maxOutputTokens": 800,
+    "stream": false
+  },
+  "promptVersion": "02e614bf17bbede20723fb8072133ae3265666a6cde2676ab61c4c3617e162d3",
+  "configRevision": "models-default-2026-11-26",
+  "schemaVersion": 1,
+  "route": {
+    "provider": "replay",
+    "model": "replay-v1"
+  },
+  "outcome": {
+    "kind": "success",
+    "output": {
+      "kind": "supply_exception",
+      "evidenceIds": [],
+      "missingFields": []
+    },
+    "recordedUsage": {
+      "inputTokens": 130,
+      "outputTokens": 12
+    }
+  }
+}

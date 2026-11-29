@@ -324,7 +324,7 @@ export class SharedModelGateway implements ModelGateway {
       }
       if (
         this.#caps &&
-        this.#caps.snapshot.physicalAttemptsUsed >=
+        this.#caps.snapshotFor(request.workflowRunId).physicalAttemptsUsed >=
           this.#caps.limits.maxPhysicalAttempts
       ) {
         return failure(
@@ -449,7 +449,7 @@ export class SharedModelGateway implements ModelGateway {
 
       if (this.#caps) {
         try {
-          this.#caps.consumePhysicalAttempt();
+          this.#caps.consumePhysicalAttempt(request.workflowRunId);
         } catch (error) {
           await this.#ledger.settleCall({
             sandboxId,

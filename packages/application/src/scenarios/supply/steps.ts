@@ -174,6 +174,17 @@ export interface SupplyWorkflowStore {
   }): Promise<void>;
 }
 
+export interface SupplyDocumentExtractionPort {
+  extract(input: {
+    readonly sandboxId: string;
+    readonly documentId: string;
+    readonly budgetAccountId: string;
+    readonly workflowRunId: string | null;
+    readonly requestId: string;
+    readonly correlationId: string;
+  }): Promise<unknown>;
+}
+
 export interface SupplyWorkflowDependencies {
   readonly store: SupplyWorkflowStore;
   readonly enterprise: EnterpriseReadPort;
@@ -182,6 +193,26 @@ export interface SupplyWorkflowDependencies {
   readonly policySource: PolicyBundleSource;
   readonly proposals: ProposalService;
   readonly executor: Pick<ActionExecutor, 'processOnce' | 'preflight'>;
+  readonly extraction: SupplyDocumentExtractionPort | null;
+}
+
+const EXTRACTION_WAIT_MS = 8_000;
+const EXTRACTION_POLL_MS = 250;
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function isDocumentNotReady(error: unknown): boolean {
+  return (
+    error instanceof Error && error.name === 'DocumentExtractionNotFoundError'
+  );
+}
+
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+function asUtcTimestamp(value: string): string {
+  return DATE_ONLY.test(value) ? `${value}T00:00:00.000Z` : value;
 }
 
 function requiredField(
@@ -371,6 +402,7 @@ export function createSupplyWorkflowDefinition(
 ): WorkflowDefinition {
   const { store, enterprise, retriever, gateway, policySource, proposals, executor } =
     dependencies;
+  const extraction = dependencies.extraction;
 
   const steps: WorkflowDefinition['steps'] = [
     {
@@ -378,16 +410,58 @@ export function createSupplyWorkflowDefinition(
       kind: 'read',
       dependsOn: [],
       maxAttempts: 2,
+      timeoutMs: 20_000,
       execute: async (context) => {
-        const caseContext = await store.loadCaseContext(
+        let caseContext = await store.loadCaseContext(
           context.sandboxId,
           context.caseId,
         );
         if (!caseContext || caseContext.documentId === null) {
           return wait('Attach a supply notice document to this case.');
         }
+        const documentId = caseContext.documentId;
+        if (caseContext.extractionRevisionId === null && extraction !== null) {
+          const budgetAccountId = await store.ensureBudgetAccount(
+            context.sandboxId,
+            context.runId,
+          );
+          const deadline = Date.now() + EXTRACTION_WAIT_MS;
+          while (Date.now() < deadline) {
+            const refreshed = await store.loadCaseContext(
+              context.sandboxId,
+              context.caseId,
+            );
+            if (refreshed !== null) {
+              caseContext = refreshed;
+            }
+            if (caseContext.extractionRevisionId !== null) {
+              break;
+            }
+            try {
+              await extraction.extract({
+                sandboxId: context.sandboxId,
+                documentId,
+                budgetAccountId,
+                workflowRunId: context.runId,
+                requestId: `${context.runId}:${context.stepKey}`,
+                correlationId: context.runId,
+              });
+            } catch (error) {
+              if (!isDocumentNotReady(error)) {
+                return failure('DOCUMENT_EXTRACTION_FAILED');
+              }
+            }
+            await sleep(EXTRACTION_POLL_MS);
+          }
+        }
         if (caseContext.extractionRevisionId === null) {
           return wait('Wait for document extraction to produce structured fields.');
+        }
+        if (caseContext.reviewRequired) {
+          return wait(
+            `Review the extraction before proceeding (${caseContext.reviewReason ?? 'review required'}). Correct the document or confirm the fields, then resume.`,
+            { missingFields: 'review_required' },
+          );
         }
         const humanInput =
           (await store.loadLatestHumanInput(context.sandboxId, context.caseId)) ??
@@ -431,7 +505,7 @@ export function createSupplyWorkflowDefinition(
           extractionRevisionId: caseContext.extractionRevisionId,
           supplierName: supplierName ?? '',
           purchaseOrderReference: poReference ?? '',
-          revisedArrivalAt: revisedArrivalAt ?? '',
+          revisedArrivalAt: revisedArrivalAt === null ? '' : asUtcTimestamp(revisedArrivalAt),
           revisedQuantity: requiredField(caseContext.fields, humanInput, 'total_quantity') ?? '',
           delayToleratedUntil: humanInput['delay_tolerated_until'] ?? '',
           sourceEvidenceIds: sourceEvidenceIds(caseContext.fields, [
@@ -585,8 +659,10 @@ export function createSupplyWorkflowDefinition(
         );
         const revisedQuantity =
           revisedQuantityRaw === '' ? null : Number(revisedQuantityRaw);
-        const effectiveArrivalAt = String(
-          humanInput['delivery_date'] ?? source['revisedArrivalAt'] ?? '',
+        const effectiveArrivalAt = asUtcTimestamp(
+          String(
+            humanInput['delivery_date'] ?? source['revisedArrivalAt'] ?? '',
+          ),
         );
         const delayTolerance = String(
           humanInput['delay_tolerated_until'] ??

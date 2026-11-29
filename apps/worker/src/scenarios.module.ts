@@ -12,6 +12,7 @@ import { loadGatewayLimits, loadModelConfig } from '@nexus/ai/router';
 import { createFilePolicySource } from '@nexus/application/actions/policy-source';
 import { ProposalService } from '@nexus/application/actions/proposals';
 import { ActionExecutor } from '@nexus/application/actions/executor';
+import { DocumentExtractionService } from '@nexus/application/documents/extract';
 import { LexicalKnowledgeRetriever } from '@nexus/application/knowledge/lexical-retriever';
 import {
   createSupplyTriggerMap,
@@ -24,6 +25,7 @@ import type {
 } from '@nexus/application/workflows/definitions';
 import { createNexusDb, createNexusPool } from '@nexus/db/connection';
 import { createActionProposalStore } from '@nexus/db/repositories/actions';
+import { createDocumentExtractionStore } from '@nexus/db/repositories/document-extraction';
 import { createExecutionStore } from '@nexus/db/repositories/executions';
 import { createKnowledgeStore } from '@nexus/db/repositories/knowledge';
 import { createModelCallLedger } from '@nexus/db/repositories/model-calls';
@@ -48,6 +50,9 @@ export function createSupplyScenarioRuntime(
     typeof readToken !== 'string' ||
     readToken === ''
   ) {
+    console.warn(
+      'Supply scenario is not configured: ENTERPRISE_SIM_BASE_URL and ENTERPRISE_SIM_READ_TOKEN are required.',
+    );
     return null;
   }
   try {
@@ -60,24 +65,28 @@ export function createSupplyScenarioRuntime(
     });
     const executionStore = createExecutionStore(db);
     const commandPort = createEnterpriseCommandPort(process.env);
+    const gateway = new SharedModelGateway({
+      config: loadModelConfig(path.resolve('config/models.default.json')),
+      limits: loadGatewayLimits(path.resolve('config/limits.json')),
+      ledger: createModelCallLedger(db),
+      replay: loadReplayManifest(
+        path.resolve('fixtures/replay/v1/manifest.json'),
+      ).adapter,
+      provider: null,
+      caps: new RunModelCaps({
+        // A supply run invokes classify + extract + analyse. Each invocation
+        // keeps the documented two-attempt ceiling; counters are keyed by
+        // workflow run, so this allowance applies to every run the worker serves.
+        maxPhysicalAttempts: 6,
+        maxToolRounds: 2,
+        maxToolCalls: 12,
+      }),
+    });
     const dependencies: SupplyWorkflowDependencies = {
       store: createSupplyWorkflowStore(db),
       enterprise,
       retriever: new LexicalKnowledgeRetriever(createKnowledgeStore(db)),
-      gateway: new SharedModelGateway({
-        config: loadModelConfig(path.resolve('config/models.default.json')),
-        limits: loadGatewayLimits(path.resolve('config/limits.json')),
-        ledger: createModelCallLedger(db),
-        replay: loadReplayManifest(
-          path.resolve('fixtures/replay/v1/manifest.json'),
-        ).adapter,
-        provider: null,
-        caps: new RunModelCaps({
-          maxPhysicalAttempts: 2,
-          maxToolRounds: 2,
-          maxToolCalls: 12,
-        }),
-      }),
+      gateway,
       policySource,
       proposals: new ProposalService(
         createActionProposalStore(db),
@@ -88,13 +97,21 @@ export function createSupplyScenarioRuntime(
         },
       ),
       executor: new ActionExecutor(executionStore, commandPort, policySource),
+      extraction: new DocumentExtractionService(
+        createDocumentExtractionStore(db),
+        gateway,
+      ),
     };
     return {
       definition: createSupplyWorkflowDefinition(dependencies),
       triggerMap: createSupplyTriggerMap(),
     };
-  } catch {
-    return null;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(`Supply scenario composition failed: ${message}`);
+    throw new Error(`Supply scenario composition failed: ${message}`, {
+      cause: error,
+    });
   }
 }
 
@@ -103,18 +120,26 @@ export class SupplyScenarioRuntime implements OnModuleInit, OnModuleDestroy {
   #value: SupplyScenarioRuntimeValue | null = null;
   #pool: ReturnType<typeof createNexusPool> | null = null;
 
-  onModuleInit(): void {
+  async onModuleInit(): Promise<void> {
+    let pool: ReturnType<typeof createNexusPool>;
     try {
-      const pool = createNexusPool('worker');
-      this.#pool = pool;
-      this.#value = createSupplyScenarioRuntime(pool);
-      if (this.#value === null) {
-        void pool.end();
-        this.#pool = null;
-      }
-    } catch {
-      this.#value = null;
+      pool = createNexusPool('worker');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.warn(`Supply scenario runtime is disabled: ${message}`);
+      return;
     }
+    try {
+      this.#value = createSupplyScenarioRuntime(pool);
+    } catch (error) {
+      await pool.end().catch(() => undefined);
+      throw error;
+    }
+    if (this.#value === null) {
+      await pool.end().catch(() => undefined);
+      return;
+    }
+    this.#pool = pool;
   }
 
   get(): SupplyScenarioRuntimeValue | null {

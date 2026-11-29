@@ -26,7 +26,9 @@ enterprise reads, validated document fields and the reviewed policy bundle:
   (nullable = no delay allowed).
 - `offers`: per product, approved supplier agreements with supplier status, agreement status,
   current validity, unit price, capacity, latest arrival and optional explicit expedite charge.
-- `supplierNotice`: the extracted revised arrival and quantity; either may be null.
+- `supplierNotice`: the extracted revised arrival and quantity; either may be null. A date-only
+  extracted arrival (`YYYY-MM-DD`) is interpreted as the start of that UTC day before the
+  calculation contract receives its ISO timestamp.
 - `asOf`, `policyRevision`, `policyContentHash`, `financeThresholdMinor` and
   `priorAdditionalCommittedMinor`.
 

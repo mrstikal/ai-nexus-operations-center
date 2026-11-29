@@ -294,56 +294,91 @@ export interface ModelCapsSnapshot {
 }
 
 /**
- * Per-invocation/run ceiling counter. Fallback, repair and tool rounds all
- * consume the same counters; nothing can multiply a lower-level retry.
+ * Per-run ceiling counters. Fallback, repair and tool rounds all consume the
+ * same counters; nothing can multiply a lower-level retry. Counters are keyed
+ * by workflow run so one worker process can serve many runs without sharing a
+ * lifetime allowance. Calls without a run id use the unscoped bucket.
  */
 export class RunModelCaps {
-  #physicalAttemptsUsed = 0;
-  #toolRoundsUsed = 0;
-  #toolCallsUsed = 0;
+  #buckets = new Map<string, CapsCounters>();
 
   constructor(readonly limits: ModelCapsLimits) {}
 
-  consumePhysicalAttempt(): void {
-    if (this.#physicalAttemptsUsed >= this.limits.maxPhysicalAttempts) {
+  #bucket(runId: string | null | undefined): CapsCounters {
+    const key = runId ?? '';
+    const existing = this.#buckets.get(key);
+    if (existing) {
+      return existing;
+    }
+    if (this.#buckets.size >= 4096) {
+      const oldest = this.#buckets.keys().next().value;
+      if (oldest !== undefined) {
+        this.#buckets.delete(oldest);
+      }
+    }
+    const created: CapsCounters = {
+      physicalAttemptsUsed: 0,
+      toolRoundsUsed: 0,
+      toolCallsUsed: 0,
+    };
+    this.#buckets.set(key, created);
+    return created;
+  }
+
+  consumePhysicalAttempt(runId?: string | null): void {
+    const counters = this.#bucket(runId);
+    if (counters.physicalAttemptsUsed >= this.limits.maxPhysicalAttempts) {
       throw new ModelLimitError(
         'physical_attempt',
         `Physical model attempt limit ${this.limits.maxPhysicalAttempts} reached`,
       );
     }
-    this.#physicalAttemptsUsed += 1;
+    counters.physicalAttemptsUsed += 1;
   }
 
-  consumeToolRound(): void {
-    if (this.#toolRoundsUsed >= this.limits.maxToolRounds) {
+  consumeToolRound(runId?: string | null): void {
+    const counters = this.#bucket(runId);
+    if (counters.toolRoundsUsed >= this.limits.maxToolRounds) {
       throw new ModelLimitError(
         'tool_round',
         `Model tool round limit ${this.limits.maxToolRounds} reached`,
       );
     }
-    this.#toolRoundsUsed += 1;
+    counters.toolRoundsUsed += 1;
   }
 
-  consumeToolCall(): void {
-    if (this.#toolCallsUsed >= this.limits.maxToolCalls) {
+  consumeToolCall(runId?: string | null): void {
+    const counters = this.#bucket(runId);
+    if (counters.toolCallsUsed >= this.limits.maxToolCalls) {
       throw new ModelLimitError(
         'tool_call',
         `Model tool call limit ${this.limits.maxToolCalls} reached`,
       );
     }
-    this.#toolCallsUsed += 1;
+    counters.toolCallsUsed += 1;
   }
 
-  get snapshot(): ModelCapsSnapshot {
+  snapshotFor(runId?: string | null): ModelCapsSnapshot {
+    const counters = this.#bucket(runId);
     return {
-      physicalAttemptsUsed: this.#physicalAttemptsUsed,
-      toolRoundsUsed: this.#toolRoundsUsed,
-      toolCallsUsed: this.#toolCallsUsed,
+      physicalAttemptsUsed: counters.physicalAttemptsUsed,
+      toolRoundsUsed: counters.toolRoundsUsed,
+      toolCallsUsed: counters.toolCallsUsed,
       maxPhysicalAttempts: this.limits.maxPhysicalAttempts,
       maxToolRounds: this.limits.maxToolRounds,
       maxToolCalls: this.limits.maxToolCalls,
     };
   }
+
+  get snapshot(): ModelCapsSnapshot {
+    return this.snapshotFor(null);
+  }
+}
+
+interface CapsCounters {
+  physicalAttemptsUsed: number;
+  toolRoundsUsed: number;
+  toolCallsUsed: number;
 }
 
 export function assertModelUsage(value: unknown): ModelUsage {

@@ -1,0 +1,45 @@
+{
+  "recordId": "f24-classify-demo-supply-delay-1001",
+  "request": {
+    "role": "classify",
+    "capabilities": [
+      "structured_json"
+    ],
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "kind": "text",
+            "text": "--- page 1 ---\nSynthetic supplier delay notice for the local NEXUS replay demo.\n\nSupplier: Baltic Components OU\nPurchase order: PO-2026-1001\nLine: 1\nOriginal promised arrival: 2026-11-06\nRevised promised arrival: 2026-11-20\nOriginal quantity: 120\nRevised quantity: 100\n\nThe remaining 20 units are delayed by two calendar weeks because of a\nmanufacturing line change. This fixture is synthetic and may be used only for\nthe local NEXUS replay demonstration.\n"
+          }
+        ]
+      }
+    ],
+    "outputSchemaId": "document.classification.v1",
+    "allowedToolNames": [],
+    "workflowRunId": null,
+    "budgetAccountId": null,
+    "maxOutputTokens": 800,
+    "stream": false
+  },
+  "promptVersion": "02e614bf17bbede20723fb8072133ae3265666a6cde2676ab61c4c3617e162d3",
+  "configRevision": "models-default-2026-11-26",
+  "schemaVersion": 1,
+  "route": {
+    "provider": "replay",
+    "model": "replay-v1"
+  },
+  "outcome": {
+    "kind": "success",
+    "output": {
+      "kind": "supply_exception",
+      "evidenceIds": [],
+      "missingFields": []
+    },
+    "recordedUsage": {
+      "inputTokens": 130,
+      "outputTokens": 12
+    }
+  }
+}

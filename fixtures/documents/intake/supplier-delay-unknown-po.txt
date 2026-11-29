@@ -1,0 +1,6 @@
+SUPPLIER DELAY NOTICE
+Supplier: Northstar Components AB
+Purchase order: PO-2026-0001
+Original delivery date: 2026-11-03
+Revised delivery date: 2026-11-07
+Affected product: NS-100, 240 units

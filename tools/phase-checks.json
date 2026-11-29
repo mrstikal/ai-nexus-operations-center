@@ -2894,9 +2894,55 @@
       ],
       "checkpoint": true,
       "unitTests": [],
-      "integrationTests": [],
-      "e2eTests": [],
-      "artifacts": []
+      "integrationTests": [
+        "tests/integration/f24-boundaries.test.ts"
+      ],
+      "e2eTests": [
+        "tests/e2e/f24-first-vertical.spec.ts"
+      ],
+      "artifacts": [
+        {
+          "path": "tests/e2e/f24-first-vertical.spec.ts",
+          "minBytes": 10000
+        },
+        {
+          "path": "tests/integration/f24-boundaries.test.ts",
+          "minBytes": 8000
+        },
+        {
+          "path": "docs/checkpoints/F24.md",
+          "minBytes": 1500
+        },
+        {
+          "path": "fixtures/replay/v1/extraction/demo-supply-delay-1001-classify.json",
+          "minBytes": 300
+        },
+        {
+          "path": "fixtures/replay/v1/extraction/demo-supply-delay-1001-extract.json",
+          "minBytes": 500
+        },
+        {
+          "path": "fixtures/replay/v1/supply/demo-supply-delay-1001-analysis.json",
+          "minBytes": 1000
+        },
+        {
+          "path": "fixtures/replay/v1/extraction/demo-supply-delay-1002-classify.json",
+          "minBytes": 300
+        },
+        {
+          "path": "fixtures/replay/v1/extraction/demo-supply-delay-1002-extract.json",
+          "minBytes": 500
+        },
+        {
+          "path": "fixtures/replay/v1/supply/demo-supply-delay-1002-analysis.json",
+          "minBytes": 1000
+        },
+        {
+          "path": "fixtures/documents/intake/supplier-delay-unknown-po.txt",
+          "minBytes": 50
+        }
+      ],
+      "requiresInfrastructure": true
     },
     {
       "id": "F25",

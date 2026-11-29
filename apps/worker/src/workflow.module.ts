@@ -1,4 +1,5 @@
 import {
+  Inject,
   Injectable,
   Module,
   type OnModuleDestroy,
@@ -15,8 +16,7 @@ import { WorkflowRunner } from '@nexus/application/workflows/runner';
 import { createNexusDb, createNexusPool } from '@nexus/db/connection';
 import { createWorkflowControlStore } from '@nexus/db/repositories/workflow-control';
 import { createWorkflowJournal } from '@nexus/db/repositories/workflows';
-import { ScenariosModule } from './scenarios.module.js';
-import type { SupplyScenarioRuntime } from './scenarios.module.js';
+import { ScenariosModule, SupplyScenarioRuntime } from './scenarios.module.js';
 
 @Injectable()
 export class WorkflowRuntime implements OnModuleInit, OnModuleDestroy {
@@ -24,7 +24,9 @@ export class WorkflowRuntime implements OnModuleInit, OnModuleDestroy {
   #coordinator: DependencyCoordinator | null = null;
   #pool: ReturnType<typeof createNexusPool> | null = null;
 
-  constructor(private readonly scenarios: SupplyScenarioRuntime) {}
+  constructor(
+    @Inject(SupplyScenarioRuntime) private readonly scenarios: SupplyScenarioRuntime,
+  ) {}
 
   onModuleInit(): void {
     let pool: ReturnType<typeof createNexusPool>;
@@ -34,6 +36,11 @@ export class WorkflowRuntime implements OnModuleInit, OnModuleDestroy {
       return;
     }
     const scenario = this.scenarios.get();
+    if (!scenario) {
+      console.warn(
+        'Supply scenario definition is not registered; only default triggers are active.',
+      );
+    }
     const testEnabled = testDefinitionsEnabled(process.env);
     const registry = new WorkflowDefinitionRegistry([
       ...(testEnabled ? createTestWorkflowDefinitions() : []),
