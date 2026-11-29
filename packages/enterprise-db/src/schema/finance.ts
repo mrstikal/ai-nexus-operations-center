@@ -143,6 +143,7 @@ export const invoices = enterpriseSchema.table(
     supplierId: uuid('supplier_id').notNull(),
     purchaseOrderId: uuid('purchase_order_id'),
     status: text('status').notNull(),
+    holdReason: text('hold_reason'),
     currency: text('currency').notNull(),
     invoiceDate: timestamp('invoice_date', { withTimezone: true }).notNull(),
     netMinor: bigint('net_minor', { mode: 'bigint' }).notNull(),
@@ -189,6 +190,14 @@ export const invoices = enterpriseSchema.table(
     check(
       'invoices_status_check',
       sql`${table.status} IN ('staged', 'reconciled', 'on_hold', 'void')`,
+    ),
+    check(
+      'invoices_hold_reason_check',
+      sql`${table.holdReason} IS NULL OR ${table.holdReason} IN ('duplicate', 'price_mismatch', 'missing_receipt', 'quantity_mismatch', 'tax_mismatch', 'other')`,
+    ),
+    check(
+      'invoices_hold_reason_status_check',
+      sql`(${table.status} = 'on_hold') = (${table.holdReason} IS NOT NULL)`,
     ),
     check('invoices_currency_check', sql`${table.currency} = 'EUR'`),
     check(

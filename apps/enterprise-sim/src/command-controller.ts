@@ -24,6 +24,7 @@ import {
   type EnterpriseRequest,
 } from './auth.js';
 import { executeCreatePurchaseOrder } from './commands/create-purchase-order.js';
+import { executeInvoiceStatus } from './commands/invoice-status.js';
 import { executePostGoodsReceipt } from './commands/post-goods-receipt.js';
 import { executeSendMessage } from './commands/send-message.js';
 import { runCommandTransaction } from './commands/transaction.js';
@@ -101,6 +102,15 @@ export class CommandController {
         }
         if (parsed.data.payloadTemplate.kind === 'enterprise.post_goods_receipt') {
           return executePostGoodsReceipt(
+            commandContext,
+            parsed.data.payloadTemplate,
+          );
+        }
+        if (
+          parsed.data.payloadTemplate.kind === 'enterprise.mark_invoice_reconciled' ||
+          parsed.data.payloadTemplate.kind === 'enterprise.hold_invoice'
+        ) {
+          return executeInvoiceStatus(
             commandContext,
             parsed.data.payloadTemplate,
           );

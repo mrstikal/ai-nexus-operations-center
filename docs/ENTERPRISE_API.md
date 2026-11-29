@@ -4,9 +4,9 @@ Status: F07 exposes read-only purchase-order, inventory, affected-order and supp
 facts. F08 adds the private command transport, purchase-order creation, simulated supplier
 messages, command receipts and an origin-tagged enterprise outbox. F30 adds the read-only
 invoice-context route over seeded deliveries and staged invoices. F31 adds the verified
-goods-receipt command; it does not implement the application executor, approvals, automatic
-publishing, invoice-status commands, returns, customer addresses or financial effects; those
-arrive in later stages.
+goods-receipt command and F32 the finance-approved invoice reconciled/hold dispositions; they do
+not implement the application executor, approvals, automatic publishing, payments, returns,
+customer addresses or financial effects; those arrive in later stages.
 
 ## Runtime boundary
 
@@ -239,8 +239,9 @@ and F32 the invoice-status commands.
 
 ### `POST /v1/commands/:kind`
 
-Supported kinds are `enterprise.create_purchase_order`, `enterprise.send_message` and
-`enterprise.post_goods_receipt`. An unknown kind returns `NOT_FOUND`. The route kind must match
+Supported kinds are `enterprise.create_purchase_order`, `enterprise.send_message`,
+`enterprise.post_goods_receipt`, `enterprise.mark_invoice_reconciled` and
+`enterprise.hold_invoice`. An unknown kind returns `NOT_FOUND`. The route kind must match
 `payloadTemplate.kind`; the body sandbox must match `X-Nexus-Sandbox-Id`.
 
 The JSON body is the accepted constant-payload transport envelope:
@@ -353,6 +354,23 @@ F34 reconciliation workflow must check it against the extracted and corrected do
 proposing the receipt. The simulator itself verifies the delivery-note identity and quantities
 against the purchase order and any staged delivery row.
 
+`enterprise.mark_invoice_reconciled` and `enterprise.hold_invoice` require an invoice base version
+and a payload with `invoiceId`, `reportId`, `reportHash` and a bounded `report` snapshot
+(`supplierId`, `purchaseOrderId`, `invoiceVersion`, `currency`, net/tax/gross minor and
+`lineCount`); the hold kind also requires an enum `reason`
+(`duplicate|price_mismatch|missing_receipt|quantity_mismatch|tax_mismatch|other`). The
+`reportId`/`reportHash` identify the Nexus reconciliation evidence and are bound by the signed
+payload, but they are not authority: the simulator locks the invoice and independently checks the
+snapshot against its own row, recomputes the line totals, requires an active supplier and (when a
+purchase order is linked) the same supplier, a non-cancelled order and invoice products that belong
+to that order. Only a `staged` invoice may transition once: reconciled sets `status='reconciled'`
+and clears `hold_reason`, hold sets `status='on_hold'` with the persisted enum reason. Wrong
+supplier/purchase order/money/currency/line count, an already-disposed or void invoice, a stale
+base or report version, and an unknown invoice (as a stale base entity) are rejected. The command
+never creates, deletes or pays an invoice and does not run the F33 reconciliation arithmetic; it
+emits one `enterprise.invoice.changed.v1` event with the invoice version and changed fields and
+commits the invoice change, receipt, base versions and outbox row atomically.
+
 The business mutation, receipt, base versions, entity changes and origin-tagged outbox rows
 commit in one transaction. A failure rolls all of them back. F08 writes the outbox as `pending`;
 the table already accepts the plan's event types and the publisher statuses
@@ -374,7 +392,8 @@ Receipt fields are `id`, `sandboxId`, `idempotencyKey`, `commandKind`, `actionRe
 `itemId`, `planHash`, `itemHash`, `status: "succeeded"`, `executeBefore`,
 `authorizationValidUntil`, `baseExpectedVersions`, sorted `priorReceiptKeys`, `result`
 (`entityType`, `id`, `version`), `entityChanges`, and `createdAt`. A create result is a purchase
-order; a message result is a communication; a goods-receipt result is a delivery.
+order; a message result is a communication; a goods-receipt result is a delivery; an invoice
+disposition result is an invoice.
 
 The command endpoint is not exposed to AI tools, the browser or the Nexus application. F08
 accepts the command token only from the private test/operator caller; the application executor

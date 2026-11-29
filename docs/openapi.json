@@ -5944,13 +5944,72 @@
               "reportHash": {
                 "type": "string",
                 "pattern": "^[a-f0-9]{64}$"
+              },
+              "report": {
+                "type": "object",
+                "properties": {
+                  "supplierId": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                  },
+                  "purchaseOrderId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                  },
+                  "invoiceVersion": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 2147483647
+                  },
+                  "currency": {
+                    "type": "string",
+                    "enum": [
+                      "EUR"
+                    ]
+                  },
+                  "netMinor": {
+                    "type": "string",
+                    "maxLength": 14,
+                    "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                  },
+                  "taxMinor": {
+                    "type": "string",
+                    "maxLength": 14,
+                    "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                  },
+                  "grossMinor": {
+                    "type": "string",
+                    "maxLength": 14,
+                    "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                  },
+                  "lineCount": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 999
+                  }
+                },
+                "required": [
+                  "supplierId",
+                  "purchaseOrderId",
+                  "invoiceVersion",
+                  "currency",
+                  "netMinor",
+                  "taxMinor",
+                  "grossMinor",
+                  "lineCount"
+                ],
+                "additionalProperties": false
               }
             },
             "required": [
               "kind",
               "invoiceId",
               "reportId",
-              "reportHash"
+              "reportHash",
+              "report"
             ],
             "additionalProperties": false
           },
@@ -5985,6 +6044,64 @@
               "reportHash": {
                 "type": "string",
                 "pattern": "^[a-f0-9]{64}$"
+              },
+              "report": {
+                "type": "object",
+                "properties": {
+                  "supplierId": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                  },
+                  "purchaseOrderId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                  },
+                  "invoiceVersion": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 2147483647
+                  },
+                  "currency": {
+                    "type": "string",
+                    "enum": [
+                      "EUR"
+                    ]
+                  },
+                  "netMinor": {
+                    "type": "string",
+                    "maxLength": 14,
+                    "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                  },
+                  "taxMinor": {
+                    "type": "string",
+                    "maxLength": 14,
+                    "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                  },
+                  "grossMinor": {
+                    "type": "string",
+                    "maxLength": 14,
+                    "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                  },
+                  "lineCount": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 999
+                  }
+                },
+                "required": [
+                  "supplierId",
+                  "purchaseOrderId",
+                  "invoiceVersion",
+                  "currency",
+                  "netMinor",
+                  "taxMinor",
+                  "grossMinor",
+                  "lineCount"
+                ],
+                "additionalProperties": false
               }
             },
             "required": [
@@ -5992,7 +6109,8 @@
               "invoiceId",
               "reason",
               "reportId",
-              "reportHash"
+              "reportHash",
+              "report"
             ],
             "additionalProperties": false
           },
@@ -6600,13 +6718,72 @@
                   "reportHash": {
                     "type": "string",
                     "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "report": {
+                    "type": "object",
+                    "properties": {
+                      "supplierId": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                      },
+                      "purchaseOrderId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                      },
+                      "invoiceVersion": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 2147483647
+                      },
+                      "currency": {
+                        "type": "string",
+                        "enum": [
+                          "EUR"
+                        ]
+                      },
+                      "netMinor": {
+                        "type": "string",
+                        "maxLength": 14,
+                        "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                      },
+                      "taxMinor": {
+                        "type": "string",
+                        "maxLength": 14,
+                        "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                      },
+                      "grossMinor": {
+                        "type": "string",
+                        "maxLength": 14,
+                        "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                      },
+                      "lineCount": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 999
+                      }
+                    },
+                    "required": [
+                      "supplierId",
+                      "purchaseOrderId",
+                      "invoiceVersion",
+                      "currency",
+                      "netMinor",
+                      "taxMinor",
+                      "grossMinor",
+                      "lineCount"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
                   "kind",
                   "invoiceId",
                   "reportId",
-                  "reportHash"
+                  "reportHash",
+                  "report"
                 ],
                 "additionalProperties": false
               },
@@ -6641,6 +6818,64 @@
                   "reportHash": {
                     "type": "string",
                     "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "report": {
+                    "type": "object",
+                    "properties": {
+                      "supplierId": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                      },
+                      "purchaseOrderId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                      },
+                      "invoiceVersion": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 2147483647
+                      },
+                      "currency": {
+                        "type": "string",
+                        "enum": [
+                          "EUR"
+                        ]
+                      },
+                      "netMinor": {
+                        "type": "string",
+                        "maxLength": 14,
+                        "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                      },
+                      "taxMinor": {
+                        "type": "string",
+                        "maxLength": 14,
+                        "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                      },
+                      "grossMinor": {
+                        "type": "string",
+                        "maxLength": 14,
+                        "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                      },
+                      "lineCount": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 999
+                      }
+                    },
+                    "required": [
+                      "supplierId",
+                      "purchaseOrderId",
+                      "invoiceVersion",
+                      "currency",
+                      "netMinor",
+                      "taxMinor",
+                      "grossMinor",
+                      "lineCount"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
@@ -6648,7 +6883,8 @@
                   "invoiceId",
                   "reason",
                   "reportId",
-                  "reportHash"
+                  "reportHash",
+                  "report"
                 ],
                 "additionalProperties": false
               },
@@ -7269,13 +7505,72 @@
                         "reportHash": {
                           "type": "string",
                           "pattern": "^[a-f0-9]{64}$"
+                        },
+                        "report": {
+                          "type": "object",
+                          "properties": {
+                            "supplierId": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                            },
+                            "purchaseOrderId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                            },
+                            "invoiceVersion": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0,
+                              "maximum": 2147483647
+                            },
+                            "currency": {
+                              "type": "string",
+                              "enum": [
+                                "EUR"
+                              ]
+                            },
+                            "netMinor": {
+                              "type": "string",
+                              "maxLength": 14,
+                              "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                            },
+                            "taxMinor": {
+                              "type": "string",
+                              "maxLength": 14,
+                              "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                            },
+                            "grossMinor": {
+                              "type": "string",
+                              "maxLength": 14,
+                              "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                            },
+                            "lineCount": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 999
+                            }
+                          },
+                          "required": [
+                            "supplierId",
+                            "purchaseOrderId",
+                            "invoiceVersion",
+                            "currency",
+                            "netMinor",
+                            "taxMinor",
+                            "grossMinor",
+                            "lineCount"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
                         "kind",
                         "invoiceId",
                         "reportId",
-                        "reportHash"
+                        "reportHash",
+                        "report"
                       ],
                       "additionalProperties": false
                     },
@@ -7310,6 +7605,64 @@
                         "reportHash": {
                           "type": "string",
                           "pattern": "^[a-f0-9]{64}$"
+                        },
+                        "report": {
+                          "type": "object",
+                          "properties": {
+                            "supplierId": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                            },
+                            "purchaseOrderId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                            },
+                            "invoiceVersion": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0,
+                              "maximum": 2147483647
+                            },
+                            "currency": {
+                              "type": "string",
+                              "enum": [
+                                "EUR"
+                              ]
+                            },
+                            "netMinor": {
+                              "type": "string",
+                              "maxLength": 14,
+                              "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                            },
+                            "taxMinor": {
+                              "type": "string",
+                              "maxLength": 14,
+                              "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                            },
+                            "grossMinor": {
+                              "type": "string",
+                              "maxLength": 14,
+                              "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                            },
+                            "lineCount": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 999
+                            }
+                          },
+                          "required": [
+                            "supplierId",
+                            "purchaseOrderId",
+                            "invoiceVersion",
+                            "currency",
+                            "netMinor",
+                            "taxMinor",
+                            "grossMinor",
+                            "lineCount"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -7317,7 +7670,8 @@
                         "invoiceId",
                         "reason",
                         "reportId",
-                        "reportHash"
+                        "reportHash",
+                        "report"
                       ],
                       "additionalProperties": false
                     },
@@ -7948,13 +8302,72 @@
                   "reportHash": {
                     "type": "string",
                     "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "report": {
+                    "type": "object",
+                    "properties": {
+                      "supplierId": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                      },
+                      "purchaseOrderId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                      },
+                      "invoiceVersion": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 2147483647
+                      },
+                      "currency": {
+                        "type": "string",
+                        "enum": [
+                          "EUR"
+                        ]
+                      },
+                      "netMinor": {
+                        "type": "string",
+                        "maxLength": 14,
+                        "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                      },
+                      "taxMinor": {
+                        "type": "string",
+                        "maxLength": 14,
+                        "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                      },
+                      "grossMinor": {
+                        "type": "string",
+                        "maxLength": 14,
+                        "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                      },
+                      "lineCount": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 999
+                      }
+                    },
+                    "required": [
+                      "supplierId",
+                      "purchaseOrderId",
+                      "invoiceVersion",
+                      "currency",
+                      "netMinor",
+                      "taxMinor",
+                      "grossMinor",
+                      "lineCount"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
                   "kind",
                   "invoiceId",
                   "reportId",
-                  "reportHash"
+                  "reportHash",
+                  "report"
                 ],
                 "additionalProperties": false
               },
@@ -7989,6 +8402,64 @@
                   "reportHash": {
                     "type": "string",
                     "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "report": {
+                    "type": "object",
+                    "properties": {
+                      "supplierId": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                      },
+                      "purchaseOrderId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                      },
+                      "invoiceVersion": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 2147483647
+                      },
+                      "currency": {
+                        "type": "string",
+                        "enum": [
+                          "EUR"
+                        ]
+                      },
+                      "netMinor": {
+                        "type": "string",
+                        "maxLength": 14,
+                        "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                      },
+                      "taxMinor": {
+                        "type": "string",
+                        "maxLength": 14,
+                        "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                      },
+                      "grossMinor": {
+                        "type": "string",
+                        "maxLength": 14,
+                        "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                      },
+                      "lineCount": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 999
+                      }
+                    },
+                    "required": [
+                      "supplierId",
+                      "purchaseOrderId",
+                      "invoiceVersion",
+                      "currency",
+                      "netMinor",
+                      "taxMinor",
+                      "grossMinor",
+                      "lineCount"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
@@ -7996,7 +8467,8 @@
                   "invoiceId",
                   "reason",
                   "reportId",
-                  "reportHash"
+                  "reportHash",
+                  "report"
                 ],
                 "additionalProperties": false
               },
@@ -8698,13 +9170,72 @@
                         "reportHash": {
                           "type": "string",
                           "pattern": "^[a-f0-9]{64}$"
+                        },
+                        "report": {
+                          "type": "object",
+                          "properties": {
+                            "supplierId": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                            },
+                            "purchaseOrderId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                            },
+                            "invoiceVersion": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0,
+                              "maximum": 2147483647
+                            },
+                            "currency": {
+                              "type": "string",
+                              "enum": [
+                                "EUR"
+                              ]
+                            },
+                            "netMinor": {
+                              "type": "string",
+                              "maxLength": 14,
+                              "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                            },
+                            "taxMinor": {
+                              "type": "string",
+                              "maxLength": 14,
+                              "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                            },
+                            "grossMinor": {
+                              "type": "string",
+                              "maxLength": 14,
+                              "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                            },
+                            "lineCount": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 999
+                            }
+                          },
+                          "required": [
+                            "supplierId",
+                            "purchaseOrderId",
+                            "invoiceVersion",
+                            "currency",
+                            "netMinor",
+                            "taxMinor",
+                            "grossMinor",
+                            "lineCount"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
                         "kind",
                         "invoiceId",
                         "reportId",
-                        "reportHash"
+                        "reportHash",
+                        "report"
                       ],
                       "additionalProperties": false
                     },
@@ -8739,6 +9270,64 @@
                         "reportHash": {
                           "type": "string",
                           "pattern": "^[a-f0-9]{64}$"
+                        },
+                        "report": {
+                          "type": "object",
+                          "properties": {
+                            "supplierId": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                            },
+                            "purchaseOrderId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                            },
+                            "invoiceVersion": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0,
+                              "maximum": 2147483647
+                            },
+                            "currency": {
+                              "type": "string",
+                              "enum": [
+                                "EUR"
+                              ]
+                            },
+                            "netMinor": {
+                              "type": "string",
+                              "maxLength": 14,
+                              "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                            },
+                            "taxMinor": {
+                              "type": "string",
+                              "maxLength": 14,
+                              "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                            },
+                            "grossMinor": {
+                              "type": "string",
+                              "maxLength": 14,
+                              "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                            },
+                            "lineCount": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 999
+                            }
+                          },
+                          "required": [
+                            "supplierId",
+                            "purchaseOrderId",
+                            "invoiceVersion",
+                            "currency",
+                            "netMinor",
+                            "taxMinor",
+                            "grossMinor",
+                            "lineCount"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -8746,7 +9335,8 @@
                         "invoiceId",
                         "reason",
                         "reportId",
-                        "reportHash"
+                        "reportHash",
+                        "report"
                       ],
                       "additionalProperties": false
                     },
@@ -9590,13 +10180,72 @@
                             "reportHash": {
                               "type": "string",
                               "pattern": "^[a-f0-9]{64}$"
+                            },
+                            "report": {
+                              "type": "object",
+                              "properties": {
+                                "supplierId": {
+                                  "type": "string",
+                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                },
+                                "purchaseOrderId": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                },
+                                "invoiceVersion": {
+                                  "type": "integer",
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 2147483647
+                                },
+                                "currency": {
+                                  "type": "string",
+                                  "enum": [
+                                    "EUR"
+                                  ]
+                                },
+                                "netMinor": {
+                                  "type": "string",
+                                  "maxLength": 14,
+                                  "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                },
+                                "taxMinor": {
+                                  "type": "string",
+                                  "maxLength": 14,
+                                  "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                },
+                                "grossMinor": {
+                                  "type": "string",
+                                  "maxLength": 14,
+                                  "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                },
+                                "lineCount": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 999
+                                }
+                              },
+                              "required": [
+                                "supplierId",
+                                "purchaseOrderId",
+                                "invoiceVersion",
+                                "currency",
+                                "netMinor",
+                                "taxMinor",
+                                "grossMinor",
+                                "lineCount"
+                              ],
+                              "additionalProperties": false
                             }
                           },
                           "required": [
                             "kind",
                             "invoiceId",
                             "reportId",
-                            "reportHash"
+                            "reportHash",
+                            "report"
                           ],
                           "additionalProperties": false
                         },
@@ -9631,6 +10280,64 @@
                             "reportHash": {
                               "type": "string",
                               "pattern": "^[a-f0-9]{64}$"
+                            },
+                            "report": {
+                              "type": "object",
+                              "properties": {
+                                "supplierId": {
+                                  "type": "string",
+                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                },
+                                "purchaseOrderId": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                },
+                                "invoiceVersion": {
+                                  "type": "integer",
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 2147483647
+                                },
+                                "currency": {
+                                  "type": "string",
+                                  "enum": [
+                                    "EUR"
+                                  ]
+                                },
+                                "netMinor": {
+                                  "type": "string",
+                                  "maxLength": 14,
+                                  "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                },
+                                "taxMinor": {
+                                  "type": "string",
+                                  "maxLength": 14,
+                                  "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                },
+                                "grossMinor": {
+                                  "type": "string",
+                                  "maxLength": 14,
+                                  "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                },
+                                "lineCount": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 999
+                                }
+                              },
+                              "required": [
+                                "supplierId",
+                                "purchaseOrderId",
+                                "invoiceVersion",
+                                "currency",
+                                "netMinor",
+                                "taxMinor",
+                                "grossMinor",
+                                "lineCount"
+                              ],
+                              "additionalProperties": false
                             }
                           },
                           "required": [
@@ -9638,7 +10345,8 @@
                             "invoiceId",
                             "reason",
                             "reportId",
-                            "reportHash"
+                            "reportHash",
+                            "report"
                           ],
                           "additionalProperties": false
                         },
@@ -10289,13 +10997,72 @@
                         "reportHash": {
                           "type": "string",
                           "pattern": "^[a-f0-9]{64}$"
+                        },
+                        "report": {
+                          "type": "object",
+                          "properties": {
+                            "supplierId": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                            },
+                            "purchaseOrderId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                            },
+                            "invoiceVersion": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0,
+                              "maximum": 2147483647
+                            },
+                            "currency": {
+                              "type": "string",
+                              "enum": [
+                                "EUR"
+                              ]
+                            },
+                            "netMinor": {
+                              "type": "string",
+                              "maxLength": 14,
+                              "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                            },
+                            "taxMinor": {
+                              "type": "string",
+                              "maxLength": 14,
+                              "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                            },
+                            "grossMinor": {
+                              "type": "string",
+                              "maxLength": 14,
+                              "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                            },
+                            "lineCount": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 999
+                            }
+                          },
+                          "required": [
+                            "supplierId",
+                            "purchaseOrderId",
+                            "invoiceVersion",
+                            "currency",
+                            "netMinor",
+                            "taxMinor",
+                            "grossMinor",
+                            "lineCount"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
                         "kind",
                         "invoiceId",
                         "reportId",
-                        "reportHash"
+                        "reportHash",
+                        "report"
                       ],
                       "additionalProperties": false
                     },
@@ -10330,6 +11097,64 @@
                         "reportHash": {
                           "type": "string",
                           "pattern": "^[a-f0-9]{64}$"
+                        },
+                        "report": {
+                          "type": "object",
+                          "properties": {
+                            "supplierId": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                            },
+                            "purchaseOrderId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                            },
+                            "invoiceVersion": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0,
+                              "maximum": 2147483647
+                            },
+                            "currency": {
+                              "type": "string",
+                              "enum": [
+                                "EUR"
+                              ]
+                            },
+                            "netMinor": {
+                              "type": "string",
+                              "maxLength": 14,
+                              "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                            },
+                            "taxMinor": {
+                              "type": "string",
+                              "maxLength": 14,
+                              "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                            },
+                            "grossMinor": {
+                              "type": "string",
+                              "maxLength": 14,
+                              "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                            },
+                            "lineCount": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 999
+                            }
+                          },
+                          "required": [
+                            "supplierId",
+                            "purchaseOrderId",
+                            "invoiceVersion",
+                            "currency",
+                            "netMinor",
+                            "taxMinor",
+                            "grossMinor",
+                            "lineCount"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -10337,7 +11162,8 @@
                         "invoiceId",
                         "reason",
                         "reportId",
-                        "reportHash"
+                        "reportHash",
+                        "report"
                       ],
                       "additionalProperties": false
                     },
@@ -11053,13 +11879,72 @@
                             "reportHash": {
                               "type": "string",
                               "pattern": "^[a-f0-9]{64}$"
+                            },
+                            "report": {
+                              "type": "object",
+                              "properties": {
+                                "supplierId": {
+                                  "type": "string",
+                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                },
+                                "purchaseOrderId": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                },
+                                "invoiceVersion": {
+                                  "type": "integer",
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 2147483647
+                                },
+                                "currency": {
+                                  "type": "string",
+                                  "enum": [
+                                    "EUR"
+                                  ]
+                                },
+                                "netMinor": {
+                                  "type": "string",
+                                  "maxLength": 14,
+                                  "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                },
+                                "taxMinor": {
+                                  "type": "string",
+                                  "maxLength": 14,
+                                  "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                },
+                                "grossMinor": {
+                                  "type": "string",
+                                  "maxLength": 14,
+                                  "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                },
+                                "lineCount": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 999
+                                }
+                              },
+                              "required": [
+                                "supplierId",
+                                "purchaseOrderId",
+                                "invoiceVersion",
+                                "currency",
+                                "netMinor",
+                                "taxMinor",
+                                "grossMinor",
+                                "lineCount"
+                              ],
+                              "additionalProperties": false
                             }
                           },
                           "required": [
                             "kind",
                             "invoiceId",
                             "reportId",
-                            "reportHash"
+                            "reportHash",
+                            "report"
                           ],
                           "additionalProperties": false
                         },
@@ -11094,6 +11979,64 @@
                             "reportHash": {
                               "type": "string",
                               "pattern": "^[a-f0-9]{64}$"
+                            },
+                            "report": {
+                              "type": "object",
+                              "properties": {
+                                "supplierId": {
+                                  "type": "string",
+                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                },
+                                "purchaseOrderId": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                },
+                                "invoiceVersion": {
+                                  "type": "integer",
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 2147483647
+                                },
+                                "currency": {
+                                  "type": "string",
+                                  "enum": [
+                                    "EUR"
+                                  ]
+                                },
+                                "netMinor": {
+                                  "type": "string",
+                                  "maxLength": 14,
+                                  "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                },
+                                "taxMinor": {
+                                  "type": "string",
+                                  "maxLength": 14,
+                                  "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                },
+                                "grossMinor": {
+                                  "type": "string",
+                                  "maxLength": 14,
+                                  "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                },
+                                "lineCount": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 999
+                                }
+                              },
+                              "required": [
+                                "supplierId",
+                                "purchaseOrderId",
+                                "invoiceVersion",
+                                "currency",
+                                "netMinor",
+                                "taxMinor",
+                                "grossMinor",
+                                "lineCount"
+                              ],
+                              "additionalProperties": false
                             }
                           },
                           "required": [
@@ -11101,7 +12044,8 @@
                             "invoiceId",
                             "reason",
                             "reportId",
-                            "reportHash"
+                            "reportHash",
+                            "report"
                           ],
                           "additionalProperties": false
                         },
@@ -11985,13 +12929,72 @@
                                   "reportHash": {
                                     "type": "string",
                                     "pattern": "^[a-f0-9]{64}$"
+                                  },
+                                  "report": {
+                                    "type": "object",
+                                    "properties": {
+                                      "supplierId": {
+                                        "type": "string",
+                                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                      },
+                                      "purchaseOrderId": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ],
+                                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                      },
+                                      "invoiceVersion": {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 2147483647
+                                      },
+                                      "currency": {
+                                        "type": "string",
+                                        "enum": [
+                                          "EUR"
+                                        ]
+                                      },
+                                      "netMinor": {
+                                        "type": "string",
+                                        "maxLength": 14,
+                                        "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                      },
+                                      "taxMinor": {
+                                        "type": "string",
+                                        "maxLength": 14,
+                                        "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                      },
+                                      "grossMinor": {
+                                        "type": "string",
+                                        "maxLength": 14,
+                                        "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                      },
+                                      "lineCount": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 999
+                                      }
+                                    },
+                                    "required": [
+                                      "supplierId",
+                                      "purchaseOrderId",
+                                      "invoiceVersion",
+                                      "currency",
+                                      "netMinor",
+                                      "taxMinor",
+                                      "grossMinor",
+                                      "lineCount"
+                                    ],
+                                    "additionalProperties": false
                                   }
                                 },
                                 "required": [
                                   "kind",
                                   "invoiceId",
                                   "reportId",
-                                  "reportHash"
+                                  "reportHash",
+                                  "report"
                                 ],
                                 "additionalProperties": false
                               },
@@ -12026,6 +13029,64 @@
                                   "reportHash": {
                                     "type": "string",
                                     "pattern": "^[a-f0-9]{64}$"
+                                  },
+                                  "report": {
+                                    "type": "object",
+                                    "properties": {
+                                      "supplierId": {
+                                        "type": "string",
+                                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                      },
+                                      "purchaseOrderId": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ],
+                                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                      },
+                                      "invoiceVersion": {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 2147483647
+                                      },
+                                      "currency": {
+                                        "type": "string",
+                                        "enum": [
+                                          "EUR"
+                                        ]
+                                      },
+                                      "netMinor": {
+                                        "type": "string",
+                                        "maxLength": 14,
+                                        "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                      },
+                                      "taxMinor": {
+                                        "type": "string",
+                                        "maxLength": 14,
+                                        "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                      },
+                                      "grossMinor": {
+                                        "type": "string",
+                                        "maxLength": 14,
+                                        "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                      },
+                                      "lineCount": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 999
+                                      }
+                                    },
+                                    "required": [
+                                      "supplierId",
+                                      "purchaseOrderId",
+                                      "invoiceVersion",
+                                      "currency",
+                                      "netMinor",
+                                      "taxMinor",
+                                      "grossMinor",
+                                      "lineCount"
+                                    ],
+                                    "additionalProperties": false
                                   }
                                 },
                                 "required": [
@@ -12033,7 +13094,8 @@
                                   "invoiceId",
                                   "reason",
                                   "reportId",
-                                  "reportHash"
+                                  "reportHash",
+                                  "report"
                                 ],
                                 "additionalProperties": false
                               },
@@ -13217,13 +14279,72 @@
                                 "reportHash": {
                                   "type": "string",
                                   "pattern": "^[a-f0-9]{64}$"
+                                },
+                                "report": {
+                                  "type": "object",
+                                  "properties": {
+                                    "supplierId": {
+                                      "type": "string",
+                                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                    },
+                                    "purchaseOrderId": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                    },
+                                    "invoiceVersion": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 2147483647
+                                    },
+                                    "currency": {
+                                      "type": "string",
+                                      "enum": [
+                                        "EUR"
+                                      ]
+                                    },
+                                    "netMinor": {
+                                      "type": "string",
+                                      "maxLength": 14,
+                                      "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                    },
+                                    "taxMinor": {
+                                      "type": "string",
+                                      "maxLength": 14,
+                                      "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                    },
+                                    "grossMinor": {
+                                      "type": "string",
+                                      "maxLength": 14,
+                                      "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                    },
+                                    "lineCount": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 999
+                                    }
+                                  },
+                                  "required": [
+                                    "supplierId",
+                                    "purchaseOrderId",
+                                    "invoiceVersion",
+                                    "currency",
+                                    "netMinor",
+                                    "taxMinor",
+                                    "grossMinor",
+                                    "lineCount"
+                                  ],
+                                  "additionalProperties": false
                                 }
                               },
                               "required": [
                                 "kind",
                                 "invoiceId",
                                 "reportId",
-                                "reportHash"
+                                "reportHash",
+                                "report"
                               ],
                               "additionalProperties": false
                             },
@@ -13258,6 +14379,64 @@
                                 "reportHash": {
                                   "type": "string",
                                   "pattern": "^[a-f0-9]{64}$"
+                                },
+                                "report": {
+                                  "type": "object",
+                                  "properties": {
+                                    "supplierId": {
+                                      "type": "string",
+                                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                    },
+                                    "purchaseOrderId": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                    },
+                                    "invoiceVersion": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 2147483647
+                                    },
+                                    "currency": {
+                                      "type": "string",
+                                      "enum": [
+                                        "EUR"
+                                      ]
+                                    },
+                                    "netMinor": {
+                                      "type": "string",
+                                      "maxLength": 14,
+                                      "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                    },
+                                    "taxMinor": {
+                                      "type": "string",
+                                      "maxLength": 14,
+                                      "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                    },
+                                    "grossMinor": {
+                                      "type": "string",
+                                      "maxLength": 14,
+                                      "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                    },
+                                    "lineCount": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 999
+                                    }
+                                  },
+                                  "required": [
+                                    "supplierId",
+                                    "purchaseOrderId",
+                                    "invoiceVersion",
+                                    "currency",
+                                    "netMinor",
+                                    "taxMinor",
+                                    "grossMinor",
+                                    "lineCount"
+                                  ],
+                                  "additionalProperties": false
                                 }
                               },
                               "required": [
@@ -13265,7 +14444,8 @@
                                 "invoiceId",
                                 "reason",
                                 "reportId",
-                                "reportHash"
+                                "reportHash",
+                                "report"
                               ],
                               "additionalProperties": false
                             },
@@ -14310,13 +15490,72 @@
                             "reportHash": {
                               "type": "string",
                               "pattern": "^[a-f0-9]{64}$"
+                            },
+                            "report": {
+                              "type": "object",
+                              "properties": {
+                                "supplierId": {
+                                  "type": "string",
+                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                },
+                                "purchaseOrderId": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                },
+                                "invoiceVersion": {
+                                  "type": "integer",
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 2147483647
+                                },
+                                "currency": {
+                                  "type": "string",
+                                  "enum": [
+                                    "EUR"
+                                  ]
+                                },
+                                "netMinor": {
+                                  "type": "string",
+                                  "maxLength": 14,
+                                  "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                },
+                                "taxMinor": {
+                                  "type": "string",
+                                  "maxLength": 14,
+                                  "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                },
+                                "grossMinor": {
+                                  "type": "string",
+                                  "maxLength": 14,
+                                  "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                },
+                                "lineCount": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 999
+                                }
+                              },
+                              "required": [
+                                "supplierId",
+                                "purchaseOrderId",
+                                "invoiceVersion",
+                                "currency",
+                                "netMinor",
+                                "taxMinor",
+                                "grossMinor",
+                                "lineCount"
+                              ],
+                              "additionalProperties": false
                             }
                           },
                           "required": [
                             "kind",
                             "invoiceId",
                             "reportId",
-                            "reportHash"
+                            "reportHash",
+                            "report"
                           ],
                           "additionalProperties": false
                         },
@@ -14351,6 +15590,64 @@
                             "reportHash": {
                               "type": "string",
                               "pattern": "^[a-f0-9]{64}$"
+                            },
+                            "report": {
+                              "type": "object",
+                              "properties": {
+                                "supplierId": {
+                                  "type": "string",
+                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                },
+                                "purchaseOrderId": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                },
+                                "invoiceVersion": {
+                                  "type": "integer",
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 2147483647
+                                },
+                                "currency": {
+                                  "type": "string",
+                                  "enum": [
+                                    "EUR"
+                                  ]
+                                },
+                                "netMinor": {
+                                  "type": "string",
+                                  "maxLength": 14,
+                                  "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                },
+                                "taxMinor": {
+                                  "type": "string",
+                                  "maxLength": 14,
+                                  "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                },
+                                "grossMinor": {
+                                  "type": "string",
+                                  "maxLength": 14,
+                                  "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                },
+                                "lineCount": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 999
+                                }
+                              },
+                              "required": [
+                                "supplierId",
+                                "purchaseOrderId",
+                                "invoiceVersion",
+                                "currency",
+                                "netMinor",
+                                "taxMinor",
+                                "grossMinor",
+                                "lineCount"
+                              ],
+                              "additionalProperties": false
                             }
                           },
                           "required": [
@@ -14358,7 +15655,8 @@
                             "invoiceId",
                             "reason",
                             "reportId",
-                            "reportHash"
+                            "reportHash",
+                            "report"
                           ],
                           "additionalProperties": false
                         },
@@ -15273,13 +16571,72 @@
                                   "reportHash": {
                                     "type": "string",
                                     "pattern": "^[a-f0-9]{64}$"
+                                  },
+                                  "report": {
+                                    "type": "object",
+                                    "properties": {
+                                      "supplierId": {
+                                        "type": "string",
+                                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                      },
+                                      "purchaseOrderId": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ],
+                                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                      },
+                                      "invoiceVersion": {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 2147483647
+                                      },
+                                      "currency": {
+                                        "type": "string",
+                                        "enum": [
+                                          "EUR"
+                                        ]
+                                      },
+                                      "netMinor": {
+                                        "type": "string",
+                                        "maxLength": 14,
+                                        "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                      },
+                                      "taxMinor": {
+                                        "type": "string",
+                                        "maxLength": 14,
+                                        "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                      },
+                                      "grossMinor": {
+                                        "type": "string",
+                                        "maxLength": 14,
+                                        "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                      },
+                                      "lineCount": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 999
+                                      }
+                                    },
+                                    "required": [
+                                      "supplierId",
+                                      "purchaseOrderId",
+                                      "invoiceVersion",
+                                      "currency",
+                                      "netMinor",
+                                      "taxMinor",
+                                      "grossMinor",
+                                      "lineCount"
+                                    ],
+                                    "additionalProperties": false
                                   }
                                 },
                                 "required": [
                                   "kind",
                                   "invoiceId",
                                   "reportId",
-                                  "reportHash"
+                                  "reportHash",
+                                  "report"
                                 ],
                                 "additionalProperties": false
                               },
@@ -15314,6 +16671,64 @@
                                   "reportHash": {
                                     "type": "string",
                                     "pattern": "^[a-f0-9]{64}$"
+                                  },
+                                  "report": {
+                                    "type": "object",
+                                    "properties": {
+                                      "supplierId": {
+                                        "type": "string",
+                                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                      },
+                                      "purchaseOrderId": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ],
+                                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                      },
+                                      "invoiceVersion": {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 2147483647
+                                      },
+                                      "currency": {
+                                        "type": "string",
+                                        "enum": [
+                                          "EUR"
+                                        ]
+                                      },
+                                      "netMinor": {
+                                        "type": "string",
+                                        "maxLength": 14,
+                                        "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                      },
+                                      "taxMinor": {
+                                        "type": "string",
+                                        "maxLength": 14,
+                                        "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                      },
+                                      "grossMinor": {
+                                        "type": "string",
+                                        "maxLength": 14,
+                                        "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                      },
+                                      "lineCount": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 999
+                                      }
+                                    },
+                                    "required": [
+                                      "supplierId",
+                                      "purchaseOrderId",
+                                      "invoiceVersion",
+                                      "currency",
+                                      "netMinor",
+                                      "taxMinor",
+                                      "grossMinor",
+                                      "lineCount"
+                                    ],
+                                    "additionalProperties": false
                                   }
                                 },
                                 "required": [
@@ -15321,7 +16736,8 @@
                                   "invoiceId",
                                   "reason",
                                   "reportId",
-                                  "reportHash"
+                                  "reportHash",
+                                  "report"
                                 ],
                                 "additionalProperties": false
                               },
@@ -16588,13 +18004,72 @@
                                 "reportHash": {
                                   "type": "string",
                                   "pattern": "^[a-f0-9]{64}$"
+                                },
+                                "report": {
+                                  "type": "object",
+                                  "properties": {
+                                    "supplierId": {
+                                      "type": "string",
+                                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                    },
+                                    "purchaseOrderId": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                    },
+                                    "invoiceVersion": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 2147483647
+                                    },
+                                    "currency": {
+                                      "type": "string",
+                                      "enum": [
+                                        "EUR"
+                                      ]
+                                    },
+                                    "netMinor": {
+                                      "type": "string",
+                                      "maxLength": 14,
+                                      "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                    },
+                                    "taxMinor": {
+                                      "type": "string",
+                                      "maxLength": 14,
+                                      "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                    },
+                                    "grossMinor": {
+                                      "type": "string",
+                                      "maxLength": 14,
+                                      "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                    },
+                                    "lineCount": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 999
+                                    }
+                                  },
+                                  "required": [
+                                    "supplierId",
+                                    "purchaseOrderId",
+                                    "invoiceVersion",
+                                    "currency",
+                                    "netMinor",
+                                    "taxMinor",
+                                    "grossMinor",
+                                    "lineCount"
+                                  ],
+                                  "additionalProperties": false
                                 }
                               },
                               "required": [
                                 "kind",
                                 "invoiceId",
                                 "reportId",
-                                "reportHash"
+                                "reportHash",
+                                "report"
                               ],
                               "additionalProperties": false
                             },
@@ -16629,6 +18104,64 @@
                                 "reportHash": {
                                   "type": "string",
                                   "pattern": "^[a-f0-9]{64}$"
+                                },
+                                "report": {
+                                  "type": "object",
+                                  "properties": {
+                                    "supplierId": {
+                                      "type": "string",
+                                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                    },
+                                    "purchaseOrderId": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                    },
+                                    "invoiceVersion": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 2147483647
+                                    },
+                                    "currency": {
+                                      "type": "string",
+                                      "enum": [
+                                        "EUR"
+                                      ]
+                                    },
+                                    "netMinor": {
+                                      "type": "string",
+                                      "maxLength": 14,
+                                      "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                    },
+                                    "taxMinor": {
+                                      "type": "string",
+                                      "maxLength": 14,
+                                      "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                    },
+                                    "grossMinor": {
+                                      "type": "string",
+                                      "maxLength": 14,
+                                      "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                    },
+                                    "lineCount": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 999
+                                    }
+                                  },
+                                  "required": [
+                                    "supplierId",
+                                    "purchaseOrderId",
+                                    "invoiceVersion",
+                                    "currency",
+                                    "netMinor",
+                                    "taxMinor",
+                                    "grossMinor",
+                                    "lineCount"
+                                  ],
+                                  "additionalProperties": false
                                 }
                               },
                               "required": [
@@ -16636,7 +18169,8 @@
                                 "invoiceId",
                                 "reason",
                                 "reportId",
-                                "reportHash"
+                                "reportHash",
+                                "report"
                               ],
                               "additionalProperties": false
                             },
@@ -26030,13 +27564,72 @@
                                     "reportHash": {
                                       "type": "string",
                                       "pattern": "^[a-f0-9]{64}$"
+                                    },
+                                    "report": {
+                                      "type": "object",
+                                      "properties": {
+                                        "supplierId": {
+                                          "type": "string",
+                                          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                        },
+                                        "purchaseOrderId": {
+                                          "type": [
+                                            "string",
+                                            "null"
+                                          ],
+                                          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                        },
+                                        "invoiceVersion": {
+                                          "type": "integer",
+                                          "exclusiveMinimum": 0,
+                                          "maximum": 2147483647
+                                        },
+                                        "currency": {
+                                          "type": "string",
+                                          "enum": [
+                                            "EUR"
+                                          ]
+                                        },
+                                        "netMinor": {
+                                          "type": "string",
+                                          "maxLength": 14,
+                                          "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                        },
+                                        "taxMinor": {
+                                          "type": "string",
+                                          "maxLength": 14,
+                                          "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                        },
+                                        "grossMinor": {
+                                          "type": "string",
+                                          "maxLength": 14,
+                                          "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                        },
+                                        "lineCount": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 999
+                                        }
+                                      },
+                                      "required": [
+                                        "supplierId",
+                                        "purchaseOrderId",
+                                        "invoiceVersion",
+                                        "currency",
+                                        "netMinor",
+                                        "taxMinor",
+                                        "grossMinor",
+                                        "lineCount"
+                                      ],
+                                      "additionalProperties": false
                                     }
                                   },
                                   "required": [
                                     "kind",
                                     "invoiceId",
                                     "reportId",
-                                    "reportHash"
+                                    "reportHash",
+                                    "report"
                                   ],
                                   "additionalProperties": false
                                 },
@@ -26071,6 +27664,64 @@
                                     "reportHash": {
                                       "type": "string",
                                       "pattern": "^[a-f0-9]{64}$"
+                                    },
+                                    "report": {
+                                      "type": "object",
+                                      "properties": {
+                                        "supplierId": {
+                                          "type": "string",
+                                          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                        },
+                                        "purchaseOrderId": {
+                                          "type": [
+                                            "string",
+                                            "null"
+                                          ],
+                                          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                        },
+                                        "invoiceVersion": {
+                                          "type": "integer",
+                                          "exclusiveMinimum": 0,
+                                          "maximum": 2147483647
+                                        },
+                                        "currency": {
+                                          "type": "string",
+                                          "enum": [
+                                            "EUR"
+                                          ]
+                                        },
+                                        "netMinor": {
+                                          "type": "string",
+                                          "maxLength": 14,
+                                          "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                        },
+                                        "taxMinor": {
+                                          "type": "string",
+                                          "maxLength": 14,
+                                          "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                        },
+                                        "grossMinor": {
+                                          "type": "string",
+                                          "maxLength": 14,
+                                          "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                        },
+                                        "lineCount": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 999
+                                        }
+                                      },
+                                      "required": [
+                                        "supplierId",
+                                        "purchaseOrderId",
+                                        "invoiceVersion",
+                                        "currency",
+                                        "netMinor",
+                                        "taxMinor",
+                                        "grossMinor",
+                                        "lineCount"
+                                      ],
+                                      "additionalProperties": false
                                     }
                                   },
                                   "required": [
@@ -26078,7 +27729,8 @@
                                     "invoiceId",
                                     "reason",
                                     "reportId",
-                                    "reportHash"
+                                    "reportHash",
+                                    "report"
                                   ],
                                   "additionalProperties": false
                                 },
@@ -26812,13 +28464,72 @@
                                       "reportHash": {
                                         "type": "string",
                                         "pattern": "^[a-f0-9]{64}$"
+                                      },
+                                      "report": {
+                                        "type": "object",
+                                        "properties": {
+                                          "supplierId": {
+                                            "type": "string",
+                                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                          },
+                                          "purchaseOrderId": {
+                                            "type": [
+                                              "string",
+                                              "null"
+                                            ],
+                                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                          },
+                                          "invoiceVersion": {
+                                            "type": "integer",
+                                            "exclusiveMinimum": 0,
+                                            "maximum": 2147483647
+                                          },
+                                          "currency": {
+                                            "type": "string",
+                                            "enum": [
+                                              "EUR"
+                                            ]
+                                          },
+                                          "netMinor": {
+                                            "type": "string",
+                                            "maxLength": 14,
+                                            "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                          },
+                                          "taxMinor": {
+                                            "type": "string",
+                                            "maxLength": 14,
+                                            "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                          },
+                                          "grossMinor": {
+                                            "type": "string",
+                                            "maxLength": 14,
+                                            "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                          },
+                                          "lineCount": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 999
+                                          }
+                                        },
+                                        "required": [
+                                          "supplierId",
+                                          "purchaseOrderId",
+                                          "invoiceVersion",
+                                          "currency",
+                                          "netMinor",
+                                          "taxMinor",
+                                          "grossMinor",
+                                          "lineCount"
+                                        ],
+                                        "additionalProperties": false
                                       }
                                     },
                                     "required": [
                                       "kind",
                                       "invoiceId",
                                       "reportId",
-                                      "reportHash"
+                                      "reportHash",
+                                      "report"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -26853,6 +28564,64 @@
                                       "reportHash": {
                                         "type": "string",
                                         "pattern": "^[a-f0-9]{64}$"
+                                      },
+                                      "report": {
+                                        "type": "object",
+                                        "properties": {
+                                          "supplierId": {
+                                            "type": "string",
+                                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                          },
+                                          "purchaseOrderId": {
+                                            "type": [
+                                              "string",
+                                              "null"
+                                            ],
+                                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                          },
+                                          "invoiceVersion": {
+                                            "type": "integer",
+                                            "exclusiveMinimum": 0,
+                                            "maximum": 2147483647
+                                          },
+                                          "currency": {
+                                            "type": "string",
+                                            "enum": [
+                                              "EUR"
+                                            ]
+                                          },
+                                          "netMinor": {
+                                            "type": "string",
+                                            "maxLength": 14,
+                                            "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                          },
+                                          "taxMinor": {
+                                            "type": "string",
+                                            "maxLength": 14,
+                                            "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                          },
+                                          "grossMinor": {
+                                            "type": "string",
+                                            "maxLength": 14,
+                                            "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                          },
+                                          "lineCount": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 999
+                                          }
+                                        },
+                                        "required": [
+                                          "supplierId",
+                                          "purchaseOrderId",
+                                          "invoiceVersion",
+                                          "currency",
+                                          "netMinor",
+                                          "taxMinor",
+                                          "grossMinor",
+                                          "lineCount"
+                                        ],
+                                        "additionalProperties": false
                                       }
                                     },
                                     "required": [
@@ -26860,7 +28629,8 @@
                                       "invoiceId",
                                       "reason",
                                       "reportId",
-                                      "reportHash"
+                                      "reportHash",
+                                      "report"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -28054,13 +29824,72 @@
                                             "reportHash": {
                                               "type": "string",
                                               "pattern": "^[a-f0-9]{64}$"
+                                            },
+                                            "report": {
+                                              "type": "object",
+                                              "properties": {
+                                                "supplierId": {
+                                                  "type": "string",
+                                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                                },
+                                                "purchaseOrderId": {
+                                                  "type": [
+                                                    "string",
+                                                    "null"
+                                                  ],
+                                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                                },
+                                                "invoiceVersion": {
+                                                  "type": "integer",
+                                                  "exclusiveMinimum": 0,
+                                                  "maximum": 2147483647
+                                                },
+                                                "currency": {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "EUR"
+                                                  ]
+                                                },
+                                                "netMinor": {
+                                                  "type": "string",
+                                                  "maxLength": 14,
+                                                  "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                                },
+                                                "taxMinor": {
+                                                  "type": "string",
+                                                  "maxLength": 14,
+                                                  "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                                },
+                                                "grossMinor": {
+                                                  "type": "string",
+                                                  "maxLength": 14,
+                                                  "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                                },
+                                                "lineCount": {
+                                                  "type": "integer",
+                                                  "minimum": 1,
+                                                  "maximum": 999
+                                                }
+                                              },
+                                              "required": [
+                                                "supplierId",
+                                                "purchaseOrderId",
+                                                "invoiceVersion",
+                                                "currency",
+                                                "netMinor",
+                                                "taxMinor",
+                                                "grossMinor",
+                                                "lineCount"
+                                              ],
+                                              "additionalProperties": false
                                             }
                                           },
                                           "required": [
                                             "kind",
                                             "invoiceId",
                                             "reportId",
-                                            "reportHash"
+                                            "reportHash",
+                                            "report"
                                           ],
                                           "additionalProperties": false
                                         },
@@ -28095,6 +29924,64 @@
                                             "reportHash": {
                                               "type": "string",
                                               "pattern": "^[a-f0-9]{64}$"
+                                            },
+                                            "report": {
+                                              "type": "object",
+                                              "properties": {
+                                                "supplierId": {
+                                                  "type": "string",
+                                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                                },
+                                                "purchaseOrderId": {
+                                                  "type": [
+                                                    "string",
+                                                    "null"
+                                                  ],
+                                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                                },
+                                                "invoiceVersion": {
+                                                  "type": "integer",
+                                                  "exclusiveMinimum": 0,
+                                                  "maximum": 2147483647
+                                                },
+                                                "currency": {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "EUR"
+                                                  ]
+                                                },
+                                                "netMinor": {
+                                                  "type": "string",
+                                                  "maxLength": 14,
+                                                  "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                                },
+                                                "taxMinor": {
+                                                  "type": "string",
+                                                  "maxLength": 14,
+                                                  "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                                },
+                                                "grossMinor": {
+                                                  "type": "string",
+                                                  "maxLength": 14,
+                                                  "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                                },
+                                                "lineCount": {
+                                                  "type": "integer",
+                                                  "minimum": 1,
+                                                  "maximum": 999
+                                                }
+                                              },
+                                              "required": [
+                                                "supplierId",
+                                                "purchaseOrderId",
+                                                "invoiceVersion",
+                                                "currency",
+                                                "netMinor",
+                                                "taxMinor",
+                                                "grossMinor",
+                                                "lineCount"
+                                              ],
+                                              "additionalProperties": false
                                             }
                                           },
                                           "required": [
@@ -28102,7 +29989,8 @@
                                             "invoiceId",
                                             "reason",
                                             "reportId",
-                                            "reportHash"
+                                            "reportHash",
+                                            "report"
                                           ],
                                           "additionalProperties": false
                                         },
@@ -29249,13 +31137,72 @@
                                       "reportHash": {
                                         "type": "string",
                                         "pattern": "^[a-f0-9]{64}$"
+                                      },
+                                      "report": {
+                                        "type": "object",
+                                        "properties": {
+                                          "supplierId": {
+                                            "type": "string",
+                                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                          },
+                                          "purchaseOrderId": {
+                                            "type": [
+                                              "string",
+                                              "null"
+                                            ],
+                                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                          },
+                                          "invoiceVersion": {
+                                            "type": "integer",
+                                            "exclusiveMinimum": 0,
+                                            "maximum": 2147483647
+                                          },
+                                          "currency": {
+                                            "type": "string",
+                                            "enum": [
+                                              "EUR"
+                                            ]
+                                          },
+                                          "netMinor": {
+                                            "type": "string",
+                                            "maxLength": 14,
+                                            "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                          },
+                                          "taxMinor": {
+                                            "type": "string",
+                                            "maxLength": 14,
+                                            "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                          },
+                                          "grossMinor": {
+                                            "type": "string",
+                                            "maxLength": 14,
+                                            "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                          },
+                                          "lineCount": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 999
+                                          }
+                                        },
+                                        "required": [
+                                          "supplierId",
+                                          "purchaseOrderId",
+                                          "invoiceVersion",
+                                          "currency",
+                                          "netMinor",
+                                          "taxMinor",
+                                          "grossMinor",
+                                          "lineCount"
+                                        ],
+                                        "additionalProperties": false
                                       }
                                     },
                                     "required": [
                                       "kind",
                                       "invoiceId",
                                       "reportId",
-                                      "reportHash"
+                                      "reportHash",
+                                      "report"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -29290,6 +31237,64 @@
                                       "reportHash": {
                                         "type": "string",
                                         "pattern": "^[a-f0-9]{64}$"
+                                      },
+                                      "report": {
+                                        "type": "object",
+                                        "properties": {
+                                          "supplierId": {
+                                            "type": "string",
+                                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                          },
+                                          "purchaseOrderId": {
+                                            "type": [
+                                              "string",
+                                              "null"
+                                            ],
+                                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                          },
+                                          "invoiceVersion": {
+                                            "type": "integer",
+                                            "exclusiveMinimum": 0,
+                                            "maximum": 2147483647
+                                          },
+                                          "currency": {
+                                            "type": "string",
+                                            "enum": [
+                                              "EUR"
+                                            ]
+                                          },
+                                          "netMinor": {
+                                            "type": "string",
+                                            "maxLength": 14,
+                                            "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                          },
+                                          "taxMinor": {
+                                            "type": "string",
+                                            "maxLength": 14,
+                                            "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                          },
+                                          "grossMinor": {
+                                            "type": "string",
+                                            "maxLength": 14,
+                                            "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                          },
+                                          "lineCount": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 999
+                                          }
+                                        },
+                                        "required": [
+                                          "supplierId",
+                                          "purchaseOrderId",
+                                          "invoiceVersion",
+                                          "currency",
+                                          "netMinor",
+                                          "taxMinor",
+                                          "grossMinor",
+                                          "lineCount"
+                                        ],
+                                        "additionalProperties": false
                                       }
                                     },
                                     "required": [
@@ -29297,7 +31302,8 @@
                                       "invoiceId",
                                       "reason",
                                       "reportId",
-                                      "reportHash"
+                                      "reportHash",
+                                      "report"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -30358,13 +32364,72 @@
                                 "reportHash": {
                                   "type": "string",
                                   "pattern": "^[a-f0-9]{64}$"
+                                },
+                                "report": {
+                                  "type": "object",
+                                  "properties": {
+                                    "supplierId": {
+                                      "type": "string",
+                                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                    },
+                                    "purchaseOrderId": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                    },
+                                    "invoiceVersion": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 2147483647
+                                    },
+                                    "currency": {
+                                      "type": "string",
+                                      "enum": [
+                                        "EUR"
+                                      ]
+                                    },
+                                    "netMinor": {
+                                      "type": "string",
+                                      "maxLength": 14,
+                                      "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                    },
+                                    "taxMinor": {
+                                      "type": "string",
+                                      "maxLength": 14,
+                                      "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                    },
+                                    "grossMinor": {
+                                      "type": "string",
+                                      "maxLength": 14,
+                                      "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                    },
+                                    "lineCount": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 999
+                                    }
+                                  },
+                                  "required": [
+                                    "supplierId",
+                                    "purchaseOrderId",
+                                    "invoiceVersion",
+                                    "currency",
+                                    "netMinor",
+                                    "taxMinor",
+                                    "grossMinor",
+                                    "lineCount"
+                                  ],
+                                  "additionalProperties": false
                                 }
                               },
                               "required": [
                                 "kind",
                                 "invoiceId",
                                 "reportId",
-                                "reportHash"
+                                "reportHash",
+                                "report"
                               ],
                               "additionalProperties": false
                             },
@@ -30399,6 +32464,64 @@
                                 "reportHash": {
                                   "type": "string",
                                   "pattern": "^[a-f0-9]{64}$"
+                                },
+                                "report": {
+                                  "type": "object",
+                                  "properties": {
+                                    "supplierId": {
+                                      "type": "string",
+                                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                    },
+                                    "purchaseOrderId": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                    },
+                                    "invoiceVersion": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 2147483647
+                                    },
+                                    "currency": {
+                                      "type": "string",
+                                      "enum": [
+                                        "EUR"
+                                      ]
+                                    },
+                                    "netMinor": {
+                                      "type": "string",
+                                      "maxLength": 14,
+                                      "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                    },
+                                    "taxMinor": {
+                                      "type": "string",
+                                      "maxLength": 14,
+                                      "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                    },
+                                    "grossMinor": {
+                                      "type": "string",
+                                      "maxLength": 14,
+                                      "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                    },
+                                    "lineCount": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 999
+                                    }
+                                  },
+                                  "required": [
+                                    "supplierId",
+                                    "purchaseOrderId",
+                                    "invoiceVersion",
+                                    "currency",
+                                    "netMinor",
+                                    "taxMinor",
+                                    "grossMinor",
+                                    "lineCount"
+                                  ],
+                                  "additionalProperties": false
                                 }
                               },
                               "required": [
@@ -30406,7 +32529,8 @@
                                 "invoiceId",
                                 "reason",
                                 "reportId",
-                                "reportHash"
+                                "reportHash",
+                                "report"
                               ],
                               "additionalProperties": false
                             },
@@ -31130,13 +33254,72 @@
                                       "reportHash": {
                                         "type": "string",
                                         "pattern": "^[a-f0-9]{64}$"
+                                      },
+                                      "report": {
+                                        "type": "object",
+                                        "properties": {
+                                          "supplierId": {
+                                            "type": "string",
+                                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                          },
+                                          "purchaseOrderId": {
+                                            "type": [
+                                              "string",
+                                              "null"
+                                            ],
+                                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                          },
+                                          "invoiceVersion": {
+                                            "type": "integer",
+                                            "exclusiveMinimum": 0,
+                                            "maximum": 2147483647
+                                          },
+                                          "currency": {
+                                            "type": "string",
+                                            "enum": [
+                                              "EUR"
+                                            ]
+                                          },
+                                          "netMinor": {
+                                            "type": "string",
+                                            "maxLength": 14,
+                                            "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                          },
+                                          "taxMinor": {
+                                            "type": "string",
+                                            "maxLength": 14,
+                                            "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                          },
+                                          "grossMinor": {
+                                            "type": "string",
+                                            "maxLength": 14,
+                                            "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                          },
+                                          "lineCount": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 999
+                                          }
+                                        },
+                                        "required": [
+                                          "supplierId",
+                                          "purchaseOrderId",
+                                          "invoiceVersion",
+                                          "currency",
+                                          "netMinor",
+                                          "taxMinor",
+                                          "grossMinor",
+                                          "lineCount"
+                                        ],
+                                        "additionalProperties": false
                                       }
                                     },
                                     "required": [
                                       "kind",
                                       "invoiceId",
                                       "reportId",
-                                      "reportHash"
+                                      "reportHash",
+                                      "report"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -31171,6 +33354,64 @@
                                       "reportHash": {
                                         "type": "string",
                                         "pattern": "^[a-f0-9]{64}$"
+                                      },
+                                      "report": {
+                                        "type": "object",
+                                        "properties": {
+                                          "supplierId": {
+                                            "type": "string",
+                                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                          },
+                                          "purchaseOrderId": {
+                                            "type": [
+                                              "string",
+                                              "null"
+                                            ],
+                                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                          },
+                                          "invoiceVersion": {
+                                            "type": "integer",
+                                            "exclusiveMinimum": 0,
+                                            "maximum": 2147483647
+                                          },
+                                          "currency": {
+                                            "type": "string",
+                                            "enum": [
+                                              "EUR"
+                                            ]
+                                          },
+                                          "netMinor": {
+                                            "type": "string",
+                                            "maxLength": 14,
+                                            "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                          },
+                                          "taxMinor": {
+                                            "type": "string",
+                                            "maxLength": 14,
+                                            "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                          },
+                                          "grossMinor": {
+                                            "type": "string",
+                                            "maxLength": 14,
+                                            "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                          },
+                                          "lineCount": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 999
+                                          }
+                                        },
+                                        "required": [
+                                          "supplierId",
+                                          "purchaseOrderId",
+                                          "invoiceVersion",
+                                          "currency",
+                                          "netMinor",
+                                          "taxMinor",
+                                          "grossMinor",
+                                          "lineCount"
+                                        ],
+                                        "additionalProperties": false
                                       }
                                     },
                                     "required": [
@@ -31178,7 +33419,8 @@
                                       "invoiceId",
                                       "reason",
                                       "reportId",
-                                      "reportHash"
+                                      "reportHash",
+                                      "report"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -32366,13 +34608,72 @@
                                             "reportHash": {
                                               "type": "string",
                                               "pattern": "^[a-f0-9]{64}$"
+                                            },
+                                            "report": {
+                                              "type": "object",
+                                              "properties": {
+                                                "supplierId": {
+                                                  "type": "string",
+                                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                                },
+                                                "purchaseOrderId": {
+                                                  "type": [
+                                                    "string",
+                                                    "null"
+                                                  ],
+                                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                                },
+                                                "invoiceVersion": {
+                                                  "type": "integer",
+                                                  "exclusiveMinimum": 0,
+                                                  "maximum": 2147483647
+                                                },
+                                                "currency": {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "EUR"
+                                                  ]
+                                                },
+                                                "netMinor": {
+                                                  "type": "string",
+                                                  "maxLength": 14,
+                                                  "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                                },
+                                                "taxMinor": {
+                                                  "type": "string",
+                                                  "maxLength": 14,
+                                                  "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                                },
+                                                "grossMinor": {
+                                                  "type": "string",
+                                                  "maxLength": 14,
+                                                  "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                                },
+                                                "lineCount": {
+                                                  "type": "integer",
+                                                  "minimum": 1,
+                                                  "maximum": 999
+                                                }
+                                              },
+                                              "required": [
+                                                "supplierId",
+                                                "purchaseOrderId",
+                                                "invoiceVersion",
+                                                "currency",
+                                                "netMinor",
+                                                "taxMinor",
+                                                "grossMinor",
+                                                "lineCount"
+                                              ],
+                                              "additionalProperties": false
                                             }
                                           },
                                           "required": [
                                             "kind",
                                             "invoiceId",
                                             "reportId",
-                                            "reportHash"
+                                            "reportHash",
+                                            "report"
                                           ],
                                           "additionalProperties": false
                                         },
@@ -32407,6 +34708,64 @@
                                             "reportHash": {
                                               "type": "string",
                                               "pattern": "^[a-f0-9]{64}$"
+                                            },
+                                            "report": {
+                                              "type": "object",
+                                              "properties": {
+                                                "supplierId": {
+                                                  "type": "string",
+                                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                                },
+                                                "purchaseOrderId": {
+                                                  "type": [
+                                                    "string",
+                                                    "null"
+                                                  ],
+                                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                                },
+                                                "invoiceVersion": {
+                                                  "type": "integer",
+                                                  "exclusiveMinimum": 0,
+                                                  "maximum": 2147483647
+                                                },
+                                                "currency": {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "EUR"
+                                                  ]
+                                                },
+                                                "netMinor": {
+                                                  "type": "string",
+                                                  "maxLength": 14,
+                                                  "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                                },
+                                                "taxMinor": {
+                                                  "type": "string",
+                                                  "maxLength": 14,
+                                                  "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                                },
+                                                "grossMinor": {
+                                                  "type": "string",
+                                                  "maxLength": 14,
+                                                  "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                                },
+                                                "lineCount": {
+                                                  "type": "integer",
+                                                  "minimum": 1,
+                                                  "maximum": 999
+                                                }
+                                              },
+                                              "required": [
+                                                "supplierId",
+                                                "purchaseOrderId",
+                                                "invoiceVersion",
+                                                "currency",
+                                                "netMinor",
+                                                "taxMinor",
+                                                "grossMinor",
+                                                "lineCount"
+                                              ],
+                                              "additionalProperties": false
                                             }
                                           },
                                           "required": [
@@ -32414,7 +34773,8 @@
                                             "invoiceId",
                                             "reason",
                                             "reportId",
-                                            "reportHash"
+                                            "reportHash",
+                                            "report"
                                           ],
                                           "additionalProperties": false
                                         },
@@ -33593,13 +35953,72 @@
                                           "reportHash": {
                                             "type": "string",
                                             "pattern": "^[a-f0-9]{64}$"
+                                          },
+                                          "report": {
+                                            "type": "object",
+                                            "properties": {
+                                              "supplierId": {
+                                                "type": "string",
+                                                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                              },
+                                              "purchaseOrderId": {
+                                                "type": [
+                                                  "string",
+                                                  "null"
+                                                ],
+                                                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                              },
+                                              "invoiceVersion": {
+                                                "type": "integer",
+                                                "exclusiveMinimum": 0,
+                                                "maximum": 2147483647
+                                              },
+                                              "currency": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "EUR"
+                                                ]
+                                              },
+                                              "netMinor": {
+                                                "type": "string",
+                                                "maxLength": 14,
+                                                "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                              },
+                                              "taxMinor": {
+                                                "type": "string",
+                                                "maxLength": 14,
+                                                "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                              },
+                                              "grossMinor": {
+                                                "type": "string",
+                                                "maxLength": 14,
+                                                "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                              },
+                                              "lineCount": {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 999
+                                              }
+                                            },
+                                            "required": [
+                                              "supplierId",
+                                              "purchaseOrderId",
+                                              "invoiceVersion",
+                                              "currency",
+                                              "netMinor",
+                                              "taxMinor",
+                                              "grossMinor",
+                                              "lineCount"
+                                            ],
+                                            "additionalProperties": false
                                           }
                                         },
                                         "required": [
                                           "kind",
                                           "invoiceId",
                                           "reportId",
-                                          "reportHash"
+                                          "reportHash",
+                                          "report"
                                         ],
                                         "additionalProperties": false
                                       },
@@ -33634,6 +36053,64 @@
                                           "reportHash": {
                                             "type": "string",
                                             "pattern": "^[a-f0-9]{64}$"
+                                          },
+                                          "report": {
+                                            "type": "object",
+                                            "properties": {
+                                              "supplierId": {
+                                                "type": "string",
+                                                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                              },
+                                              "purchaseOrderId": {
+                                                "type": [
+                                                  "string",
+                                                  "null"
+                                                ],
+                                                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                              },
+                                              "invoiceVersion": {
+                                                "type": "integer",
+                                                "exclusiveMinimum": 0,
+                                                "maximum": 2147483647
+                                              },
+                                              "currency": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "EUR"
+                                                ]
+                                              },
+                                              "netMinor": {
+                                                "type": "string",
+                                                "maxLength": 14,
+                                                "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                              },
+                                              "taxMinor": {
+                                                "type": "string",
+                                                "maxLength": 14,
+                                                "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                              },
+                                              "grossMinor": {
+                                                "type": "string",
+                                                "maxLength": 14,
+                                                "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                              },
+                                              "lineCount": {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 999
+                                              }
+                                            },
+                                            "required": [
+                                              "supplierId",
+                                              "purchaseOrderId",
+                                              "invoiceVersion",
+                                              "currency",
+                                              "netMinor",
+                                              "taxMinor",
+                                              "grossMinor",
+                                              "lineCount"
+                                            ],
+                                            "additionalProperties": false
                                           }
                                         },
                                         "required": [
@@ -33641,7 +36118,8 @@
                                           "invoiceId",
                                           "reason",
                                           "reportId",
-                                          "reportHash"
+                                          "reportHash",
+                                          "report"
                                         ],
                                         "additionalProperties": false
                                       },
@@ -35027,13 +37505,72 @@
                                           "reportHash": {
                                             "type": "string",
                                             "pattern": "^[a-f0-9]{64}$"
+                                          },
+                                          "report": {
+                                            "type": "object",
+                                            "properties": {
+                                              "supplierId": {
+                                                "type": "string",
+                                                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                              },
+                                              "purchaseOrderId": {
+                                                "type": [
+                                                  "string",
+                                                  "null"
+                                                ],
+                                                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                              },
+                                              "invoiceVersion": {
+                                                "type": "integer",
+                                                "exclusiveMinimum": 0,
+                                                "maximum": 2147483647
+                                              },
+                                              "currency": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "EUR"
+                                                ]
+                                              },
+                                              "netMinor": {
+                                                "type": "string",
+                                                "maxLength": 14,
+                                                "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                              },
+                                              "taxMinor": {
+                                                "type": "string",
+                                                "maxLength": 14,
+                                                "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                              },
+                                              "grossMinor": {
+                                                "type": "string",
+                                                "maxLength": 14,
+                                                "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                              },
+                                              "lineCount": {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 999
+                                              }
+                                            },
+                                            "required": [
+                                              "supplierId",
+                                              "purchaseOrderId",
+                                              "invoiceVersion",
+                                              "currency",
+                                              "netMinor",
+                                              "taxMinor",
+                                              "grossMinor",
+                                              "lineCount"
+                                            ],
+                                            "additionalProperties": false
                                           }
                                         },
                                         "required": [
                                           "kind",
                                           "invoiceId",
                                           "reportId",
-                                          "reportHash"
+                                          "reportHash",
+                                          "report"
                                         ],
                                         "additionalProperties": false
                                       },
@@ -35068,6 +37605,64 @@
                                           "reportHash": {
                                             "type": "string",
                                             "pattern": "^[a-f0-9]{64}$"
+                                          },
+                                          "report": {
+                                            "type": "object",
+                                            "properties": {
+                                              "supplierId": {
+                                                "type": "string",
+                                                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                              },
+                                              "purchaseOrderId": {
+                                                "type": [
+                                                  "string",
+                                                  "null"
+                                                ],
+                                                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                              },
+                                              "invoiceVersion": {
+                                                "type": "integer",
+                                                "exclusiveMinimum": 0,
+                                                "maximum": 2147483647
+                                              },
+                                              "currency": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "EUR"
+                                                ]
+                                              },
+                                              "netMinor": {
+                                                "type": "string",
+                                                "maxLength": 14,
+                                                "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                              },
+                                              "taxMinor": {
+                                                "type": "string",
+                                                "maxLength": 14,
+                                                "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                              },
+                                              "grossMinor": {
+                                                "type": "string",
+                                                "maxLength": 14,
+                                                "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                              },
+                                              "lineCount": {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 999
+                                              }
+                                            },
+                                            "required": [
+                                              "supplierId",
+                                              "purchaseOrderId",
+                                              "invoiceVersion",
+                                              "currency",
+                                              "netMinor",
+                                              "taxMinor",
+                                              "grossMinor",
+                                              "lineCount"
+                                            ],
+                                            "additionalProperties": false
                                           }
                                         },
                                         "required": [
@@ -35075,7 +37670,8 @@
                                           "invoiceId",
                                           "reason",
                                           "reportId",
-                                          "reportHash"
+                                          "reportHash",
+                                          "report"
                                         ],
                                         "additionalProperties": false
                                       },
@@ -36561,13 +39157,72 @@
                                           "reportHash": {
                                             "type": "string",
                                             "pattern": "^[a-f0-9]{64}$"
+                                          },
+                                          "report": {
+                                            "type": "object",
+                                            "properties": {
+                                              "supplierId": {
+                                                "type": "string",
+                                                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                              },
+                                              "purchaseOrderId": {
+                                                "type": [
+                                                  "string",
+                                                  "null"
+                                                ],
+                                                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                              },
+                                              "invoiceVersion": {
+                                                "type": "integer",
+                                                "exclusiveMinimum": 0,
+                                                "maximum": 2147483647
+                                              },
+                                              "currency": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "EUR"
+                                                ]
+                                              },
+                                              "netMinor": {
+                                                "type": "string",
+                                                "maxLength": 14,
+                                                "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                              },
+                                              "taxMinor": {
+                                                "type": "string",
+                                                "maxLength": 14,
+                                                "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                              },
+                                              "grossMinor": {
+                                                "type": "string",
+                                                "maxLength": 14,
+                                                "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                              },
+                                              "lineCount": {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 999
+                                              }
+                                            },
+                                            "required": [
+                                              "supplierId",
+                                              "purchaseOrderId",
+                                              "invoiceVersion",
+                                              "currency",
+                                              "netMinor",
+                                              "taxMinor",
+                                              "grossMinor",
+                                              "lineCount"
+                                            ],
+                                            "additionalProperties": false
                                           }
                                         },
                                         "required": [
                                           "kind",
                                           "invoiceId",
                                           "reportId",
-                                          "reportHash"
+                                          "reportHash",
+                                          "report"
                                         ],
                                         "additionalProperties": false
                                       },
@@ -36602,6 +39257,64 @@
                                           "reportHash": {
                                             "type": "string",
                                             "pattern": "^[a-f0-9]{64}$"
+                                          },
+                                          "report": {
+                                            "type": "object",
+                                            "properties": {
+                                              "supplierId": {
+                                                "type": "string",
+                                                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                              },
+                                              "purchaseOrderId": {
+                                                "type": [
+                                                  "string",
+                                                  "null"
+                                                ],
+                                                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                              },
+                                              "invoiceVersion": {
+                                                "type": "integer",
+                                                "exclusiveMinimum": 0,
+                                                "maximum": 2147483647
+                                              },
+                                              "currency": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "EUR"
+                                                ]
+                                              },
+                                              "netMinor": {
+                                                "type": "string",
+                                                "maxLength": 14,
+                                                "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                              },
+                                              "taxMinor": {
+                                                "type": "string",
+                                                "maxLength": 14,
+                                                "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                              },
+                                              "grossMinor": {
+                                                "type": "string",
+                                                "maxLength": 14,
+                                                "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                              },
+                                              "lineCount": {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 999
+                                              }
+                                            },
+                                            "required": [
+                                              "supplierId",
+                                              "purchaseOrderId",
+                                              "invoiceVersion",
+                                              "currency",
+                                              "netMinor",
+                                              "taxMinor",
+                                              "grossMinor",
+                                              "lineCount"
+                                            ],
+                                            "additionalProperties": false
                                           }
                                         },
                                         "required": [
@@ -36609,7 +39322,8 @@
                                           "invoiceId",
                                           "reason",
                                           "reportId",
-                                          "reportHash"
+                                          "reportHash",
+                                          "report"
                                         ],
                                         "additionalProperties": false
                                       },
@@ -37936,13 +40650,72 @@
                                           "reportHash": {
                                             "type": "string",
                                             "pattern": "^[a-f0-9]{64}$"
+                                          },
+                                          "report": {
+                                            "type": "object",
+                                            "properties": {
+                                              "supplierId": {
+                                                "type": "string",
+                                                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                              },
+                                              "purchaseOrderId": {
+                                                "type": [
+                                                  "string",
+                                                  "null"
+                                                ],
+                                                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                              },
+                                              "invoiceVersion": {
+                                                "type": "integer",
+                                                "exclusiveMinimum": 0,
+                                                "maximum": 2147483647
+                                              },
+                                              "currency": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "EUR"
+                                                ]
+                                              },
+                                              "netMinor": {
+                                                "type": "string",
+                                                "maxLength": 14,
+                                                "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                              },
+                                              "taxMinor": {
+                                                "type": "string",
+                                                "maxLength": 14,
+                                                "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                              },
+                                              "grossMinor": {
+                                                "type": "string",
+                                                "maxLength": 14,
+                                                "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                              },
+                                              "lineCount": {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 999
+                                              }
+                                            },
+                                            "required": [
+                                              "supplierId",
+                                              "purchaseOrderId",
+                                              "invoiceVersion",
+                                              "currency",
+                                              "netMinor",
+                                              "taxMinor",
+                                              "grossMinor",
+                                              "lineCount"
+                                            ],
+                                            "additionalProperties": false
                                           }
                                         },
                                         "required": [
                                           "kind",
                                           "invoiceId",
                                           "reportId",
-                                          "reportHash"
+                                          "reportHash",
+                                          "report"
                                         ],
                                         "additionalProperties": false
                                       },
@@ -37977,6 +40750,64 @@
                                           "reportHash": {
                                             "type": "string",
                                             "pattern": "^[a-f0-9]{64}$"
+                                          },
+                                          "report": {
+                                            "type": "object",
+                                            "properties": {
+                                              "supplierId": {
+                                                "type": "string",
+                                                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                              },
+                                              "purchaseOrderId": {
+                                                "type": [
+                                                  "string",
+                                                  "null"
+                                                ],
+                                                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                              },
+                                              "invoiceVersion": {
+                                                "type": "integer",
+                                                "exclusiveMinimum": 0,
+                                                "maximum": 2147483647
+                                              },
+                                              "currency": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "EUR"
+                                                ]
+                                              },
+                                              "netMinor": {
+                                                "type": "string",
+                                                "maxLength": 14,
+                                                "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                              },
+                                              "taxMinor": {
+                                                "type": "string",
+                                                "maxLength": 14,
+                                                "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                              },
+                                              "grossMinor": {
+                                                "type": "string",
+                                                "maxLength": 14,
+                                                "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                              },
+                                              "lineCount": {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 999
+                                              }
+                                            },
+                                            "required": [
+                                              "supplierId",
+                                              "purchaseOrderId",
+                                              "invoiceVersion",
+                                              "currency",
+                                              "netMinor",
+                                              "taxMinor",
+                                              "grossMinor",
+                                              "lineCount"
+                                            ],
+                                            "additionalProperties": false
                                           }
                                         },
                                         "required": [
@@ -37984,7 +40815,8 @@
                                           "invoiceId",
                                           "reason",
                                           "reportId",
-                                          "reportHash"
+                                          "reportHash",
+                                          "report"
                                         ],
                                         "additionalProperties": false
                                       },

@@ -3360,9 +3360,25 @@
       ],
       "checkpoint": false,
       "unitTests": [],
-      "integrationTests": [],
+      "integrationTests": [
+        "tests/integration/f32-invoice-status.test.ts"
+      ],
       "e2eTests": [],
-      "artifacts": []
+      "artifacts": [
+        {
+          "path": "apps/enterprise-sim/src/commands/invoice-status.ts",
+          "minBytes": 5000
+        },
+        {
+          "path": "packages/enterprise-db/migrations/0011_invoice_status.sql",
+          "minBytes": 1200
+        },
+        {
+          "path": "tests/integration/f32-invoice-status.test.ts",
+          "minBytes": 8000
+        }
+      ],
+      "requiresInfrastructure": true
     },
     {
       "id": "F33",

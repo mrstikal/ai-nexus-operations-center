@@ -17,7 +17,8 @@ export type CompiledActionHandler =
   | 'internal_note'
   | 'purchase_order'
   | 'message'
-  | 'goods_receipt';
+  | 'goods_receipt'
+  | 'invoice_status';
 
 export interface CompiledActionRule {
   readonly handler: CompiledActionHandler;
@@ -47,6 +48,18 @@ export const ACTION_HANDLER_CATALOG = {
   },
   'enterprise.post_goods_receipt': {
     handler: 'goods_receipt',
+    approvalRoles: ['approver_finance'],
+    automaticAllowed: false,
+    financeThresholdApplies: false,
+  },
+  'enterprise.mark_invoice_reconciled': {
+    handler: 'invoice_status',
+    approvalRoles: ['approver_finance'],
+    automaticAllowed: false,
+    financeThresholdApplies: false,
+  },
+  'enterprise.hold_invoice': {
+    handler: 'invoice_status',
     approvalRoles: ['approver_finance'],
     automaticAllowed: false,
     financeThresholdApplies: false,

@@ -65,6 +65,8 @@ Only action kinds that have a compiled policy rule are accepted:
 | `enterprise.create_purchase_order` | Purchase order | `approver_ops` | yes | never |
 | `enterprise.send_message` | Message | `approver_ops` | no | never |
 | `enterprise.post_goods_receipt` | Goods receipt | `approver_finance` | no | never |
+| `enterprise.mark_invoice_reconciled` | Invoice status | `approver_finance` | no | never |
+| `enterprise.hold_invoice` | Invoice status | `approver_finance` | no | never |
 
 The other closed `ActionKind` values remain declared contracts for later owning stages. They
 have no compiled handler, so they are rejected regardless of the declared schema. A future kind

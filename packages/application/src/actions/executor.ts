@@ -121,7 +121,9 @@ function commandKind(kind: string): EnterpriseCommandKind {
   if (
     kind !== 'enterprise.create_purchase_order' &&
     kind !== 'enterprise.send_message' &&
-    kind !== 'enterprise.post_goods_receipt'
+    kind !== 'enterprise.post_goods_receipt' &&
+    kind !== 'enterprise.mark_invoice_reconciled' &&
+    kind !== 'enterprise.hold_invoice'
   ) {
     throw new Error(`Unsupported enterprise execution kind ${kind}`);
   }

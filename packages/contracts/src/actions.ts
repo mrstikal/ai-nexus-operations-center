@@ -149,14 +149,33 @@ export const SendMessagePayloadSchema = z
 
 export type SendMessagePayload = z.infer<typeof SendMessagePayloadSchema>;
 
+export const InvoiceReportSnapshotSchema = z
+  .object({
+    supplierId: UuidSchema,
+    purchaseOrderId: UuidSchema.nullable(),
+    invoiceVersion: z.number().int().positive().max(2_147_483_647),
+    currency: z.literal('EUR'),
+    netMinor: MoneyAmountMinorSchema,
+    taxMinor: MoneyAmountMinorSchema,
+    grossMinor: MoneyAmountMinorSchema,
+    lineCount: z.number().int().min(1).max(999),
+  })
+  .strict();
+export type InvoiceReportSnapshot = z.infer<typeof InvoiceReportSnapshotSchema>;
+
 export const MarkInvoiceReconciledPayloadSchema = z
   .object({
     kind: z.literal('enterprise.mark_invoice_reconciled'),
     invoiceId: UuidSchema,
     reportId: EntityIdSchema,
     reportHash: HashSchema,
+    report: InvoiceReportSnapshotSchema,
   })
   .strict();
+
+export type MarkInvoiceReconciledPayload = z.infer<
+  typeof MarkInvoiceReconciledPayloadSchema
+>;
 
 export const HoldInvoicePayloadSchema = z
   .object({
@@ -172,8 +191,11 @@ export const HoldInvoicePayloadSchema = z
     ]),
     reportId: EntityIdSchema,
     reportHash: HashSchema,
+    report: InvoiceReportSnapshotSchema,
   })
   .strict();
+
+export type HoldInvoicePayload = z.infer<typeof HoldInvoicePayloadSchema>;
 
 export const GoodsReceiptLineSchema = z
   .object({

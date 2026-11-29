@@ -95,16 +95,18 @@ export async function executePostGoodsReceipt(
 
   const requested = new Map<string, number>();
   for (const line of payload.lines) {
-    if (requested.has(line.lineId)) {
+    const lineId = line.lineId.toLowerCase();
+    if (requested.has(lineId)) {
       throw invalid('Receipt lines must not repeat a purchase-order line');
     }
-    requested.set(line.lineId, line.quantity);
+    requested.set(lineId, line.quantity);
   }
 
+  const purchaseOrderId = payload.purchaseOrderId.toLowerCase();
   const purchaseOrderBase = context.baseExpectedVersions.find(
     (candidate) =>
       candidate.type === 'purchase_order' &&
-      candidate.id === payload.purchaseOrderId,
+      candidate.id.toLowerCase() === purchaseOrderId,
   );
   if (!purchaseOrderBase) {
     throw stale('A base expected version for the purchase order is required');
@@ -115,7 +117,7 @@ export async function executePostGoodsReceipt(
      FROM enterprise.purchase_orders
      WHERE sandbox_id = $1 AND id = $2
      FOR UPDATE`,
-    [context.sandboxId, payload.purchaseOrderId],
+    [context.sandboxId, purchaseOrderId],
   );
   const purchaseOrder = purchaseOrderResult.rows[0];
   if (!purchaseOrder) {
@@ -146,7 +148,7 @@ export async function executePostGoodsReceipt(
     readonly quantity: number;
   }> = [];
   for (const requestedLine of payload.lines) {
-    const line = linesById.get(requestedLine.lineId);
+    const line = linesById.get(requestedLine.lineId.toLowerCase());
     if (!line) {
       throw conflict('A receipt line does not belong to the purchase order');
     }

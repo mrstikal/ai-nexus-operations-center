@@ -800,6 +800,48 @@ describe('F31 verified goods receipt command', () => {
     }
   });
 
+  it('accepts uppercase purchase-order and line UUIDs', async () => {
+    const purchaseOrderId = '7d000000-0000-4000-8000-00000000000a';
+    const lineId = '7e000000-0000-4000-8000-00000000000b';
+    await database().query(
+      `INSERT INTO enterprise.purchase_orders
+         (id, sandbox_id, reference, supplier_id, status, payment_terms,
+          delivery_terms, ordered_at, expected_at, version, created_at, updated_at)
+       VALUES ($1, $2, 'PO-2026-9002', $3, 'open', 'Net 30', 'DAP Rotterdam',
+               now(), now(), 1, now(), now())`,
+      [purchaseOrderId, SANDBOX_ID, '10000000-0000-4000-8000-000000000001'],
+    );
+    await database().query(
+      `INSERT INTO enterprise.purchase_order_lines
+         (id, sandbox_id, purchase_order_id, line_number, product_id,
+          ordered_quantity, received_quantity, unit_price_minor, currency,
+          confirmed_arrival_at, version, created_at, updated_at)
+       VALUES ($1, $2, $3, 1, $4, 5, 0, 9200, 'EUR', now(), 1, now(), now())`,
+      [lineId, SANDBOX_ID, purchaseOrderId, PRODUCT_DOCK],
+    );
+    const base = await purchaseOrderBase(purchaseOrderId);
+    const response = await postReceipt(
+      commandRequest({
+        payload: receiptPayload(
+          purchaseOrderId.toUpperCase(),
+          'DLV-2026-8001',
+          lineId.toUpperCase(),
+          5,
+        ),
+        base: { ...base, id: base.id.toUpperCase() },
+      }),
+    );
+    const text = await response.text();
+    expect(response.status, text).toBe(200);
+    EnterpriseCommandReceiptSchema.parse(JSON.parse(text));
+    const line = await dbOne<{ received_quantity: number }>(
+      `SELECT received_quantity FROM enterprise.purchase_order_lines
+       WHERE sandbox_id = $1 AND id = $2`,
+      [SANDBOX_ID, lineId],
+    );
+    expect(line.received_quantity).toBe(5);
+  });
+
   it('requires a finance approval and never becomes automatic in the application', async () => {
     expect(ACTION_HANDLER_CATALOG['enterprise.post_goods_receipt']).toEqual({
       handler: 'goods_receipt',

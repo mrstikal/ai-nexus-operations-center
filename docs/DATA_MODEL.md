@@ -188,13 +188,16 @@ command adds scoped `INSERT` on `deliveries`/`delivery_lines`, column-scoped
 `UPDATE (status, version, updated_at)` on `deliveries` and
 `UPDATE (received_quantity, version, updated_at)` on `purchase_order_lines`; its receipt effects
 change the delivery status, purchase-order line/inventory quantities and versions atomically.
-Invoice status writes are still absent (F32), and `enterprise_app` keeps `SELECT` only on the
-invoice tables.
+Migration `0011_invoice_status.sql` adds nullable `invoices.hold_reason` with an enum check and a
+check that it is present exactly for `status='on_hold'`, widens the receipt kind/result,
+entity-change and base-version checks for the invoice dispositions, and grants
+`UPDATE (status, hold_reason, version, updated_at)` on `invoices` to `enterprise_app`. The invoice
+rows themselves are never deleted or paid; the other invoice columns stay read-only.
 
-Source: `packages/enterprise-db/migrations/{0009_finance,0010_goods_receipt}.sql`,
+Source: `packages/enterprise-db/migrations/{0009_finance,0010_goods_receipt,0011_invoice_status}.sql`,
 `packages/enterprise-db/src/{schema/finance,seed}.ts`, `fixtures/company/{deliveries,invoices}.json`,
-[ENTERPRISE_API.md](ENTERPRISE_API.md). Recheck when the finance schema, seed counts, receipt
-grants or read contracts change.
+[ENTERPRISE_API.md](ENTERPRISE_API.md). Recheck when the finance schema, seed counts, receipt or
+invoice-status grants or read contracts change.
 
 ## Durable events (F10)
 
