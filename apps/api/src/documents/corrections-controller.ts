@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import {
   Body,
   Controller,
+  Get,
   Header,
   Headers,
   Inject,
@@ -13,8 +14,12 @@ import {
 import {
   ActorSchema,
   DocumentExtractionCorrectionRequestSchema,
+  DocumentExtractionViewSchema,
+  DocumentPagesResponseSchema,
   TOOL_CORRELATION_PATTERN,
   type DocumentExtractionRevision,
+  type DocumentExtractionView,
+  type DocumentPagesResponse,
 } from '@nexus/contracts';
 import {
   DocumentCorrectionConflictError,
@@ -82,6 +87,50 @@ export class DocumentCorrectionsController {
     @Inject(NEXUS_DOCUMENT_CORRECTIONS)
     private readonly service: DocumentCorrectionService | null,
   ) {}
+
+  @Get('documents/:documentId/extraction')
+  @Header('Cache-Control', 'no-store')
+  @UseGuards(SessionAuthGuard, RolesGuard)
+  @Roles('viewer')
+  async view(
+    @Param('documentId') documentId: string,
+  ): Promise<DocumentExtractionView> {
+    if (this.service === null) {
+      throw new ProblemException(
+        'DEPENDENCY_UNAVAILABLE',
+        'Document extraction is not configured',
+      );
+    }
+    try {
+      return DocumentExtractionViewSchema.parse(
+        await this.service.extractionView({ documentId }),
+      );
+    } catch (error) {
+      problemFor(error);
+    }
+  }
+
+  @Get('documents/:documentId/pages')
+  @Header('Cache-Control', 'no-store')
+  @UseGuards(SessionAuthGuard, RolesGuard)
+  @Roles('viewer')
+  async pages(
+    @Param('documentId') documentId: string,
+  ): Promise<DocumentPagesResponse> {
+    if (this.service === null) {
+      throw new ProblemException(
+        'DEPENDENCY_UNAVAILABLE',
+        'Document extraction is not configured',
+      );
+    }
+    try {
+      return DocumentPagesResponseSchema.parse({
+        pages: await this.service.pageTexts({ documentId }),
+      });
+    } catch (error) {
+      problemFor(error);
+    }
+  }
 
   @Patch('documents/:documentId/extraction')
   @Header('Cache-Control', 'no-store')

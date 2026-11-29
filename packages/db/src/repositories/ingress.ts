@@ -205,7 +205,7 @@ export function createIngressStore(db: NexusDb): IngressStore {
           aggregateType: 'case',
           aggregateId: caseId,
           aggregateVersion: 1,
-          payload: { caseId, title: input.title },
+          payload: { caseId, title: input.title, scenario: input.scenario },
           status: 'pending',
           attemptCount: 0,
           nextAttemptAt: sql`clock_timestamp()`,

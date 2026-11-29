@@ -35,6 +35,7 @@ import { resolveDisagreement } from '../../verification/disagreement.js';
 import type {
   WorkflowDefinition,
   StepExecution,
+  WorkflowTrigger,
 } from '../../workflows/definitions.js';
 
 export const SUPPLY_WORKFLOW_NAME = 'supply-v1';
@@ -2418,11 +2419,17 @@ export function createSupplyWorkflowDefinition(
   };
 }
 
-export function createSupplyTriggerMap(): Record<string, { name: string; version: string }> {
+export function createSupplyTriggerMap(): Record<
+  string,
+  readonly WorkflowTrigger[]
+> {
   return {
-    [SUPPLY_TRIGGER_EVENT]: {
-      name: SUPPLY_WORKFLOW_NAME,
-      version: SUPPLY_WORKFLOW_VERSION,
-    },
+    [SUPPLY_TRIGGER_EVENT]: [
+      {
+        name: SUPPLY_WORKFLOW_NAME,
+        version: SUPPLY_WORKFLOW_VERSION,
+        match: (payload) => payload['scenario'] !== 'reconciliation',
+      },
+    ],
   };
 }

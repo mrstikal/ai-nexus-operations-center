@@ -288,3 +288,25 @@ The shipped `northstar-v1` bundle enables the goods-receipt and invoice-disposit
 workflow; all of them require `approver_finance` and none is automatic. Replay B is fully
 deterministic: the only model-capable hook is the optional reviewer, and its absence does not
 change the reconciliation or the finance gate.
+
+## B browser walkthrough (F35)
+
+The offline launcher publishes `b-invoice-reconciliation` for PO-2026-1004 and INV-2026-3002. The
+fixture deliberately omits the invoice number. A reviewer:
+
+1. Launches the B scenario (operator). The created case selects `reconciliation-v1`; `supply-v1` is
+   not started because the case-created event carries `scenario: reconciliation`.
+2. Opens `/documents/:id`, inspects the stored page text and the exact source span of each extracted
+   field, and corrects the invoice number with a required reason and the current revision in
+   `If-Match`. The correction appends revision 2 and invalidates any open proposal that cited the
+   old evidence.
+3. Resumes the waiting run. `validate_extract` re-reads the latest revision, the deterministic
+   report is rebuilt and one finance-only `mark_invoice_reconciled` proposal is created.
+4. Opens the case Reconciliation tab to inspect the report totals, discrepancy rules and evidence,
+   then approves as `approver_finance` in the approval center. The simulator persists the invoice
+   disposition and a command receipt; no money moves.
+5. A scan entry (`b-scan-invoice-reconciliation`) is shown with honest OCR/replay labels and is not
+   launchable without the pinned Tesseract extractor image and its registered fixture invoice.
+
+The F35 E2E also covers duplicate bytes, a 409 stale correction, a 403 viewer correction, a hostile
+filename/content fixture (inert rendering) and mobile-width keyboard source navigation.

@@ -1,0 +1,47 @@
+{
+  "recordId": "f35-classify-invoice-3002",
+  "request": {
+    "role": "classify",
+    "capabilities": [
+      "structured_json"
+    ],
+    "allowedToolNames": [],
+    "workflowRunId": null,
+    "budgetAccountId": null,
+    "stream": false,
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "kind": "text",
+            "text": "--- page 1 ---\nNorthstar Commerce synthetic demonstration invoice.\n\nSupplier: Nordic Peripherals AB\nPurchase order: PO-2026-1004\nInvoice number: unavailable in this scanned copy\nInvoice date: 2026-10-30\nCurrency: EUR\n\nLine summary: peripherals and components as listed on the purchase order.\n\nNet amount: 14070.00 EUR (1407000 minor units)\nTax amount: 2814.00 EUR (281400 minor units)\nGross amount: 16884.00 EUR (1688400 minor units)\nTax rate: 2000 basis points\n\nThis document is synthetic and may be used only for the local NEXUS replay\ndemonstration. Correct the missing invoice number in the document center\nbefore reconciliation.\n"
+          }
+        ]
+      }
+    ],
+    "outputSchemaId": "document.classification.v1",
+    "maxOutputTokens": 800
+  },
+  "promptVersion": "02e614bf17bbede20723fb8072133ae3265666a6cde2676ab61c4c3617e162d3",
+  "configRevision": "models-default-2026-11-26",
+  "schemaVersion": 1,
+  "route": {
+    "provider": "replay",
+    "model": "replay-v1"
+  },
+  "outcome": {
+    "kind": "success",
+    "output": {
+      "kind": "invoice",
+      "evidenceIds": [],
+      "missingFields": [
+        "invoice_number"
+      ]
+    },
+    "recordedUsage": {
+      "inputTokens": 220,
+      "outputTokens": 16
+    }
+  }
+}

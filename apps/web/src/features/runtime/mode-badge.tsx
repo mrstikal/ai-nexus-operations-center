@@ -1,10 +1,19 @@
 'use client';
 
+import { useEffect } from 'react';
 import { StatusBadge } from '@nexus/ui';
 import { useRuntimeMode } from './mode-context';
 
 export function RuntimeModeBadge() {
-  const { capabilities, error } = useRuntimeMode();
+  const { capabilities, error, refresh } = useRuntimeMode();
+
+  useEffect(() => {
+    // The badge renders only inside the authenticated shell. Fetching here
+    // (rather than in the root provider) means the login page never probes the
+    // endpoint without a session and the shell always refreshes after sign-in.
+    refresh();
+  }, [refresh]);
+
   if (error) {
     return (
       <div className="nexus-mode" data-testid="mode-badge">

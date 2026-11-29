@@ -1,0 +1,18 @@
+Northstar Commerce synthetic demonstration invoice.
+
+Supplier: Nordic Peripherals AB
+Purchase order: PO-2026-1004
+Invoice number: unavailable in this scanned copy
+Invoice date: 2026-10-30
+Currency: EUR
+
+Line summary: peripherals and components as listed on the purchase order.
+
+Net amount: 14070.00 EUR (1407000 minor units)
+Tax amount: 2814.00 EUR (281400 minor units)
+Gross amount: 16884.00 EUR (1688400 minor units)
+Tax rate: 2000 basis points
+
+This document is synthetic and may be used only for the local NEXUS replay
+demonstration. Correct the missing invoice number in the document center
+before reconciliation.

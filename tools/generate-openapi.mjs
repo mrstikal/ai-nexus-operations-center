@@ -61,6 +61,8 @@ const {
   DocumentVersionSchema,
   DocumentExtractionCorrectionRequestSchema,
   DocumentExtractionRevisionSchema,
+  DocumentExtractionViewSchema,
+  DocumentPagesResponseSchema,
   EntityRefSchema,
   ErrorCodeSchema,
   EvidenceKindSchema,
@@ -1220,6 +1222,79 @@ function registerDocumentPaths(registry) {
     },
   });
   registry.registerPath({
+    method: 'get',
+    path: '/api/v1/documents/{documentId}/extraction',
+    tags: ['documents'],
+    summary: 'Read the latest and previous structured extraction revisions',
+    security: [{ sessionCookie: [] }],
+    request: { params: z.object({ documentId: UuidSchema }) },
+    responses: {
+      200: {
+        description:
+          'Latest and previous extraction revisions with their immutable page text',
+        content: {
+          'application/json': { schema: DocumentExtractionViewSchema },
+        },
+      },
+      400: {
+        description: 'Malformed document identifier',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      403: {
+        description: 'Viewer role denied',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      404: {
+        description: 'Document has no structured extraction in the active sandbox',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      503: {
+        description: 'Extraction repository unavailable',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/documents/{documentId}/pages',
+    tags: ['documents'],
+    summary: 'Read the current document version page text as inert text',
+    security: [{ sessionCookie: [] }],
+    request: { params: z.object({ documentId: UuidSchema }) },
+    responses: {
+      200: {
+        description: 'Current version page text, including documents without extraction',
+        content: {
+          'application/json': { schema: DocumentPagesResponseSchema },
+        },
+      },
+      400: {
+        description: 'Malformed document identifier',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      403: {
+        description: 'Viewer role denied',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      404: {
+        description: 'Document has no page text in the active sandbox',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      503: {
+        description: 'Extraction repository unavailable',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
+  registry.registerPath({
     method: 'patch',
     path: '/api/v1/documents/{documentId}/extraction',
     tags: ['documents'],
@@ -1950,8 +2025,8 @@ export function generateOpenApiDocument() {
   document['x-nexus-implementation-status'] = {
     stage: 'F28',
     contracts: 'declared-and-frozen',
-    httpControllers: 'auth, case reads, durable case intake, proposal create/edit/read, human decisions/clarification/reanalysis, no-action control, run control and run read/SSE, document upload/list/detail/content and extraction corrections, knowledge catalog/ingest/publication/revocation and lexical search, replay demo catalog and launch, verification review read and disagreement, runtime capabilities and model configuration admin',
-    openapiPaths: 'auth, sandbox, case/evidence reads, case intake, proposal create/edit/read, human decision/clarification/reanalysis/no-action control, run control, run detail/event pages and persisted SSE, document upload/list/detail/content and extraction correction, knowledge catalog/ingest/publication/revocation and lexical search, replay demo catalog and launch, verification review read and disagreement, runtime capabilities and model configuration admin; later controllers are declared in their owner stages',
+    httpControllers: 'auth, case reads, durable case intake, proposal create/edit/read, human decisions/clarification/reanalysis, no-action control, run control and run read/SSE, document upload/list/detail/content, extraction read/pages and extraction corrections, knowledge catalog/ingest/publication/revocation and lexical search, replay demo catalog and launch, verification review read and disagreement, runtime capabilities and model configuration admin',
+    openapiPaths: 'auth, sandbox, case/evidence reads, case intake, proposal create/edit/read, human decision/clarification/reanalysis/no-action control, run control, run detail/event pages and persisted SSE, document upload/list/detail/content, extraction read/pages and extraction correction, knowledge catalog/ingest/publication/revocation and lexical search, replay demo catalog and launch, verification review read and disagreement, runtime capabilities and model configuration admin; later controllers are declared in their owner stages',
   };
 
   return document;

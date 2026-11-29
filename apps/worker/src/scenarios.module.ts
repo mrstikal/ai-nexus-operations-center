@@ -21,11 +21,13 @@ import {
   type SupplyWorkflowDependencies,
 } from '@nexus/application/scenarios/supply/steps';
 import {
+  createReconciliationTriggerMap,
   createReconciliationWorkflowDefinition,
   type ReconciliationWorkflowDependencies,
 } from '@nexus/application/scenarios/reconciliation/steps';
 import type {
   WorkflowDefinition,
+  WorkflowTrigger,
   WorkflowTriggerMap,
 } from '@nexus/application/workflows/definitions';
 import { createNexusDb, createNexusPool } from '@nexus/db/connection';
@@ -43,6 +45,18 @@ export interface SupplyScenarioRuntimeValue {
   readonly definition: WorkflowDefinition;
   readonly reconciliationDefinition: WorkflowDefinition;
   readonly triggerMap: WorkflowTriggerMap;
+}
+
+function mergeTriggerMaps(
+  ...maps: ReadonlyArray<Record<string, readonly WorkflowTrigger[]>>
+): WorkflowTriggerMap {
+  const merged: Record<string, WorkflowTrigger[]> = {};
+  for (const map of maps) {
+    for (const [eventType, triggers] of Object.entries(map)) {
+      merged[eventType] = [...(merged[eventType] ?? []), ...triggers];
+    }
+  }
+  return merged;
 }
 
 export function createSupplyScenarioRuntime(
@@ -118,12 +132,16 @@ export function createSupplyScenarioRuntime(
       // The generic supply store exposes the same artifact/proposal/execution
       // surface the reconciliation workflow needs.
       executor: dependencies.executor,
+      extraction: dependencies.extraction,
     };
     return {
       definition: createSupplyWorkflowDefinition(dependencies),
       reconciliationDefinition:
         createReconciliationWorkflowDefinition(reconciliationDependencies),
-      triggerMap: createSupplyTriggerMap(),
+      triggerMap: mergeTriggerMaps(
+        createSupplyTriggerMap(),
+        createReconciliationTriggerMap(),
+      ),
     };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

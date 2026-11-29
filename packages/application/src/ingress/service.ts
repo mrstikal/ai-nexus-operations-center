@@ -27,6 +27,7 @@ export interface IngressStoreInput {
   readonly source: CaseIntakeSource;
   readonly title: string;
   readonly summary: string | null;
+  readonly scenario: 'supply' | 'reconciliation';
   readonly requestId: string;
   readonly correlationId: string;
 }
@@ -106,10 +107,12 @@ export class IngressService {
       }
     }
     const sourceIdentity = caseIntakeSourceIdentity(source);
+    const scenario = parsed.scenario ?? 'supply';
     const requestHash = canonicalJsonSha256({
       title: parsed.title,
       summary: parsed.summary,
       source,
+      scenario,
     });
 
     const result = await this.store.ingest({
@@ -122,6 +125,7 @@ export class IngressService {
       source,
       title: parsed.title,
       summary: parsed.summary,
+      scenario,
       requestId: input.requestId,
       correlationId: input.correlationId,
     });

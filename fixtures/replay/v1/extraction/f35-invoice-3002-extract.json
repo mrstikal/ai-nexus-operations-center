@@ -1,0 +1,131 @@
+{
+  "recordId": "f35-extract-invoice-3002",
+  "request": {
+    "role": "extract",
+    "capabilities": [
+      "structured_json"
+    ],
+    "allowedToolNames": [],
+    "workflowRunId": null,
+    "budgetAccountId": null,
+    "stream": false,
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "kind": "text",
+            "text": "Document kind: invoice\n--- page 1 ---\nNorthstar Commerce synthetic demonstration invoice.\n\nSupplier: Nordic Peripherals AB\nPurchase order: PO-2026-1004\nInvoice number: unavailable in this scanned copy\nInvoice date: 2026-10-30\nCurrency: EUR\n\nLine summary: peripherals and components as listed on the purchase order.\n\nNet amount: 14070.00 EUR (1407000 minor units)\nTax amount: 2814.00 EUR (281400 minor units)\nGross amount: 16884.00 EUR (1688400 minor units)\nTax rate: 2000 basis points\n\nThis document is synthetic and may be used only for the local NEXUS replay\ndemonstration. Correct the missing invoice number in the document center\nbefore reconciliation.\n"
+          }
+        ]
+      }
+    ],
+    "outputSchemaId": "document.extraction.v1",
+    "maxOutputTokens": 2000
+  },
+  "promptVersion": "a4333cfb9c62fd1e6dd9f8c24e345355af134a44f9d829c487f7b92897944133",
+  "configRevision": "models-default-2026-11-26",
+  "schemaVersion": 1,
+  "route": {
+    "provider": "replay",
+    "model": "replay-v1"
+  },
+  "outcome": {
+    "kind": "success",
+    "output": {
+      "kind": "invoice",
+      "fields": [
+        {
+          "field": "supplier_name",
+          "value": "Nordic Peripherals AB",
+          "source": {
+            "page": 1,
+            "start": 63,
+            "end": 84
+          },
+          "status": "extracted"
+        },
+        {
+          "field": "purchase_order_number",
+          "value": "PO-2026-1004",
+          "source": {
+            "page": 1,
+            "start": 101,
+            "end": 113
+          },
+          "status": "extracted"
+        },
+        {
+          "field": "invoice_number",
+          "value": null,
+          "source": null,
+          "status": "missing"
+        },
+        {
+          "field": "document_date",
+          "value": "2026-10-30",
+          "source": {
+            "page": 1,
+            "start": 177,
+            "end": 187
+          },
+          "status": "extracted"
+        },
+        {
+          "field": "currency",
+          "value": "EUR",
+          "source": {
+            "page": 1,
+            "start": 198,
+            "end": 201
+          },
+          "status": "extracted"
+        },
+        {
+          "field": "net_amount_minor",
+          "value": "1407000",
+          "source": {
+            "page": 1,
+            "start": 304,
+            "end": 311
+          },
+          "status": "extracted"
+        },
+        {
+          "field": "tax_amount_minor",
+          "value": "281400",
+          "source": {
+            "page": 1,
+            "start": 350,
+            "end": 356
+          },
+          "status": "extracted"
+        },
+        {
+          "field": "gross_amount_minor",
+          "value": "1688400",
+          "source": {
+            "page": 1,
+            "start": 398,
+            "end": 405
+          },
+          "status": "extracted"
+        },
+        {
+          "field": "tax_rate_bps",
+          "value": "2000",
+          "source": {
+            "page": 1,
+            "start": 429,
+            "end": 433
+          },
+          "status": "extracted"
+        }
+      ]
+    },
+    "recordedUsage": {
+      "inputTokens": 320,
+      "outputTokens": 160
+    }
+  }
+}

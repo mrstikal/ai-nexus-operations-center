@@ -172,3 +172,14 @@ The F06 E2E runner starts isolated PostgreSQL/Valkey test resources, applies mig
 seeds disposable test accounts, starts the real compiled API and web app, and removes its
 Compose project after the run. No model, paid call, external font or external telemetry
 service is used.
+
+## Document center (F35)
+
+- `/documents`: streamed upload, duplicate-byte links, status/parser labels and cursor-bounded list.
+- `/documents/:id`: inert page text, exact source spans/highlighting, previous/corrected values,
+  If-Match correction form with required reason and conflict explanations, and a resume control for
+  a waiting case run.
+- Case workbench: a Reconciliation tab for B reports with deterministic totals, discrepancy rule
+  IDs and a finance approval link.
+- The demo launcher labels the scan fixture honestly as an OCR path that requires the pinned
+  Tesseract image and is not launchable in this sandbox.

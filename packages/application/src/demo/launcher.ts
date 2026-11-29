@@ -193,6 +193,7 @@ export class DemoLauncher {
           title: scenario.title,
           summary: scenario.description,
           source: { type: 'document', documentId: uploaded.document.documentId },
+          scenario: scenario.scenario,
         },
         idempotencyKey: key.data,
         actor: input.actor,

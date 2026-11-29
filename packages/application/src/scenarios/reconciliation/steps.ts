@@ -19,6 +19,7 @@ import type {
   StepExecution,
   WorkflowDefinition,
   WorkflowStepContext,
+  WorkflowTrigger,
 } from '../../workflows/definitions.js';
 import {
   RECONCILIATION_TRIGGER_EVENT,
@@ -40,6 +41,8 @@ const REQUIRED_EXTRACTION_FIELDS = [
   'gross_amount_minor',
 ] as const;
 const MAX_EXECUTION_POLLS = 120;
+const EXTRACTION_WAIT_MS = 8_000;
+const EXTRACTION_POLL_MS = 250;
 
 export interface ReconciliationExtractionField {
   readonly value: string | null;
@@ -63,6 +66,7 @@ export interface ReconciliationWorkflowStore {
     sandboxId: string,
     caseId: string,
   ): Promise<ReconciliationCaseContext | null>;
+  ensureBudgetAccount(sandboxId: string, runId: string): Promise<string>;
   loadLatestHumanInput(
     sandboxId: string,
     caseId: string,
@@ -114,6 +118,17 @@ export interface ReconciliationWorkflowStore {
   }): Promise<void>;
 }
 
+export interface ReconciliationExtractionPort {
+  extract(input: {
+    readonly sandboxId: string;
+    readonly documentId: string;
+    readonly budgetAccountId: string;
+    readonly workflowRunId: string | null;
+    readonly requestId: string;
+    readonly correlationId: string;
+  }): Promise<unknown>;
+}
+
 export interface ReconciliationReviewPort {
   review(input: {
     readonly report: ReconciliationReport;
@@ -139,6 +154,7 @@ export interface ReconciliationWorkflowDependencies {
   readonly retriever?: KnowledgeRetriever;
   readonly reviewer?: ReconciliationReviewPort;
   readonly executor?: Pick<ActionExecutor, 'processOnce' | 'preflight'>;
+  readonly extraction?: ReconciliationExtractionPort | null;
 }
 
 function output(
@@ -315,6 +331,7 @@ export function createReconciliationWorkflowDefinition(
   dependencies: ReconciliationWorkflowDependencies,
 ): WorkflowDefinition {
   const { store, enterprise, proposals } = dependencies;
+  const extraction = dependencies.extraction ?? null;
   const extractionFields = REQUIRED_EXTRACTION_FIELDS;
   const validateStep: WorkflowDefinition['steps'][number] = {
     key: 'validate_extract',
@@ -323,12 +340,55 @@ export function createReconciliationWorkflowDefinition(
     maxAttempts: 2,
     timeoutMs: 20_000,
     execute: async (context) => {
-      const caseContext = await store.loadCaseContext(
+      let caseContext = await store.loadCaseContext(
         context.sandboxId,
         context.caseId,
       );
       if (!caseContext || caseContext.documentId === null) {
         return wait('Attach an invoice document to this case.');
+      }
+      if (caseContext.extractionRevisionId === null && extraction !== null) {
+        // The reconciliation workflow owns its first extraction, exactly like
+        // supply-v1. Without it a launched B case would wait forever for a
+        // revision that no other service creates.
+        const budgetAccountId = await store.ensureBudgetAccount(
+          context.sandboxId,
+          context.runId,
+        );
+        const documentId = caseContext.documentId;
+        const deadline = Date.now() + EXTRACTION_WAIT_MS;
+        while (Date.now() < deadline) {
+          const refreshed = await store.loadCaseContext(
+            context.sandboxId,
+            context.caseId,
+          );
+          if (refreshed !== null) {
+            caseContext = refreshed;
+          }
+          if (caseContext.extractionRevisionId !== null) {
+            break;
+          }
+          try {
+            await extraction.extract({
+              sandboxId: context.sandboxId,
+              documentId,
+              budgetAccountId,
+              workflowRunId: context.runId,
+              requestId: `${context.runId}:${context.stepKey}`,
+              correlationId: context.runId,
+            });
+          } catch (error) {
+            if (
+              !(
+                error instanceof Error &&
+                error.name === 'DocumentExtractionNotFoundError'
+              )
+            ) {
+              return failure('DOCUMENT_EXTRACTION_FAILED');
+            }
+          }
+          await new Promise((resolve) => setTimeout(resolve, EXTRACTION_POLL_MS));
+        }
       }
       if (caseContext.extractionRevisionId === null) {
         return wait('Wait for the invoice document extraction to produce fields.');
@@ -703,82 +763,88 @@ export function createReconciliationWorkflowDefinition(
   const draftStep: WorkflowDefinition['steps'][number] = {
     key: 'compose_report',
     kind: 'pure',
-    dependsOn: ['verify'],
+    // Reads the report, invoice match and policy outputs directly; every one
+    // must be a declared dependency so the runner supplies it after a resume.
+    dependsOn: ['verify', 'reconcile', 'match_enterprise', 'retrieve_policy'],
     maxAttempts: 1,
     execute: async (context) => {
-      const reportEvidenceId = String(
-        context.dependencies['reconcile']?.['reportEvidenceId'] ?? '',
-      );
-      const evidence = await store.loadArtifact(
-        context.sandboxId,
-        reportEvidenceId,
-      );
-      if (!evidence) {
-        return failure('REPORT_EVIDENCE_MISSING');
-      }
-      const facts = evidence.capturedFacts as {
-        readonly report: ReconciliationReport;
-        readonly reportHash: string;
-        readonly inputHash: string;
-        readonly invoiceId: string;
-        readonly invoiceVersion: number;
-      };
-      const invoiceEvidenceId = String(
-        context.dependencies['match_enterprise']?.['invoiceEvidenceId'] ?? '',
-      );
-      const policyIds = String(
-        context.dependencies['retrieve_policy']?.['policyEvidenceIds'] ?? '',
-      )
-        .split(',')
-        .filter((value) => value !== '');
-      const report = facts.report;
-      const recommendedAction =
-        report.outcome === 'reconciled' ? 'mark_reconciled' : 'hold_invoice';
-      const payload = reconciliationPayload({
-        report,
-        reportId: reportEvidenceId,
-        reportHash: facts.reportHash,
-        invoiceId: facts.invoiceId,
-        invoiceVersion: facts.invoiceVersion,
-      });
-      const draft: ReconciliationDraftArtifact = {
-        artifact: 'reconciliation_draft',
-        reportEvidenceId,
-        reportHash: facts.reportHash,
-        inputHash: facts.inputHash,
-        invoiceEvidenceId,
-        invoiceVersion: facts.invoiceVersion,
-        policyEvidenceIds: policyIds,
-        outcome: report.outcome,
-        recommendedAction,
-        holdReason:
-          payload?.kind === 'enterprise.hold_invoice' ? payload.reason : null,
-        missingReceipt: missingReceiptOnly(report),
-        reviewStatus: 'supported',
-        discrepancyCount: report.discrepancies.length,
-        missingFields: report.missingFields,
-      };
-      const draftEvidenceId = await store.saveArtifact({
-        sandboxId: context.sandboxId,
-        caseId: context.caseId,
-        runId: context.runId,
-        kind: 'ai_recommendation',
-        capturedFacts: { ...draft },
-        sourceRef: null,
-        requestId: context.runId,
-        correlationId: context.runId,
-        actor: { kind: 'workflow', id: RECONCILIATION_WORKFLOW_NAME, roles: [] },
-      });
-      return output(
-        {
-          draftEvidenceId,
+      try {
+        const reportEvidenceId = String(
+          context.dependencies['reconcile']?.['reportEvidenceId'] ?? '',
+        );
+        const evidence = await store.loadArtifact(
+          context.sandboxId,
           reportEvidenceId,
+        );
+        if (!evidence) {
+          return failure('REPORT_EVIDENCE_MISSING');
+        }
+        const facts = evidence.capturedFacts as {
+          readonly report: ReconciliationReport;
+          readonly reportHash: string;
+          readonly inputHash: string;
+          readonly invoiceId: string;
+          readonly invoiceVersion: number;
+        };
+        const invoiceEvidenceId = String(
+          context.dependencies['match_enterprise']?.['invoiceEvidenceId'] ?? '',
+        );
+        const policyIds = String(
+          context.dependencies['retrieve_policy']?.['policyEvidenceIds'] ?? '',
+        )
+          .split(',')
+          .filter((value) => value !== '');
+        const report = facts.report;
+        const recommendedAction =
+          report.outcome === 'reconciled' ? 'mark_reconciled' : 'hold_invoice';
+        const payload = reconciliationPayload({
+          report,
+          reportId: reportEvidenceId,
+          reportHash: facts.reportHash,
+          invoiceId: facts.invoiceId,
+          invoiceVersion: facts.invoiceVersion,
+        });
+        const draft: ReconciliationDraftArtifact = {
+          artifact: 'reconciliation_draft',
+          reportEvidenceId,
+          reportHash: facts.reportHash,
+          inputHash: facts.inputHash,
+          invoiceEvidenceId,
+          invoiceVersion: facts.invoiceVersion,
+          policyEvidenceIds: policyIds,
           outcome: report.outcome,
           recommendedAction,
-          reportHash: facts.reportHash,
-        },
-        [draftEvidenceId],
-      );
+          holdReason:
+            payload?.kind === 'enterprise.hold_invoice' ? payload.reason : null,
+          missingReceipt: missingReceiptOnly(report),
+          reviewStatus: 'supported',
+          discrepancyCount: report.discrepancies.length,
+          missingFields: report.missingFields,
+        };
+        const draftEvidenceId = await store.saveArtifact({
+          sandboxId: context.sandboxId,
+          caseId: context.caseId,
+          runId: context.runId,
+          kind: 'ai_recommendation',
+          capturedFacts: { ...draft },
+          sourceRef: null,
+          requestId: context.runId,
+          correlationId: context.runId,
+          actor: { kind: 'workflow', id: RECONCILIATION_WORKFLOW_NAME, roles: [] },
+        });
+        return output(
+          {
+            draftEvidenceId,
+            reportEvidenceId,
+            outcome: report.outcome,
+            recommendedAction,
+            reportHash: facts.reportHash,
+          },
+          [draftEvidenceId],
+        );
+      } catch {
+        return failure('COMPOSE_REPORT_FAILED');
+      }
     },
   };
 
@@ -1006,33 +1072,36 @@ export function createReconciliationWorkflowDefinition(
   const summarizeStep: WorkflowDefinition['steps'][number] = {
     key: 'summarize',
     kind: 'pure',
-    dependsOn: ['execute'],
+    dependsOn: ['execute', 'compose_report'],
     maxAttempts: 1,
     execute: async (context) => {
-      const execution = String(
-        context.dependencies['execute']?.['execution'] ?? 'unknown',
-      );
-      const reportHash = String(
-        context.dependencies['compose_report']?.['reportHash'] ?? '',
-      );
-      await store.appendSummary({
-        sandboxId: context.sandboxId,
-        caseId: context.caseId,
-        runId: context.runId,
-        requestId: context.runId,
-        correlationId: context.runId,
-        details: {
+      try {
+        const execution = String(
+          context.dependencies['execute']?.['execution'] ?? 'unknown',
+        );
+        const reportHash = String(
+          context.dependencies['compose_report']?.['reportHash'] ?? '',
+        );
+        await store.appendSummary({
+          sandboxId: context.sandboxId,
+          caseId: context.caseId,
+          runId: context.runId,
+          requestId: context.runId,
+          correlationId: context.runId,
+          details: {
+            outcome: execution,
+            status: 'completed',
+            action: 'reconciliation.workflow_summarized',
+          },
+        });
+        return output({
           outcome: execution,
           status: 'completed',
-          action: 'reconciliation.workflow_summarized',
           reportHash,
-        },
-      });
-      return output({
-        outcome: execution,
-        status: 'completed',
-        reportHash,
-      });
+        });
+      } catch {
+        return failure('RECONCILIATION_SUMMARY_FAILED');
+      }
     },
   };
 
@@ -1057,12 +1126,15 @@ export function createReconciliationWorkflowDefinition(
 
 export function createReconciliationTriggerMap(): Record<
   string,
-  { name: string; version: string }
+  readonly WorkflowTrigger[]
 > {
   return {
-    [RECONCILIATION_TRIGGER_EVENT]: {
-      name: RECONCILIATION_WORKFLOW_NAME,
-      version: RECONCILIATION_WORKFLOW_VERSION,
-    },
+    [RECONCILIATION_TRIGGER_EVENT]: [
+      {
+        name: RECONCILIATION_WORKFLOW_NAME,
+        version: RECONCILIATION_WORKFLOW_VERSION,
+        match: (payload) => payload['scenario'] === 'reconciliation',
+      },
+    ],
   };
 }

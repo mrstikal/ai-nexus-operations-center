@@ -23,7 +23,10 @@ import type {
   RedactedOutput,
   WorkflowDefinition,
   WorkflowStepKind,
+  WorkflowTrigger,
+  WorkflowTriggerMap,
 } from '@nexus/application/workflows/definitions';
+
 import { canonicalJsonSha256 } from '@nexus/domain/canonical-json';
 import type { NexusDb } from '../connection.js';
 import { eventInbox } from '../schema/events.js';
@@ -39,6 +42,29 @@ import { workflowDependencies } from '../schema/workflow-dependencies.js';
 import { appendTraceEventInTransaction } from './trace.js';
 import { applyCaseTransition } from './workflow-case.js';
 import type { DbTransaction } from './types.js';
+
+// Selects the first workflow trigger whose optional payload selector matches.
+// The journal owns this choice because it schedules runs inside the inbox
+// transaction; the DB layer may not import application runtime values.
+function selectTrigger(
+  triggerMap: WorkflowTriggerMap,
+  eventType: string,
+  payload: Readonly<Record<string, unknown>>,
+): WorkflowTrigger | null {
+  const entry = triggerMap[eventType];
+  if (entry === undefined) {
+    return null;
+  }
+  const candidates: readonly WorkflowTrigger[] = Array.isArray(entry)
+    ? entry
+    : [entry as WorkflowTrigger];
+  for (const candidate of candidates) {
+    if (candidate.match === undefined || candidate.match(payload)) {
+      return candidate;
+    }
+  }
+  return null;
+}
 
 const CONSUMER_NAME = 'nexus.worker.events.v1';
 const DEFAULT_ACTIVE_MS_LIMIT = 300_000;
@@ -379,14 +405,36 @@ export function createWorkflowJournal(db: NexusDb): WorkflowJournal {
               outcome: 'duplicate',
             } satisfies ScheduleOutcome;
           }
-          const trigger = input.triggerMap[inbox.eventType];
-          const definition =
-            trigger === undefined
-              ? null
-              : input.registry.get(trigger.name, trigger.version);
+          const envelopePayload = asRecord(inbox.envelope)['payload'];
+          const triggerPayload: Record<string, unknown> =
+            envelopePayload !== null &&
+            typeof envelopePayload === 'object' &&
+            !Array.isArray(envelopePayload)
+              ? (envelopePayload as Record<string, unknown>)
+              : {};
+          const trigger = selectTrigger(
+            input.triggerMap,
+            inbox.eventType,
+            triggerPayload,
+          );
+          if (trigger === null) {
+            // The event type is registered for this consumer but no scenario
+            // selector matched (for example a case-created event for another
+            // workflow family). Consume it without creating a failed run.
+            await tx
+              .update(eventInbox)
+              .set({ dispatchState: 'processed', updatedAt: sql`clock_timestamp()` })
+              .where(eq(eventInbox.id, inbox.id));
+            return {
+              inboxId: inbox.id,
+              eventId: inbox.eventId,
+              runId: null,
+              outcome: 'skipped',
+            } satisfies ScheduleOutcome;
+          }
+          const definition = input.registry.get(trigger.name, trigger.version);
           const runId = randomUUID();
           const ingressHash = canonicalJsonSha256(inbox.envelope);
-          const envelopePayload = asRecord(inbox.envelope)['payload'];
           const caseId =
             envelopePayload !== null &&
             typeof envelopePayload === 'object' &&

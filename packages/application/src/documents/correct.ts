@@ -50,6 +50,15 @@ export interface DocumentCorrectionStore {
     readonly sandboxId: string;
     readonly documentId: string;
   }): Promise<LatestDocumentExtraction | null>;
+  loadPreviousExtraction(input: {
+    readonly sandboxId: string;
+    readonly documentId: string;
+    readonly beforeRevisionNumber: number;
+  }): Promise<DocumentExtractionRevision | null>;
+  loadPageTexts(input: {
+    readonly sandboxId: string;
+    readonly documentId: string;
+  }): Promise<readonly ExtractionPageText[]>;
   saveCorrection(input: SaveCorrectionInput): Promise<SaveCorrectionResult>;
 }
 
@@ -72,6 +81,49 @@ export class DocumentCorrectionConflictError extends Error {
 
 export class DocumentCorrectionService {
   constructor(private readonly store: DocumentCorrectionStore) {}
+
+  async extractionView(input: {
+    readonly documentId: string;
+  }): Promise<{
+    readonly latest: DocumentExtractionRevision;
+    readonly previous: DocumentExtractionRevision | null;
+    readonly pages: readonly ExtractionPageText[];
+  }> {
+    const sandboxId = await this.store.getActiveSandbox();
+    if (sandboxId === null) {
+      throw new DocumentExtractionNotFoundError();
+    }
+    const latest = await this.store.loadLatestExtraction({
+      sandboxId,
+      documentId: input.documentId,
+    });
+    if (!latest) {
+      throw new DocumentExtractionNotFoundError();
+    }
+    const previous = await this.store.loadPreviousExtraction({
+      sandboxId,
+      documentId: input.documentId,
+      beforeRevisionNumber: latest.revision.revisionNumber,
+    });
+    return {
+      latest: latest.revision,
+      previous,
+      pages: latest.pages,
+    };
+  }
+
+  async pageTexts(input: {
+    readonly documentId: string;
+  }): Promise<readonly ExtractionPageText[]> {
+    const sandboxId = await this.store.getActiveSandbox();
+    if (sandboxId === null) {
+      throw new DocumentExtractionNotFoundError();
+    }
+    return this.store.loadPageTexts({
+      sandboxId,
+      documentId: input.documentId,
+    });
+  }
 
   async correct(input: {
     readonly sandboxId: string | null;

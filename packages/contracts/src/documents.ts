@@ -386,3 +386,28 @@ export const DocumentExtractionCorrectionRequestSchema = z
 export type DocumentExtractionCorrectionRequest = z.infer<
   typeof DocumentExtractionCorrectionRequestSchema
 >;
+
+export const DocumentPageTextSchema = z
+  .object({
+    page: z.number().int().min(1).max(MAX_EXTRACTED_PAGES),
+    text: z.string().max(MAX_PAGE_TEXT_CHARS),
+  })
+  .strict();
+
+export const DocumentExtractionViewSchema = z
+  .object({
+    latest: DocumentExtractionRevisionSchema,
+    previous: DocumentExtractionRevisionSchema.nullable(),
+    pages: z.array(DocumentPageTextSchema).max(MAX_EXTRACTED_PAGES),
+  })
+  .strict();
+export type DocumentExtractionView = z.infer<
+  typeof DocumentExtractionViewSchema
+>;
+
+export const DocumentPagesResponseSchema = z
+  .object({
+    pages: z.array(DocumentPageTextSchema).max(MAX_EXTRACTED_PAGES),
+  })
+  .strict();
+export type DocumentPagesResponse = z.infer<typeof DocumentPagesResponseSchema>;

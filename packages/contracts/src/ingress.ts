@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { CaseDetailSchema } from './cases.js';
 import { UuidSchema, plainTextSchema } from './common.js';
+import { WorkflowScenarioSchema } from './events/payloads.js';
 
 export const INGRESS_CASE_ROUTE = '/api/v1/cases';
 
@@ -51,6 +52,8 @@ export const CaseIntakeRequestSchema = z
     title: plainTextSchema(200),
     summary: z.string().min(1).max(5000).nullable(),
     source: CaseIntakeSourceSchema,
+    // Explicit launcher selection; an ordinary intake defaults to supply.
+    scenario: WorkflowScenarioSchema.optional(),
   })
   .strict();
 export type CaseIntakeRequest = z.infer<typeof CaseIntakeRequestSchema>;

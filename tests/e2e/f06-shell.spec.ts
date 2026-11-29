@@ -126,7 +126,7 @@ async function signIn(page: Page, username = 'operator'): Promise<void> {
   await page.getByLabel('Password').fill(testPassword);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(`${webOrigin}/`);
-  await expect(page.getByTestId('account-name')).toBeVisible();
+  await expect(page.getByTestId('account-name').last()).toBeVisible();
 }
 
 async function waitForValkey(): Promise<void> {
@@ -196,6 +196,7 @@ test('a seeded account signs in, survives refresh, and signs out', async ({ page
   await expect(page.getByTestId('sandbox-business-date')).toBeVisible();
   await expect(page.getByTestId('empty-state')).toBeVisible();
   await expect(page.getByText('Replay', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('mode-badge').last()).toContainText('Replay');
 
   const browserStorage = await page.evaluate(() => ({
     local: Object.keys(window.localStorage),
@@ -207,10 +208,10 @@ test('a seeded account signs in, survives refresh, and signs out', async ({ page
   expect(browserStorage.cookie).not.toContain('nexus_session');
 
   await page.reload();
-  await expect(page.getByTestId('account-name')).toBeVisible();
-  await expect(page.getByTestId('sandbox-name')).toBeVisible();
+  await expect(page.getByTestId('account-name').last()).toBeVisible();
+  await expect(page.getByTestId('sandbox-name').last()).toBeVisible();
 
-  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('button', { name: 'Sign out' }).last().click();
   await expect(page).toHaveURL(`${webOrigin}/login`);
 
   await page.goto('/');
@@ -234,7 +235,7 @@ test('a stale login form in a second tab can authenticate after another tab sign
 
   try {
     await expect(staleTab).toHaveURL(`${webOrigin}/`);
-    await expect(staleTab.getByTestId('account-name')).toBeVisible();
+    await expect(staleTab.getByTestId('account-name').last()).toBeVisible();
   } finally {
     await staleTab.close();
   }
@@ -255,7 +256,7 @@ test('a mutation without a CSRF token is rejected and leaves the session intact'
   expect(result.body).toMatchObject({ code: 'FORBIDDEN' });
 
   await page.reload();
-  await expect(page.getByTestId('account-name')).toBeVisible();
+  await expect(page.getByTestId('account-name').last()).toBeVisible();
 });
 
 test('the proxy uses a fixed API target and rejects arbitrary upstream paths', async ({
@@ -458,7 +459,7 @@ test('login admission outage shows an explicit read-only state and recovers', as
   await page.getByLabel('Password').fill(testPassword);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(`${webOrigin}/`);
-  await expect(page.getByTestId('account-name')).toBeVisible();
+  await expect(page.getByTestId('account-name').last()).toBeVisible();
 });
 
 test('a cache outage shows an explicit read-only state and recovers', async ({ page }) => {
@@ -472,13 +473,13 @@ test('a cache outage shows an explicit read-only state and recovers', async ({ p
     {},
   );
   try {
-    await page.getByRole('button', { name: 'Sign out' }).click();
-    await expect(page.getByTestId('readonly-state')).toBeVisible({ timeout: 30000 });
-    await expect(page.getByTestId('readonly-state')).toContainText('Read-only');
+    await page.getByRole('button', { name: 'Sign out' }).last().click();
+    await expect(page.getByTestId('readonly-state').last()).toBeVisible({ timeout: 30000 });
+    await expect(page.getByTestId('readonly-state').last()).toContainText('Read-only');
 
     await page.reload();
-    await expect(page.getByTestId('account-name')).toBeVisible();
-    await expect(page.getByTestId('sandbox-name')).toBeVisible();
+    await expect(page.getByTestId('account-name').last()).toBeVisible();
+    await expect(page.getByTestId('sandbox-name').last()).toBeVisible();
   } finally {
     unpauseService(
       requiredEnv('NEXUS_TEST_COMPOSE_PROJECT'),
@@ -494,7 +495,7 @@ test('a cache outage shows an explicit read-only state and recovers', async ({ p
     if (page.url() === `${webOrigin}/login`) {
       return;
     }
-    const button = page.getByRole('button', { name: 'Sign out' });
+    const button = page.getByRole('button', { name: 'Sign out' }).last();
     if (await button.isEnabled()) {
       await button.click();
     }

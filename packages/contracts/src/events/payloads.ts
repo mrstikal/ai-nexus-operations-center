@@ -7,10 +7,16 @@ import {
   UuidSchema,
 } from '../common.js';
 
+export const WorkflowScenarioSchema = z.enum(['supply', 'reconciliation']);
+export type WorkflowScenario = z.infer<typeof WorkflowScenarioSchema>;
+
 export const CaseCreatedPayloadSchema = z
   .object({
     caseId: EntityIdSchema,
     title: plainTextSchema(200),
+    // F35 selects the workflow family for a created case. Old events without
+    // the field keep the supply default.
+    scenario: WorkflowScenarioSchema.optional(),
   })
   .strict();
 export type CaseCreatedPayload = z.infer<typeof CaseCreatedPayloadSchema>;

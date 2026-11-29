@@ -69,7 +69,7 @@ export interface ScheduleOutcome {
   readonly inboxId: string;
   readonly eventId: string;
   readonly runId: string | null;
-  readonly outcome: 'scheduled' | 'blocked' | 'duplicate';
+  readonly outcome: 'scheduled' | 'blocked' | 'duplicate' | 'skipped';
 }
 
 export type JobAction = 'continue' | 'retry' | 'wait' | 'fail';

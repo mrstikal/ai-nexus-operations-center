@@ -33,6 +33,10 @@ import { Overview } from './overview';
 import { RunTrace, type ModelCostSummary } from './run-trace';
 import { VerificationPanel } from './verification-panel';
 import { NoActionControl, ProposalEditor } from '../actions/proposal-editor';
+import {
+  Discrepancies,
+  reconciliationReportFrom,
+} from '../documents/discrepancies';
 
 const MAX_EVENTS = 200;
 const MAX_EVIDENCE = 20;
@@ -52,6 +56,7 @@ interface LoadedData {
 type Tap =
   | 'overview'
   | 'alternatives'
+  | 'reconciliation'
   | 'evidence'
   | 'verification'
   | 'history'
@@ -468,6 +473,7 @@ export function CaseWorkbench({ caseId, canOperate }: CaseWorkbenchProps) {
   const latest = data.proposals[0] ?? null;
   const calculation = calculationFrom(data.evidence);
   const recommendation = recommendationFrom(data.evidence);
+  const reconciliation = reconciliationReportFrom(data.evidence);
   const recommendedOptionId = recommendedOptionFrom(recommendation);
   const waitPrompt =
     data.run?.waitReason?.kind === 'human_input' ? data.run.waitReason.prompt : null;
@@ -500,6 +506,21 @@ export function CaseWorkbench({ caseId, canOperate }: CaseWorkbenchProps) {
         />
       ),
     },
+    ...(reconciliation
+      ? [
+          {
+            key: 'reconciliation',
+            label: 'Reconciliation',
+            panel: (
+              <Discrepancies
+                evidence={data.evidence}
+                documents={data.documents}
+                proposalId={latest?.proposal.id ?? null}
+              />
+            ),
+          },
+        ]
+      : []),
     {
       key: 'evidence',
       label: 'Evidence',

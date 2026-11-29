@@ -64,6 +64,69 @@
       "mutableFixtureKeys": [
         "enterprise.purchase_order:50000000-0000-4000-8000-000000000002"
       ]
+    },
+    {
+      "id": "b-invoice-reconciliation",
+      "title": "Invoice reconciliation on PO-2026-1004",
+      "description": "Nordic Peripherals AB submits a synthetic invoice for PO-2026-1004. The invoice number is missing from the scanned copy, so the reviewer corrects the extraction in the document center, resumes the waiting reconciliation, and a finance approver accepts the deterministic three-way report.",
+      "expectedSituation": "The corrected invoice matches the purchase order and goods receipt within tolerance. Only the finance-approved disposition changes the simulated invoice; duplicate or mismatched reports would be held for review instead.",
+      "capabilities": [
+        "Digital text intake and structured extraction",
+        "Exact supplier, purchase-order and invoice matching",
+        "Deterministic three-way reconciliation with source spans",
+        "Human correction with revision conflict protection",
+        "Reconciliation report evidence and finance approval",
+        "Simulated invoice disposition without money transfer"
+      ],
+      "workflow": "reconciliation",
+      "mode": "replay",
+      "cost": {
+        "basis": "replay",
+        "amountMicrousd": "0",
+        "label": "Replay: zero inference cost"
+      },
+      "document": {
+        "path": "fixtures/documents/intake/invoice-3002-missing-number.txt",
+        "filename": "invoice-3002-missing-number.txt",
+        "mediaType": "text/plain",
+        "sha256": "5a42a9bba2bcd7b82bfbc3f5a3f8f681c1cde965503426f048955be26b840436"
+      },
+      "supplierName": "Nordic Peripherals AB",
+      "purchaseOrderReference": "PO-2026-1004",
+      "mutableFixtureKeys": [
+        "enterprise.invoice:62000000-0000-4000-8000-000000000002"
+      ]
+    },
+    {
+      "id": "b-scan-invoice-reconciliation",
+      "title": "Scanned invoice through OCR (not launchable here)",
+      "description": "The checked-in scan-invoice.pdf fixture shows the OCR path. Running it needs the pinned Tesseract extractor image and a registered INV-2026-0042; this replay sandbox has neither, so the launcher labels it unavailable instead of pretending it completes.",
+      "expectedSituation": "A scanned PDF is rasterized and read by Tesseract, then the extracted text goes through the same replay model and deterministic reconciliation path. OCR confidence and every review state are labeled honestly.",
+      "capabilities": [
+        "Scanned PDF rasterization and Tesseract OCR",
+        "OCR word boxes and low-confidence review labels",
+        "Reuse of the same extraction and reconciliation services"
+      ],
+      "workflow": "reconciliation",
+      "available": false,
+      "unavailableReason": "Requires the pinned Tesseract extractor image and the INV-2026-0042 fixture registered in the enterprise simulator.",
+      "mode": "replay",
+      "cost": {
+        "basis": "replay",
+        "amountMicrousd": "0",
+        "label": "Replay model outputs; OCR runs locally"
+      },
+      "document": {
+        "path": "fixtures/documents/scans/scan-invoice.pdf",
+        "filename": "scan-invoice.pdf",
+        "mediaType": "application/pdf",
+        "sha256": "9009238e879bc26ed81add85109d67a4d442d7dc8b4bf0b75596da71265c0a93"
+      },
+      "supplierName": "Baltic Components OU",
+      "purchaseOrderReference": "PO-2026-1001",
+      "mutableFixtureKeys": [
+        "enterprise.invoice:62000000-0000-4000-8000-000000000999"
+      ]
     }
   ],
   "securityVariants": [

@@ -171,6 +171,10 @@ characters) to the classify/extract roles, and validates the result against the 
   correction.
 - Each sourced field also inserts one immutable `evidence` row (`kind='document_page'`,
   locator page/start/end, content hash and captured facts) so proposals can cite the exact source.
+- `GET /api/v1/documents/:documentId/extraction` (viewer) returns the latest and previous
+  extraction revisions plus the immutable page text. `GET /api/v1/documents/:documentId/pages`
+  returns the current version's page text even when no structured extraction exists, so hostile or
+  unprocessed content remains inspectable as inert text.
 - `PATCH /api/v1/documents/:documentId/extraction` requires operator role, CSRF, `If-Match` with
   the current revision number and a correction body. A stale revision is 409 `STALE_STATE`.
   Corrections invalidate open proposals citing the old extraction evidence (their evidence from
@@ -291,6 +295,18 @@ The extractor now handles scanned PDF pages and PNG/JPEG uploads. The parser ver
   upright text after EXIF normalization. The image reports Tesseract 5.5.4 with Leptonica 1.82.0.
   These are measurements of these synthetic fixtures only, not a general OCR accuracy claim; other
   scans, fonts, languages and camera conditions are unmeasured.
+
+## Document center (F35)
+
+`/documents` lists current document versions, streams uploads through the ordinary intake service
+and links duplicate bytes. `/documents/:id` shows metadata, parser/revision/status, an inert
+page-text viewer, exact per-field source spans, the previous revision value and a correction form
+that sends the current revision in `If-Match` with a required reason. A corrected revision can
+resume a waiting case run through the ordinary run control; a successful correction invalidates open
+proposals that cited the superseded evidence and the UI explains that outcome. Inline PDF rendering
+is intentionally not enabled: the source bytes are offered as a restricted attachment download.
+The reconciliation report and finance approval link are rendered on the case Reconciliation tab,
+not duplicated in the document page.
 
 ## Out of scope
 

@@ -29,6 +29,7 @@ export interface DemoScenarioDefinition {
   readonly documentPath: string;
   readonly documentFilename: string;
   readonly mediaType: 'text/plain' | 'message/rfc822' | 'application/pdf';
+  readonly scenario: 'supply' | 'reconciliation';
   readonly sha256: string;
   readonly supplierName: string;
   readonly purchaseOrderReference: string;
@@ -206,6 +207,14 @@ async function loadManifest(root: string): Promise<ParsedManifest> {
     }
     let launchable = true;
     let unavailableReason: string | null = null;
+    if (scenario['available'] === false) {
+      launchable = false;
+      unavailableReason = textValue(scenario, 'unavailableReason', 300);
+    }
+    const workflow = scenario['workflow'] ?? 'supply';
+    if (workflow !== 'supply' && workflow !== 'reconciliation') {
+      throw new DemoManifestError(`Scenario ${id} has an unsupported workflow family`);
+    }
     try {
       const bytes = await readFile(safeFixturePath(root, documentPath));
       if (bytes.length === 0) {
@@ -231,6 +240,7 @@ async function loadManifest(root: string): Promise<ParsedManifest> {
       documentPath,
       documentFilename,
       mediaType,
+      scenario: workflow,
       sha256,
       supplierName: textValue(scenario, 'supplierName', 120),
       purchaseOrderReference: textValue(scenario, 'purchaseOrderReference', 40),

@@ -3490,8 +3490,68 @@
       "checkpoint": true,
       "unitTests": [],
       "integrationTests": [],
-      "e2eTests": [],
-      "artifacts": []
+      "e2eTests": [
+        "tests/e2e/f35-documents.spec.ts"
+      ],
+      "artifacts": [
+        {
+          "path": "apps/web/app/documents/page.tsx",
+          "minBytes": 1
+        },
+        {
+          "path": "apps/web/app/documents/[id]/page.tsx",
+          "minBytes": 1
+        },
+        {
+          "path": "apps/web/src/features/documents/upload.tsx",
+          "minBytes": 1
+        },
+        {
+          "path": "apps/web/src/features/documents/viewer.tsx",
+          "minBytes": 1
+        },
+        {
+          "path": "apps/web/src/features/documents/extracted-fields.tsx",
+          "minBytes": 1
+        },
+        {
+          "path": "apps/web/src/features/documents/correction.tsx",
+          "minBytes": 1
+        },
+        {
+          "path": "apps/web/src/features/documents/discrepancies.tsx",
+          "minBytes": 1
+        },
+        {
+          "path": "apps/web/src/features/documents/document-center.tsx",
+          "minBytes": 1
+        },
+        {
+          "path": "apps/web/src/features/documents/document-detail.tsx",
+          "minBytes": 1
+        },
+        {
+          "path": "tests/e2e/f35-documents.spec.ts",
+          "minBytes": 1
+        },
+        {
+          "path": "fixtures/documents/intake/invoice-3002-missing-number.txt",
+          "minBytes": 1
+        },
+        {
+          "path": "fixtures/replay/v1/extraction/f35-invoice-3002-classify.json",
+          "minBytes": 1
+        },
+        {
+          "path": "fixtures/replay/v1/extraction/f35-invoice-3002-extract.json",
+          "minBytes": 1
+        },
+        {
+          "path": "docs/checkpoints/F35.md",
+          "minBytes": 1
+        }
+      ],
+      "requiresInfrastructure": true
     },
     {
       "id": "F36",

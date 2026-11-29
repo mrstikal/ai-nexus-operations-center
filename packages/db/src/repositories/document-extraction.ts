@@ -613,6 +613,64 @@ export function createDocumentExtractionStore(
       };
     },
 
+    async loadPreviousExtraction(input: {
+      readonly sandboxId: string;
+      readonly documentId: string;
+      readonly beforeRevisionNumber: number;
+    }): Promise<DocumentExtractionRevision | null> {
+      const rows = asRows<RevisionRow>(
+        await db.execute(sql`
+          SELECT *
+          FROM nexus.document_extraction_revisions
+          WHERE sandbox_id = ${input.sandboxId}
+            AND document_id = ${input.documentId}
+            AND revision_number < ${input.beforeRevisionNumber}
+          ORDER BY revision_number DESC
+          LIMIT 1
+        `),
+      );
+      const revision = rows[0];
+      if (!revision) {
+        return null;
+      }
+      const fields = asRows<FieldRow>(
+        await db.execute(sql`
+          SELECT revision_id, field, value, status, source_page, source_start,
+                 source_end, source_bbox, alternatives, evidence_id
+          FROM nexus.document_extraction_fields
+          WHERE sandbox_id = ${input.sandboxId}
+            AND revision_id = ${revision.id}
+          ORDER BY field ASC
+        `),
+      );
+      return revisionFromRows(revision, fields);
+    },
+
+    async loadPageTexts(input: {
+      readonly sandboxId: string;
+      readonly documentId: string;
+    }): Promise<Array<{ page: number; text: string }>> {
+      const rows = asRows<PageRow>(
+        await db.execute(sql`
+          SELECT pt.page_no, pt.text
+          FROM nexus.document_page_texts AS pt
+          JOIN nexus.document_versions AS v
+            ON v.sandbox_id = pt.sandbox_id
+           AND v.id = pt.document_version_id
+          WHERE pt.sandbox_id = ${input.sandboxId}
+            AND v.document_id = ${input.documentId}
+            AND v.version_no = (
+              SELECT max(v2.version_no)
+              FROM nexus.document_versions v2
+              WHERE v2.sandbox_id = ${input.sandboxId}
+                AND v2.document_id = ${input.documentId}
+            )
+          ORDER BY pt.page_no ASC
+        `),
+      );
+      return rows.map((page) => ({ page: page.page_no, text: page.text }));
+    },
+
     async saveCorrection(
       input: SaveCorrectionInput,
     ): Promise<SaveCorrectionResult> {

@@ -12,9 +12,9 @@ interface LoginError {
 }
 
 export function LoginForm() {
-  const router = useRouter();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<LoginError | null>(null);
 

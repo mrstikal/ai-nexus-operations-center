@@ -1099,6 +1099,27 @@ code {
   text-align: right;
 }
 
+.nexus-page-text {
+  background: var(--nexus-panel-soft);
+  border: 1px solid var(--nexus-line);
+  border-radius: 8px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  margin: 0;
+  max-height: 420px;
+  overflow: auto;
+  padding: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.nexus-page-text mark {
+  background: #fde68a;
+  color: inherit;
+  outline: 1px solid #b45309;
+}
+
 .nexus-table__empty {
   color: var(--nexus-muted);
   padding: 18px 10px;

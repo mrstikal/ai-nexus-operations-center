@@ -451,7 +451,11 @@ export function createDocumentStore(db: NexusDb): DocumentStore {
           JOIN nexus.document_versions v
             ON v.sandbox_id = d.sandbox_id
            AND v.document_id = d.id
-           AND v.version_no = d.version
+           AND v.version_no = (
+             SELECT max(v2.version_no)
+             FROM nexus.document_versions v2
+             WHERE v2.sandbox_id = d.sandbox_id AND v2.document_id = d.id
+           )
           WHERE d.sandbox_id = ${input.sandboxId}
           ${
             input.after
@@ -492,7 +496,11 @@ export function createDocumentStore(db: NexusDb): DocumentStore {
           JOIN nexus.document_versions v
             ON v.sandbox_id = d.sandbox_id
            AND v.document_id = d.id
-           AND v.version_no = d.version
+           AND v.version_no = (
+             SELECT max(v2.version_no)
+             FROM nexus.document_versions v2
+             WHERE v2.sandbox_id = d.sandbox_id AND v2.document_id = d.id
+           )
           WHERE d.sandbox_id = ${sandboxId} AND d.id = ${documentId}
           LIMIT 1
         `),
@@ -525,7 +533,11 @@ export function createDocumentStore(db: NexusDb): DocumentStore {
           JOIN nexus.document_versions v
             ON v.sandbox_id = d.sandbox_id
            AND v.document_id = d.id
-           AND v.version_no = d.version
+           AND v.version_no = (
+             SELECT max(v2.version_no)
+             FROM nexus.document_versions v2
+             WHERE v2.sandbox_id = d.sandbox_id AND v2.document_id = d.id
+           )
           JOIN nexus.blobs b
             ON b.sandbox_id = v.sandbox_id AND b.id = v.blob_id
           WHERE d.sandbox_id = ${sandboxId} AND d.id = ${documentId}

@@ -310,6 +310,8 @@
     "extraction/demo-supply-delay-1001-extract.json",
     "extraction/demo-supply-delay-1002-classify.json",
     "extraction/demo-supply-delay-1002-extract.json",
+    "extraction/f35-invoice-3002-classify.json",
+    "extraction/f35-invoice-3002-extract.json",
     "supply/analysis-recommendation.json",
     "supply/demo-supply-delay-1001-analysis.json",
     "supply/demo-supply-delay-1002-analysis.json",

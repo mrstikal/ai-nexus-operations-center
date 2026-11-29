@@ -66,9 +66,20 @@ export interface WorkflowDefinition {
 export interface WorkflowTrigger {
   readonly name: string;
   readonly version: string;
+  /**
+   * Optional bounded selector for an event type that more than one workflow
+   * consumes (for example a created case whose intake declared its scenario).
+   * The selector sees only the validated event payload and must be pure.
+   */
+  readonly match?: (payload: Readonly<Record<string, unknown>>) => boolean;
 }
 
-export type WorkflowTriggerMap = Readonly<Record<string, WorkflowTrigger>>;
+export type WorkflowTriggerEntry =
+  | WorkflowTrigger
+  | readonly WorkflowTrigger[];
+
+export type WorkflowTriggerMap = Readonly<Record<string, WorkflowTriggerEntry>>;
+
 
 export class WorkflowDefinitionError extends Error {
   constructor(message: string) {

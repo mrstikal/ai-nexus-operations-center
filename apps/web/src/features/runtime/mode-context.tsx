@@ -2,8 +2,8 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
-  useEffect,
   useState,
   type ReactNode,
 } from 'react';
@@ -36,51 +36,54 @@ export interface RuntimeCapabilitiesView {
 interface RuntimeModeValue {
   readonly capabilities: RuntimeCapabilitiesView | null;
   readonly error: string | null;
+  /**
+   * Fetches runtime capabilities. Consumers mounted in the authenticated shell
+   * call this on mount; the root provider never probes the endpoint on its own,
+   * so the login page (which has no session) makes no failing request.
+   */
+  readonly refresh: () => void;
 }
 
 const RuntimeModeContext = createContext<RuntimeModeValue>({
   capabilities: null,
   error: null,
+  refresh: () => undefined,
 });
 
 export function RuntimeModeProvider({ children }: { readonly children: ReactNode }) {
-  const [value, setValue] = useState<RuntimeModeValue>({
+  const [value, setValue] = useState<{
+    capabilities: RuntimeCapabilitiesView | null;
+    error: string | null;
+  }>({
     capabilities: null,
     error: null,
   });
 
-  useEffect(() => {
-    let active = true;
-    void fetch('/api/v1/admin/runtime-capabilities', {
-      cache: 'no-store',
-      credentials: 'same-origin',
-    })
-      .then(async (response) => {
+  const refresh = useCallback((): void => {
+    void (async () => {
+      try {
+        const response = await fetch('/api/v1/admin/runtime-capabilities', {
+          cache: 'no-store',
+          credentials: 'same-origin',
+        });
         if (!response.ok) {
           throw new Error(`Runtime capabilities returned ${response.status}`);
         }
-        return (await response.json()) as RuntimeCapabilitiesView;
-      })
-      .then((capabilities) => {
-        if (active) {
-          setValue({ capabilities, error: null });
-        }
-      })
-      .catch((error: unknown) => {
-        if (active) {
-          setValue({
-            capabilities: null,
-            error: error instanceof Error ? error.message : String(error),
-          });
-        }
-      });
-    return () => {
-      active = false;
-    };
+        const capabilities = (await response.json()) as RuntimeCapabilitiesView;
+        setValue({ capabilities, error: null });
+      } catch (error: unknown) {
+        setValue({
+          capabilities: null,
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+    })();
   }, []);
 
   return (
-    <RuntimeModeContext.Provider value={value}>{children}</RuntimeModeContext.Provider>
+    <RuntimeModeContext.Provider value={{ ...value, refresh }}>
+      {children}
+    </RuntimeModeContext.Provider>
   );
 }
 

@@ -68,6 +68,9 @@ function memoryStore(state: StoreState): ReconciliationWorkflowStore {
     async loadCaseContext() {
       return state.context;
     },
+    async ensureBudgetAccount() {
+      return randomUUID();
+    },
     async loadLatestHumanInput() {
       return state.humanInput;
     },
@@ -595,9 +598,10 @@ describe('F34 reconciliation-v1 workflow', () => {
     expect(executedStep.key).toBeNull();
     expect(executed).toBe(1);
     expect(state.summaries.at(-1)?.['outcome']).toBe('succeeded');
-    expect(state.summaries.at(-1)?.['reportHash']).toBe(
-      reportArtifact?.capturedFacts['reportHash'],
-    );
+    expect(state.summaries.at(-1)?.['status']).toBe('completed');
+    // The audit-detail allowlist cannot carry a report hash; the hash stays in
+    // the compose_report output and the persisted report evidence instead.
+    expect(state.summaries.at(-1)?.['reportHash']).toBeUndefined();
   });
 
   it('proposes a hold with the duplicate reason and never posts a new invoice', async () => {
