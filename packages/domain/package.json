@@ -55,6 +55,10 @@
     "./supply/calculate": {
       "types": "./dist/supply/calculate.d.ts",
       "default": "./dist/supply/calculate.js"
+    },
+    "./evaluation/retrieval-metrics": {
+      "types": "./dist/evaluation/retrieval-metrics.d.ts",
+      "default": "./dist/evaluation/retrieval-metrics.js"
     }
   },
   "scripts": {

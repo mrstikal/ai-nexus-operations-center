@@ -171,6 +171,14 @@
     "./repositories/demo": {
       "types": "./dist/repositories/demo.d.ts",
       "default": "./dist/repositories/demo.js"
+    },
+    "./schema/knowledge-vectors": {
+      "types": "./dist/schema/knowledge-vectors.d.ts",
+      "default": "./dist/schema/knowledge-vectors.js"
+    },
+    "./repositories/knowledge-vectors": {
+      "types": "./dist/repositories/knowledge-vectors.d.ts",
+      "default": "./dist/repositories/knowledge-vectors.js"
     }
   },
   "scripts": {

@@ -130,10 +130,14 @@ semantics, and test-resource cleanup.
 
 ## Commands reserved for later phases
 
-`pnpm demo:reset`, `pnpm eval:offline`, `pnpm retrieval:check`, and `pnpm eval:live` are
-registered entry points. Until their owning phase is implemented they exit non-zero with
-the owner stage named. In particular, `eval:live` never pretends to succeed and never
-starts a paid call.
+`pnpm demo:reset`, `pnpm eval:offline`, and `pnpm eval:live` are registered entry points.
+Until their owning phase is implemented they exit non-zero with the owner stage named. In
+particular, `eval:live` never pretends to succeed and never starts a paid call.
+
+`pnpm retrieval:check -- --dataset retrieval-v1` is implemented by F27. It builds the contracts,
+domain, observability and application packages and runs the offline labeled recall/MRR fixture
+through the same retrieval port, without any provider or network call. It is standalone and does
+not require a prior full `pnpm build`.
 
 `pnpm audit --prod` is an explicit advisory-metadata network check for maintenance;
 it is not part of the network-isolated replay test path.

@@ -1,0 +1,73 @@
+{
+  "version": "retrieval-v1",
+  "space": "replay-fixture-1536-v1",
+  "model": "replay-fixture-1536-v1",
+  "dimensions": 1536,
+  "embeddingFixture": "fixtures/replay/v1/embeddings/retrieval-v1.json",
+  "chunks": [
+    {
+      "id": "chunk-supply",
+      "text": "Supplier delay escalation: contact the approved source and compare alternative procurement options.",
+      "vectorKey": "chunk-supply"
+    },
+    {
+      "id": "chunk-invoice",
+      "text": "Invoice reconciliation: compare the purchase order price and received quantities.",
+      "vectorKey": "chunk-invoice"
+    },
+    {
+      "id": "chunk-customer",
+      "text": "Customer delivery inquiry: check the order status and the promised delivery date.",
+      "vectorKey": "chunk-customer"
+    },
+    {
+      "id": "chunk-return",
+      "text": "Return authorization: the item must be within thirty days of delivery.",
+      "vectorKey": "chunk-return"
+    },
+    {
+      "id": "chunk-address",
+      "text": "Address correction before dispatch: validate the postal address.",
+      "vectorKey": "chunk-address"
+    },
+    {
+      "id": "chunk-general",
+      "text": "General operations guidance for the Northstar workbench.",
+      "vectorKey": "chunk-general"
+    }
+  ],
+  "queries": [
+    {
+      "id": "q-synonym",
+      "text": "vendor shipment late",
+      "vectorKey": "q-synonym",
+      "relevantIds": [
+        "chunk-supply"
+      ]
+    },
+    {
+      "id": "q-invoice-synonym",
+      "text": "billing document mismatch",
+      "vectorKey": "q-invoice-synonym",
+      "relevantIds": [
+        "chunk-invoice"
+      ]
+    },
+    {
+      "id": "q-return-synonym",
+      "text": "merchandise refund window",
+      "vectorKey": "q-return-synonym",
+      "relevantIds": [
+        "chunk-return"
+      ]
+    },
+    {
+      "id": "q-lexical",
+      "text": "purchase order price",
+      "vectorKey": "q-lexical",
+      "relevantIds": [
+        "chunk-invoice"
+      ]
+    }
+  ]
+}

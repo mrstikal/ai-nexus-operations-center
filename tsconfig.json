@@ -396,6 +396,21 @@
       "@nexus/application/knowledge/lexical-retriever": [
         "./packages/application/src/knowledge/lexical-retriever.ts"
       ],
+      "@nexus/application/knowledge/index-generation": [
+        "./packages/application/src/knowledge/index-generation.ts"
+      ],
+      "@nexus/application/knowledge/hybrid-retriever": [
+        "./packages/application/src/knowledge/hybrid-retriever.ts"
+      ],
+      "@nexus/application/knowledge/embedding-jobs": [
+        "./packages/application/src/knowledge/embedding-jobs.ts"
+      ],
+      "@nexus/domain/evaluation/retrieval-metrics": [
+        "./packages/domain/src/evaluation/retrieval-metrics.ts"
+      ],
+      "@nexus/ai/openrouter": [
+        "./packages/ai/src/openrouter/index.ts"
+      ],
       "@nexus/application/ports/model-gateway": [
         "./packages/application/src/ports/model-gateway.ts"
       ],
@@ -414,8 +429,14 @@
       "@nexus/db/schema/knowledge": [
         "./packages/db/src/schema/knowledge.ts"
       ],
+      "@nexus/db/schema/knowledge-vectors": [
+        "./packages/db/src/schema/knowledge-vectors.ts"
+      ],
       "@nexus/db/repositories/knowledge": [
         "./packages/db/src/repositories/knowledge.ts"
+      ],
+      "@nexus/db/repositories/knowledge-vectors": [
+        "./packages/db/src/repositories/knowledge-vectors.ts"
       ]
     },
     "skipLibCheck": true

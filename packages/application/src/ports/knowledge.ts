@@ -10,13 +10,38 @@ export interface KnowledgeSearchQuery {
   readonly policyId?: string;
   readonly kind?: KnowledgeDocumentKind;
   readonly effectiveAt?: string;
+  /** Budget account for the query embedding; absent means lexical-only. */
+  readonly budgetAccountId?: string;
+  readonly workflowRunId?: string | null;
 }
 
 export interface KnowledgeSearchOutcome {
-  readonly mode: 'lexical';
+  readonly mode: 'lexical' | 'hybrid';
   readonly queryId: string;
   readonly chunks: readonly KnowledgeChunk[];
   readonly noEvidence: boolean;
+}
+
+export interface KnowledgeEmbedding {
+  readonly vector: readonly number[];
+  readonly space: string;
+  readonly model: string;
+  readonly dimensions: number;
+}
+
+export interface KnowledgeEmbeddingProvider {
+  embed(input: {
+    readonly texts: readonly string[];
+    readonly budgetAccountId: string;
+    readonly workflowRunId: string | null;
+  }): Promise<readonly KnowledgeEmbedding[]>;
+}
+
+export class KnowledgeEmbeddingBudgetError extends Error {
+  constructor(message = 'The embedding budget is exhausted') {
+    super(message);
+    this.name = 'KnowledgeEmbeddingBudgetError';
+  }
 }
 
 /**

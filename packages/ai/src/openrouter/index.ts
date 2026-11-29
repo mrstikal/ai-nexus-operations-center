@@ -34,3 +34,8 @@ export {
   parseOpenRouterStream,
   type OpenRouterStreamEvent,
 } from './stream.js';
+export {
+  OpenRouterEmbeddingsClient,
+  type OpenRouterEmbeddingResult,
+  type OpenRouterEmbeddingsOptions,
+} from './embeddings.js';

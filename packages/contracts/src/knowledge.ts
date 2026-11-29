@@ -93,9 +93,12 @@ export const KnowledgeSearchRequestSchema = z
   .strict();
 export type KnowledgeSearchRequest = z.infer<typeof KnowledgeSearchRequestSchema>;
 
+export const KnowledgeSearchModeSchema = z.enum(['lexical', 'hybrid']);
+export type KnowledgeSearchMode = z.infer<typeof KnowledgeSearchModeSchema>;
+
 export const KnowledgeSearchResponseSchema = z
   .object({
-    mode: z.literal('lexical'),
+    mode: KnowledgeSearchModeSchema,
     queryId: UuidSchema,
     noEvidence: z.boolean(),
     chunks: z.array(KnowledgeChunkSchema).max(6),

@@ -148,6 +148,10 @@ export const knowledgeChunks = nexusSchema.table(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
   },
   (table) => [
+    uniqueIndex('knowledge_chunks_sandbox_id_id_key').on(
+      table.sandboxId,
+      table.id,
+    ),
     uniqueIndex('knowledge_chunks_version_index_key').on(
       table.sandboxId,
       table.documentVersionId,

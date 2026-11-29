@@ -1,8 +1,9 @@
 # NEXUS Knowledge and Retrieval
 
 Status: F18 implements versioned knowledge, deterministic lexical retrieval and publication
-invalidation. Embeddings, hybrid ranking, a reranker and the knowledge UI remain later stages
-(F27, F48). See [ADR 007](adr/007-lexical-hybrid-retrieval.md).
+invalidation. F27 adds the pgvector embedding index and hybrid (FTS + vector RRF) ranking behind
+the same port. A reranker and the knowledge UI remain later stages (F48). See
+[ADR 007](adr/007-lexical-hybrid-retrieval.md).
 
 ## Authority and sources
 
@@ -25,7 +26,7 @@ port. The result is:
 
 ```
 {
-  mode: 'lexical',
+  mode: 'lexical' | 'hybrid',
   queryId: '<uuid>',
   noEvidence: boolean,
   chunks: [{
@@ -36,11 +37,97 @@ port. The result is:
 }
 ```
 
-F18 implements `LexicalKnowledgeRetriever` over PostgreSQL full-text search. F27 may add a
-hybrid implementation behind the same interface without changing its callers. An empty result
-is an explicit `noEvidence` outcome; the service never fabricates a citation. Live balances,
-order state, permissions and contract values must still come from exact enterprise read tools,
-not from retrieval.
+F18 implements `LexicalKnowledgeRetriever` over PostgreSQL full-text search. F27 adds
+`HybridKnowledgeRetriever` behind the same interface without changing its callers. An empty
+result is an explicit `noEvidence` outcome; the service never fabricates a citation. Live
+balances, order state, permissions and contract values must still come from exact enterprise
+read tools, not from retrieval.
+
+## Embedding index and generations
+
+Embeddings use a fixed 1,536-dimensional space. The live space is
+`openai-text-embedding-3-small-1536-v1` for `openai/text-embedding-3-small`; the checked-in
+replay fixture uses its own `replay-fixture-1536-v1` space with deterministic synthetic vectors
+and must never be labeled as live OpenAI vectors or mixed into a live index generation.
+
+F27 implements the replay path and the `KnowledgeEmbeddingProvider` port, plus a
+`OpenRouterEmbeddingsClient` transport adapter. It does not wire a live provider with budget
+reservation and model-call ledger recording; that composition is deferred to a later stage. Any
+provider used by the embedding job must map its budget failure to
+`KnowledgeEmbeddingBudgetError`; the job then returns `budget_exhausted` without saving or
+activating. The live space name is reserved for that deferred adapter and must not be used for
+replay vectors.
+
+`nexus.knowledge_index_state` stores, per sandbox, an optional active generation and identity
+plus an optional building generation and identity. Both the first build and every rebuild use a
+building generation: the active pointer is null (or the previous generation) until every
+published chunk of the building generation is embedded, and activation only moves the pointer.
+Hybrid search stays lexical while no active generation exists, so an incomplete first index is
+never queried. Existing vectors are never overwritten in place, so the previous generation stays
+queryable and auditable while a rebuild runs.
+
+`nexus.knowledge_chunk_embeddings` stores one row per chunk, generation, space, model and
+dimension with an HNSW cosine index. A model, space or dimension change always starts a new
+generation; a mismatched identity is never stored.
+
+Incremental top-up: when the requested identity already matches the active generation and no
+rebuild is running, `processBatch` embeds newly published chunks directly into the active
+generation and returns `embedded` without `activated`. No existing vector row is rewritten
+(`ON CONFLICT DO NOTHING`), the identity is unchanged, and retrieval stays correct. A generation
+is therefore an identity-scoped index rather than an immutable snapshot: its content set may
+grow as new versions are published until the next rebuild. A full rebuild still uses a separate
+building generation.
+
+`EmbeddingJobService` processes the building generation in bounded batches. A budget failure
+returns `budget_exhausted` without saving vectors or activating the generation; the previous
+active generation remains queryable. A provider response with a different identity or dimension
+returns `identity_mismatch` and is never stored.
+
+## Hybrid ranking
+
+When the active index exists and the query embedding matches its space, model and dimension,
+retrieval runs FTS top 20 and vector cosine top 20 and fuses them with reciprocal rank fusion
+`sum(1/(60 + rank))`, returning at most six chunks with a stable tie-break by chunk ID. Sandbox,
+publication state, effective-time window, document kind and policy ID filters are applied inside
+both SQL queries before ranking, so revoked, expired and cross-sandbox chunks never contribute.
+Any missing/foreign generation, identity mismatch or embedding budget failure returns an
+explicitly labeled `lexical` result; it never mixes vectors or silently invents citations.
+
+F27 delivers hybrid mode at the library and port level. The deployed API and worker still
+construct `LexicalKnowledgeRetriever`, and the search service does not supply a budget account,
+so the running product currently emits only `lexical`. The contract enum accepts `hybrid` for
+forward compatibility and for direct composition; wiring a budgeted provider into the API or
+worker is a later stage.
+
+## Retrieval cache
+
+Cache keys are a canonical hash of sandbox, query, limit, effective time, policy ID, kind, index
+generation/space/model/dimensions, the committed retrieval generation and the config revision.
+When the caller omits the effective time, the key uses a stable sentinel instead of the
+per-request millisecond timestamp, so repeated searches on the normal path share a key; the SQL
+visibility filter still uses the exact time on the compute path. A cache hit is returned only
+after re-reading the committed retrieval generation and confirming it is unchanged. A hit does
+not re-evaluate the version effective-time window, so a cached result may lag an
+`effective_from` or `effective_until` boundary by up to the cache TTL (60 s). Cache TTL is short
+(60 s), and losing the cache (the in-process cache in F27; a Valkey-backed cache is not
+implemented yet) simply recomputes from the database. Asynchronous invalidation on
+`nexus.knowledge.changed.v1` is an optimization only; the committed generation recheck keeps
+publication and revocation changes from being served stale.
+
+## Rebuild and verification runbook
+
+1. Publish or revoke knowledge as usual; publication increments the retrieval generation and
+   emits `nexus.knowledge.changed.v1`.
+2. To build a new generation, call `EmbeddingJobService.processBatch` with the target identity and
+   budget account until it reports `activated: true` or `idle`. The first build also starts in
+   building state with no active generation, so search stays lexical until activation. When the
+   identity already matches the active generation, the same call performs an incremental top-up
+   of newly published chunks and returns `embedded` without `activated`. Do not switch the active
+   pointer manually.
+3. Confirm the active identity in `nexus.knowledge_index_state` and that no building generation
+   remains.
+4. Run `pnpm retrieval:check -- --dataset retrieval-v1` for the offline labeled fixture scores;
+   the runner imports the same application port and never calls a provider.
 
 ## Versions, chunks and locators
 
@@ -87,16 +174,16 @@ state.
 | `POST /api/v1/knowledge` | admin | Ingest a registered fixture path into a draft version |
 | `POST /api/v1/knowledge/{documentId}/publish` | admin | Publish the latest draft after policy hash validation |
 | `POST /api/v1/knowledge/{documentId}/revoke` | admin | Withdraw a published version with a reason |
-| `POST /api/v1/knowledge/search` | operator | Lexical evidence search in the active sandbox |
+| `POST /api/v1/knowledge/search` | operator | Lexical or hybrid evidence search in the active sandbox |
 
 Mutations require session, same-origin CSRF and role checks. Search and list return
 `no-store` responses. Missing documents return `NOT_FOUND`; a policy mismatch, missing draft or
 missing published version returns `CONFLICT`; malformed bodies, paths or bounds return
 `VALIDATION_FAILED`.
 
-## Non-goals in F18
+## Non-goals
 
-- No embeddings, vector columns or hybrid ranking (F27).
-- No reranker, external search service or network dependency.
+- No reranker, external search service or network dependency in retrieval.
 - No knowledge management UI (F48).
 - No second executable policy source or model-generated policy.
+- No operational-memory ingestion into the knowledge index (later stages).

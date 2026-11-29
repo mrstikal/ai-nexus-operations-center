@@ -3846,7 +3846,8 @@
           "mode": {
             "type": "string",
             "enum": [
-              "lexical"
+              "lexical",
+              "hybrid"
             ]
           },
           "queryId": {
@@ -42160,7 +42161,8 @@
                     "mode": {
                       "type": "string",
                       "enum": [
-                        "lexical"
+                        "lexical",
+                        "hybrid"
                       ]
                     },
                     "queryId": {

@@ -24,7 +24,7 @@
     "demo:init": "pnpm --filter @nexus/db --filter @nexus/enterprise-db --filter @nexus/application build && node tools/demo-init.mjs",
     "demo:reset": "node tools/not-implemented.mjs demo:reset F56",
     "eval:offline": "node tools/not-implemented.mjs eval:offline F52",
-    "retrieval:check": "node tools/not-implemented.mjs retrieval:check F27",
+    "retrieval:check": "pnpm --filter @nexus/contracts --filter @nexus/domain --filter @nexus/observability --filter @nexus/application build && node tools/check-retrieval.mjs",
     "eval:live": "node tools/not-implemented.mjs eval:live F54",
     "openapi:generate": "pnpm --filter @nexus/contracts build && node tools/generate-openapi.mjs"
   },

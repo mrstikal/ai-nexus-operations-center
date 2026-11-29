@@ -3097,9 +3097,61 @@
       ],
       "checkpoint": false,
       "unitTests": [],
-      "integrationTests": [],
+      "integrationTests": [
+        "tests/integration/f27-hybrid.test.ts"
+      ],
       "e2eTests": [],
-      "artifacts": []
+      "artifacts": [
+        {
+          "path": "packages/db/src/schema/knowledge-vectors.ts",
+          "minBytes": 2000
+        },
+        {
+          "path": "packages/db/migrations/0020_knowledge_vectors.sql",
+          "minBytes": 2500
+        },
+        {
+          "path": "packages/db/src/repositories/knowledge-vectors.ts",
+          "minBytes": 5000
+        },
+        {
+          "path": "packages/application/src/knowledge/embedding-jobs.ts",
+          "minBytes": 3000
+        },
+        {
+          "path": "packages/application/src/knowledge/hybrid-retriever.ts",
+          "minBytes": 4000
+        },
+        {
+          "path": "packages/application/src/knowledge/index-generation.ts",
+          "minBytes": 2500
+        },
+        {
+          "path": "packages/domain/src/evaluation/retrieval-metrics.ts",
+          "minBytes": 1500
+        },
+        {
+          "path": "packages/ai/src/openrouter/embeddings.ts",
+          "minBytes": 4000
+        },
+        {
+          "path": "tools/check-retrieval.mjs",
+          "minBytes": 1000
+        },
+        {
+          "path": "fixtures/evaluations/retrieval-v1.json",
+          "minBytes": 1000
+        },
+        {
+          "path": "fixtures/replay/v1/embeddings/retrieval-v1.json",
+          "minBytes": 10000
+        },
+        {
+          "path": "tests/integration/f27-hybrid.test.ts",
+          "minBytes": 8000
+        }
+      ],
+      "requiresInfrastructure": true
     },
     {
       "id": "F28",

@@ -239,6 +239,18 @@
     "./documents/vision-fallback": {
       "types": "./dist/documents/vision-fallback.d.ts",
       "default": "./dist/documents/vision-fallback.js"
+    },
+    "./knowledge/index-generation": {
+      "types": "./dist/knowledge/index-generation.d.ts",
+      "default": "./dist/knowledge/index-generation.js"
+    },
+    "./knowledge/hybrid-retriever": {
+      "types": "./dist/knowledge/hybrid-retriever.d.ts",
+      "default": "./dist/knowledge/hybrid-retriever.js"
+    },
+    "./knowledge/embedding-jobs": {
+      "types": "./dist/knowledge/embedding-jobs.d.ts",
+      "default": "./dist/knowledge/embedding-jobs.js"
     }
   },
   "scripts": {
