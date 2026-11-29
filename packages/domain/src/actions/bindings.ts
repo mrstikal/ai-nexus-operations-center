@@ -53,7 +53,7 @@ const OUTPUTS: Record<
   },
   creditDraftId: {
     commandKind: 'enterprise.create_credit_note_draft',
-    entityType: 'credit_draft',
+    entityType: 'credit_note_draft',
   },
 };
 

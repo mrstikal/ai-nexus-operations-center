@@ -360,3 +360,17 @@ A success creates the replacement shipment/lines, one active reservation per lin
 shipment, and an `enterprise.order.changed.v1` outbox row; the customer context lists the replacement
 history. Cancellation is not part of this command: a later cancellation must not silently release a
 committed reservation.
+
+## C billing discrepancy and credit-note draft (F39)
+
+A billing request references the persisted B reconciliation report/current invoice. The finance-owned
+`enterprise.create_credit_note_draft` records only a bounded draft; it never issues a credit, refunds,
+pays or changes a ledger or invoice status. The application supplies the invoice, report ID/hash,
+reason and draft amount from verified evidence. The simulator independently recomputes the maximum
+verified net discrepancy from its own invoice and purchase-order records
+(`max(0, invoice net - Σ(quantity × PO unit price))`), rejects a missing/ambiguous PO line product, and
+subtracts prior drafts on the same invoice. The requested amount must be positive and at most the
+remaining discrepancy. An over-amount, a forged report hash paired with wrong money, a wrong supplier
+identity, a stale invoice/supplier version or an unknown invoice is rejected before any draft; a
+same-key replay returns the stored receipt without a second draft. The stored row is always
+`status='draft'`; downstream UI must label it as a draft, and no payment/paid status is reachable.

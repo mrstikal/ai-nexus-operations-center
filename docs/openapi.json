@@ -20097,7 +20097,8 @@
               "customer",
               "delivery",
               "return_authorization",
-              "replacement_shipment"
+              "replacement_shipment",
+              "credit_note_draft"
             ]
           },
           "entityId": {

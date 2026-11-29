@@ -38,7 +38,8 @@ export interface CommandOutboxEvent {
     | 'invoice'
     | 'communication'
     | 'return_authorization'
-    | 'replacement_shipment';
+    | 'replacement_shipment'
+    | 'credit_note_draft';
   readonly aggregateId: string;
   readonly aggregateVersion: number;
   readonly payload: Record<string, unknown>;
@@ -51,7 +52,8 @@ export interface CommandEffect {
     | 'delivery'
     | 'invoice'
     | 'return_authorization'
-    | 'replacement_shipment';
+    | 'replacement_shipment'
+    | 'credit_note_draft';
   readonly resultEntityId: string;
   readonly resultEntityVersion: number;
   readonly entityChanges: EnterpriseCommandEntityChange[];
@@ -199,6 +201,9 @@ async function resolveEntityReference(
       break;
     case 'replacement_shipment':
       query = 'SELECT version, NULL::text AS reference FROM enterprise.replacement_shipments WHERE sandbox_id = $1 AND id = $2';
+      break;
+    case 'credit_note_draft':
+      query = 'SELECT version, NULL::text AS reference FROM enterprise.credit_note_drafts WHERE sandbox_id = $1 AND id = $2';
       break;
   }
 

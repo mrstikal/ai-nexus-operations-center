@@ -20,7 +20,8 @@ export type CompiledActionHandler =
   | 'goods_receipt'
   | 'invoice_status'
   | 'return_authorization'
-  | 'replacement_shipment';
+  | 'replacement_shipment'
+  | 'credit_note_draft';
 
 export interface CompiledActionRule {
   readonly handler: CompiledActionHandler;
@@ -75,6 +76,12 @@ export const ACTION_HANDLER_CATALOG = {
   'enterprise.create_replacement_shipment': {
     handler: 'replacement_shipment',
     approvalRoles: ['approver_ops'],
+    automaticAllowed: false,
+    financeThresholdApplies: false,
+  },
+  'enterprise.create_credit_note_draft': {
+    handler: 'credit_note_draft',
+    approvalRoles: ['approver_finance'],
     automaticAllowed: false,
     financeThresholdApplies: false,
   },

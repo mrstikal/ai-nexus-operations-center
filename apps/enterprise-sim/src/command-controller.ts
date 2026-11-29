@@ -24,6 +24,7 @@ import {
   type EnterpriseRequest,
 } from './auth.js';
 import { executeCreatePurchaseOrder } from './commands/create-purchase-order.js';
+import { executeCreditNoteDraft } from './commands/credit-note-draft.js';
 import { executeInvoiceStatus } from './commands/invoice-status.js';
 import { executePostGoodsReceipt } from './commands/post-goods-receipt.js';
 import { executeReplacementShipment } from './commands/replacement-shipment.js';
@@ -110,6 +111,12 @@ export class CommandController {
         }
         if (parsed.data.payloadTemplate.kind === 'enterprise.create_replacement_shipment') {
           return executeReplacementShipment(
+            commandContext,
+            parsed.data.payloadTemplate,
+          );
+        }
+        if (parsed.data.payloadTemplate.kind === 'enterprise.create_credit_note_draft') {
+          return executeCreditNoteDraft(
             commandContext,
             parsed.data.payloadTemplate,
           );

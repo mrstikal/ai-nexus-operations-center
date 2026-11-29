@@ -3685,9 +3685,29 @@
       ],
       "checkpoint": false,
       "unitTests": [],
-      "integrationTests": [],
+      "integrationTests": [
+        "tests/integration/f39-credit-drafts.test.ts"
+      ],
       "e2eTests": [],
-      "artifacts": []
+      "artifacts": [
+        {
+          "path": "packages/enterprise-db/src/schema/credit-drafts.ts",
+          "minBytes": 2500
+        },
+        {
+          "path": "packages/enterprise-db/migrations/0015_credit_drafts.sql",
+          "minBytes": 2500
+        },
+        {
+          "path": "apps/enterprise-sim/src/commands/credit-note-draft.ts",
+          "minBytes": 6000
+        },
+        {
+          "path": "tests/integration/f39-credit-drafts.test.ts",
+          "minBytes": 12000
+        }
+      ],
+      "requiresInfrastructure": true
     },
     {
       "id": "F40",

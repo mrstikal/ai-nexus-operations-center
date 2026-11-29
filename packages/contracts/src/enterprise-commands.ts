@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  CreateCreditNoteDraftPayloadSchema,
   CreatePurchaseOrderPayloadSchema,
   CreateReplacementShipmentPayloadSchema,
   CreateReturnAuthorizationPayloadSchema,
@@ -22,6 +23,7 @@ export const ENTERPRISE_COMMAND_KINDS = [
   'enterprise.hold_invoice',
   'enterprise.create_return_authorization',
   'enterprise.create_replacement_shipment',
+  'enterprise.create_credit_note_draft',
 ] as const;
 
 export const EnterpriseCommandKindSchema = z.enum(ENTERPRISE_COMMAND_KINDS);
@@ -39,6 +41,7 @@ export const ENTERPRISE_COMMAND_ENTITY_TYPES = [
   'sales_order',
   'return_authorization',
   'replacement_shipment',
+  'credit_note_draft',
 ] as const;
 
 export const EnterpriseCommandEntityTypeSchema = z.enum(
@@ -70,7 +73,7 @@ export const EnterpriseReceiptKeySchema = z
   .min(1)
   .max(400)
   .regex(
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}:enterprise\.(?:create_purchase_order|send_message|post_goods_receipt|mark_invoice_reconciled|hold_invoice|create_return_authorization|create_replacement_shipment)$/i,
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}:enterprise\.(?:create_purchase_order|send_message|post_goods_receipt|mark_invoice_reconciled|hold_invoice|create_return_authorization|create_replacement_shipment|create_credit_note_draft)$/i,
     'Expected the composite sandbox:revision:item:command receipt key',
   );
 
@@ -82,6 +85,7 @@ export const EnterpriseCommandPayloadSchema = z.union([
   HoldInvoicePayloadSchema,
   CreateReturnAuthorizationPayloadSchema,
   CreateReplacementShipmentPayloadSchema,
+  CreateCreditNoteDraftPayloadSchema,
 ]);
 export type EnterpriseCommandPayload = z.infer<
   typeof EnterpriseCommandPayloadSchema
@@ -117,6 +121,7 @@ export const EnterpriseCommandEntityChangeSchema = z
       'invoice',
       'return_authorization',
       'replacement_shipment',
+      'credit_note_draft',
     ]),
     id: UuidSchema,
     beforeVersion: z.number().int().min(0).max(2_147_483_647).nullable(),
@@ -151,6 +156,7 @@ export const EnterpriseCommandReceiptSchema = z
           'invoice',
           'return_authorization',
           'replacement_shipment',
+          'credit_note_draft',
         ]),
         id: UuidSchema,
         version: z.number().int().min(1).max(2_147_483_647),

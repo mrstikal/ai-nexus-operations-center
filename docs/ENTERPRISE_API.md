@@ -268,9 +268,10 @@ customer's facts and no write route is added.
 
 Supported kinds are `enterprise.create_purchase_order`, `enterprise.send_message`,
 `enterprise.post_goods_receipt`, `enterprise.mark_invoice_reconciled`,
-`enterprise.hold_invoice`, `enterprise.create_return_authorization` and
-`enterprise.create_replacement_shipment`. An unknown kind returns `NOT_FOUND`. The route kind must
-match `payloadTemplate.kind`; the body sandbox must match `X-Nexus-Sandbox-Id`.
+`enterprise.hold_invoice`, `enterprise.create_return_authorization`,
+`enterprise.create_replacement_shipment` and `enterprise.create_credit_note_draft`. An unknown kind
+returns `NOT_FOUND`. The route kind must match `payloadTemplate.kind`; the body sandbox must match
+`X-Nexus-Sandbox-Id`.
 
 The JSON body is the accepted constant-payload transport envelope:
 
@@ -457,6 +458,21 @@ On-hand quantity, money, invoices and the sales order are unchanged; the shipmen
 delivered. The command is ops-owned; same-key replay returns the stored receipt without a second
 reservation, and `GET /v1/customer-context` exposes the customer's replacement history.
 
+`enterprise.create_credit_note_draft` requires an invoice base version and a payload with
+`invoiceId`, `reportId`, `reportHash`, a positive `amountMinor` and reason
+`return|damage|overcharge|other`. An optional supplier base version must name the invoice supplier
+(`CONFLICT`) with its current version (`STALE_STATE`). The report references are audit links bound by
+the signed payload, not authority. The simulator re-reads the invoice and its purchase order, requires
+an active supplier and a non-void invoice with a linked, non-cancelled purchase order, and recomputes
+the maximum verified net discrepancy from its own records: `max(0, invoice net - Σ(invoice line
+quantity × matching PO unit price))`. A missing/ambiguous PO line product makes the discrepancy
+unverifiable (`CONFLICT`). Prior drafts on the same invoice reduce the remaining amount; a zero,
+negative or above-remaining amount is rejected (`VALIDATION_FAILED`/`CONFLICT`). A success stores one
+`draft` row with the amount and the remaining eligible discrepancy and emits one
+`enterprise.invoice.changed.v1` outbox row with `aggregate_type='credit_note_draft'`. It never
+issues a credit, refunds, pays, changes the invoice status/money or mutates a ledger. The command is
+finance-owned (`approver_finance`) and same-key replay returns the stored receipt unchanged.
+
 ### `GET /v1/command-receipts/:idempotencyKey`
 
 The key is the composite value printed in `receipt.idempotencyKey`. An existing receipt is
@@ -473,7 +489,7 @@ Receipt fields are `id`, `sandboxId`, `idempotencyKey`, `commandKind`, `actionRe
 (`entityType`, `id`, `version`), `entityChanges`, and `createdAt`. A create result is a purchase
 order; a message result is a communication; a goods-receipt result is a delivery; an invoice
 disposition result is an invoice; a return authorization result is a return authorization; a
-replacement result is a replacement shipment.
+replacement result is a replacement shipment; a credit-note draft result is a credit-note draft.
 
 The command endpoint is not exposed to AI tools, the browser or the Nexus application. F08
 accepts the command token only from the private test/operator caller; the application executor

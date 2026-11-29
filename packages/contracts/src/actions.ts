@@ -270,6 +270,10 @@ export const CreateCreditNoteDraftPayloadSchema = z
   })
   .strict();
 
+export type CreateCreditNoteDraftPayload = z.infer<
+  typeof CreateCreditNoteDraftPayloadSchema
+>;
+
 export const ChangeDeliveryAddressPayloadSchema = z
   .object({
     kind: z.literal('enterprise.change_delivery_address'),

@@ -69,15 +69,15 @@ Only action kinds that have a compiled policy rule are accepted:
 | `enterprise.hold_invoice` | Invoice status | `approver_finance` | no | never |
 | `enterprise.create_return_authorization` | Return authorization | `approver_ops` | no | never |
 | `enterprise.create_replacement_shipment` | Replacement shipment | `approver_ops` | no | never |
+| `enterprise.create_credit_note_draft` | Credit-note draft | `approver_finance` | no | never |
 
-The other closed `ActionKind` values (`enterprise.create_credit_note_draft`,
-`enterprise.change_delivery_address`) remain declared contracts for later owning stages. They have
-no compiled handler, so they are rejected regardless of the declared schema. A future kind requires
-an explicit handler, policy rule, tests and an authorizing stage; it does not become enabled by
-adding it to the bundle. Since F34 the shipped `northstar-v1` bundle enables the B goods-receipt and
-invoice disposition kinds used by `reconciliation-v1`; the customer kinds (return authorization and
-replacement shipment) remain disabled in the bundle until F42, so their compiled rules do not make
-them executable yet.
+The other closed `ActionKind` values (`enterprise.change_delivery_address`) remain declared
+contracts for later owning stages. It has no compiled handler, so it is rejected regardless of the
+declared schema. A future kind requires an explicit handler, policy rule, tests and an authorizing
+stage; it does not become enabled by adding it to the bundle. Since F34 the shipped `northstar-v1`
+bundle enables the B goods-receipt and invoice disposition kinds used by `reconciliation-v1`; the
+customer/billing kinds (return authorization, replacement shipment, credit-note draft) remain
+disabled in the bundle until F42, so their compiled rules do not make them executable yet.
 
 No communication, money, inventory or business-status write is automatic. The internal note
 is limited to plain text of at most 2,000 characters and cannot send or mutate enterprise
