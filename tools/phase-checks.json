@@ -3754,10 +3754,48 @@
         "F40"
       ],
       "checkpoint": false,
-      "unitTests": [],
-      "integrationTests": [],
+      "unitTests": [
+        "tests/unit/f41-customer-rules.test.ts"
+      ],
+      "integrationTests": [
+        "tests/integration/f41-investigation.test.ts"
+      ],
       "e2eTests": [],
-      "artifacts": []
+      "artifacts": [
+        {
+          "path": "packages/domain/src/customer/resolution-options.ts",
+          "minBytes": 4000
+        },
+        {
+          "path": "packages/domain/src/customer/impact.ts",
+          "minBytes": 1000
+        },
+        {
+          "path": "packages/application/src/scenarios/customer/identity.ts",
+          "minBytes": 1500
+        },
+        {
+          "path": "packages/application/src/scenarios/customer/investigation.ts",
+          "minBytes": 6000
+        },
+        {
+          "path": "packages/contracts/src/customer.ts",
+          "minBytes": 4000
+        },
+        {
+          "path": "fixtures/scenarios/c-return.json",
+          "minBytes": 100
+        },
+        {
+          "path": "tests/unit/f41-customer-rules.test.ts",
+          "minBytes": 5000
+        },
+        {
+          "path": "tests/integration/f41-investigation.test.ts",
+          "minBytes": 12000
+        }
+      ],
+      "requiresInfrastructure": true
     },
     {
       "id": "F42",

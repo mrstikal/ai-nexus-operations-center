@@ -236,6 +236,14 @@
       "types": "./dist/scenarios/supply/recommendation.d.ts",
       "default": "./dist/scenarios/supply/recommendation.js"
     },
+    "./scenarios/customer/identity": {
+      "types": "./dist/scenarios/customer/identity.d.ts",
+      "default": "./dist/scenarios/customer/identity.js"
+    },
+    "./scenarios/customer/investigation": {
+      "types": "./dist/scenarios/customer/investigation.d.ts",
+      "default": "./dist/scenarios/customer/investigation.js"
+    },
     "./demo/catalog": {
       "types": "./dist/demo/catalog.d.ts",
       "default": "./dist/demo/catalog.js"

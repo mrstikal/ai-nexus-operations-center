@@ -79,6 +79,14 @@
     "./customer/eligibility": {
       "types": "./dist/customer/eligibility.d.ts",
       "default": "./dist/customer/eligibility.js"
+    },
+    "./customer/resolution-options": {
+      "types": "./dist/customer/resolution-options.d.ts",
+      "default": "./dist/customer/resolution-options.js"
+    },
+    "./customer/impact": {
+      "types": "./dist/customer/impact.d.ts",
+      "default": "./dist/customer/impact.js"
     }
   },
   "scripts": {

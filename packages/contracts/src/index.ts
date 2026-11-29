@@ -14,6 +14,7 @@ export * from './tools.js';
 export * from './supply.js';
 export * from './finance.js';
 export * from './customer-resolution.js';
+export * from './customer.js';
 export * from './reconciliation.js';
 export * from './models.js';
 export * from './documents.js';

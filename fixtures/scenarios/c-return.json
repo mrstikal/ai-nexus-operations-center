@@ -1,0 +1,1 @@
+{"id":"c-return","claim":{"requestId":"c-return-1","intent":"return","message":"We want to return part of the shipment.","customerReference":"CUS-HARBORVIEW","orderReference":"SO-2026-2008"},"expected":{"status":"ready","resolution":"return_authorization","quantity":10}}

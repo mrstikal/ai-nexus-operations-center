@@ -1,0 +1,1 @@
+{"id":"c-delay","claim":{"requestId":"c-delay-1","intent":"delivery_status","message":"When will our order arrive?","customerReference":"CUS-SUMMIT","orderReference":"SO-2026-2021"},"expected":{"status":"ready","resolution":"status_response"}}

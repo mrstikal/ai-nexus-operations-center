@@ -1,0 +1,1 @@
+{"id":"c-damage","claim":{"requestId":"c-damage-1","intent":"damaged_item","message":"The monitor arrived damaged; we need a replacement.","customerReference":"CUS-HARBORVIEW","orderReference":"SO-2026-2008","requestedQuantity":2},"expected":{"status":"escalate","reason":"no_confirmed_damage"}}

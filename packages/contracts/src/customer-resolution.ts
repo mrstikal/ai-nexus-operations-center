@@ -232,6 +232,21 @@ export type CustomerReplacementShipment = z.infer<
   typeof CustomerReplacementShipmentSchema
 >;
 
+export const CustomerDeliveryAddressSchema = z
+  .object({
+    id: UuidSchema,
+    salesOrderId: UuidSchema,
+    line1: z.string().min(1).max(200),
+    line2: z.string().min(1).max(200).nullable(),
+    city: z.string().min(1).max(100),
+    postalCode: z.string().min(2).max(20),
+    countryCode: z.string().regex(/^[A-Z]{2}$/),
+    version: EnterpriseVersionSchema,
+    createdAt: IsoUtcTimestampSchema,
+  })
+  .strict();
+export type CustomerDeliveryAddress = z.infer<typeof CustomerDeliveryAddressSchema>;
+
 export const CustomerContextResponseSchema = z
   .object({
     sandboxId: UuidSchema,
@@ -242,6 +257,7 @@ export const CustomerContextResponseSchema = z
     orderMatch: CustomerOrderMatchSchema,
     salesOrder: CustomerOrderSchema.nullable(),
     delivery: CustomerDeliverySchema.nullable(),
+    deliveryAddress: CustomerDeliveryAddressSchema.nullable(),
     candidateOrders: z.array(CustomerOrderSummarySchema).max(CUSTOMER_CONTEXT_MAX_ORDERS),
     candidateOrdersTruncated: z.boolean(),
     communications: z.array(CustomerCommunicationSchema).max(CUSTOMER_CONTEXT_MAX_LIMIT),

@@ -1,0 +1,1 @@
+{"id":"c-insufficient-stock","claim":{"requestId":"c-insufficient-1","intent":"damaged_item","message":"The dock arrived damaged and we need a replacement.","customerReference":"CUS-CEDARPINE","orderReference":"SO-2026-2016","requestedQuantity":1},"expected":{"status":"escalate","dependency":"A"}}

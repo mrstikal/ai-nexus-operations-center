@@ -386,3 +386,26 @@ It never edits quantities, prices, customer/payment data or a shipped order. The
 rejects HTML/control characters and oversized fields (`VALIDATION_FAILED`); the outbox row names only
 the changed field and never contains the raw address. A second distinct address command for the same
 order is `CONFLICT`; same-key replay returns the stored receipt without a second row.
+
+## C identity, eligibility and linked investigation (F41)
+
+F41 composes the existing customer context and pure predicates into an investigation result. Identity
+uses exact references only: a customer reference resolves the authoritative context, and a supplied
+order reference must match the context's exact order. A missing order reference with several candidate
+orders is `needs_input` with the candidate IDs and an `orderReference` field; an unknown customer is
+`unknown`; conflicting references are `ambiguous`. No name/fuzzy/model match establishes identity.
+The matrix of supported intents and outcomes:
+
+| Intent | Source facts | Allowed resolution / outcome |
+| --- | --- | --- |
+| `delivery_status` / `late_delivery` | current order/delivery, promised date, exact contractual penalty fields | status response; late whole calendar days × daily penalty capped by the contractual cap, or null when terms are missing |
+| `return` | delivered order, terms window, delivered minus prior authorized returns | one return authorization for the remaining/requested quantity; non-delivered/ineligible escalates |
+| `damaged_item` | confirmed damaged quantity (authorized RMA lines with reason damaged), prior replacements, available stock | one replacement for `min(requested, damaged remaining)`; insufficient stock escalates and proposes an A dependency; no confirmed damage escalates |
+| `billing_discrepancy` | linked B report/current invoice evidence | one credit-note draft for the verified discrepancy; a missing B link is `dependency_required` with the proposed B intake |
+| `address_change` | confirmed/unallocated/unshipped order, terms permission, complete structured address | one pre-dispatch address change; missing address is `needs_input`, allocated/shipped/already-addressed escalates |
+| unsupported | none | explicit escalation, never a guessed outcome |
+
+Cross-case links are exact same-sandbox references. Missing A/B evidence returns a typed
+`dependency_required` with the exact proposed child intake (scenario, title, bounded summary); it never
+fabricates a completed investigation or silently assumes a case exists. Impacts (quantities, stock,
+penalty, discrepancy) come from the authoritative context/linked evidence, never from model text.

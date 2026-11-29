@@ -3,6 +3,7 @@ import {
   CustomerContextResponseSchema,
   CustomerOrderSummarySchema,
   CustomerOrderSchema,
+  CustomerDeliveryAddressSchema,
   CustomerReturnAuthorizationSchema,
   CustomerReplacementShipmentSchema,
   CustomerTermsSchema,
@@ -11,6 +12,7 @@ import {
   UuidSchema,
   type CustomerCommunication,
   type CustomerContextResponse,
+  type CustomerDeliveryAddress,
   type CustomerOrder,
   type CustomerOrderSummary,
   type CustomerOrderLine,
@@ -159,6 +161,18 @@ interface ReplacementLineRow {
   product_version: number;
   product_created_at: Date;
   product_updated_at: Date;
+}
+
+interface DeliveryAddressRow {
+  id: string;
+  sales_order_id: string;
+  line1: string;
+  line2: string | null;
+  city: string;
+  postal_code: string;
+  country_code: string;
+  version: number;
+  created_at: Date;
 }
 
 function requestContext(request: EnterpriseRequest): EnterpriseReadContext {
@@ -584,6 +598,33 @@ export class CustomerReadController {
             lines: mapOrderLines(orderLines),
           });
 
+    const addressRows =
+      salesOrderRow === null
+        ? []
+        : await queryRows<DeliveryAddressRow>(
+            this.pool,
+            `SELECT id, sales_order_id, line1, line2, city, postal_code, country_code,
+                    version, created_at
+             FROM enterprise.sales_order_delivery_addresses
+             WHERE sandbox_id = $1 AND sales_order_id = $2`,
+            [context.sandboxId, salesOrderRow.id],
+          );
+    const addressRow = addressRows[0];
+    const deliveryAddress: CustomerDeliveryAddress | null =
+      addressRow === undefined
+        ? null
+        : checked(CustomerDeliveryAddressSchema, {
+            id: asText(addressRow.id),
+            salesOrderId: asText(addressRow.sales_order_id),
+            line1: asText(addressRow.line1),
+            line2: addressRow.line2,
+            city: asText(addressRow.city),
+            postalCode: asText(addressRow.postal_code),
+            countryCode: asText(addressRow.country_code),
+            version: asInteger(addressRow.version),
+            createdAt: asIso(addressRow.created_at),
+          });
+
     const limit = args.communicationLimit ?? 20;
     const cursor =
       args.communicationCursor === undefined
@@ -757,6 +798,7 @@ export class CustomerReadController {
               deliveredAt: asNullableIso(salesOrderRow.delivered_at),
               lines: mapOrderLines(orderLines),
             },
+      deliveryAddress,
       candidateOrders: candidateRows.map(mapOrderSummary),
       candidateOrdersTruncated: orderRows.length > 20,
       communications,
