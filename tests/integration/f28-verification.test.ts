@@ -852,12 +852,39 @@ describe('F28 control service', () => {
     ).view(CASE_ID);
     expect(VerificationViewSchema.safeParse(view).success).toBe(true);
     expect(view.status).toBe('disputed');
+    expect(view.deterministicVerification).toBe('passed');
     expect(view.disputeKind).toBe('interpretive');
     expect(view.allowedResolutions).toEqual([
       'acknowledge',
       'correct_input',
       'reanalyse',
     ]);
+  });
+
+  it('does not claim deterministic verification passed without a review artifact', async () => {
+    const view = await control(new FakeControlStore('waiting_input', null)).view(
+      CASE_ID,
+    );
+    expect(view.status).toBe('not_required');
+    expect(view.deterministicVerification).toBe('not_evaluated');
+  });
+
+  it('does not claim deterministic verification passed for a failed run', async () => {
+    const view = await control(
+      new FakeControlStore('failed', reviewArtifact),
+    ).view(CASE_ID);
+    expect(view.deterministicVerification).toBe('not_evaluated');
+    expect(view.allowedResolutions).toEqual([]);
+  });
+
+  it('does not claim deterministic verification passed while re-verifying', async () => {
+    for (const status of ['queued', 'running'] as const) {
+      const view = await control(
+        new FakeControlStore(status, reviewArtifact),
+      ).view(CASE_ID);
+      expect(view.deterministicVerification, status).toBe('not_evaluated');
+      expect(view.allowedResolutions, status).toEqual([]);
+    }
   });
 
   it('records an acknowledgement, resumes once and replays idempotently', async () => {

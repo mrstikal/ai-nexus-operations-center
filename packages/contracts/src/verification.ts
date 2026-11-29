@@ -44,6 +44,14 @@ export type VerificationDisputeKind = z.infer<
   typeof VerificationDisputeKindSchema
 >;
 
+export const VerificationDeterministicStatusSchema = z.enum([
+  'passed',
+  'not_evaluated',
+]);
+export type VerificationDeterministicStatus = z.infer<
+  typeof VerificationDeterministicStatusSchema
+>;
+
 export const VERIFICATION_RESOLUTIONS = [
   'acknowledge',
   'correct_input',
@@ -113,6 +121,7 @@ export const VerificationViewSchema = z
     evidenceIds: z.array(UuidSchema).max(100),
     blockedReason: z.string().min(1).max(500).nullable(),
     disputeKind: VerificationDisputeKindSchema.nullable(),
+    deterministicVerification: VerificationDeterministicStatusSchema,
     allowedResolutions: z.array(VerificationResolutionSchema).max(3),
     reviewer: VerificationReviewerSchema.nullable(),
     createdAt: z.string().datetime({ offset: true }).nullable(),

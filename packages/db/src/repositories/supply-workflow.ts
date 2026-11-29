@@ -289,16 +289,19 @@ export function createSupplyWorkflowStore(
       }
       const facts = row['captured_facts'];
       const capturedAt = row['captured_at'];
+      const createdAt =
+        capturedAt instanceof Date
+          ? capturedAt.toISOString()
+          : typeof capturedAt === 'string'
+            ? new Date(capturedAt).toISOString()
+            : String(capturedAt);
       return {
         id: String(row['id']),
         capturedFacts:
           facts !== null && typeof facts === 'object' && !Array.isArray(facts)
             ? (facts as Record<string, unknown>)
             : {},
-        createdAt:
-          capturedAt instanceof Date
-            ? capturedAt.toISOString()
-            : String(capturedAt),
+        createdAt,
       };
     },
 

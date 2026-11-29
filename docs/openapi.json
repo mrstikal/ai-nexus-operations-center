@@ -44720,6 +44720,13 @@
                         null
                       ]
                     },
+                    "deterministicVerification": {
+                      "type": "string",
+                      "enum": [
+                        "passed",
+                        "not_evaluated"
+                      ]
+                    },
                     "allowedResolutions": {
                       "type": "array",
                       "items": {
@@ -44788,6 +44795,7 @@
                     "evidenceIds",
                     "blockedReason",
                     "disputeKind",
+                    "deterministicVerification",
                     "allowedResolutions",
                     "reviewer",
                     "createdAt"

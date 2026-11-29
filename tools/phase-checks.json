@@ -3234,8 +3234,44 @@
       "checkpoint": false,
       "unitTests": [],
       "integrationTests": [],
-      "e2eTests": [],
-      "artifacts": []
+      "e2eTests": [
+        "tests/e2e/f29-verification.spec.ts"
+      ],
+      "artifacts": [
+        {
+          "path": "apps/web/src/features/cases/verification-panel.tsx",
+          "minBytes": 4000
+        },
+        {
+          "path": "apps/web/src/features/cases/disagreement-form.tsx",
+          "minBytes": 4000
+        },
+        {
+          "path": "docs/evidence/F29/verification-supported.png",
+          "minBytes": 5000
+        },
+        {
+          "path": "docs/evidence/F29/verification-disputed.png",
+          "minBytes": 5000
+        },
+        {
+          "path": "docs/evidence/F29/verification-safety.png",
+          "minBytes": 5000
+        },
+        {
+          "path": "docs/evidence/F29/verification-insufficient.png",
+          "minBytes": 5000
+        },
+        {
+          "path": "docs/evidence/F29/verification-viewer.png",
+          "minBytes": 5000
+        },
+        {
+          "path": "tests/e2e/f29-verification.spec.ts",
+          "minBytes": 8000
+        }
+      ],
+      "requiresInfrastructure": true
     },
     {
       "id": "F30",

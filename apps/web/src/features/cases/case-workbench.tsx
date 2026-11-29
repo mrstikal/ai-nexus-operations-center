@@ -11,6 +11,7 @@ import {
   RunDetailSchema,
   RunEventsPageSchema,
   SupplyCalculationResultSchema,
+  VerificationViewSchema,
   type ActionProposalDetail,
   type CaseDetail,
   type CaseHistoryItem,
@@ -19,6 +20,7 @@ import {
   type RunDetail,
   type RunEvent,
   type SupplyCalculationResult,
+  type VerificationView,
 } from '@nexus/contracts';
 import { Feedback, StatusBadge, Tabs } from '@nexus/ui';
 import { readProblem } from '../../lib/browser';
@@ -29,6 +31,7 @@ import { History } from './history';
 import { InputForm } from './input-form';
 import { Overview } from './overview';
 import { RunTrace, type ModelCostSummary } from './run-trace';
+import { VerificationPanel } from './verification-panel';
 import { NoActionControl, ProposalEditor } from '../actions/proposal-editor';
 
 const MAX_EVENTS = 200;
@@ -42,9 +45,18 @@ interface LoadedData {
   readonly evidenceLinkedCount: number;
   readonly documents: readonly DocumentVersion[];
   readonly run: RunDetail | null;
+  readonly verification: VerificationView | null;
+  readonly verificationEvidence: readonly Evidence[];
 }
 
-type Tap = 'overview' | 'alternatives' | 'evidence' | 'history' | 'trace' | 'actions';
+type Tap =
+  | 'overview'
+  | 'alternatives'
+  | 'evidence'
+  | 'verification'
+  | 'history'
+  | 'trace'
+  | 'actions';
 
 function calculationFrom(evidence: readonly Evidence[]): SupplyCalculationResult | null {
   for (const entry of evidence) {
@@ -160,6 +172,7 @@ export function CaseWorkbench({ caseId, canOperate }: CaseWorkbenchProps) {
   const [cancelling, setCancelling] = useState(false);
   const [cancelMessage, setCancelMessage] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [verificationNotice, setVerificationNotice] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
   const eventsRef = useRef<RunEvent[]>([]);
   const lastEventId = useRef(0);
@@ -181,13 +194,18 @@ export function CaseWorkbench({ caseId, canOperate }: CaseWorkbenchProps) {
     setLoading(true);
     setError(null);
     try {
-      const [caseResponse, proposalResponse, historyResponse, documentResponse, runResponse] =
+      const [caseResponse, proposalResponse, historyResponse, documentResponse, runResponse, verificationResponse] =
         await Promise.all([
           fetch(`/api/v1/cases/${caseId}`, { cache: 'no-store', credentials: 'same-origin', signal }),
           fetch(`/api/v1/cases/${caseId}/proposals?limit=25`, { cache: 'no-store', credentials: 'same-origin', signal }),
           fetch(`/api/v1/cases/${caseId}/history?limit=25`, { cache: 'no-store', credentials: 'same-origin', signal }),
           fetch('/api/v1/documents?limit=100', { cache: 'no-store', credentials: 'same-origin', signal }),
           fetch(`/api/v1/cases/${caseId}/run`, { cache: 'no-store', credentials: 'same-origin', signal }),
+          fetch(`/api/v1/cases/${caseId}/verification`, {
+            cache: 'no-store',
+            credentials: 'same-origin',
+            signal,
+          }),
         ]);
       if (!caseResponse.ok) {
         const problem = await readProblem(caseResponse);
@@ -210,12 +228,26 @@ export function CaseWorkbench({ caseId, canOperate }: CaseWorkbenchProps) {
         : null;
       const runParsed =
         runResponse.ok ? RunDetailSchema.safeParse(await runResponse.json()) : null;
+      const verificationParsed =
+        verificationResponse.ok
+          ? VerificationViewSchema.safeParse(await verificationResponse.json())
+          : null;
+      const verification = verificationParsed?.success ? verificationParsed.data : null;
       const proposals = proposalsParsed?.success ? proposalsParsed.data.items : [];
       const latest = proposals[0] ?? null;
       const evidenceIds = latest
         ? [...new Set(latest.revision.items.flatMap((item) => item.evidenceIds))]
         : [];
       const evidence = await fetchEvidence(evidenceIds);
+      const verificationEvidenceIds = verification
+        ? [
+            ...new Set([
+              ...verification.evidenceIds,
+              ...verification.findings.flatMap((finding) => finding.evidenceIds),
+            ]),
+          ]
+        : [];
+      const verificationEvidence = await fetchEvidence(verificationEvidenceIds);
       setData({
         caseDetail: caseParsed.data,
         proposals,
@@ -226,6 +258,8 @@ export function CaseWorkbench({ caseId, canOperate }: CaseWorkbenchProps) {
           ? documentsParsed.data.items.filter((document) => document.caseId === caseId)
           : [],
         run: runParsed?.success ? runParsed.data : null,
+        verification,
+        verificationEvidence,
       });
     } catch (caught) {
       if (!signal.aborted) {
@@ -409,6 +443,17 @@ export function CaseWorkbench({ caseId, canOperate }: CaseWorkbenchProps) {
     setReloadToken((value) => value + 1);
   }, []);
 
+  const refreshAfterVerification = useCallback((message: string) => {
+    setVerificationNotice(message);
+    setReloadToken((value) => value + 1);
+  }, []);
+
+  useEffect(() => {
+    if (tab !== 'verification') {
+      setVerificationNotice(null);
+    }
+  }, [tab]);
+
   if (loading) {
     return <Feedback variant="loading" title="Loading case" testId="case-loading" />;
   }
@@ -426,6 +471,7 @@ export function CaseWorkbench({ caseId, canOperate }: CaseWorkbenchProps) {
   const recommendedOptionId = recommendedOptionFrom(recommendation);
   const waitPrompt =
     data.run?.waitReason?.kind === 'human_input' ? data.run.waitReason.prompt : null;
+  const verification = data.verification;
   const tabs = [
     {
       key: 'overview',
@@ -466,6 +512,35 @@ export function CaseWorkbench({ caseId, canOperate }: CaseWorkbenchProps) {
         />
       ),
     },
+    ...(verification
+      ? [
+          {
+            key: 'verification',
+            label: 'Verification',
+            panel: (
+              <div className="nexus-stack">
+                {verificationNotice ? (
+                  <Feedback
+                    variant="notice"
+                    title="Resolution recorded"
+                    testId="verification-notice"
+                  >
+                    {verificationNotice}
+                  </Feedback>
+                ) : null}
+                <VerificationPanel
+                  caseId={caseId}
+                  verification={verification}
+                  evidence={data.verificationEvidence}
+                  canOperate={canOperate}
+                  awaitingHumanInput={waitPrompt !== null}
+                  onSubmitted={refreshAfterVerification}
+                />
+              </div>
+            ),
+          },
+        ]
+      : []),
     { key: 'history', label: 'History', panel: <History history={data.history} run={data.run} /> },
     {
       key: 'trace',

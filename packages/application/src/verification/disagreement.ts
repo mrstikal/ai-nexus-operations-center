@@ -249,6 +249,7 @@ export class VerificationControlService {
         evidenceIds: [],
         blockedReason: null,
         disputeKind: null,
+        deterministicVerification: 'not_evaluated',
         allowedResolutions: [],
         reviewer: null,
         createdAt: null,
@@ -268,16 +269,50 @@ export class VerificationControlService {
         evidenceIds: [],
         blockedReason: 'INVALID_REVIEW_ARTIFACT',
         disputeKind: 'insufficient_evidence',
-        allowedResolutions: ['correct_input', 'reanalyse'],
+        deterministicVerification: 'not_evaluated',
+        allowedResolutions:
+          run.status === 'waiting_input'
+            ? ['correct_input', 'reanalyse']
+            : [],
         reviewer: null,
         createdAt: artifact.createdAt,
       });
     }
     const review = parsed.data;
+    if (review.runId !== undefined && review.runId !== run.runId) {
+      // A review from another run must not describe this run's state.
+      return VerificationViewSchema.parse({
+        caseId,
+        runId: run.runId,
+        status: 'not_required',
+        verdict: null,
+        reasons: [],
+        findings: [],
+        evidenceIds: [],
+        blockedReason: null,
+        disputeKind: null,
+        deterministicVerification: 'not_evaluated',
+        allowedResolutions: [],
+        reviewer: null,
+        createdAt: null,
+      });
+    }
     const disputeKind =
       review.verdict === null
         ? null
         : classifyDispute({ verdict: review.verdict, findings: review.findings });
+    // The review artifact proves the deterministic step passed when it was
+    // written, but only a settled review state can claim that pass. A queued or
+    // running run may be re-executing the deterministic check after a
+    // correction; a failed run has already failed it.
+    const deterministicVerification =
+      run.status === 'waiting_input' ||
+      run.status === 'waiting_approval' ||
+      run.status === 'waiting_dependency' ||
+      run.status === 'blocked' ||
+      run.status === 'completed'
+        ? 'passed'
+        : 'not_evaluated';
     return VerificationViewSchema.parse({
       caseId,
       runId: run.runId,
@@ -288,7 +323,11 @@ export class VerificationControlService {
       evidenceIds: review.evidenceIds,
       blockedReason: review.blockedReason,
       disputeKind,
-      allowedResolutions: allowedResolutions(review.status, disputeKind),
+      deterministicVerification,
+      allowedResolutions:
+        run.status === 'waiting_input'
+          ? allowedResolutions(review.status, disputeKind)
+          : [],
       reviewer: review.reviewer,
       createdAt: artifact.createdAt,
     });
