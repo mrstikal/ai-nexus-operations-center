@@ -27,6 +27,7 @@ export interface AppShellProps {
   readonly sandbox: ShellSandbox | null;
   readonly modeLabel?: string;
   readonly modeDescription?: string;
+  readonly modeSlot?: ReactNode;
   readonly children: ReactNode;
   readonly footer?: ReactNode;
 }
@@ -72,6 +73,7 @@ export function AppShell({
   sandbox,
   modeLabel = 'Replay',
   modeDescription = 'No live model calls',
+  modeSlot,
   children,
   footer,
 }: AppShellProps) {
@@ -91,10 +93,12 @@ export function AppShell({
           </span>
         </div>
 
-        <div className="nexus-mode" data-testid="mode-badge">
-          <StatusBadge tone="info">{modeLabel}</StatusBadge>
-          <span className="nexus-mode__detail">{modeDescription}</span>
-        </div>
+        {modeSlot ?? (
+          <div className="nexus-mode" data-testid="mode-badge">
+            <StatusBadge tone="info">{modeLabel}</StatusBadge>
+            <span className="nexus-mode__detail">{modeDescription}</span>
+          </div>
+        )}
 
         <nav className="nexus-nav" aria-label="Primary">
           <p className="nexus-rail-label">Workspace</p>

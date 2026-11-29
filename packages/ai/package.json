@@ -27,6 +27,10 @@
     "./prompts": {
       "types": "./dist/prompts/index.d.ts",
       "default": "./dist/prompts/index.js"
+    },
+    "./openrouter": {
+      "types": "./dist/openrouter/index.d.ts",
+      "default": "./dist/openrouter/index.js"
     }
   },
   "scripts": {

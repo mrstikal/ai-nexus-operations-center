@@ -132,6 +132,14 @@
       "types": "./dist/repositories/model-calls.d.ts",
       "default": "./dist/repositories/model-calls.js"
     },
+    "./schema/model-config-validation": {
+      "types": "./dist/schema/model-config-validation.d.ts",
+      "default": "./dist/schema/model-config-validation.js"
+    },
+    "./repositories/model-config-validations": {
+      "types": "./dist/repositories/model-config-validations.d.ts",
+      "default": "./dist/repositories/model-config-validations.js"
+    },
     "./schema/documents": {
       "types": "./dist/schema/documents.d.ts",
       "default": "./dist/schema/documents.js"

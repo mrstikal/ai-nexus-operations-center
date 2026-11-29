@@ -204,3 +204,56 @@ target change expires the pending proposal, the recorded human-input resume reru
 calculation, retrieval and one fresh `analyse` request before a new approval; the expired plan is
 never executed. See
 [SCENARIOS.md](SCENARIOS.md).
+
+## OpenRouter Adapter and Live Preflight (F25)
+
+`packages/ai/src/openrouter` adds the real provider boundary. It uses native `fetch` only, with a
+bounded timeout and the caller's `AbortSignal`; no OpenRouter SDK, implicit model array, provider
+fallback or SDK retry is used. A live request sends the resolved trusted prompt as the system
+message, the validated caller messages, the requested maximum output and, for structured roles, the
+checked-in output schema as `response_format: json_schema` with `strict: true`. Provider routing is
+explicit: `only: [configured provider]`, `allow_fallbacks: false`, `require_parameters: true`,
+`data_collection: deny`, `zdr: true` and a price ceiling from the pricing snapshot. The adapter
+parses tool calls but does not execute a tool loop; a tool call without a dispatcher is a controlled
+`TOOL_LIMIT` failure, and an unregistered tool name is `SCHEMA_INVALID`. The gateway validates every
+structured output with Zod even when the provider advertises strict JSON.
+
+`config/pricing.snapshot.json` is the checked-in, dated compatibility snapshot for the role map in
+plan section 10.4 (Haiku 5.5 for classify/extract/vision/analyse/write, Sonnet 5.5 for verify,
+text-embedding-3-small for embed, Azure provider constraint). It records list prices, context
+bounds, capabilities and the 2027-05-26 expiry. A live candidate is built from that snapshot; a
+route whose reservation price is below the conservative snapshot price, whose endpoint lacks a
+required capability, whose context is too small, or whose observed price is higher is rejected.
+Prices are not binding quotes; live quality and billed spend are unverified.
+
+The validation lifecycle is `candidate -> validating -> ready|rejected -> active|retired`, stored in
+`nexus.model_config_validations` with the immutable config content/hash and mutable lifecycle,
+route-check, expiry and privacy-attestation metadata. The worker owns validation and activation; the
+API may read the latest validation and record an explicit privacy attestation, but it never receives
+a model key and never performs inference. Key presence is recorded by the worker as
+`key_configured` in the validation metadata after a preflight; the API reads that flag and never
+reads `OPENROUTER_API_KEY`, so a deployment can keep the key out of the API process entirely.
+Activation requires every route check, a current snapshot and a `privacy_zdr_only = true`
+attestation. The attestation is an admin statement about the OpenRouter account/guardrail settings
+being ZDR-only, not a programmatic proof; the documented legal/CSAM exceptions remain.
+
+`config/features.json` keeps `consequentialLive = false` until F28. Runtime availability intersects
+the installed adapter, the worker-recorded key presence, an active unexpired validation, the
+privacy attestation and the feature flags. The browser mode slot shows `Replay`, `Live preflight`
+or the exact disabled reason and the sandbox business date; a key alone never enables live mode and
+a live failure is never relabeled as replay.
+
+Key/privacy setup: set `OPENROUTER_API_KEY` in the worker/gateway-adapter environment only (never in
+the API, the browser, prompts, logs or repository); review the OpenRouter provider-routing and ZDR
+documentation and attest the account/guardrail settings as ZDR-only before activation. A key is not
+consent to spend: no paid smoke or evaluation runs in F25, and F54 owns the budgeted live recipe.
+
+### F25 limitations
+
+- The adapter is exercised against fake HTTP endpoints; no real inference or paid call was made.
+- Streaming is parsed and truncation is treated as uncertain; it is not yet used for a final
+  structured recommendation.
+- Embeddings preflight is deferred to F27; the snapshot records the fixed 1,536-dimension model.
+- A global configured fallback cannot cover the embedding role in the current config schema, so the
+  checked-in live candidate uses no global fallback; F25 tests the fallback path with a chat-only
+  config.

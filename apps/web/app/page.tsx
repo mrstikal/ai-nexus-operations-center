@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
-import { AppShell, Feedback, StatusBadge } from '@nexus/ui';
+import { Feedback, StatusBadge } from '@nexus/ui';
+import { RuntimeShell } from '../src/features/runtime/runtime-shell';
 import { readSessionState } from '../src/lib/session';
 import { NAVIGATION } from '../src/lib/navigation';
 import { SignOutButton } from './sign-out-button';
@@ -77,7 +78,7 @@ export default async function HomePage() {
 
   if (state.kind === 'forbidden') {
     return (
-      <AppShell
+      <RuntimeShell
         navigation={NAVIGATION}
         activeKey="overview"
         account={account}
@@ -97,13 +98,13 @@ export default async function HomePage() {
         <Feedback variant="error" title="Viewer role required" testId="access-denied">
           {state.message} No sandbox, case, or evidence data is exposed to this account.
         </Feedback>
-      </AppShell>
+      </RuntimeShell>
     );
   }
 
   if (state.kind === 'read-only') {
     return (
-      <AppShell
+      <RuntimeShell
         navigation={NAVIGATION}
         activeKey="overview"
         account={account}
@@ -123,12 +124,12 @@ export default async function HomePage() {
         <Feedback variant="read-only" title="Sandbox context unavailable" testId="shell-readonly-state">
           {state.message}
         </Feedback>
-      </AppShell>
+      </RuntimeShell>
     );
   }
 
   return (
-    <AppShell
+    <RuntimeShell
       navigation={NAVIGATION}
       activeKey="overview"
       account={account}
@@ -224,6 +225,6 @@ export default async function HomePage() {
         The authenticated shell and server-resolved sandbox are ready. Open Cases to inspect a
         supply investigation, its alternatives, evidence and persisted execution trace.
       </Feedback>
-    </AppShell>
+    </RuntimeShell>
   );
 }

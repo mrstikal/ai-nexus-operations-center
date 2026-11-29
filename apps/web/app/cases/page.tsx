@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
-import { AppShell, Feedback, StatusBadge } from '@nexus/ui';
+import { Feedback, StatusBadge } from '@nexus/ui';
+import { RuntimeShell } from '../../src/features/runtime/runtime-shell';
 import { readSessionState } from '../../src/lib/session';
 import { NAVIGATION } from '../../src/lib/navigation';
 import { SignOutButton } from '../sign-out-button';
@@ -34,7 +35,7 @@ export default async function CasesPage() {
 
   if (state.kind === 'forbidden' || state.kind === 'read-only') {
     return (
-      <AppShell
+      <RuntimeShell
         navigation={NAVIGATION}
         activeKey="cases"
         account={account}
@@ -48,12 +49,12 @@ export default async function CasesPage() {
         >
           {state.message}
         </Feedback>
-      </AppShell>
+      </RuntimeShell>
     );
   }
 
   return (
-    <AppShell
+    <RuntimeShell
       navigation={NAVIGATION}
       activeKey="cases"
       account={account}
@@ -61,6 +62,6 @@ export default async function CasesPage() {
       footer={<SignOutButton />}
     >
       <CaseTable />
-    </AppShell>
+    </RuntimeShell>
   );
 }

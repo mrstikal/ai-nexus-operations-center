@@ -227,6 +227,14 @@
     "./demo/launcher": {
       "types": "./dist/demo/launcher.d.ts",
       "default": "./dist/demo/launcher.js"
+    },
+    "./admin/model-config": {
+      "types": "./dist/admin/model-config.d.ts",
+      "default": "./dist/admin/model-config.js"
+    },
+    "./admin/runtime-capabilities": {
+      "types": "./dist/admin/runtime-capabilities.d.ts",
+      "default": "./dist/admin/runtime-capabilities.js"
     }
   },
   "scripts": {

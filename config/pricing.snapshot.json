@@ -1,0 +1,38 @@
+{
+  "revision": "pricing-snapshot-2026-11-26",
+  "checkedAt": "2026-11-26",
+  "expiresAt": "2027-05-26",
+  "providerConstraint": "azure",
+  "roleModels": {
+    "classify": "anthropic/claude-haiku-5.5",
+    "extract": "anthropic/claude-haiku-5.5",
+    "vision": "anthropic/claude-haiku-5.5",
+    "embed": "openai/text-embedding-3-small",
+    "analyse": "anthropic/claude-haiku-5.5",
+    "verify": "anthropic/claude-sonnet-5.5",
+    "write": "anthropic/claude-haiku-5.5"
+  },
+  "models": {
+    "anthropic/claude-haiku-5.5": {
+      "inputUsdPerMillion": "0.10",
+      "outputUsdPerMillion": "0.50",
+      "contextTokens": 200000,
+      "capabilities": ["structured_json", "vision", "streaming"],
+      "embeddingDimensions": null
+    },
+    "anthropic/claude-sonnet-5.5": {
+      "inputUsdPerMillion": "2.00",
+      "outputUsdPerMillion": "10.00",
+      "contextTokens": 200000,
+      "capabilities": ["structured_json", "vision", "streaming"],
+      "embeddingDimensions": null
+    },
+    "openai/text-embedding-3-small": {
+      "inputUsdPerMillion": "0.02",
+      "outputUsdPerMillion": "0",
+      "contextTokens": 8192,
+      "capabilities": ["embedding"],
+      "embeddingDimensions": 1536
+    }
+  }
+}

@@ -80,3 +80,19 @@ ledger labels it demo metadata and the cost basis is `replay`.
 Replay invocations record a validated output, a zero-cost ledger row and a redacted trace. Budget
 admission, concurrent reservation refusal, uncertain retention and finalization are exercised against
 the real PostgreSQL schema in `tests/integration/f14-gateway.test.ts`. No paid call was made.
+
+## F25 Reconciliation
+
+- `config/pricing.snapshot.json` is the checked-in, dated list-price source. Prices are USD per
+  million tokens; the gateway converts them to conservative per-token micro-USD by rounding a
+  fractional micro-unit up (`0.10 USD/M -> 1 micro-USD/token`). This over-reserves rather than
+  under-reserving; the provider-reported `usage.cost` remains the settlement source.
+- The snapshot expires on `2027-05-26`. An expired or missing price rejects the route; it is never
+  replaced by a guessed tariff.
+- OpenRouter `usage.cost` is the router-charged USD amount. It is converted to micro-USD and settled
+  as reported. A response with neither usage nor cost keeps the full reservation `uncertain`; it is
+  not treated as zero and not released automatically.
+- Fallback and schema-repair attempts each create their own reservation and count against the same
+  two-physical-attempt invocation cap and the per-run attempt counters.
+- Live quality and actual billed spend remain unverified until a separately authorized paid smoke or
+  evaluation; F25 acceptance uses fake endpoints only.

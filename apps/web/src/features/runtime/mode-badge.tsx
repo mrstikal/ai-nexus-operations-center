@@ -1,0 +1,48 @@
+'use client';
+
+import { StatusBadge } from '@nexus/ui';
+import { useRuntimeMode } from './mode-context';
+
+export function RuntimeModeBadge() {
+  const { capabilities, error } = useRuntimeMode();
+  if (error) {
+    return (
+      <div className="nexus-mode" data-testid="mode-badge">
+        <StatusBadge tone="danger">Runtime unknown</StatusBadge>
+        <span className="nexus-mode__detail">{error}</span>
+      </div>
+    );
+  }
+  if (!capabilities) {
+    return (
+      <div className="nexus-mode" data-testid="mode-badge">
+        <StatusBadge tone="neutral">Runtime</StatusBadge>
+        <span className="nexus-mode__detail">Checking live prerequisites</span>
+      </div>
+    );
+  }
+  const label =
+    capabilities.mode === 'live'
+      ? capabilities.consequentialLive
+        ? 'Live'
+        : 'Live preflight'
+      : 'Replay';
+  const detail =
+    capabilities.disabledReason ??
+    (capabilities.mode === 'live' && !capabilities.consequentialLive
+      ? 'Consequential live execution is disabled until F28'
+      : capabilities.mode === 'live'
+        ? 'Live model calls enabled'
+        : 'No live model calls');
+  return (
+    <div className="nexus-mode" data-testid="mode-badge">
+      <StatusBadge tone={capabilities.mode === 'live' ? 'success' : 'info'}>
+        {label}
+      </StatusBadge>
+      <span className="nexus-mode__detail">
+        {detail}
+        {capabilities.businessDate ? ` · business date ${capabilities.businessDate}` : ''}
+      </span>
+    </div>
+  );
+}

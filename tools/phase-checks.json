@@ -2953,9 +2953,77 @@
       ],
       "checkpoint": false,
       "unitTests": [],
-      "integrationTests": [],
+      "integrationTests": [
+        "tests/integration/f25-openrouter-contract.test.ts"
+      ],
       "e2eTests": [],
-      "artifacts": []
+      "artifacts": [
+        {
+          "path": "packages/ai/src/openrouter/client.ts",
+          "minBytes": 5000
+        },
+        {
+          "path": "packages/ai/src/openrouter/capabilities.ts",
+          "minBytes": 1500
+        },
+        {
+          "path": "packages/ai/src/openrouter/pricing.ts",
+          "minBytes": 1500
+        },
+        {
+          "path": "packages/ai/src/openrouter/usage.ts",
+          "minBytes": 500
+        },
+        {
+          "path": "packages/ai/src/openrouter/stream.ts",
+          "minBytes": 1000
+        },
+        {
+          "path": "packages/db/src/schema/model-config-validation.ts",
+          "minBytes": 800
+        },
+        {
+          "path": "packages/db/migrations/0019_model_config_validation.sql",
+          "minBytes": 1500
+        },
+        {
+          "path": "packages/db/src/repositories/model-config-validations.ts",
+          "minBytes": 4000
+        },
+        {
+          "path": "config/pricing.snapshot.json",
+          "minBytes": 500
+        },
+        {
+          "path": "config/features.json",
+          "minBytes": 100
+        },
+        {
+          "path": "packages/application/src/admin/model-config.ts",
+          "minBytes": 1500
+        },
+        {
+          "path": "packages/application/src/admin/runtime-capabilities.ts",
+          "minBytes": 2000
+        },
+        {
+          "path": "apps/api/src/admin/models-controller.ts",
+          "minBytes": 2000
+        },
+        {
+          "path": "apps/web/src/features/runtime/mode-context.tsx",
+          "minBytes": 1000
+        },
+        {
+          "path": "apps/web/src/features/runtime/mode-badge.tsx",
+          "minBytes": 500
+        },
+        {
+          "path": "tests/integration/f25-openrouter-contract.test.ts",
+          "minBytes": 8000
+        }
+      ],
+      "requiresInfrastructure": true
     },
     {
       "id": "F26",

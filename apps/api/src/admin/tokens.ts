@@ -1,0 +1,1 @@
+export const NEXUS_MODEL_ADMIN = 'NEXUS_MODEL_ADMIN';

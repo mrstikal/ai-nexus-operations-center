@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
-import { AppShell, Feedback, StatusBadge } from '@nexus/ui';
+import { Feedback, StatusBadge } from '@nexus/ui';
+import { RuntimeShell } from '../../src/features/runtime/runtime-shell';
 import { readSessionState } from '../../src/lib/session';
 import { NAVIGATION } from '../../src/lib/navigation';
 import { SignOutButton } from '../sign-out-button';
@@ -36,7 +37,7 @@ export default async function ApprovalsPage() {
 
   if (state.kind === 'forbidden' || state.kind === 'read-only') {
     return (
-      <AppShell
+      <RuntimeShell
         navigation={NAVIGATION}
         activeKey="approvals"
         account={account}
@@ -50,14 +51,14 @@ export default async function ApprovalsPage() {
         >
           {state.message}
         </Feedback>
-      </AppShell>
+      </RuntimeShell>
     );
   }
 
   const canApprove = state.user.roles.some((role) => APPROVER_ROLES.has(role));
   if (!canApprove) {
     return (
-      <AppShell
+      <RuntimeShell
         navigation={NAVIGATION}
         activeKey="approvals"
         account={account}
@@ -72,12 +73,12 @@ export default async function ApprovalsPage() {
           Your account holds no approver_ops or approver_finance role. You can still inspect cases and
           evidence, but decisions are made only by the exact role slots shown on each revision.
         </Feedback>
-      </AppShell>
+      </RuntimeShell>
     );
   }
 
   return (
-    <AppShell
+    <RuntimeShell
       navigation={NAVIGATION}
       activeKey="approvals"
       account={account}
@@ -85,6 +86,6 @@ export default async function ApprovalsPage() {
       footer={<SignOutButton />}
     >
       <ApprovalCenter roles={state.user.roles} />
-    </AppShell>
+    </RuntimeShell>
   );
 }

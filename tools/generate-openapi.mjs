@@ -1649,6 +1649,160 @@ function registerDemoPaths(registry) {
   });
 }
 
+function registerAdminPaths(registry) {
+  const RuntimeCapabilitiesSchema = z
+    .object({
+      mode: z.enum(['replay', 'live']),
+      liveReady: z.boolean(),
+      consequentialLive: z.boolean(),
+      disabledReason: z.string().nullable(),
+      sandboxId: z.string(),
+      businessDate: z.string(),
+      features: z
+        .object({
+          revision: z.string(),
+          consequentialLive: z.boolean(),
+          liveChat: z.boolean(),
+          liveVision: z.boolean(),
+          liveEmbeddings: z.boolean(),
+          liveReviewer: z.boolean(),
+        })
+        .strict(),
+      validation: z
+        .object({
+          configRevision: z.string(),
+          status: z.string(),
+          keyConfigured: z.boolean(),
+          checkedAt: z.string().nullable(),
+          expiresAt: z.string().nullable(),
+          privacyZdrOnly: z.boolean(),
+        })
+        .strict()
+        .nullable(),
+    })
+    .strict();
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/admin/runtime-capabilities',
+    tags: ['admin'],
+    summary: 'Read the runtime mode, live prerequisites and business date',
+    security: [{ sessionCookie: [] }],
+    responses: {
+      200: {
+        description: 'Runtime mode and the exact disabled reason when live is not ready',
+        content: { 'application/json': { schema: RuntimeCapabilitiesSchema } },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      403: {
+        description: 'Viewer role denied',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      503: {
+        description: 'Runtime configuration or active sandbox unavailable',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/admin/models',
+    tags: ['admin'],
+    summary: 'Read the latest model configuration validation for the active sandbox',
+    security: [{ sessionCookie: [] }],
+    responses: {
+      200: {
+        description: 'Latest validation summary or null',
+        content: {
+          'application/json': {
+            schema: z.object({
+              validation: z
+                .object({
+                  id: z.string(),
+                  configRevision: z.string(),
+                  configHash: z.string(),
+                  mode: z.enum(['replay', 'live']),
+                  status: z.string(),
+                  keyConfigured: z.boolean(),
+                  privacyZdrOnly: z.boolean(),
+                  privacyAttestedAt: z.string().nullable(),
+                  privacyAttestationSource: z.string().nullable(),
+                  expiresAt: z.string().nullable(),
+                  validatedAt: z.string().nullable(),
+                  version: z.number(),
+                  routeChecks: z.unknown(),
+                })
+                .strict()
+                .nullable(),
+            }),
+          },
+        },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      403: {
+        description: 'Admin role denied',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      503: {
+        description: 'Model configuration admin unavailable',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/admin/models/attest',
+    tags: ['admin'],
+    summary: 'Record an explicit ZDR-only privacy attestation for a model configuration',
+    security: [{ sessionCookie: [] }],
+    request: {
+      body: {
+        content: {
+          'application/json': {
+            schema: z.object({
+              id: z.uuid(),
+              expectedVersion: z.number().int().nonnegative(),
+              source: z.string().min(1).max(500),
+              zdrOnly: z.literal(true),
+            }),
+          },
+        },
+      },
+    },
+    responses: {
+      201: {
+        description: 'Attestation stored',
+        content: { 'application/json': { schema: z.unknown() } },
+      },
+      400: {
+        description: 'Invalid attestation',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      403: {
+        description: 'Admin role, origin or CSRF check failed',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      409: {
+        description: 'Stale validation version',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      503: {
+        description: 'Model configuration admin unavailable',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
+}
+
 export function generateOpenApiDocument() {
   const registry = new OpenAPIRegistry();
   const registered = new Set();
@@ -1670,6 +1824,7 @@ export function generateOpenApiDocument() {
   registerDocumentPaths(registry);
   registerKnowledgePaths(registry);
   registerDemoPaths(registry);
+  registerAdminPaths(registry);
   const generator = new OpenApiGeneratorV31(registry.definitions);
   const document = generator.generateDocument({
     openapi: '3.1.0',
@@ -1695,10 +1850,10 @@ export function generateOpenApiDocument() {
   }
 
   document['x-nexus-implementation-status'] = {
-    stage: 'F23',
+    stage: 'F25',
     contracts: 'declared-and-frozen',
-    httpControllers: 'auth, case reads, durable case intake, proposal create/edit/read, human decisions/clarification/reanalysis, no-action control, run control and run read/SSE, document upload/list/detail/content and extraction corrections, knowledge catalog/ingest/publication/revocation and lexical search, replay demo catalog and launch',
-    openapiPaths: 'auth, sandbox, case/evidence reads, case intake, proposal create/edit/read, human decision/clarification/reanalysis/no-action control, run control, run detail/event pages and persisted SSE, document upload/list/detail/content and extraction correction, knowledge catalog/ingest/publication/revocation and lexical search, replay demo catalog and launch; later controllers are declared in their owner stages',
+    httpControllers: 'auth, case reads, durable case intake, proposal create/edit/read, human decisions/clarification/reanalysis, no-action control, run control and run read/SSE, document upload/list/detail/content and extraction corrections, knowledge catalog/ingest/publication/revocation and lexical search, replay demo catalog and launch, runtime capabilities and model configuration admin',
+    openapiPaths: 'auth, sandbox, case/evidence reads, case intake, proposal create/edit/read, human decision/clarification/reanalysis/no-action control, run control, run detail/event pages and persisted SSE, document upload/list/detail/content and extraction correction, knowledge catalog/ingest/publication/revocation and lexical search, replay demo catalog and launch, runtime capabilities and model configuration admin; later controllers are declared in their owner stages',
   };
 
   return document;

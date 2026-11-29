@@ -4,6 +4,7 @@ import { NestFactory } from '@nestjs/core';
 import { AuthModule } from './auth/module.js';
 import { CasesModule } from './cases/module.js';
 import { DemoModule } from './demo/module.js';
+import { AdminModule } from './admin/module.js';
 import { DocumentsModule } from './documents/module.js';
 import { ActionsModule } from './actions.module.js';
 import { IngressModule } from './ingress/module.js';
@@ -47,6 +48,7 @@ export class HealthController {
   imports: [
     AuthModule,
     ActionsModule,
+    AdminModule,
     CasesModule,
     DemoModule,
     DocumentsModule,

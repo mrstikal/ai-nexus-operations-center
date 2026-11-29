@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
-import { AppShell, Feedback, StatusBadge } from '@nexus/ui';
+import { Feedback, StatusBadge } from '@nexus/ui';
+import { RuntimeShell } from '../../src/features/runtime/runtime-shell';
 import { readSessionState } from '../../src/lib/session';
 import { NAVIGATION } from '../../src/lib/navigation';
 import { SignOutButton } from '../sign-out-button';
@@ -34,7 +35,7 @@ export default async function DemoPage() {
 
   if (state.kind === 'forbidden' || state.kind === 'read-only') {
     return (
-      <AppShell
+      <RuntimeShell
         navigation={NAVIGATION}
         activeKey="demo"
         account={account}
@@ -48,14 +49,14 @@ export default async function DemoPage() {
         >
           {state.message}
         </Feedback>
-      </AppShell>
+      </RuntimeShell>
     );
   }
 
   const canLaunch = state.user.roles.includes('operator');
 
   return (
-    <AppShell
+    <RuntimeShell
       navigation={NAVIGATION}
       activeKey="demo"
       account={account}
@@ -63,6 +64,6 @@ export default async function DemoPage() {
       footer={<SignOutButton />}
     >
       <DemoLauncher canLaunch={canLaunch} />
-    </AppShell>
+    </RuntimeShell>
   );
 }
