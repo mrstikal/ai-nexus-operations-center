@@ -835,6 +835,9 @@ describe('F09 enterprise client and authorized tool registry', () => {
       getInventory: async () => inventoryResponse([PRODUCT_ID]),
       getAffectedOrders: async () => affectedOrdersResponse([PRODUCT_ID]),
       listAlternatives: async () => alternativesResponse([PRODUCT_ID]),
+      getInvoiceContext: async () => {
+        throw new Error('F30 finance read is not part of the F09 fake port');
+      },
     };
     const fakePortRegistry = createToolRegistry(
       createEnterpriseReadToolDefinitions(fakePort),
@@ -940,6 +943,9 @@ describe('F09 enterprise client and authorized tool registry', () => {
       listAlternatives: async (input) => {
         calls.push(`alternatives:${input.quantities.join(',')}`);
         return alternativesResponse(input.productIds);
+      },
+      getInvoiceContext: async () => {
+        throw new Error('F30 finance read is not part of the F09 fake port');
       },
     };
     const replacedRegistry = createToolRegistry(

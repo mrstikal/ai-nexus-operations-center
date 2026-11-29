@@ -31,6 +31,10 @@
     "./tools/supply-calculation": {
       "types": "./dist/tools/supply-calculation.d.ts",
       "default": "./dist/tools/supply-calculation.js"
+    },
+    "./tools/finance-reads": {
+      "types": "./dist/tools/finance-reads.d.ts",
+      "default": "./dist/tools/finance-reads.js"
     }
   },
   "scripts": {

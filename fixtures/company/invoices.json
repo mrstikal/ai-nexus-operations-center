@@ -1,0 +1,460 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "62000000-0000-4000-8000-000000000001",
+      "reference": "INV-2026-3001",
+      "normalizedNumber": "INV20263001",
+      "supplierId": "10000000-0000-4000-8000-000000000001",
+      "purchaseOrderId": "50000000-0000-4000-8000-000000000001",
+      "status": "staged",
+      "currency": "EUR",
+      "invoiceDate": "2026-10-29T09:00:00.000Z",
+      "netMinor": "92000",
+      "taxMinor": "18400",
+      "grossMinor": "110400",
+      "version": 1,
+      "createdAt": "2026-10-15T08:00:00.000Z",
+      "updatedAt": "2026-10-15T08:00:00.000Z",
+      "documentKeys": [
+        {
+          "id": "64000000-0000-4000-8000-000000000001",
+          "documentKey": "doc-f30-invoice-1",
+          "contentSha256": "c01d569c1018e5e05bed565b9ce0a3aaddc2daac42c77776536158f893acac57",
+          "createdAt": "2026-10-15T08:00:00.000Z"
+        }
+      ],
+      "lines": [
+        {
+          "id": "63000000-0000-4000-8000-000000000011",
+          "lineNumber": 1,
+          "productId": "20000000-0000-4000-8000-000000000003",
+          "quantity": 10,
+          "unitPriceMinor": "9200",
+          "netMinor": "92000",
+          "taxRateBp": 2000,
+          "taxMinor": "18400",
+          "grossMinor": "110400",
+          "currency": "EUR",
+          "version": 1,
+          "createdAt": "2026-10-15T08:00:00.000Z",
+          "updatedAt": "2026-10-15T08:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "62000000-0000-4000-8000-000000000002",
+      "reference": "INV-2026-3002",
+      "normalizedNumber": "INV20263002",
+      "supplierId": "10000000-0000-4000-8000-000000000004",
+      "purchaseOrderId": "50000000-0000-4000-8000-000000000004",
+      "status": "staged",
+      "currency": "EUR",
+      "invoiceDate": "2026-10-31T09:00:00.000Z",
+      "netMinor": "1407000",
+      "taxMinor": "281400",
+      "grossMinor": "1688400",
+      "version": 1,
+      "createdAt": "2026-10-15T08:00:00.000Z",
+      "updatedAt": "2026-10-15T08:00:00.000Z",
+      "documentKeys": [
+        {
+          "id": "64000000-0000-4000-8000-000000000002",
+          "documentKey": "doc-f30-invoice-2",
+          "contentSha256": "5285c065ec67d858e995e344dc767a75ed9d38d051d7d66d1f5917f5154497d5",
+          "createdAt": "2026-10-15T08:00:00.000Z"
+        }
+      ],
+      "lines": [
+        {
+          "id": "63000000-0000-4000-8000-000000000021",
+          "lineNumber": 1,
+          "productId": "20000000-0000-4000-8000-000000000002",
+          "quantity": 30,
+          "unitPriceMinor": "25900",
+          "netMinor": "777000",
+          "taxRateBp": 2000,
+          "taxMinor": "155400",
+          "grossMinor": "932400",
+          "currency": "EUR",
+          "version": 1,
+          "createdAt": "2026-10-15T08:00:00.000Z",
+          "updatedAt": "2026-10-15T08:00:00.000Z"
+        },
+        {
+          "id": "63000000-0000-4000-8000-000000000022",
+          "lineNumber": 2,
+          "productId": "20000000-0000-4000-8000-000000000004",
+          "quantity": 100,
+          "unitPriceMinor": "6300",
+          "netMinor": "630000",
+          "taxRateBp": 2000,
+          "taxMinor": "126000",
+          "grossMinor": "756000",
+          "currency": "EUR",
+          "version": 1,
+          "createdAt": "2026-10-15T08:00:00.000Z",
+          "updatedAt": "2026-10-15T08:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "62000000-0000-4000-8000-000000000003",
+      "reference": "INV-2026-3003",
+      "normalizedNumber": "INV20263003",
+      "supplierId": "10000000-0000-4000-8000-000000000005",
+      "purchaseOrderId": "50000000-0000-4000-8000-000000000005",
+      "status": "staged",
+      "currency": "EUR",
+      "invoiceDate": "2026-10-22T09:00:00.000Z",
+      "netMinor": "1165000",
+      "taxMinor": "233000",
+      "grossMinor": "1398000",
+      "version": 1,
+      "createdAt": "2026-10-15T08:00:00.000Z",
+      "updatedAt": "2026-10-15T08:00:00.000Z",
+      "documentKeys": [
+        {
+          "id": "64000000-0000-4000-8000-000000000003",
+          "documentKey": "doc-f30-invoice-3",
+          "contentSha256": "b8457ae7c1d7439e96d85a3b0e67343d8a00ecb4534bbb5c9a11075569344ab4",
+          "createdAt": "2026-10-15T08:00:00.000Z"
+        }
+      ],
+      "lines": [
+        {
+          "id": "63000000-0000-4000-8000-000000000031",
+          "lineNumber": 1,
+          "productId": "20000000-0000-4000-8000-000000000005",
+          "quantity": 200,
+          "unitPriceMinor": "4100",
+          "netMinor": "820000",
+          "taxRateBp": 2000,
+          "taxMinor": "164000",
+          "grossMinor": "984000",
+          "currency": "EUR",
+          "version": 1,
+          "createdAt": "2026-10-15T08:00:00.000Z",
+          "updatedAt": "2026-10-15T08:00:00.000Z"
+        },
+        {
+          "id": "63000000-0000-4000-8000-000000000032",
+          "lineNumber": 2,
+          "productId": "20000000-0000-4000-8000-000000000006",
+          "quantity": 150,
+          "unitPriceMinor": "2300",
+          "netMinor": "345000",
+          "taxRateBp": 2000,
+          "taxMinor": "69000",
+          "grossMinor": "414000",
+          "currency": "EUR",
+          "version": 1,
+          "createdAt": "2026-10-15T08:00:00.000Z",
+          "updatedAt": "2026-10-15T08:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "62000000-0000-4000-8000-000000000004",
+      "reference": "INV-2026-3004",
+      "normalizedNumber": "INV20263004",
+      "supplierId": "10000000-0000-4000-8000-000000000005",
+      "purchaseOrderId": "50000000-0000-4000-8000-000000000010",
+      "status": "staged",
+      "currency": "EUR",
+      "invoiceDate": "2026-10-19T09:00:00.000Z",
+      "netMinor": "536000",
+      "taxMinor": "107200",
+      "grossMinor": "643200",
+      "version": 1,
+      "createdAt": "2026-10-15T08:00:00.000Z",
+      "updatedAt": "2026-10-15T08:00:00.000Z",
+      "documentKeys": [
+        {
+          "id": "64000000-0000-4000-8000-000000000004",
+          "documentKey": "doc-f30-invoice-4",
+          "contentSha256": "4e4699544cf9f34ce53e796c8d929206e8c9ead4b591ffd9399a50c68b8e5a79",
+          "createdAt": "2026-10-15T08:00:00.000Z"
+        }
+      ],
+      "lines": [
+        {
+          "id": "63000000-0000-4000-8000-000000000041",
+          "lineNumber": 1,
+          "productId": "20000000-0000-4000-8000-000000000012",
+          "quantity": 40,
+          "unitPriceMinor": "13400",
+          "netMinor": "536000",
+          "taxRateBp": 2000,
+          "taxMinor": "107200",
+          "grossMinor": "643200",
+          "currency": "EUR",
+          "version": 1,
+          "createdAt": "2026-10-15T08:00:00.000Z",
+          "updatedAt": "2026-10-15T08:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "62000000-0000-4000-8000-000000000005",
+      "reference": "INV-2026-3005",
+      "normalizedNumber": "INV20263005",
+      "supplierId": "10000000-0000-4000-8000-000000000002",
+      "purchaseOrderId": "50000000-0000-4000-8000-000000000002",
+      "status": "staged",
+      "currency": "EUR",
+      "invoiceDate": "2026-11-01T09:00:00.000Z",
+      "netMinor": "1432000",
+      "taxMinor": "286400",
+      "grossMinor": "1718400",
+      "version": 1,
+      "createdAt": "2026-10-15T08:00:00.000Z",
+      "updatedAt": "2026-10-15T08:00:00.000Z",
+      "documentKeys": [
+        {
+          "id": "64000000-0000-4000-8000-000000000005",
+          "documentKey": "doc-f30-invoice-5",
+          "contentSha256": "804d9e735308a4d72ff0162f5f3efa6d303d04761ab8efecd92a72e2e4c53e33",
+          "createdAt": "2026-10-15T08:00:00.000Z"
+        }
+      ],
+      "lines": [
+        {
+          "id": "63000000-0000-4000-8000-000000000051",
+          "lineNumber": 1,
+          "productId": "20000000-0000-4000-8000-000000000001",
+          "quantity": 80,
+          "unitPriceMinor": "17900",
+          "netMinor": "1432000",
+          "taxRateBp": 2000,
+          "taxMinor": "286400",
+          "grossMinor": "1718400",
+          "currency": "EUR",
+          "version": 1,
+          "createdAt": "2026-10-15T08:00:00.000Z",
+          "updatedAt": "2026-10-15T08:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "62000000-0000-4000-8000-000000000006",
+      "reference": "INV-2026-3006",
+      "normalizedNumber": "INV20263006",
+      "supplierId": "10000000-0000-4000-8000-000000000003",
+      "purchaseOrderId": "50000000-0000-4000-8000-000000000003",
+      "status": "staged",
+      "currency": "EUR",
+      "invoiceDate": "2026-11-01T09:00:00.000Z",
+      "netMinor": "690000",
+      "taxMinor": "138000",
+      "grossMinor": "828000",
+      "version": 1,
+      "createdAt": "2026-10-15T08:00:00.000Z",
+      "updatedAt": "2026-10-15T08:00:00.000Z",
+      "documentKeys": [
+        {
+          "id": "64000000-0000-4000-8000-000000000006",
+          "documentKey": "doc-f30-invoice-6",
+          "contentSha256": "88f1f657de5dd31f82d6652680019bf248ddc847e776cee3f4bf27bfaf46aec5",
+          "createdAt": "2026-10-15T08:00:00.000Z"
+        }
+      ],
+      "lines": [
+        {
+          "id": "63000000-0000-4000-8000-000000000061",
+          "lineNumber": 1,
+          "productId": "20000000-0000-4000-8000-000000000001",
+          "quantity": 40,
+          "unitPriceMinor": "17250",
+          "netMinor": "690000",
+          "taxRateBp": 2000,
+          "taxMinor": "138000",
+          "grossMinor": "828000",
+          "currency": "EUR",
+          "version": 1,
+          "createdAt": "2026-10-15T08:00:00.000Z",
+          "updatedAt": "2026-10-15T08:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "62000000-0000-4000-8000-000000000007",
+      "reference": "INV-2026-3007",
+      "normalizedNumber": "INV20263007",
+      "supplierId": "10000000-0000-4000-8000-000000000001",
+      "purchaseOrderId": "50000000-0000-4000-8000-000000000007",
+      "status": "staged",
+      "currency": "EUR",
+      "invoiceDate": "2026-11-01T09:00:00.000Z",
+      "netMinor": "1004000",
+      "taxMinor": "200800",
+      "grossMinor": "1204800",
+      "version": 1,
+      "createdAt": "2026-10-15T08:00:00.000Z",
+      "updatedAt": "2026-10-15T08:00:00.000Z",
+      "documentKeys": [
+        {
+          "id": "64000000-0000-4000-8000-000000000007",
+          "documentKey": "doc-f30-invoice-7",
+          "contentSha256": "e33852121e724c944afdba4da4b0d262c5ac4341a39d2582325e13afc79b0067",
+          "createdAt": "2026-10-15T08:00:00.000Z"
+        }
+      ],
+      "lines": [
+        {
+          "id": "63000000-0000-4000-8000-000000000071",
+          "lineNumber": 1,
+          "productId": "20000000-0000-4000-8000-000000000010",
+          "quantity": 60,
+          "unitPriceMinor": "5400",
+          "netMinor": "324000",
+          "taxRateBp": 2000,
+          "taxMinor": "64800",
+          "grossMinor": "388800",
+          "currency": "EUR",
+          "version": 1,
+          "createdAt": "2026-10-15T08:00:00.000Z",
+          "updatedAt": "2026-10-15T08:00:00.000Z"
+        },
+        {
+          "id": "63000000-0000-4000-8000-000000000072",
+          "lineNumber": 2,
+          "productId": "20000000-0000-4000-8000-000000000011",
+          "quantity": 100,
+          "unitPriceMinor": "6800",
+          "netMinor": "680000",
+          "taxRateBp": 2000,
+          "taxMinor": "136000",
+          "grossMinor": "816000",
+          "currency": "EUR",
+          "version": 1,
+          "createdAt": "2026-10-15T08:00:00.000Z",
+          "updatedAt": "2026-10-15T08:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "62000000-0000-4000-8000-000000000008",
+      "reference": "INV-2026-3008",
+      "normalizedNumber": "INV20263008",
+      "supplierId": "10000000-0000-4000-8000-000000000006",
+      "purchaseOrderId": "50000000-0000-4000-8000-000000000012",
+      "status": "staged",
+      "currency": "EUR",
+      "invoiceDate": "2026-11-01T09:00:00.000Z",
+      "netMinor": "543000",
+      "taxMinor": "108600",
+      "grossMinor": "651600",
+      "version": 1,
+      "createdAt": "2026-10-15T08:00:00.000Z",
+      "updatedAt": "2026-10-15T08:00:00.000Z",
+      "documentKeys": [
+        {
+          "id": "64000000-0000-4000-8000-000000000008",
+          "documentKey": "doc-f30-invoice-8",
+          "contentSha256": "c58a045af300fc65b54969c7849264245536be12c5c87a9f09806c819fdb1cf5",
+          "createdAt": "2026-10-15T08:00:00.000Z"
+        }
+      ],
+      "lines": [
+        {
+          "id": "63000000-0000-4000-8000-000000000081",
+          "lineNumber": 1,
+          "productId": "20000000-0000-4000-8000-000000000001",
+          "quantity": 30,
+          "unitPriceMinor": "18100",
+          "netMinor": "543000",
+          "taxRateBp": 2000,
+          "taxMinor": "108600",
+          "grossMinor": "651600",
+          "currency": "EUR",
+          "version": 1,
+          "createdAt": "2026-10-15T08:00:00.000Z",
+          "updatedAt": "2026-10-15T08:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "62000000-0000-4000-8000-000000000009",
+      "reference": "INV-2026-3009",
+      "normalizedNumber": "INV20263009",
+      "supplierId": "10000000-0000-4000-8000-000000000001",
+      "purchaseOrderId": "50000000-0000-4000-8000-000000000001",
+      "status": "staged",
+      "currency": "EUR",
+      "invoiceDate": "2026-11-01T09:00:00.000Z",
+      "netMinor": "92500",
+      "taxMinor": "18500",
+      "grossMinor": "111000",
+      "version": 1,
+      "createdAt": "2026-10-15T08:00:00.000Z",
+      "updatedAt": "2026-10-15T08:00:00.000Z",
+      "documentKeys": [
+        {
+          "id": "64000000-0000-4000-8000-000000000009",
+          "documentKey": "doc-f30-invoice-9",
+          "contentSha256": "49630ec7e11b27b4a702afe9af8e4f994391289e465d8596b40ef1abbc2dce63",
+          "createdAt": "2026-10-15T08:00:00.000Z"
+        }
+      ],
+      "lines": [
+        {
+          "id": "63000000-0000-4000-8000-000000000091",
+          "lineNumber": 1,
+          "productId": "20000000-0000-4000-8000-000000000003",
+          "quantity": 10,
+          "unitPriceMinor": "9250",
+          "netMinor": "92500",
+          "taxRateBp": 2000,
+          "taxMinor": "18500",
+          "grossMinor": "111000",
+          "currency": "EUR",
+          "version": 1,
+          "createdAt": "2026-10-15T08:00:00.000Z",
+          "updatedAt": "2026-10-15T08:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "62000000-0000-4000-8000-000000000010",
+      "reference": "INV 2026/3010",
+      "normalizedNumber": "INV20263010",
+      "supplierId": "10000000-0000-4000-8000-000000000002",
+      "purchaseOrderId": "50000000-0000-4000-8000-000000000002",
+      "status": "staged",
+      "currency": "EUR",
+      "invoiceDate": "2026-11-01T09:00:00.000Z",
+      "netMinor": "1494000",
+      "taxMinor": "298800",
+      "grossMinor": "1792800",
+      "version": 1,
+      "createdAt": "2026-10-15T08:00:00.000Z",
+      "updatedAt": "2026-10-15T08:00:00.000Z",
+      "documentKeys": [
+        {
+          "id": "64000000-0000-4000-8000-000000000010",
+          "documentKey": "doc-f30-invoice-10",
+          "contentSha256": "efa8d66d3a14b802141ee0ececb5416849ef305c495bdbfbdfdcd6de3db89d61",
+          "createdAt": "2026-10-15T08:00:00.000Z"
+        }
+      ],
+      "lines": [
+        {
+          "id": "63000000-0000-4000-8000-000000000101",
+          "lineNumber": 1,
+          "productId": "20000000-0000-4000-8000-000000000001",
+          "quantity": 60,
+          "unitPriceMinor": "24900",
+          "netMinor": "1494000",
+          "taxRateBp": 2000,
+          "taxMinor": "298800",
+          "grossMinor": "1792800",
+          "currency": "EUR",
+          "version": 1,
+          "createdAt": "2026-10-15T08:00:00.000Z",
+          "updatedAt": "2026-10-15T08:00:00.000Z"
+        }
+      ]
+    }
+  ]
+}

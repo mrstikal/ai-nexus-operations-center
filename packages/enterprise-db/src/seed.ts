@@ -195,6 +195,135 @@ const ReservationSchema = z
   })
   .strict();
 
+const DocumentNumber = z.string().min(1).max(64).regex(/^[A-Za-z0-9][A-Za-z0-9 ._/-]{0,63}$/);
+const NormalizedNumber = z.string().min(1).max(64).regex(/^[A-Z0-9]+$/);
+const Sha256 = z.string().regex(/^[a-f0-9]{64}$/);
+const TaxRateBp = z.number().int().min(0).max(10_000);
+
+function normalizeDocumentNumber(value: string): string {
+  return value
+    .normalize('NFKC')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '');
+}
+
+function halfUpTax(netMinor: bigint, taxRateBp: number): bigint {
+  return (netMinor * BigInt(taxRateBp) + 5000n) / 10000n;
+}
+
+const DeliveryLineSchema = z
+  .object({
+    id: Uuid,
+    lineNumber: z.number().int().min(1).max(999),
+    productId: Uuid,
+    quantity: PositiveQuantity,
+    version: Version,
+    createdAt: IsoUtc,
+    updatedAt: IsoUtc,
+  })
+  .strict();
+
+const DeliverySchema = z
+  .object({
+    id: Uuid,
+    reference: DocumentNumber,
+    normalizedReference: NormalizedNumber,
+    supplierId: Uuid,
+    purchaseOrderId: Uuid,
+    status: z.enum(['staged', 'registered', 'void']),
+    deliveryDate: IsoUtc,
+    documentKeySha256: Sha256.nullable(),
+    version: Version,
+    createdAt: IsoUtc,
+    updatedAt: IsoUtc,
+    lines: z.array(DeliveryLineSchema).min(1).max(100),
+  })
+  .strict()
+  .refine(
+    (value) => value.normalizedReference === normalizeDocumentNumber(value.reference),
+    {
+      message: 'normalizedReference must match the normalized reference',
+      path: ['normalizedReference'],
+    },
+  );
+
+const InvoiceLineSchema = z
+  .object({
+    id: Uuid,
+    lineNumber: z.number().int().min(1).max(999),
+    productId: Uuid,
+    quantity: PositiveQuantity,
+    unitPriceMinor: MoneyMinor,
+    netMinor: MoneyMinor,
+    taxRateBp: TaxRateBp,
+    taxMinor: MoneyMinor,
+    grossMinor: MoneyMinor,
+    currency: z.literal('EUR'),
+    version: Version,
+    createdAt: IsoUtc,
+    updatedAt: IsoUtc,
+  })
+  .strict()
+  .refine(
+    (value) => BigInt(value.netMinor) === BigInt(value.quantity) * BigInt(value.unitPriceMinor),
+    {
+      message: 'Line net must equal quantity times unit price exactly',
+      path: ['netMinor'],
+    },
+  )
+  .refine(
+    (value) =>
+      halfUpTax(BigInt(value.netMinor), value.taxRateBp) === BigInt(value.taxMinor),
+    {
+      message: 'Line tax must equal half-up tax of the net amount',
+      path: ['taxMinor'],
+    },
+  )
+  .refine(
+    (value) => BigInt(value.grossMinor) === BigInt(value.netMinor) + BigInt(value.taxMinor),
+    {
+      message: 'Line gross must equal net plus tax',
+      path: ['grossMinor'],
+    },
+  );
+
+const InvoiceDocumentKeySchema = z
+  .object({
+    id: Uuid,
+    documentKey: z.string().min(1).max(200),
+    contentSha256: Sha256,
+    createdAt: IsoUtc,
+  })
+  .strict();
+
+const InvoiceSchema = z
+  .object({
+    id: Uuid,
+    reference: DocumentNumber,
+    normalizedNumber: NormalizedNumber,
+    supplierId: Uuid,
+    purchaseOrderId: Uuid.nullable(),
+    status: z.enum(['staged', 'reconciled', 'on_hold', 'void']),
+    currency: z.literal('EUR'),
+    invoiceDate: IsoUtc,
+    netMinor: MoneyMinor,
+    taxMinor: MoneyMinor,
+    grossMinor: MoneyMinor,
+    version: Version,
+    createdAt: IsoUtc,
+    updatedAt: IsoUtc,
+    documentKeys: z.array(InvoiceDocumentKeySchema).min(1).max(10),
+    lines: z.array(InvoiceLineSchema).min(1).max(100),
+  })
+  .strict()
+  .refine(
+    (value) => value.normalizedNumber === normalizeDocumentNumber(value.reference),
+    {
+      message: 'normalizedNumber must match the normalized reference',
+      path: ['normalizedNumber'],
+    },
+  );
+
 const VersionedFileSchema = z.object({ version: z.literal(1) }).strict();
 
 function fileSchema<T extends z.ZodType>(items: T) {
@@ -215,6 +344,8 @@ export interface SupplyFixtures {
   readonly salesOrders: readonly z.infer<typeof SalesOrderSchema>[];
   readonly inventory: readonly z.infer<typeof InventorySchema>[];
   readonly reservations: readonly z.infer<typeof ReservationSchema>[];
+  readonly deliveries: readonly z.infer<typeof DeliverySchema>[];
+  readonly invoices: readonly z.infer<typeof InvoiceSchema>[];
 }
 
 export const INITIAL_ENTERPRISE_SANDBOX = {
@@ -232,6 +363,8 @@ const EXPECTED_COUNTS = {
   agreements: 24,
   inventory: 12,
   reservations: 12,
+  deliveries: 8,
+  invoices: 10,
 } as const;
 
 function readJson(filePath: string): unknown {
@@ -434,6 +567,158 @@ function validateFixtureGraph(fixtures: SupplyFixtures): void {
   if (inventoryByProduct.size !== fixtures.inventory.length) {
     throw new Error('Inventory rows do not cover exactly one row per product');
   }
+
+  const purchaseOrders = new Map(
+    fixtures.purchaseOrders.map((row) => [row.id, row]),
+  );
+
+  if (fixtures.deliveries.length !== EXPECTED_COUNTS.deliveries) {
+    throw new Error(
+      `Expected ${EXPECTED_COUNTS.deliveries} deliveries in the company fixtures`,
+    );
+  }
+  requireUnique(fixtures.deliveries.map((row) => row.id), 'delivery id');
+  requireUnique(
+    fixtures.deliveries.map((row) => `${row.supplierId}:${row.normalizedReference}`),
+    'delivery identity',
+  );
+  const registeredByPurchaseOrderLine = new Map<string, number>();
+  const deliveryDocumentOwners = new Map<string, string>();
+  const deliveryLineIds = new Set<string>();
+  for (const delivery of fixtures.deliveries) {
+    requirePresent(suppliers, delivery.supplierId, 'supplier');
+    requirePresent(purchaseOrders, delivery.purchaseOrderId, 'purchase order');
+    requireUnique(
+      delivery.lines.map((line) => String(line.lineNumber)),
+      `delivery ${delivery.reference} line number`,
+    );
+    if (delivery.documentKeySha256 !== null) {
+      const owner = deliveryDocumentOwners.get(
+        `${delivery.supplierId}:${delivery.documentKeySha256}`,
+      );
+      if (owner !== undefined) {
+        throw new Error(
+          `Duplicate delivery document identity between ${owner} and ${delivery.reference}`,
+        );
+      }
+      deliveryDocumentOwners.set(
+        `${delivery.supplierId}:${delivery.documentKeySha256}`,
+        delivery.reference,
+      );
+    }
+    for (const line of delivery.lines) {
+      requirePresent(products, line.productId, 'product');
+      if (deliveryLineIds.has(line.id)) {
+        throw new Error(`Duplicate delivery line id: ${line.id}`);
+      }
+      deliveryLineIds.add(line.id);
+      if (delivery.status === 'void') {
+        continue;
+      }
+      const purchaseOrder = requirePresent(
+        purchaseOrders,
+        delivery.purchaseOrderId,
+        'purchase order',
+      );
+      const purchaseOrderLine = purchaseOrder.lines.find(
+        (candidate) => candidate.productId === line.productId,
+      );
+      if (!purchaseOrderLine) {
+        throw new Error(
+          `Delivery ${delivery.reference} references product ${line.productId} outside its purchase order`,
+        );
+      }
+      if (delivery.status === 'registered') {
+        const key = purchaseOrderLine.id;
+        registeredByPurchaseOrderLine.set(
+          key,
+          (registeredByPurchaseOrderLine.get(key) ?? 0) + line.quantity,
+        );
+      } else {
+        const outstanding =
+          purchaseOrderLine.orderedQuantity - purchaseOrderLine.receivedQuantity;
+        if (line.quantity > outstanding) {
+          throw new Error(
+            `Staged delivery ${delivery.reference} exceeds the unreceived quantity of ${purchaseOrder.reference}`,
+          );
+        }
+      }
+    }
+  }
+  for (const purchaseOrder of fixtures.purchaseOrders) {
+    for (const line of purchaseOrder.lines) {
+      const registered = registeredByPurchaseOrderLine.get(line.id) ?? 0;
+      if (registered !== line.receivedQuantity) {
+        throw new Error(
+          `Registered deliveries for ${purchaseOrder.reference} line ${line.lineNumber} do not match the received quantity`,
+        );
+      }
+    }
+  }
+
+  if (fixtures.invoices.length !== EXPECTED_COUNTS.invoices) {
+    throw new Error(
+      `Expected ${EXPECTED_COUNTS.invoices} staged invoices in the company fixtures`,
+    );
+  }
+  requireUnique(fixtures.invoices.map((row) => row.id), 'invoice id');
+  requireUnique(
+    fixtures.invoices.map(
+      (row) => `${row.supplierId}:${row.normalizedNumber}:${row.currency}`,
+    ),
+    'normalized invoice identity',
+  );
+  const invoiceLineIds = new Set<string>();
+  const invoiceDocumentKeys = new Set<string>();
+  const invoiceContentHashes = new Set<string>();
+  for (const invoice of fixtures.invoices) {
+    requirePresent(suppliers, invoice.supplierId, 'supplier');
+    if (invoice.purchaseOrderId !== null) {
+      requirePresent(purchaseOrders, invoice.purchaseOrderId, 'purchase order');
+    }
+    requireUnique(
+      invoice.lines.map((line) => String(line.lineNumber)),
+      `invoice ${invoice.reference} line number`,
+    );
+    requireUnique(
+      invoice.documentKeys.map((key) => key.documentKey),
+      `invoice ${invoice.reference} document key`,
+    );
+    let net = 0n;
+    let tax = 0n;
+    for (const line of invoice.lines) {
+      requirePresent(products, line.productId, 'product');
+      if (invoiceLineIds.has(line.id)) {
+        throw new Error(`Duplicate invoice line id: ${line.id}`);
+      }
+      invoiceLineIds.add(line.id);
+      net += BigInt(line.netMinor);
+      tax += BigInt(line.taxMinor);
+    }
+    for (const key of invoice.documentKeys) {
+      if (invoiceDocumentKeys.has(key.documentKey)) {
+        throw new Error(`Duplicate invoice document key: ${key.documentKey}`);
+      }
+      if (invoiceContentHashes.has(key.contentSha256)) {
+        throw new Error(
+          `Duplicate invoice document content hash on ${invoice.reference}`,
+        );
+      }
+      invoiceDocumentKeys.add(key.documentKey);
+      invoiceContentHashes.add(key.contentSha256);
+    }
+    if (
+      net !== BigInt(invoice.netMinor) ||
+      tax !== BigInt(invoice.taxMinor) ||
+      net + tax !== BigInt(invoice.grossMinor) ||
+      net > MONEY_CEILING ||
+      tax > MONEY_CEILING
+    ) {
+      throw new Error(
+        `Invoice ${invoice.reference} totals do not equal the exact line totals`,
+      );
+    }
+  }
 }
 
 export function loadSupplyFixtures(directory: string): SupplyFixtures {
@@ -465,6 +750,14 @@ export function loadSupplyFixtures(directory: string): SupplyFixtures {
     InventoryFileSchema,
     path.join(directory, 'inventory.json'),
   );
+  const deliveries = parseFile(
+    fileSchema(DeliverySchema),
+    path.join(directory, 'deliveries.json'),
+  );
+  const invoices = parseFile(
+    fileSchema(InvoiceSchema),
+    path.join(directory, 'invoices.json'),
+  );
 
   const fixtures: SupplyFixtures = {
     products: products.items,
@@ -475,6 +768,8 @@ export function loadSupplyFixtures(directory: string): SupplyFixtures {
     salesOrders: salesOrders.items,
     inventory: inventory.items,
     reservations: inventory.reservations,
+    deliveries: deliveries.items,
+    invoices: invoices.items,
   };
   validateFixtureGraph(fixtures);
   return fixtures;
@@ -774,6 +1069,129 @@ export async function seedEnterpriseSupply(
       ]),
     );
 
+    const deliveryInserted = await insertRows(
+      client,
+      `INSERT INTO enterprise.deliveries
+         (id, sandbox_id, reference, normalized_reference, supplier_id,
+          purchase_order_id, status, delivery_date, document_key_sha256, version,
+          created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+       ON CONFLICT (sandbox_id, id) DO NOTHING`,
+      fixtures.deliveries.map((row) => [
+        row.id,
+        sandboxId,
+        row.reference,
+        row.normalizedReference,
+        row.supplierId,
+        row.purchaseOrderId,
+        row.status,
+        row.deliveryDate,
+        row.documentKeySha256,
+        row.version,
+        row.createdAt,
+        row.updatedAt,
+      ]),
+    );
+
+    const deliveryLines = fixtures.deliveries.flatMap((row) =>
+      row.lines.map((line) => ({ deliveryId: row.id, line })),
+    );
+    const deliveryLineInserted = await insertRows(
+      client,
+      `INSERT INTO enterprise.delivery_lines
+         (id, sandbox_id, delivery_id, line_number, product_id, quantity, version,
+          created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       ON CONFLICT (sandbox_id, id) DO NOTHING`,
+      deliveryLines.map(({ deliveryId, line }) => [
+        line.id,
+        sandboxId,
+        deliveryId,
+        line.lineNumber,
+        line.productId,
+        line.quantity,
+        line.version,
+        line.createdAt,
+        line.updatedAt,
+      ]),
+    );
+
+    const invoiceInserted = await insertRows(
+      client,
+      `INSERT INTO enterprise.invoices
+         (id, sandbox_id, reference, normalized_number, supplier_id, purchase_order_id,
+          status, currency, invoice_date, net_minor, tax_minor, gross_minor, version,
+          created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+       ON CONFLICT (sandbox_id, id) DO NOTHING`,
+      fixtures.invoices.map((row) => [
+        row.id,
+        sandboxId,
+        row.reference,
+        row.normalizedNumber,
+        row.supplierId,
+        row.purchaseOrderId,
+        row.status,
+        row.currency,
+        row.invoiceDate,
+        row.netMinor,
+        row.taxMinor,
+        row.grossMinor,
+        row.version,
+        row.createdAt,
+        row.updatedAt,
+      ]),
+    );
+
+    const invoiceLines = fixtures.invoices.flatMap((row) =>
+      row.lines.map((line) => ({ invoiceId: row.id, line })),
+    );
+    const invoiceLineInserted = await insertRows(
+      client,
+      `INSERT INTO enterprise.invoice_lines
+         (id, sandbox_id, invoice_id, line_number, product_id, quantity,
+          unit_price_minor, net_minor, tax_rate_bp, tax_minor, gross_minor,
+          currency, version, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+       ON CONFLICT (sandbox_id, id) DO NOTHING`,
+      invoiceLines.map(({ invoiceId, line }) => [
+        line.id,
+        sandboxId,
+        invoiceId,
+        line.lineNumber,
+        line.productId,
+        line.quantity,
+        line.unitPriceMinor,
+        line.netMinor,
+        line.taxRateBp,
+        line.taxMinor,
+        line.grossMinor,
+        line.currency,
+        line.version,
+        line.createdAt,
+        line.updatedAt,
+      ]),
+    );
+
+    const invoiceDocumentKeys = fixtures.invoices.flatMap((row) =>
+      row.documentKeys.map((key) => ({ invoiceId: row.id, key })),
+    );
+    const invoiceDocumentKeyInserted = await insertRows(
+      client,
+      `INSERT INTO enterprise.invoice_document_keys
+         (id, sandbox_id, invoice_id, document_key, content_sha256, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       ON CONFLICT (sandbox_id, id) DO NOTHING`,
+      invoiceDocumentKeys.map(({ invoiceId, key }) => [
+        key.id,
+        sandboxId,
+        invoiceId,
+        key.documentKey,
+        key.contentSha256,
+        key.createdAt,
+      ]),
+    );
+
     await client.query('COMMIT');
     return {
       sandboxId,
@@ -789,6 +1207,11 @@ export async function seedEnterpriseSupply(
         salesOrderLines: salesOrderLineInserted,
         inventory: inventoryInserted,
         inventoryReservations: reservationInserted,
+        deliveries: deliveryInserted,
+        deliveryLines: deliveryLineInserted,
+        invoices: invoiceInserted,
+        invoiceLines: invoiceLineInserted,
+        invoiceDocumentKeys: invoiceDocumentKeyInserted,
       },
     };
   } catch (error) {

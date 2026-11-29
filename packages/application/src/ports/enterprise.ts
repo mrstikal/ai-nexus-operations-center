@@ -4,9 +4,11 @@ import type {
   EnterpriseCommandReceipt,
   EnterpriseCommandRequest,
   EnterpriseInventoryResponse,
+  EnterpriseInvoiceContextResponse,
   EnterprisePurchaseOrderResponse,
   GetAffectedOrdersArgs,
   GetInventoryArgs,
+  GetInvoiceContextArgs,
   GetPurchaseOrderArgs,
   ListAlternativesArgs,
 } from '@nexus/contracts';
@@ -35,6 +37,10 @@ export interface EnterpriseReadPort {
     input: ListAlternativesArgs,
     options: EnterpriseReadOptions,
   ): Promise<EnterpriseAlternativesResponse>;
+  getInvoiceContext(
+    input: GetInvoiceContextArgs,
+    options: EnterpriseReadOptions,
+  ): Promise<EnterpriseInvoiceContextResponse>;
 }
 
 export interface EnterpriseCommandOptions {

@@ -1,0 +1,197 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "60000000-0000-4000-8000-000000000001",
+      "reference": "DLV-2026-2001",
+      "normalizedReference": "DLV20262001",
+      "supplierId": "10000000-0000-4000-8000-000000000001",
+      "purchaseOrderId": "50000000-0000-4000-8000-000000000001",
+      "status": "registered",
+      "deliveryDate": "2026-10-28T10:00:00.000Z",
+      "documentKeySha256": "8b467bda765219d12e9109b649467c82e79182a64528c7e3bb17354221376b35",
+      "version": 1,
+      "createdAt": "2026-10-15T08:00:00.000Z",
+      "updatedAt": "2026-10-15T08:00:00.000Z",
+      "lines": [
+        {
+          "id": "61000000-0000-4000-8000-000000000011",
+          "lineNumber": 1,
+          "productId": "20000000-0000-4000-8000-000000000003",
+          "quantity": 10,
+          "version": 1,
+          "createdAt": "2026-10-15T08:00:00.000Z",
+          "updatedAt": "2026-10-15T08:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "60000000-0000-4000-8000-000000000002",
+      "reference": "DLV-2026-2002",
+      "normalizedReference": "DLV20262002",
+      "supplierId": "10000000-0000-4000-8000-000000000004",
+      "purchaseOrderId": "50000000-0000-4000-8000-000000000004",
+      "status": "registered",
+      "deliveryDate": "2026-10-25T09:30:00.000Z",
+      "documentKeySha256": "2599bc3d1c683e6b752ce5a01dcf993dd8639fb9045b8dd5df61cb99a97834cc",
+      "version": 1,
+      "createdAt": "2026-10-15T08:00:00.000Z",
+      "updatedAt": "2026-10-15T08:00:00.000Z",
+      "lines": [
+        {
+          "id": "61000000-0000-4000-8000-000000000021",
+          "lineNumber": 1,
+          "productId": "20000000-0000-4000-8000-000000000002",
+          "quantity": 30,
+          "version": 1,
+          "createdAt": "2026-10-15T08:00:00.000Z",
+          "updatedAt": "2026-10-15T08:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "60000000-0000-4000-8000-000000000003",
+      "reference": "DLV-2026-2003",
+      "normalizedReference": "DLV20262003",
+      "supplierId": "10000000-0000-4000-8000-000000000004",
+      "purchaseOrderId": "50000000-0000-4000-8000-000000000004",
+      "status": "registered",
+      "deliveryDate": "2026-10-30T14:00:00.000Z",
+      "documentKeySha256": "24574e8c5d855cf6fdc80d639feb1c78605782d5ac424c745efeff79c30d6876",
+      "version": 1,
+      "createdAt": "2026-10-15T08:00:00.000Z",
+      "updatedAt": "2026-10-15T08:00:00.000Z",
+      "lines": [
+        {
+          "id": "61000000-0000-4000-8000-000000000031",
+          "lineNumber": 2,
+          "productId": "20000000-0000-4000-8000-000000000004",
+          "quantity": 100,
+          "version": 1,
+          "createdAt": "2026-10-15T08:00:00.000Z",
+          "updatedAt": "2026-10-15T08:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "60000000-0000-4000-8000-000000000004",
+      "reference": "DLV-2026-2004",
+      "normalizedReference": "DLV20262004",
+      "supplierId": "10000000-0000-4000-8000-000000000005",
+      "purchaseOrderId": "50000000-0000-4000-8000-000000000005",
+      "status": "registered",
+      "deliveryDate": "2026-10-20T08:15:00.000Z",
+      "documentKeySha256": "02cf128d9ddc394f8b4ee0bad52b5524f4629df89ad5f614e13b3556e8da0406",
+      "version": 1,
+      "createdAt": "2026-10-15T08:00:00.000Z",
+      "updatedAt": "2026-10-15T08:00:00.000Z",
+      "lines": [
+        {
+          "id": "61000000-0000-4000-8000-000000000041",
+          "lineNumber": 1,
+          "productId": "20000000-0000-4000-8000-000000000005",
+          "quantity": 200,
+          "version": 1,
+          "createdAt": "2026-10-15T08:00:00.000Z",
+          "updatedAt": "2026-10-15T08:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "60000000-0000-4000-8000-000000000005",
+      "reference": "DLV-2026-2005",
+      "normalizedReference": "DLV20262005",
+      "supplierId": "10000000-0000-4000-8000-000000000005",
+      "purchaseOrderId": "50000000-0000-4000-8000-000000000005",
+      "status": "registered",
+      "deliveryDate": "2026-10-21T11:45:00.000Z",
+      "documentKeySha256": "cb2298083362050f6b0494e6bb4d790e8abe02338efb040961fbd47685e532e4",
+      "version": 1,
+      "createdAt": "2026-10-15T08:00:00.000Z",
+      "updatedAt": "2026-10-15T08:00:00.000Z",
+      "lines": [
+        {
+          "id": "61000000-0000-4000-8000-000000000051",
+          "lineNumber": 2,
+          "productId": "20000000-0000-4000-8000-000000000006",
+          "quantity": 150,
+          "version": 1,
+          "createdAt": "2026-10-15T08:00:00.000Z",
+          "updatedAt": "2026-10-15T08:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "60000000-0000-4000-8000-000000000006",
+      "reference": "DLV-2026-2006",
+      "normalizedReference": "DLV20262006",
+      "supplierId": "10000000-0000-4000-8000-000000000005",
+      "purchaseOrderId": "50000000-0000-4000-8000-000000000010",
+      "status": "registered",
+      "deliveryDate": "2026-10-18T16:20:00.000Z",
+      "documentKeySha256": "08deaca1baaef62447f54b761c6556b8290867c5c0e05959f54acf2cc54acc97",
+      "version": 1,
+      "createdAt": "2026-10-15T08:00:00.000Z",
+      "updatedAt": "2026-10-15T08:00:00.000Z",
+      "lines": [
+        {
+          "id": "61000000-0000-4000-8000-000000000061",
+          "lineNumber": 1,
+          "productId": "20000000-0000-4000-8000-000000000012",
+          "quantity": 40,
+          "version": 1,
+          "createdAt": "2026-10-15T08:00:00.000Z",
+          "updatedAt": "2026-10-15T08:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "60000000-0000-4000-8000-000000000007",
+      "reference": "DLV-2026-2007",
+      "normalizedReference": "DLV20262007",
+      "supplierId": "10000000-0000-4000-8000-000000000002",
+      "purchaseOrderId": "50000000-0000-4000-8000-000000000002",
+      "status": "staged",
+      "deliveryDate": "2026-11-01T09:00:00.000Z",
+      "documentKeySha256": "57f378dc0725b17dbc2ae17927d5ffab20647096c9603e54e771d4e2df27985a",
+      "version": 1,
+      "createdAt": "2026-10-15T08:00:00.000Z",
+      "updatedAt": "2026-10-15T08:00:00.000Z",
+      "lines": [
+        {
+          "id": "61000000-0000-4000-8000-000000000071",
+          "lineNumber": 1,
+          "productId": "20000000-0000-4000-8000-000000000001",
+          "quantity": 80,
+          "version": 1,
+          "createdAt": "2026-10-15T08:00:00.000Z",
+          "updatedAt": "2026-10-15T08:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "60000000-0000-4000-8000-000000000008",
+      "reference": "DLV 2026/2008",
+      "normalizedReference": "DLV20262008",
+      "supplierId": "10000000-0000-4000-8000-000000000003",
+      "purchaseOrderId": "50000000-0000-4000-8000-000000000003",
+      "status": "staged",
+      "deliveryDate": "2026-11-01T09:30:00.000Z",
+      "documentKeySha256": "3f2e5ed0e77420e274d5dc97c0c7a3e124654b3c5a00eec968b0dac50bb5ef1d",
+      "version": 1,
+      "createdAt": "2026-10-15T08:00:00.000Z",
+      "updatedAt": "2026-10-15T08:00:00.000Z",
+      "lines": [
+        {
+          "id": "61000000-0000-4000-8000-000000000081",
+          "lineNumber": 1,
+          "productId": "20000000-0000-4000-8000-000000000001",
+          "quantity": 40,
+          "version": 1,
+          "createdAt": "2026-10-15T08:00:00.000Z",
+          "updatedAt": "2026-10-15T08:00:00.000Z"
+        }
+      ]
+    }
+  ]
+}

@@ -23,6 +23,10 @@
     "./schema/commands": {
       "types": "./dist/schema/commands.d.ts",
       "default": "./dist/schema/commands.js"
+    },
+    "./schema/finance": {
+      "types": "./dist/schema/finance.d.ts",
+      "default": "./dist/schema/finance.js"
     }
   },
   "scripts": {

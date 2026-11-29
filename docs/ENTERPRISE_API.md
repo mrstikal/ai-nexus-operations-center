@@ -1,10 +1,11 @@
-# NEXUS Enterprise Simulator API (F07-F08)
+# NEXUS Enterprise Simulator API (F07-F08, F30)
 
 Status: F07 exposes read-only purchase-order, inventory, affected-order and supplier-alternative
 facts. F08 adds the private command transport, purchase-order creation, simulated supplier
-messages, command receipts and an origin-tagged enterprise outbox. It does not implement the
-application executor, approvals, automatic publishing, goods receipts, invoices, returns,
-customer addresses or financial effects; those arrive in later stages.
+messages, command receipts and an origin-tagged enterprise outbox. F30 adds the read-only
+invoice-context route over seeded deliveries and staged invoices. It does not implement the
+application executor, approvals, automatic publishing, goods-receipt or invoice-status commands,
+returns, customer addresses or financial effects; those arrive in later stages.
 
 ## Runtime boundary
 
@@ -197,6 +198,40 @@ clock) and `latestArrivalAt` (sandbox clock plus lead-time days). Capacity may b
 arrival may be after the deadline; the caller ranks feasibility and must reject ineligible
 offers explicitly. F07 does not rank, reserve or choose an alternative. A product sees at most
 1000 offers; `offersTruncated` discloses the bound.
+
+### `GET /v1/invoice-context?supplierId=<uuid>&invoiceNumber=<number>[&purchaseOrderId=<uuid>][&invoiceId=<uuid>][&documentContentSha256=<hex>]`
+
+Scenario-B read facts (F30). The route requires an exact supplier ID and invoice number; it
+normalizes the number (NFKC, upper case, remove non-alphanumerics) and looks up the stored invoice
+for that supplier, normalized number and EUR. A differently formatted but equivalent number finds
+the same stored invoice; there is no fuzzy or name search. `invoiceId` optionally pins a stored
+candidate, and it must match the normalized number. When no stored invoice matches, `invoice` is
+`null` and the caller must treat the document as unregistered rather than invent a record.
+
+The response contains:
+
+- `supplier` identity/version;
+- the stored `invoice` with status, invoice date, exact net/tax/gross minor amounts, stored
+  document keys and all lines (product identity/version, quantity, unit price, net, tax rate,
+  tax, gross, line version);
+- `identityMatches`: other non-void invoices with the same supplier+normalized number+currency,
+  excluding the candidate, bounded to 10 with `identityMatchesTruncated`;
+- `contentHashMatches`: other non-void invoices whose stored document content SHA-256 equals
+  `documentContentSha256`, excluding the candidate, bounded to 10 with
+  `contentHashMatchesTruncated`;
+- the linked purchase order with supplier identity and every line's ordered, received and
+  unreceived quantities, original confirmed arrival, `priorInvoicedQuantity` (non-void invoices on
+  that purchase order excluding the candidate), `candidateInvoicedQuantity` and
+  `totalInvoicedQuantity`;
+- `priorInvoicedTotalMinor`: the net total of the other non-void invoices on that purchase order,
+  excluding the candidate, so a candidate is never counted against itself;
+- non-void deliveries on that purchase order (registered and staged), with delivery-note identity,
+  status, delivery date, optional document hash and lines, bounded to 100 with
+  `deliveriesTruncated`.
+
+The route performs no reconciliation, tolerance check or status write. Unknown suppliers and
+purchase orders return `NOT_FOUND`; a stored `invoiceId` whose normalized number differs returns
+`CONFLICT`. F30 exposes no receipt or invoice-status command; those are F31/F32.
 
 ## Command transport (F08)
 

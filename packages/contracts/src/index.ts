@@ -12,6 +12,7 @@ export * from './policies.js';
 export * from './enterprise-commands.js';
 export * from './tools.js';
 export * from './supply.js';
+export * from './finance.js';
 export * from './models.js';
 export * from './documents.js';
 export * from './knowledge.js';

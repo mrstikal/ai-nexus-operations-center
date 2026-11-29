@@ -3283,9 +3283,45 @@
       ],
       "checkpoint": false,
       "unitTests": [],
-      "integrationTests": [],
+      "integrationTests": [
+        "tests/integration/f30-finance-reads.test.ts"
+      ],
       "e2eTests": [],
-      "artifacts": []
+      "artifacts": [
+        {
+          "path": "packages/enterprise-db/src/schema/finance.ts",
+          "minBytes": 4000
+        },
+        {
+          "path": "packages/enterprise-db/migrations/0009_finance.sql",
+          "minBytes": 3000
+        },
+        {
+          "path": "apps/enterprise-sim/src/finance-read-controller.ts",
+          "minBytes": 8000
+        },
+        {
+          "path": "packages/contracts/src/finance.ts",
+          "minBytes": 4000
+        },
+        {
+          "path": "packages/integrations/src/tools/finance-reads.ts",
+          "minBytes": 1500
+        },
+        {
+          "path": "fixtures/company/deliveries.json",
+          "minBytes": 2000
+        },
+        {
+          "path": "fixtures/company/invoices.json",
+          "minBytes": 4000
+        },
+        {
+          "path": "tests/integration/f30-finance-reads.test.ts",
+          "minBytes": 8000
+        }
+      ],
+      "requiresInfrastructure": true
     },
     {
       "id": "F31",

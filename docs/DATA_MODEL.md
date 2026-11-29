@@ -157,6 +157,41 @@ migrations revoke public access. Reads and commands are implemented by the priva
 [ENTERPRISE_API.md](ENTERPRISE_API.md) for routes, headers, receipts and retry semantics, and
 [ADR 005](adr/005-tools-vs-privileged-commands.md) for the tool-versus-command boundary.
 
+## Enterprise finance read model (F30)
+
+Migration `0009_finance.sql` adds the scenario-B read tables: `deliveries` with
+`delivery_lines`, `invoices` with `invoice_lines`, and `invoice_document_keys`. Every row carries
+`sandbox_id` and composite `(sandbox_id, id)` uniqueness; supplier, purchase-order and product
+references use composite FKs, so no finance row can cross sandboxes. There is no cross-schema FK
+to Nexus.
+
+- `deliveries` stores the supplier delivery-note identity (`reference` plus a normalized form),
+  supplier, purchase order, `staged|registered|void` status, delivery date, an optional document
+  SHA-256 and a row version. A normalized reference is unique per supplier, so a delivery identity
+  cannot be registered twice; a document hash is also unique per supplier.
+- `delivery_lines` stores the delivered product and quantity per line with their own versions.
+- `invoices` stores the supplier invoice number and normalized number, supplier, optional purchase
+  order, `staged|reconciled|on_hold|void` status, invoice date, exact `bigint` net/tax/gross minor
+  amounts and a version. `gross_minor = net_minor + tax_minor` is a database check. Supplier plus
+  normalized number plus currency is unique, which fixes the duplicate identity key.
+- `invoice_lines` stores product, quantity, unit price, line net (`quantity * unit_price` is a
+  check), tax rate in basis points and half-up-rounded line tax, plus the line gross. All monetary
+  values are exact integers bounded at 1,000,000,000,000 minor units.
+- `invoice_document_keys` stores the document key and content SHA-256 per invoice; both are unique
+  per sandbox so identical bytes cannot be attached to two invoices.
+
+The F30 seed adds exactly 8 baseline deliveries and 10 staged invoices under
+`fixtures/company/{deliveries,invoices}.json`. Registered deliveries reproduce the F07
+received-quantity facts of the existing purchase orders; staged deliveries stay within the
+unreceived quantity. Invoice line/header totals are validated at seed time. These are read facts:
+the receipt write arrives in F31 and invoice status writes in F32, so no finance DML exists yet.
+`enterprise_app` receives `SELECT` only on the five finance tables.
+
+Source: `packages/enterprise-db/migrations/0009_finance.sql`,
+`packages/enterprise-db/src/{schema/finance,seed}.ts`, `fixtures/company/{deliveries,invoices}.json`,
+[ENTERPRISE_API.md](ENTERPRISE_API.md). Recheck when the finance schema, seed counts or read
+contracts change.
+
 ## Durable events (F10)
 
 Migration `packages/db/migrations/0005_events.sql` adds four Nexus tables.

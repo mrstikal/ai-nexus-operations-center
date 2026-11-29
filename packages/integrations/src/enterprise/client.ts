@@ -4,11 +4,13 @@ import {
   EnterpriseCommandReceiptSchema,
   EnterpriseCommandRequestSchema,
   EnterpriseInventoryResponseSchema,
+  EnterpriseInvoiceContextResponseSchema,
   EnterprisePurchaseOrderResponseSchema,
   EnterpriseReceiptKeySchema,
   ErrorCodeSchema,
   GetAffectedOrdersArgsSchema,
   GetInventoryArgsSchema,
+  GetInvoiceContextArgsSchema,
   GetPurchaseOrderArgsSchema,
   ListAlternativesArgsSchema,
   ProblemSchema,
@@ -19,9 +21,11 @@ import {
   type EnterpriseCommandReceipt,
   type EnterpriseCommandRequest,
   type EnterpriseInventoryResponse,
+  type EnterpriseInvoiceContextResponse,
   type EnterprisePurchaseOrderResponse,
   type GetAffectedOrdersArgs,
   type GetInventoryArgs,
+  type GetInvoiceContextArgs,
   type GetPurchaseOrderArgs,
   type ListAlternativesArgs,
 } from '@nexus/contracts';
@@ -562,6 +566,32 @@ export class EnterpriseReadHttpClient
       EnterpriseAlternativesResponseSchema,
       options,
     )) as EnterpriseAlternativesResponse;
+  }
+
+  async getInvoiceContext(
+    input: GetInvoiceContextArgs,
+    options: EnterpriseReadOptions,
+  ): Promise<EnterpriseInvoiceContextResponse> {
+    const args = parseArguments(GetInvoiceContextArgsSchema, input);
+    const pairs: [string, string][] = [
+      ['supplierId', args.supplierId],
+      ['invoiceNumber', args.invoiceNumber],
+    ];
+    if (args.purchaseOrderId !== undefined) {
+      pairs.push(['purchaseOrderId', args.purchaseOrderId]);
+    }
+    if (args.invoiceId !== undefined) {
+      pairs.push(['invoiceId', args.invoiceId]);
+    }
+    if (args.documentContentSha256 !== undefined) {
+      pairs.push(['documentContentSha256', args.documentContentSha256]);
+    }
+    return (await this.read(
+      'invoice-context',
+      queryFor(pairs),
+      EnterpriseInvoiceContextResponseSchema,
+      options,
+    )) as EnterpriseInvoiceContextResponse;
   }
 }
 
