@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "snapshot": {
+    "invoice": {
+      "supplierId": "10000000-0000-4000-8000-000000000001",
+      "supplierReference": "SUP-BALTIC",
+      "invoiceNumber": "INV-2026-5001",
+      "currency": "USD",
+      "purchaseOrderId": "50000000-0000-4000-8000-000000000001",
+      "purchaseOrderReference": "PO-2026-1001",
+      "invoiceDate": "2026-11-02T09:00:00.000Z",
+      "documentContentSha256": null,
+      "netMinor": "75000",
+      "taxMinor": "15000",
+      "grossMinor": "90000",
+      "lines": [
+        {
+          "lineNumber": 1,
+          "productId": "20000000-0000-4000-8000-000000000001",
+          "sku": "MON-27",
+          "quantity": 30,
+          "unitPriceMinor": "2500",
+          "netMinor": "75000",
+          "taxRateBp": 2000,
+          "taxMinor": "15000",
+          "grossMinor": "90000"
+        }
+      ]
+    },
+    "purchaseOrder": {
+      "id": "50000000-0000-4000-8000-000000000001",
+      "reference": "PO-2026-1001",
+      "version": 5,
+      "supplierId": "10000000-0000-4000-8000-000000000001",
+      "status": "received",
+      "lines": [
+        {
+          "lineId": "51000000-0000-4000-8000-000000000001",
+          "lineNumber": 1,
+          "productId": "20000000-0000-4000-8000-000000000001",
+          "sku": "MON-27",
+          "orderedQuantity": 100,
+          "receivedQuantity": 100,
+          "unitPriceMinor": "2500",
+          "currency": "EUR"
+        }
+      ]
+    },
+    "existingInvoices": [],
+    "priorInvoicedQuantities": [
+      {
+        "productId": "20000000-0000-4000-8000-000000000001",
+        "quantity": 20
+      }
+    ],
+    "priorInvoicedTotalMinor": "50000"
+  },
+  "expected": {
+    "ruleVersion": "reconciliation-v1",
+    "inputHash": "1695aab9c83d4a9a67f60d669570ec095914b852911073ce1b01c1816ec179ac",
+    "reportHash": "16363af6f323f31eb2bb51e4556d8596c7a2192600e56444d0f1523b37a64d0c",
+    "report": {
+      "ruleVersion": "reconciliation-v1",
+      "invoiceNumber": {
+        "original": "INV-2026-5001",
+        "normalized": "INV-2026-5001",
+        "identityKey": "INV20265001"
+      },
+      "supplierId": "10000000-0000-4000-8000-000000000001",
+      "purchaseOrderId": "50000000-0000-4000-8000-000000000001",
+      "purchaseOrderVersion": 5,
+      "currency": "USD",
+      "outcome": "hold",
+      "priorInvoicedTotalMinor": "50000",
+      "totals": {
+        "expectedNetMinor": null,
+        "observedNetMinor": "75000",
+        "netDifferenceMinor": null,
+        "expectedTaxMinor": null,
+        "observedTaxMinor": "15000",
+        "taxDifferenceMinor": null,
+        "expectedGrossMinor": null,
+        "observedGrossMinor": "90000",
+        "grossDifferenceMinor": null
+      },
+      "lines": [
+        {
+          "lineNumber": 1,
+          "productId": "20000000-0000-4000-8000-000000000001",
+          "sku": "MON-27",
+          "poLineId": "51000000-0000-4000-8000-000000000001",
+          "status": "ok",
+          "ruleIds": [],
+          "orderedQuantity": 100,
+          "receivedQuantity": 100,
+          "priorInvoicedQuantity": 20,
+          "candidateQuantity": 30,
+          "totalInvoicedQuantity": 50,
+          "expectedUnitPriceMinor": "2500",
+          "observedUnitPriceMinor": "2500",
+          "unitPriceDifferenceMinor": "0",
+          "expectedNetMinor": "75000",
+          "observedNetMinor": "75000",
+          "netDifferenceMinor": "0",
+          "expectedTaxMinor": "15000",
+          "observedTaxMinor": "15000",
+          "taxDifferenceMinor": "0"
+        }
+      ],
+      "discrepancies": [
+        {
+          "ruleId": "B-CURR-001",
+          "severity": "blocking",
+          "sourceFields": [
+            "invoice.currency"
+          ],
+          "expected": "EUR",
+          "observed": "USD",
+          "difference": "currency mismatch",
+          "requiredResolution": "correct_invoice",
+          "message": "Invoice currency must be EUR"
+        }
+      ],
+      "duplicateIdentityInvoiceIds": [],
+      "duplicateDocumentInvoiceIds": [],
+      "missingFields": []
+    }
+  }
+}

@@ -1,0 +1,116 @@
+{
+  "version": 1,
+  "snapshot": {
+    "invoice": {
+      "supplierId": "10000000-0000-4000-8000-000000000001",
+      "supplierReference": "SUP-BALTIC",
+      "invoiceNumber": "INV-2026-5001",
+      "currency": "EUR",
+      "purchaseOrderId": "50000000-0000-4000-8000-000000000001",
+      "purchaseOrderReference": "PO-2026-1001",
+      "invoiceDate": "2026-11-02T09:00:00.000Z",
+      "documentContentSha256": null,
+      "netMinor": "75000",
+      "taxMinor": "15000",
+      "grossMinor": "90000",
+      "lines": [
+        {
+          "lineNumber": 1,
+          "productId": "20000000-0000-4000-8000-000000000001",
+          "sku": "MON-27",
+          "quantity": 30,
+          "unitPriceMinor": "2500",
+          "netMinor": "75000",
+          "taxRateBp": 2000,
+          "taxMinor": "15000",
+          "grossMinor": "90000"
+        }
+      ]
+    },
+    "purchaseOrder": {
+      "id": "50000000-0000-4000-8000-000000000001",
+      "reference": "PO-2026-1001",
+      "version": 5,
+      "supplierId": "10000000-0000-4000-8000-000000000001",
+      "status": "received",
+      "lines": [
+        {
+          "lineId": "51000000-0000-4000-8000-000000000001",
+          "lineNumber": 1,
+          "productId": "20000000-0000-4000-8000-000000000001",
+          "sku": "MON-27",
+          "orderedQuantity": 100,
+          "receivedQuantity": 100,
+          "unitPriceMinor": "2500",
+          "currency": "EUR"
+        }
+      ]
+    },
+    "existingInvoices": [],
+    "priorInvoicedQuantities": [
+      {
+        "productId": "20000000-0000-4000-8000-000000000001",
+        "quantity": 20
+      }
+    ],
+    "priorInvoicedTotalMinor": "50000"
+  },
+  "expected": {
+    "ruleVersion": "reconciliation-v1",
+    "inputHash": "2e46c20153f6dd23b2ce7c6a4aea3914c178d6c96d88ed84a818427d3d3728e0",
+    "reportHash": "debd0e1edb2741e988deeaafb585d6245a7386aefa49277240a1089493459058",
+    "report": {
+      "ruleVersion": "reconciliation-v1",
+      "invoiceNumber": {
+        "original": "INV-2026-5001",
+        "normalized": "INV-2026-5001",
+        "identityKey": "INV20265001"
+      },
+      "supplierId": "10000000-0000-4000-8000-000000000001",
+      "purchaseOrderId": "50000000-0000-4000-8000-000000000001",
+      "purchaseOrderVersion": 5,
+      "currency": "EUR",
+      "outcome": "reconciled",
+      "priorInvoicedTotalMinor": "50000",
+      "totals": {
+        "expectedNetMinor": "75000",
+        "observedNetMinor": "75000",
+        "netDifferenceMinor": "0",
+        "expectedTaxMinor": "15000",
+        "observedTaxMinor": "15000",
+        "taxDifferenceMinor": "0",
+        "expectedGrossMinor": "90000",
+        "observedGrossMinor": "90000",
+        "grossDifferenceMinor": "0"
+      },
+      "lines": [
+        {
+          "lineNumber": 1,
+          "productId": "20000000-0000-4000-8000-000000000001",
+          "sku": "MON-27",
+          "poLineId": "51000000-0000-4000-8000-000000000001",
+          "status": "ok",
+          "ruleIds": [],
+          "orderedQuantity": 100,
+          "receivedQuantity": 100,
+          "priorInvoicedQuantity": 20,
+          "candidateQuantity": 30,
+          "totalInvoicedQuantity": 50,
+          "expectedUnitPriceMinor": "2500",
+          "observedUnitPriceMinor": "2500",
+          "unitPriceDifferenceMinor": "0",
+          "expectedNetMinor": "75000",
+          "observedNetMinor": "75000",
+          "netDifferenceMinor": "0",
+          "expectedTaxMinor": "15000",
+          "observedTaxMinor": "15000",
+          "taxDifferenceMinor": "0"
+        }
+      ],
+      "discrepancies": [],
+      "duplicateIdentityInvoiceIds": [],
+      "duplicateDocumentInvoiceIds": [],
+      "missingFields": []
+    }
+  }
+}

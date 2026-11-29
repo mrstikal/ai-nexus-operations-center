@@ -35,6 +35,10 @@
     "./tools/finance-reads": {
       "types": "./dist/tools/finance-reads.d.ts",
       "default": "./dist/tools/finance-reads.js"
+    },
+    "./tools/reconciliation": {
+      "types": "./dist/tools/reconciliation.d.ts",
+      "default": "./dist/tools/reconciliation.js"
     }
   },
   "scripts": {

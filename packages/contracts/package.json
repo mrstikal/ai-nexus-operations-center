@@ -52,6 +52,10 @@
       "types": "./dist/finance.d.ts",
       "default": "./dist/finance.js"
     },
+    "./reconciliation": {
+      "types": "./dist/reconciliation.d.ts",
+      "default": "./dist/reconciliation.js"
+    },
     "./models": {
       "types": "./dist/models.d.ts",
       "default": "./dist/models.js"

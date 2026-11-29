@@ -1,0 +1,153 @@
+{
+  "version": 1,
+  "snapshot": {
+    "invoice": {
+      "supplierId": "10000000-0000-4000-8000-000000000001",
+      "supplierReference": "SUP-BALTIC",
+      "invoiceNumber": "INV-2026-5001",
+      "currency": "EUR",
+      "purchaseOrderId": "50000000-0000-4000-8000-000000000001",
+      "purchaseOrderReference": "PO-2026-1001",
+      "invoiceDate": "2026-11-02T09:00:00.000Z",
+      "documentContentSha256": null,
+      "netMinor": null,
+      "taxMinor": null,
+      "grossMinor": null,
+      "lines": [
+        {
+          "lineNumber": 1,
+          "productId": "20000000-0000-4000-8000-000000000001",
+          "sku": "MON-27",
+          "quantity": null,
+          "unitPriceMinor": "2500",
+          "netMinor": null,
+          "taxRateBp": 2000,
+          "taxMinor": null,
+          "grossMinor": null
+        }
+      ]
+    },
+    "purchaseOrder": {
+      "id": "50000000-0000-4000-8000-000000000001",
+      "reference": "PO-2026-1001",
+      "version": 5,
+      "supplierId": "10000000-0000-4000-8000-000000000001",
+      "status": "received",
+      "lines": [
+        {
+          "lineId": "51000000-0000-4000-8000-000000000001",
+          "lineNumber": 1,
+          "productId": "20000000-0000-4000-8000-000000000001",
+          "sku": "MON-27",
+          "orderedQuantity": 100,
+          "receivedQuantity": 100,
+          "unitPriceMinor": "2500",
+          "currency": "EUR"
+        }
+      ]
+    },
+    "existingInvoices": [],
+    "priorInvoicedQuantities": [
+      {
+        "productId": "20000000-0000-4000-8000-000000000001",
+        "quantity": 20
+      }
+    ],
+    "priorInvoicedTotalMinor": "50000"
+  },
+  "expected": {
+    "ruleVersion": "reconciliation-v1",
+    "inputHash": "55c45e8920a78c491498879c56a7672f24ac8ced3e85f4214f9f21be884695b2",
+    "reportHash": "9061e00a0a80595c6036189771023d3d7a3b8dbcfd5a137b58c9f10ded9d6585",
+    "report": {
+      "ruleVersion": "reconciliation-v1",
+      "invoiceNumber": {
+        "original": "INV-2026-5001",
+        "normalized": "INV-2026-5001",
+        "identityKey": "INV20265001"
+      },
+      "supplierId": "10000000-0000-4000-8000-000000000001",
+      "purchaseOrderId": "50000000-0000-4000-8000-000000000001",
+      "purchaseOrderVersion": 5,
+      "currency": "EUR",
+      "outcome": "hold",
+      "priorInvoicedTotalMinor": "50000",
+      "totals": {
+        "expectedNetMinor": null,
+        "observedNetMinor": null,
+        "netDifferenceMinor": null,
+        "expectedTaxMinor": null,
+        "observedTaxMinor": null,
+        "taxDifferenceMinor": null,
+        "expectedGrossMinor": null,
+        "observedGrossMinor": null,
+        "grossDifferenceMinor": null
+      },
+      "lines": [
+        {
+          "lineNumber": 1,
+          "productId": "20000000-0000-4000-8000-000000000001",
+          "sku": "MON-27",
+          "poLineId": null,
+          "status": "missing",
+          "ruleIds": [
+            "B-DATA-001"
+          ],
+          "orderedQuantity": null,
+          "receivedQuantity": null,
+          "priorInvoicedQuantity": null,
+          "candidateQuantity": null,
+          "totalInvoicedQuantity": null,
+          "expectedUnitPriceMinor": null,
+          "observedUnitPriceMinor": "2500",
+          "unitPriceDifferenceMinor": null,
+          "expectedNetMinor": null,
+          "observedNetMinor": null,
+          "netDifferenceMinor": null,
+          "expectedTaxMinor": null,
+          "observedTaxMinor": null,
+          "taxDifferenceMinor": null
+        }
+      ],
+      "discrepancies": [
+        {
+          "ruleId": "B-DATA-001",
+          "severity": "blocking",
+          "sourceFields": [
+            "invoice.grossMinor",
+            "invoice.lines[1].grossMinor",
+            "invoice.lines[1].netMinor",
+            "invoice.lines[1].quantity",
+            "invoice.lines[1].taxMinor",
+            "invoice.netMinor",
+            "invoice.taxMinor"
+          ],
+          "expected": "complete invoice identity, money and line fields",
+          "observed": [
+            "invoice.grossMinor",
+            "invoice.lines[1].grossMinor",
+            "invoice.lines[1].netMinor",
+            "invoice.lines[1].quantity",
+            "invoice.lines[1].taxMinor",
+            "invoice.netMinor",
+            "invoice.taxMinor"
+          ],
+          "difference": 7,
+          "requiredResolution": "provide_missing_data",
+          "message": "Required invoice data is missing; missing values are not treated as zero"
+        }
+      ],
+      "duplicateIdentityInvoiceIds": [],
+      "duplicateDocumentInvoiceIds": [],
+      "missingFields": [
+        "invoice.grossMinor",
+        "invoice.lines[1].grossMinor",
+        "invoice.lines[1].netMinor",
+        "invoice.lines[1].quantity",
+        "invoice.lines[1].taxMinor",
+        "invoice.netMinor",
+        "invoice.taxMinor"
+      ]
+    }
+  }
+}

@@ -132,6 +132,10 @@
       "types": "./dist/actions/partial-effects.d.ts",
       "default": "./dist/actions/partial-effects.js"
     },
+    "./reconciliation/report-evidence": {
+      "types": "./dist/reconciliation/report-evidence.d.ts",
+      "default": "./dist/reconciliation/report-evidence.js"
+    },
     "./actions/cancel-plan": {
       "types": "./dist/actions/cancel-plan.d.ts",
       "default": "./dist/actions/cancel-plan.js"

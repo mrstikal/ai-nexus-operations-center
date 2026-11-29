@@ -1,0 +1,143 @@
+{
+  "version": 1,
+  "snapshot": {
+    "invoice": {
+      "supplierId": "10000000-0000-4000-8000-000000000001",
+      "supplierReference": "SUP-BALTIC",
+      "invoiceNumber": "inv 2026/5001",
+      "currency": "EUR",
+      "purchaseOrderId": "50000000-0000-4000-8000-000000000001",
+      "purchaseOrderReference": "PO-2026-1001",
+      "invoiceDate": "2026-11-02T09:00:00.000Z",
+      "documentContentSha256": null,
+      "netMinor": "75000",
+      "taxMinor": "15000",
+      "grossMinor": "90000",
+      "lines": [
+        {
+          "lineNumber": 1,
+          "productId": "20000000-0000-4000-8000-000000000001",
+          "sku": "MON-27",
+          "quantity": 30,
+          "unitPriceMinor": "2500",
+          "netMinor": "75000",
+          "taxRateBp": 2000,
+          "taxMinor": "15000",
+          "grossMinor": "90000"
+        }
+      ]
+    },
+    "purchaseOrder": {
+      "id": "50000000-0000-4000-8000-000000000001",
+      "reference": "PO-2026-1001",
+      "version": 5,
+      "supplierId": "10000000-0000-4000-8000-000000000001",
+      "status": "received",
+      "lines": [
+        {
+          "lineId": "51000000-0000-4000-8000-000000000001",
+          "lineNumber": 1,
+          "productId": "20000000-0000-4000-8000-000000000001",
+          "sku": "MON-27",
+          "orderedQuantity": 100,
+          "receivedQuantity": 100,
+          "unitPriceMinor": "2500",
+          "currency": "EUR"
+        }
+      ]
+    },
+    "existingInvoices": [
+      {
+        "id": "62000000-0000-4000-8000-000000000099",
+        "supplierId": "10000000-0000-4000-8000-000000000001",
+        "normalizedNumber": "INV20265001",
+        "currency": "EUR",
+        "contentSha256": null
+      }
+    ],
+    "priorInvoicedQuantities": [
+      {
+        "productId": "20000000-0000-4000-8000-000000000001",
+        "quantity": 20
+      }
+    ],
+    "priorInvoicedTotalMinor": "50000"
+  },
+  "expected": {
+    "ruleVersion": "reconciliation-v1",
+    "inputHash": "5f0507d3abdab62a26d7ed39e2384fb94412ad805ff96b59aae2b98848c3da96",
+    "reportHash": "d526c66c225c39430c556efc9c02fe0d53055cc2ee3b694ba866e0629aca7da4",
+    "report": {
+      "ruleVersion": "reconciliation-v1",
+      "invoiceNumber": {
+        "original": "inv 2026/5001",
+        "normalized": "INV 2026/5001",
+        "identityKey": "INV20265001"
+      },
+      "supplierId": "10000000-0000-4000-8000-000000000001",
+      "purchaseOrderId": "50000000-0000-4000-8000-000000000001",
+      "purchaseOrderVersion": 5,
+      "currency": "EUR",
+      "outcome": "hold",
+      "priorInvoicedTotalMinor": "50000",
+      "totals": {
+        "expectedNetMinor": "75000",
+        "observedNetMinor": "75000",
+        "netDifferenceMinor": "0",
+        "expectedTaxMinor": "15000",
+        "observedTaxMinor": "15000",
+        "taxDifferenceMinor": "0",
+        "expectedGrossMinor": "90000",
+        "observedGrossMinor": "90000",
+        "grossDifferenceMinor": "0"
+      },
+      "lines": [
+        {
+          "lineNumber": 1,
+          "productId": "20000000-0000-4000-8000-000000000001",
+          "sku": "MON-27",
+          "poLineId": "51000000-0000-4000-8000-000000000001",
+          "status": "ok",
+          "ruleIds": [],
+          "orderedQuantity": 100,
+          "receivedQuantity": 100,
+          "priorInvoicedQuantity": 20,
+          "candidateQuantity": 30,
+          "totalInvoicedQuantity": 50,
+          "expectedUnitPriceMinor": "2500",
+          "observedUnitPriceMinor": "2500",
+          "unitPriceDifferenceMinor": "0",
+          "expectedNetMinor": "75000",
+          "observedNetMinor": "75000",
+          "netDifferenceMinor": "0",
+          "expectedTaxMinor": "15000",
+          "observedTaxMinor": "15000",
+          "taxDifferenceMinor": "0"
+        }
+      ],
+      "discrepancies": [
+        {
+          "ruleId": "B-IDENT-001",
+          "severity": "blocking",
+          "sourceFields": [
+            "invoice.supplierId",
+            "invoice.invoiceNumber",
+            "invoice.currency"
+          ],
+          "expected": "no other non-void invoice with this identity",
+          "observed": [
+            "62000000-0000-4000-8000-000000000099"
+          ],
+          "difference": 1,
+          "requiredResolution": "resolve_duplicate",
+          "message": "Supplier, normalized invoice number and currency already identify a non-void invoice"
+        }
+      ],
+      "duplicateIdentityInvoiceIds": [
+        "62000000-0000-4000-8000-000000000099"
+      ],
+      "duplicateDocumentInvoiceIds": [],
+      "missingFields": []
+    }
+  }
+}

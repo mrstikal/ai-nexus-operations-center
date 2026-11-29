@@ -182,3 +182,68 @@ impact: `a-partial-split`, `a-wait-and-notify`, `a-no-feasible`, `a-full-on-hand
 `a-full-procurement-boundary`, `a-multi-deadline-infeasible` and `a-multi-product-wait`. Unit and integration tests compute every fixture, assert the exact
 hashes are stable, persist calculation evidence in an isolated PostgreSQL sandbox and prove that
 invented or stale citations are rejected.
+
+## Scenario B - deterministic three-way reconciliation (F33)
+
+F33 is a pure subsystem (`packages/domain/src/reconciliation/*`); it is not an AI decision and it
+never posts a receipt or changes an invoice. The caller supplies the extracted invoice fields, the
+authoritative purchase order with its cumulative received quantities, the prior non-void invoiced
+quantities and the existing non-void invoice identities/document hashes. Missing values stay
+`null`; they are never defaulted to zero.
+
+### Identity and duplicates
+
+- Supplier + normalized invoice number + currency is the duplicate identity key. The normalized
+  form trims, applies Unicode NFKC and case-folds while preserving punctuation; the duplicate
+  identity key additionally removes non-alphanumerics to match the simulator's stored key.
+- Identical document SHA-256 bytes flag a second duplicate regardless of the typed number.
+- Product/PO-line matching is exact by product ID, or by exact SKU only when that SKU identifies
+  exactly one PO line. A price guess, name or fuzzy match is never accepted.
+
+### Comparisons and tolerances
+
+For every invoice line matched to a purchase-order line:
+
+1. Line arithmetic must hold exactly: `net = quantity * unitPrice`,
+   `gross = net + tax`, and the tax must equal the half-up tax of the net at the invoice tax rate.
+2. Price tolerance is conjunctive: `|observedUnitPrice - poUnitPrice| <= 0.01 EUR` **and**
+   `|observedInvoiceNet - expectedInvoiceNet| <= 1.00 EUR`. Either failure is a hold.
+3. Tax rounding may differ by at most one cent per line.
+4. Cumulative invoiced quantity (`prior + candidate`) may not exceed the ordered quantity
+   (`B-QTY-001`) and may not exceed the received quantity (`B-QTY-002`, missing receipt).
+5. Header net/tax/gross must equal the exact sums of the extracted lines.
+6. The invoice supplier must own the purchase order, the purchase-order reference must match, the
+   currency must be EUR, and required identity/money/line fields must be present.
+
+### Rule IDs and required resolutions
+
+| Rule ID | Condition | Resolution |
+| --- | --- | --- |
+| `B-IDENT-001` | Duplicate supplier + normalized number + currency | Resolve duplicate |
+| `B-IDENT-002` | Identical document bytes | Resolve duplicate |
+| `B-DATA-001` | Any required field missing | Provide missing data |
+| `B-ARITH-001` | Line net/gross arithmetic inconsistent | Correct invoice |
+| `B-ARITH-002` | Header totals differ from line totals | Correct invoice |
+| `B-CURR-001` | Currency is not EUR | Correct invoice |
+| `B-SUP-001` | Invoice supplier differs from the PO supplier | Hold |
+| `B-PO-001` | Missing/mismatched purchase order | Hold |
+| `B-PO-002` | Missing or ambiguous exact PO line | Hold |
+| `B-QTY-001` | Cumulative invoiced quantity exceeds ordered | Hold |
+| `B-QTY-002` | Cumulative invoiced quantity exceeds received | Register receipt |
+| `B-PRICE-001` | Unit price differs by more than one cent | Hold |
+| `B-NET-001` | Absolute invoice net difference exceeds EUR 1.00 | Hold |
+| `B-TAX-001` | Line tax difference exceeds one cent | Hold |
+
+A report is `reconciled` only when no blocking discrepancy exists; otherwise it is `hold`. The
+report carries the original/normalized number, per-line expected/observed/difference amounts,
+ordered/received/prior/candidate/total quantities, sorted discrepancies with source fields and
+required resolution, and the unresolved missing-field list. `reportHash` is the canonical JSON
+SHA-256 of the report and `inputHash` of the snapshot; the persisted home is one immutable
+`evidence` row with `kind='reconciliation_report'` (no competing report table). A hold report is
+still persisted evidence; it never becomes a clean reconciliation through a model opinion.
+
+`fixtures/scenarios/b-*.json` contain the full snapshot and exact expected report/hashes for exact,
+tolerance-boundary, price/tax/arithmetic/net mismatch, cumulative partial, over-invoice, missing
+receipt, missing field, duplicate identity/document, wrong currency, ambiguous line, missing PO and
+missing PO line. `pnpm test:integration F33` proves the evidence creation path and the compute tool;
+`pnpm test:unit`/`pnpm verify:phase F33` compare every fixture report exactly.

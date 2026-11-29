@@ -56,6 +56,22 @@
       "types": "./dist/supply/calculate.d.ts",
       "default": "./dist/supply/calculate.js"
     },
+    "./reconciliation/normalize": {
+      "types": "./dist/reconciliation/normalize.d.ts",
+      "default": "./dist/reconciliation/normalize.js"
+    },
+    "./reconciliation/duplicates": {
+      "types": "./dist/reconciliation/duplicates.d.ts",
+      "default": "./dist/reconciliation/duplicates.js"
+    },
+    "./reconciliation/tolerances": {
+      "types": "./dist/reconciliation/tolerances.d.ts",
+      "default": "./dist/reconciliation/tolerances.js"
+    },
+    "./reconciliation/three-way": {
+      "types": "./dist/reconciliation/three-way.d.ts",
+      "default": "./dist/reconciliation/three-way.js"
+    },
     "./evaluation/retrieval-metrics": {
       "types": "./dist/evaluation/retrieval-metrics.d.ts",
       "default": "./dist/evaluation/retrieval-metrics.js"

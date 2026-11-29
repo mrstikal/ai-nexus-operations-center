@@ -3389,10 +3389,56 @@
         "F32"
       ],
       "checkpoint": false,
-      "unitTests": [],
-      "integrationTests": [],
+      "unitTests": [
+        "tests/unit/f33-reconciliation.test.ts"
+      ],
+      "integrationTests": [
+        "tests/integration/f33-finance-evidence.test.ts"
+      ],
       "e2eTests": [],
-      "artifacts": []
+      "artifacts": [
+        {
+          "path": "packages/contracts/src/reconciliation.ts",
+          "minBytes": 5000
+        },
+        {
+          "path": "packages/domain/src/reconciliation/three-way.ts",
+          "minBytes": 8000
+        },
+        {
+          "path": "packages/domain/src/reconciliation/normalize.ts",
+          "minBytes": 600
+        },
+        {
+          "path": "packages/domain/src/reconciliation/duplicates.ts",
+          "minBytes": 900
+        },
+        {
+          "path": "packages/domain/src/reconciliation/tolerances.ts",
+          "minBytes": 900
+        },
+        {
+          "path": "packages/application/src/reconciliation/report-evidence.ts",
+          "minBytes": 1200
+        },
+        {
+          "path": "packages/integrations/src/tools/reconciliation.ts",
+          "minBytes": 1200
+        },
+        {
+          "path": "fixtures/scenarios/b-exact.json",
+          "minBytes": 1000
+        },
+        {
+          "path": "tests/unit/f33-reconciliation.test.ts",
+          "minBytes": 4000
+        },
+        {
+          "path": "tests/integration/f33-finance-evidence.test.ts",
+          "minBytes": 3000
+        }
+      ],
+      "requiresInfrastructure": false
     },
     {
       "id": "F34",

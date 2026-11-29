@@ -1,0 +1,131 @@
+{
+  "version": 1,
+  "snapshot": {
+    "invoice": {
+      "supplierId": "10000000-0000-4000-8000-000000000001",
+      "supplierReference": "SUP-BALTIC",
+      "invoiceNumber": "INV-2026-5001",
+      "currency": "EUR",
+      "purchaseOrderId": "50000000-0000-4000-8000-000000000001",
+      "purchaseOrderReference": "PO-2026-1001",
+      "invoiceDate": "2026-11-02T09:00:00.000Z",
+      "documentContentSha256": null,
+      "netMinor": "75060",
+      "taxMinor": "15012",
+      "grossMinor": "90072",
+      "lines": [
+        {
+          "lineNumber": 1,
+          "productId": "20000000-0000-4000-8000-000000000001",
+          "sku": "MON-27",
+          "quantity": 30,
+          "unitPriceMinor": "2502",
+          "netMinor": "75060",
+          "taxRateBp": 2000,
+          "taxMinor": "15012",
+          "grossMinor": "90072"
+        }
+      ]
+    },
+    "purchaseOrder": {
+      "id": "50000000-0000-4000-8000-000000000001",
+      "reference": "PO-2026-1001",
+      "version": 5,
+      "supplierId": "10000000-0000-4000-8000-000000000001",
+      "status": "received",
+      "lines": [
+        {
+          "lineId": "51000000-0000-4000-8000-000000000001",
+          "lineNumber": 1,
+          "productId": "20000000-0000-4000-8000-000000000001",
+          "sku": "MON-27",
+          "orderedQuantity": 100,
+          "receivedQuantity": 100,
+          "unitPriceMinor": "2500",
+          "currency": "EUR"
+        }
+      ]
+    },
+    "existingInvoices": [],
+    "priorInvoicedQuantities": [
+      {
+        "productId": "20000000-0000-4000-8000-000000000001",
+        "quantity": 20
+      }
+    ],
+    "priorInvoicedTotalMinor": "50000"
+  },
+  "expected": {
+    "ruleVersion": "reconciliation-v1",
+    "inputHash": "817bce199db251addf24c38556d972a482850743cd9875f0a7d6b5807d4ef2e4",
+    "reportHash": "7f8a15eb9c4a5c6b5db68421f8be3de9527cd928cb7a803a26c1863eccfef3f6",
+    "report": {
+      "ruleVersion": "reconciliation-v1",
+      "invoiceNumber": {
+        "original": "INV-2026-5001",
+        "normalized": "INV-2026-5001",
+        "identityKey": "INV20265001"
+      },
+      "supplierId": "10000000-0000-4000-8000-000000000001",
+      "purchaseOrderId": "50000000-0000-4000-8000-000000000001",
+      "purchaseOrderVersion": 5,
+      "currency": "EUR",
+      "outcome": "hold",
+      "priorInvoicedTotalMinor": "50000",
+      "totals": {
+        "expectedNetMinor": "75000",
+        "observedNetMinor": "75060",
+        "netDifferenceMinor": "60",
+        "expectedTaxMinor": "15012",
+        "observedTaxMinor": "15012",
+        "taxDifferenceMinor": "0",
+        "expectedGrossMinor": "90012",
+        "observedGrossMinor": "90072",
+        "grossDifferenceMinor": "60"
+      },
+      "lines": [
+        {
+          "lineNumber": 1,
+          "productId": "20000000-0000-4000-8000-000000000001",
+          "sku": "MON-27",
+          "poLineId": "51000000-0000-4000-8000-000000000001",
+          "status": "mismatch",
+          "ruleIds": [
+            "B-PRICE-001"
+          ],
+          "orderedQuantity": 100,
+          "receivedQuantity": 100,
+          "priorInvoicedQuantity": 20,
+          "candidateQuantity": 30,
+          "totalInvoicedQuantity": 50,
+          "expectedUnitPriceMinor": "2500",
+          "observedUnitPriceMinor": "2502",
+          "unitPriceDifferenceMinor": "2",
+          "expectedNetMinor": "75000",
+          "observedNetMinor": "75060",
+          "netDifferenceMinor": "60",
+          "expectedTaxMinor": "15012",
+          "observedTaxMinor": "15012",
+          "taxDifferenceMinor": "0"
+        }
+      ],
+      "discrepancies": [
+        {
+          "ruleId": "B-PRICE-001",
+          "severity": "blocking",
+          "sourceFields": [
+            "invoice.lines[1].unitPriceMinor"
+          ],
+          "expected": "2500",
+          "observed": "2502",
+          "difference": "2",
+          "requiredResolution": "hold",
+          "message": "Invoice unit price differs from the purchase-order price by more than one cent"
+        }
+      ],
+      "duplicateIdentityInvoiceIds": [],
+      "duplicateDocumentInvoiceIds": [],
+      "missingFields": []
+    }
+  }
+}

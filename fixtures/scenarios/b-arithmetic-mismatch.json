@@ -1,0 +1,141 @@
+{
+  "version": 1,
+  "snapshot": {
+    "invoice": {
+      "supplierId": "10000000-0000-4000-8000-000000000001",
+      "supplierReference": "SUP-BALTIC",
+      "invoiceNumber": "INV-2026-5001",
+      "currency": "EUR",
+      "purchaseOrderId": "50000000-0000-4000-8000-000000000001",
+      "purchaseOrderReference": "PO-2026-1001",
+      "invoiceDate": "2026-11-02T09:00:00.000Z",
+      "documentContentSha256": null,
+      "netMinor": "75001",
+      "taxMinor": "15000",
+      "grossMinor": "90001",
+      "lines": [
+        {
+          "lineNumber": 1,
+          "productId": "20000000-0000-4000-8000-000000000001",
+          "sku": "MON-27",
+          "quantity": 30,
+          "unitPriceMinor": "2500",
+          "netMinor": "75001",
+          "taxRateBp": 2000,
+          "taxMinor": "15000",
+          "grossMinor": "90001"
+        }
+      ]
+    },
+    "purchaseOrder": {
+      "id": "50000000-0000-4000-8000-000000000001",
+      "reference": "PO-2026-1001",
+      "version": 5,
+      "supplierId": "10000000-0000-4000-8000-000000000001",
+      "status": "received",
+      "lines": [
+        {
+          "lineId": "51000000-0000-4000-8000-000000000001",
+          "lineNumber": 1,
+          "productId": "20000000-0000-4000-8000-000000000001",
+          "sku": "MON-27",
+          "orderedQuantity": 100,
+          "receivedQuantity": 100,
+          "unitPriceMinor": "2500",
+          "currency": "EUR"
+        }
+      ]
+    },
+    "existingInvoices": [],
+    "priorInvoicedQuantities": [
+      {
+        "productId": "20000000-0000-4000-8000-000000000001",
+        "quantity": 20
+      }
+    ],
+    "priorInvoicedTotalMinor": "50000"
+  },
+  "expected": {
+    "ruleVersion": "reconciliation-v1",
+    "inputHash": "d8a1f184a901a407ff12e1c95640a219a9ff2dec4d53da0eb9c318408f9bfddc",
+    "reportHash": "381df29b8181406669babe3958a6a12732dc22f6f95815fc4497f4bb50c2b89e",
+    "report": {
+      "ruleVersion": "reconciliation-v1",
+      "invoiceNumber": {
+        "original": "INV-2026-5001",
+        "normalized": "INV-2026-5001",
+        "identityKey": "INV20265001"
+      },
+      "supplierId": "10000000-0000-4000-8000-000000000001",
+      "purchaseOrderId": "50000000-0000-4000-8000-000000000001",
+      "purchaseOrderVersion": 5,
+      "currency": "EUR",
+      "outcome": "hold",
+      "priorInvoicedTotalMinor": "50000",
+      "totals": {
+        "expectedNetMinor": "75000",
+        "observedNetMinor": "75001",
+        "netDifferenceMinor": "1",
+        "expectedTaxMinor": "15000",
+        "observedTaxMinor": "15000",
+        "taxDifferenceMinor": "0",
+        "expectedGrossMinor": "90000",
+        "observedGrossMinor": "90001",
+        "grossDifferenceMinor": "1"
+      },
+      "lines": [
+        {
+          "lineNumber": 1,
+          "productId": "20000000-0000-4000-8000-000000000001",
+          "sku": "MON-27",
+          "poLineId": "51000000-0000-4000-8000-000000000001",
+          "status": "mismatch",
+          "ruleIds": [
+            "B-ARITH-001"
+          ],
+          "orderedQuantity": 100,
+          "receivedQuantity": 100,
+          "priorInvoicedQuantity": 20,
+          "candidateQuantity": 30,
+          "totalInvoicedQuantity": 50,
+          "expectedUnitPriceMinor": "2500",
+          "observedUnitPriceMinor": "2500",
+          "unitPriceDifferenceMinor": "0",
+          "expectedNetMinor": "75000",
+          "observedNetMinor": "75001",
+          "netDifferenceMinor": "1",
+          "expectedTaxMinor": "15000",
+          "observedTaxMinor": "15000",
+          "taxDifferenceMinor": "0"
+        }
+      ],
+      "discrepancies": [
+        {
+          "ruleId": "B-ARITH-001",
+          "severity": "blocking",
+          "sourceFields": [
+            "invoice.lines[1].quantity",
+            "invoice.lines[1].unitPriceMinor",
+            "invoice.lines[1].netMinor",
+            "invoice.lines[1].taxMinor",
+            "invoice.lines[1].grossMinor"
+          ],
+          "expected": {
+            "netMinor": "75000",
+            "grossMinor": "90001"
+          },
+          "observed": {
+            "netMinor": "75001",
+            "grossMinor": "90001"
+          },
+          "difference": "1",
+          "requiredResolution": "correct_invoice",
+          "message": "Invoice line net does not equal quantity times price or gross does not equal net plus tax"
+        }
+      ],
+      "duplicateIdentityInvoiceIds": [],
+      "duplicateDocumentInvoiceIds": [],
+      "missingFields": []
+    }
+  }
+}
