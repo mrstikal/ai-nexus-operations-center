@@ -4,6 +4,7 @@ import {
   CustomerOrderSummarySchema,
   CustomerOrderSchema,
   CustomerReturnAuthorizationSchema,
+  CustomerReplacementShipmentSchema,
   CustomerTermsSchema,
   CustomerIdentitySchema,
   GetCustomerContextArgsSchema,
@@ -14,6 +15,7 @@ import {
   type CustomerOrderSummary,
   type CustomerOrderLine,
   type CustomerReturnAuthorization,
+  type CustomerReplacementShipment,
   type CustomerTerms,
   type CustomerIdentity,
   type EnterpriseProductSummary,
@@ -123,6 +125,31 @@ interface ReturnAuthorizationLineRow {
   sales_order_line_id: string;
   quantity: number;
   reason: string;
+  version: number;
+  product_id: string;
+  sku: string;
+  product_name: string;
+  category: string;
+  product_status: string;
+  product_version: number;
+  product_created_at: Date;
+  product_updated_at: Date;
+}
+
+interface ReplacementShipmentRow {
+  id: string;
+  sales_order_id: string;
+  delivery_id: string;
+  verified_address_ref: string;
+  status: string;
+  version: number;
+  created_at: Date;
+}
+
+interface ReplacementLineRow {
+  replacement_shipment_id: string;
+  sales_order_line_id: string;
+  quantity: number;
   version: number;
   product_id: string;
   sku: string;
@@ -660,6 +687,59 @@ export class CustomerReadController {
         }),
     );
 
+    const replacementRows = await queryRows<ReplacementShipmentRow>(
+      this.pool,
+      `SELECT id, sales_order_id, delivery_id, verified_address_ref, status, version,
+              created_at
+       FROM enterprise.replacement_shipments
+       WHERE sandbox_id = $1 AND customer_id = $2
+       ORDER BY created_at DESC, id DESC
+       LIMIT 21`,
+      [context.sandboxId, customer.id],
+    );
+    const visibleReplacements = replacementRows.slice(0, 20);
+    const replacementLines =
+      visibleReplacements.length === 0
+        ? []
+        : await queryRows<ReplacementLineRow>(
+            this.pool,
+            `SELECT rl.replacement_shipment_id, rl.sales_order_line_id, rl.quantity,
+                    rl.version,
+                    pr.id AS product_id, pr.sku, pr.name AS product_name, pr.category,
+                    pr.status AS product_status, pr.version AS product_version,
+                    pr.created_at AS product_created_at, pr.updated_at AS product_updated_at
+             FROM enterprise.replacement_shipment_lines rl
+             JOIN enterprise.products pr
+               ON pr.sandbox_id = rl.sandbox_id AND pr.id = rl.product_id
+             WHERE rl.sandbox_id = $1 AND rl.replacement_shipment_id = ANY($2::uuid[])
+             ORDER BY rl.replacement_shipment_id, rl.sales_order_line_id`,
+            [context.sandboxId, visibleReplacements.map((row) => row.id)],
+          );
+    const linesByReplacement = new Map<string, ReplacementLineRow[]>();
+    for (const line of replacementLines) {
+      const group = linesByReplacement.get(line.replacement_shipment_id) ?? [];
+      group.push(line);
+      linesByReplacement.set(line.replacement_shipment_id, group);
+    }
+    const replacementShipments: CustomerReplacementShipment[] =
+      visibleReplacements.map((row) =>
+        checked(CustomerReplacementShipmentSchema, {
+          id: asText(row.id),
+          salesOrderId: asText(row.sales_order_id),
+          deliveryId: asText(row.delivery_id),
+          verifiedAddressRef: asText(row.verified_address_ref),
+          status: asText(row.status) as 'allocated',
+          version: asInteger(row.version),
+          createdAt: asIso(row.created_at),
+          lines: (linesByReplacement.get(row.id) ?? []).map((line) => ({
+            salesOrderLineId: asText(line.sales_order_line_id),
+            product: mapProduct(line),
+            quantity: asInteger(line.quantity),
+            version: asInteger(line.version),
+          })),
+        }),
+      );
+
     return checked(CustomerContextResponseSchema, {
       sandboxId: context.sandboxId,
       businessEffectiveAt: context.businessEffectiveAt.toISOString(),
@@ -684,6 +764,8 @@ export class CustomerReadController {
       priorCommunicationCount: Number(countRows[0]?.count ?? '0'),
       returnAuthorizations,
       returnAuthorizationsTruncated: returnRows.length > 20,
+      replacementShipments,
+      replacementShipmentsTruncated: replacementRows.length > 20,
     });
   }
 }

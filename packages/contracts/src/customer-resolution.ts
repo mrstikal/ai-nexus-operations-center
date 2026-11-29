@@ -204,6 +204,34 @@ export type CustomerReturnAuthorization = z.infer<
   typeof CustomerReturnAuthorizationSchema
 >;
 
+export const CustomerReplacementLineSchema = z
+  .object({
+    salesOrderLineId: UuidSchema,
+    product: EnterpriseProductSummarySchema,
+    quantity: EnterpriseQuantitySchema,
+    version: EnterpriseVersionSchema,
+  })
+  .strict();
+export type CustomerReplacementLine = z.infer<
+  typeof CustomerReplacementLineSchema
+>;
+
+export const CustomerReplacementShipmentSchema = z
+  .object({
+    id: UuidSchema,
+    salesOrderId: UuidSchema,
+    deliveryId: UuidSchema,
+    verifiedAddressRef: UuidSchema,
+    status: z.literal('allocated'),
+    version: EnterpriseVersionSchema,
+    createdAt: IsoUtcTimestampSchema,
+    lines: z.array(CustomerReplacementLineSchema).max(100),
+  })
+  .strict();
+export type CustomerReplacementShipment = z.infer<
+  typeof CustomerReplacementShipmentSchema
+>;
+
 export const CustomerContextResponseSchema = z
   .object({
     sandboxId: UuidSchema,
@@ -221,6 +249,8 @@ export const CustomerContextResponseSchema = z
     priorCommunicationCount: z.number().int().min(0).max(100_000),
     returnAuthorizations: z.array(CustomerReturnAuthorizationSchema).max(20),
     returnAuthorizationsTruncated: z.boolean(),
+    replacementShipments: z.array(CustomerReplacementShipmentSchema).max(20),
+    replacementShipmentsTruncated: z.boolean(),
   })
   .strict();
 export type CustomerContextResponse = z.infer<typeof CustomerContextResponseSchema>;

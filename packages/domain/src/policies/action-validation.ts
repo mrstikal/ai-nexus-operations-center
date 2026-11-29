@@ -19,7 +19,8 @@ export type CompiledActionHandler =
   | 'message'
   | 'goods_receipt'
   | 'invoice_status'
-  | 'return_authorization';
+  | 'return_authorization'
+  | 'replacement_shipment';
 
 export interface CompiledActionRule {
   readonly handler: CompiledActionHandler;
@@ -67,6 +68,12 @@ export const ACTION_HANDLER_CATALOG = {
   },
   'enterprise.create_return_authorization': {
     handler: 'return_authorization',
+    approvalRoles: ['approver_ops'],
+    automaticAllowed: false,
+    financeThresholdApplies: false,
+  },
+  'enterprise.create_replacement_shipment': {
+    handler: 'replacement_shipment',
     approvalRoles: ['approver_ops'],
     automaticAllowed: false,
     financeThresholdApplies: false,

@@ -20096,7 +20096,8 @@
               "invoice",
               "customer",
               "delivery",
-              "return_authorization"
+              "return_authorization",
+              "replacement_shipment"
             ]
           },
           "entityId": {

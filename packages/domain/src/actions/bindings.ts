@@ -45,7 +45,7 @@ const OUTPUTS: Record<
   },
   shipmentId: {
     commandKind: 'enterprise.create_replacement_shipment',
-    entityType: 'shipment',
+    entityType: 'replacement_shipment',
   },
   returnAuthorizationId: {
     commandKind: 'enterprise.create_return_authorization',

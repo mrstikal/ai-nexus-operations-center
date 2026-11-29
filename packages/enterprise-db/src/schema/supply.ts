@@ -431,6 +431,7 @@ export const inventoryReservations = enterpriseSchema.table(
       .references(() => sandboxes.id),
     productId: uuid('product_id').notNull(),
     salesOrderId: uuid('sales_order_id'),
+    replacementShipmentId: uuid('replacement_shipment_id'),
     status: text('status').notNull(),
     quantity: integer('quantity').notNull(),
     version: integer('version').notNull(),

@@ -231,6 +231,10 @@ export const CreateReplacementShipmentPayloadSchema = z
   })
   .strict();
 
+export type CreateReplacementShipmentPayload = z.infer<
+  typeof CreateReplacementShipmentPayloadSchema
+>;
+
 export const ReturnLineSchema = z
   .object({
     lineId: UuidSchema,

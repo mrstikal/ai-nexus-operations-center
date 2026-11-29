@@ -268,9 +268,9 @@ customer's facts and no write route is added.
 
 Supported kinds are `enterprise.create_purchase_order`, `enterprise.send_message`,
 `enterprise.post_goods_receipt`, `enterprise.mark_invoice_reconciled`,
-`enterprise.hold_invoice` and `enterprise.create_return_authorization`. An unknown kind returns
-`NOT_FOUND`. The route kind must match `payloadTemplate.kind`; the body sandbox must match
-`X-Nexus-Sandbox-Id`.
+`enterprise.hold_invoice`, `enterprise.create_return_authorization` and
+`enterprise.create_replacement_shipment`. An unknown kind returns `NOT_FOUND`. The route kind must
+match `payloadTemplate.kind`; the body sandbox must match `X-Nexus-Sandbox-Id`.
 
 The JSON body is the accepted constant-payload transport envelope:
 
@@ -431,6 +431,32 @@ delivery, and it is not a refund. The command is ops-owned (`approver_ops` in th
 the same action revision/plan and item key replay the existing receipt without a second RMA.
 `GET /v1/customer-context` exposes the customer's prior RMAs with their lines after this migration.
 
+`enterprise.create_replacement_shipment` requires a sales-order base version and a payload with
+`orderId`, `deliveryId`, `verifiedAddressRef` and 1-100 `lines` of `{lineId, quantity}`. In the
+current model there is no separate customer delivery/address row, so both `deliveryId` and
+`verifiedAddressRef` must equal the delivered sales-order ID; anything else is
+`VALIDATION_FAILED`. The simulator derives the customer from the order and applies the same
+identity cross-check as the return command. Eligibility is recomputed from authoritative rows:
+
+- the customer is active and the order `delivered` with a delivery date;
+- the sandbox business date is at most `min(30, terms.replacementWindowDays)` calendar days after
+  delivery, and a non-positive replacement window is not replaceable (`CONFLICT`);
+- **confirmed damage** is the sum of authorized return lines with reason `damaged` for that order
+  line; a request above `min(delivered, confirmed damaged) - prior allocated replacements`
+  (`CONFLICT`, including `damage_not_confirmed` when nothing remains) is rejected;
+- unknown/duplicate lines are `VALIDATION_FAILED`;
+- available stock is `on_hand_quantity - sum(active reservations)` per product, checked while the
+  inventory rows of the requested products are locked; every enterprise command is already
+  serialized per sandbox by the transaction's advisory lock, so there is no concurrent oversell.
+  Insufficient stock is `CONFLICT` and writes nothing.
+
+A success inserts one `allocated` replacement shipment with its lines and one active inventory
+reservation per line (linked to the shipment), records one `replacement_shipment` entity change and
+emits one `enterprise.order.changed.v1` outbox row with `aggregate_type='replacement_shipment'`.
+On-hand quantity, money, invoices and the sales order are unchanged; the shipment is never marked
+delivered. The command is ops-owned; same-key replay returns the stored receipt without a second
+reservation, and `GET /v1/customer-context` exposes the customer's replacement history.
+
 ### `GET /v1/command-receipts/:idempotencyKey`
 
 The key is the composite value printed in `receipt.idempotencyKey`. An existing receipt is
@@ -446,7 +472,8 @@ Receipt fields are `id`, `sandboxId`, `idempotencyKey`, `commandKind`, `actionRe
 `authorizationValidUntil`, `baseExpectedVersions`, sorted `priorReceiptKeys`, `result`
 (`entityType`, `id`, `version`), `entityChanges`, and `createdAt`. A create result is a purchase
 order; a message result is a communication; a goods-receipt result is a delivery; an invoice
-disposition result is an invoice; a return authorization result is a return authorization.
+disposition result is an invoice; a return authorization result is a return authorization; a
+replacement result is a replacement shipment.
 
 The command endpoint is not exposed to AI tools, the browser or the Nexus application. F08
 accepts the command token only from the private test/operator caller; the application executor

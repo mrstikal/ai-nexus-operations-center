@@ -333,3 +333,30 @@ A success inserts one `authorized` RMA with its line reasons and emits an
 `enterprise.order.changed.v1` outbox row whose aggregate is the RMA. The existing customer context
 then lists the prior RMAs. Nothing is deleted, paid or returned to inventory; a failed command
 rolls back the RMA, receipt and outbox together.
+
+## C damaged-item replacement (F38)
+
+`enterprise.create_replacement_shipment` records one eligible replacement in `allocated` state and
+reserves stock; it never marks the shipment delivered, sends anything, changes money or returns the
+damaged item to inventory. The application proposes it only from the F36 customer context and the
+ops approval gate. The simulator independently recomputes eligibility:
+
+1. The customer must be active and the order delivered with a delivery date; the sandbox business
+   date must be at most `min(30, customer terms replacement window)` calendar days after delivery.
+2. Confirmed damage is the sum of authorized return-authorization lines with reason `damaged` for
+   the order line. The replacement quantity must not exceed the confirmed damaged quantity (capped
+   by the delivered line quantity) minus quantities already covered by allocated replacement
+   shipments, so a return and prior replacements cannot overlap into a double claim.
+3. Available stock is `on-hand minus active reservations`; the requested products' inventory rows
+   are locked while the command runs (commands are already serialized per sandbox) and a shortage is
+   a typed `CONFLICT` that writes nothing. Unknown/duplicate lines and a delivery/address reference
+   other than the delivered order are rejected before any write.
+4. Two concurrent replacements are serialized by the command transaction: one may reserve, the
+   second sees the prior replacement/reservation and is rejected rather than overselling.
+5. The payload is bound by the canonical item hash and the sales-order base version. Same-key replay
+   returns the stored receipt unchanged and creates no second shipment or reservation.
+
+A success creates the replacement shipment/lines, one active reservation per line linked to the
+shipment, and an `enterprise.order.changed.v1` outbox row; the customer context lists the replacement
+history. Cancellation is not part of this command: a later cancellation must not silently release a
+committed reservation.

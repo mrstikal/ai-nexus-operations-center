@@ -146,3 +146,120 @@ export function evaluateReturnEligibility(
   }
   return { eligible: true, lines: accepted };
 }
+
+export const MAX_REPLACEMENT_WINDOW_DAYS = 30;
+
+export interface ReplacementEligibilityLine {
+  readonly lineId: string;
+  readonly productId: string;
+  readonly deliveredQuantity: number;
+  /** Quantity confirmed damaged by an authorized return/damage record. */
+  readonly confirmedDamagedQuantity: number;
+  /** Quantity already covered by earlier replacement shipments. */
+  readonly priorReplacementQuantity: number;
+}
+
+export interface ReplacementRequestLine {
+  readonly lineId: string;
+  readonly quantity: number;
+}
+
+export type ReplacementIneligibilityReason =
+  | 'customer_inactive'
+  | 'order_not_delivered'
+  | 'missing_delivery_date'
+  | 'outside_replacement_window'
+  | 'terms_not_replaceable'
+  | 'unknown_line'
+  | 'duplicate_line'
+  | 'damage_not_confirmed'
+  | 'quantity_exceeded';
+
+export interface ReplacementEligibilityFailure {
+  readonly reason: ReplacementIneligibilityReason;
+  readonly lineId: string | null;
+  readonly availableQuantity: number | null;
+}
+
+export interface ReplacementEligibilityInput {
+  readonly businessEffectiveAt: string;
+  readonly deliveredAt: string | null;
+  readonly orderStatus: string;
+  readonly customerStatus: string;
+  readonly replacementWindowDays: number;
+  readonly lines: readonly ReplacementEligibilityLine[];
+  readonly requested: readonly ReplacementRequestLine[];
+}
+
+export type ReplacementEligibilityResult =
+  | {
+      readonly eligible: true;
+      readonly lines: readonly {
+        readonly lineId: string;
+        readonly productId: string;
+        readonly quantity: number;
+      }[];
+    }
+  | { readonly eligible: false; readonly failure: ReplacementEligibilityFailure };
+
+function replacementFailure(
+  reason: ReplacementIneligibilityReason,
+  lineId: string | null = null,
+  availableQuantity: number | null = null,
+): ReplacementEligibilityResult {
+  return { eligible: false, failure: { reason, lineId, availableQuantity } };
+}
+
+export function evaluateReplacementEligibility(
+  input: ReplacementEligibilityInput,
+): ReplacementEligibilityResult {
+  if (input.customerStatus !== 'active') {
+    return replacementFailure('customer_inactive');
+  }
+  if (input.orderStatus !== 'delivered') {
+    return replacementFailure('order_not_delivered');
+  }
+  if (input.deliveredAt === null) {
+    return replacementFailure('missing_delivery_date');
+  }
+  if (input.replacementWindowDays <= 0) {
+    return replacementFailure('terms_not_replaceable');
+  }
+  const ageDays = calendarDaysBetween(input.deliveredAt, input.businessEffectiveAt);
+  if (ageDays === null || ageDays < 0) {
+    return replacementFailure('outside_replacement_window');
+  }
+  const windowDays = Math.min(MAX_REPLACEMENT_WINDOW_DAYS, input.replacementWindowDays);
+  if (ageDays > windowDays) {
+    return replacementFailure('outside_replacement_window');
+  }
+
+  const linesById = new Map(input.lines.map((line) => [line.lineId, line]));
+  const requestedIds = new Set<string>();
+  const accepted: Array<{ lineId: string; productId: string; quantity: number }> = [];
+  for (const request of input.requested) {
+    const line = linesById.get(request.lineId);
+    if (!line) {
+      return replacementFailure('unknown_line', request.lineId);
+    }
+    if (requestedIds.has(request.lineId)) {
+      return replacementFailure('duplicate_line', request.lineId);
+    }
+    requestedIds.add(request.lineId);
+    const available =
+      Math.min(line.deliveredQuantity, line.confirmedDamagedQuantity) -
+      line.priorReplacementQuantity;
+    if (available <= 0) {
+      return replacementFailure('damage_not_confirmed', request.lineId, 0);
+    }
+    if (request.quantity > available) {
+      return replacementFailure('quantity_exceeded', request.lineId, available);
+    }
+    accepted.push({
+      lineId: line.lineId,
+      productId: line.productId,
+      quantity: request.quantity,
+    });
+  }
+  return { eligible: true, lines: accepted };
+}

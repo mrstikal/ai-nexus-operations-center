@@ -3648,9 +3648,33 @@
       ],
       "checkpoint": false,
       "unitTests": [],
-      "integrationTests": [],
+      "integrationTests": [
+        "tests/integration/f38-replacements.test.ts"
+      ],
       "e2eTests": [],
-      "artifacts": []
+      "artifacts": [
+        {
+          "path": "packages/enterprise-db/src/schema/replacements.ts",
+          "minBytes": 3000
+        },
+        {
+          "path": "packages/enterprise-db/migrations/0014_replacements.sql",
+          "minBytes": 3000
+        },
+        {
+          "path": "packages/domain/src/customer/eligibility.ts",
+          "minBytes": 5000
+        },
+        {
+          "path": "apps/enterprise-sim/src/commands/replacement-shipment.ts",
+          "minBytes": 8000
+        },
+        {
+          "path": "tests/integration/f38-replacements.test.ts",
+          "minBytes": 12000
+        }
+      ],
+      "requiresInfrastructure": true
     },
     {
       "id": "F39",

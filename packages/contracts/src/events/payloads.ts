@@ -85,6 +85,7 @@ export const EnterpriseChangePayloadSchema = z
       'customer',
       'delivery',
       'return_authorization',
+      'replacement_shipment',
     ]),
     entityId: EntityIdSchema,
     version: z.number().int().nonnegative().max(2_147_483_647),
