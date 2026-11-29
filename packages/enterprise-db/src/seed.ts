@@ -324,6 +324,44 @@ const InvoiceSchema = z
     },
   );
 
+const CustomerTermsSchema = z
+  .object({
+    id: Uuid,
+    customerId: Uuid,
+    returnWindowDays: z.number().int().min(0).max(60),
+    replacementWindowDays: z.number().int().min(0).max(60),
+    addressChangeBeforeDispatch: z.boolean(),
+    paymentTerms: z.string().min(1).max(200),
+    currency: z.literal('EUR'),
+    version: z.number().int().min(1).max(2_147_483_647),
+    createdAt: IsoUtc,
+    updatedAt: IsoUtc,
+  })
+  .strict();
+
+const CustomerCommunicationSchema = z
+  .object({
+    id: Uuid,
+    customerId: Uuid,
+    salesOrderId: Uuid.nullable(),
+    direction: z.enum(['inbound', 'outbound']),
+    channel: z.enum(['email', 'phone', 'portal']),
+    subject: z.string().min(1).max(200),
+    body: z.string().min(1).max(4000),
+    occurredAt: IsoUtc,
+    recordOrigin: z.enum(['seed_prior', 'runtime']),
+    seedTag: z.string().min(1).max(64).nullable(),
+    version: z.number().int().min(1).max(2_147_483_647),
+    createdAt: IsoUtc,
+    updatedAt: IsoUtc,
+  })
+  .strict()
+  .refine((value) => (value.recordOrigin === 'seed_prior') === (value.seedTag !== null), {
+    message: 'Only seeded prior communications carry a seed tag',
+    path: ['seedTag'],
+  });
+
+
 const VersionedFileSchema = z.object({ version: z.literal(1) }).strict();
 
 function fileSchema<T extends z.ZodType>(items: T) {
@@ -346,6 +384,8 @@ export interface SupplyFixtures {
   readonly reservations: readonly z.infer<typeof ReservationSchema>[];
   readonly deliveries: readonly z.infer<typeof DeliverySchema>[];
   readonly invoices: readonly z.infer<typeof InvoiceSchema>[];
+  readonly customerTerms: readonly z.infer<typeof CustomerTermsSchema>[];
+  readonly communications: readonly z.infer<typeof CustomerCommunicationSchema>[];
 }
 
 export const INITIAL_ENTERPRISE_SANDBOX = {
@@ -365,7 +405,11 @@ const EXPECTED_COUNTS = {
   reservations: 12,
   deliveries: 8,
   invoices: 10,
+  customerTerms: 12,
+  communications: 30,
 } as const;
+
+const SEED_COMMUNICATION_TAG = 'f36-prior-communications';
 
 function readJson(filePath: string): unknown {
   return JSON.parse(readFileSync(filePath, 'utf8')) as unknown;
@@ -719,6 +763,62 @@ function validateFixtureGraph(fixtures: SupplyFixtures): void {
       );
     }
   }
+
+  if (fixtures.customerTerms.length !== EXPECTED_COUNTS.customerTerms) {
+    throw new Error(
+      `Expected ${EXPECTED_COUNTS.customerTerms} customer term rows in the company fixtures`,
+    );
+  }
+  requireUnique(fixtures.customerTerms.map((row) => row.id), 'customer terms id');
+  const termsCustomers = new Set<string>();
+  for (const terms of fixtures.customerTerms) {
+    requirePresent(customers, terms.customerId, 'customer');
+    if (termsCustomers.has(terms.customerId)) {
+      throw new Error(`Duplicate customer terms for customer ${terms.customerId}`);
+    }
+    termsCustomers.add(terms.customerId);
+  }
+  if (termsCustomers.size !== fixtures.customers.length) {
+    throw new Error('Customer terms do not cover exactly one row per customer');
+  }
+
+  if (fixtures.communications.length !== EXPECTED_COUNTS.communications) {
+    throw new Error(
+      `Expected ${EXPECTED_COUNTS.communications} prior communications in the company fixtures`,
+    );
+  }
+  requireUnique(fixtures.communications.map((row) => row.id), 'communication id');
+  const businessEffectiveAt = Date.parse(INITIAL_ENTERPRISE_SANDBOX.businessEffectiveAt);
+  for (const communication of fixtures.communications) {
+    requirePresent(customers, communication.customerId, 'customer');
+    if (communication.salesOrderId !== null) {
+      const salesOrder = requirePresent(
+        salesOrders,
+        communication.salesOrderId,
+        'sales order',
+      );
+      if (salesOrder.customerId !== communication.customerId) {
+        throw new Error(
+          `Communication ${communication.id} references an order of another customer`,
+        );
+      }
+    }
+    if (communication.recordOrigin !== 'seed_prior') {
+      throw new Error(
+        `Seeded communication ${communication.id} must be tagged as a prior seed record`,
+      );
+    }
+    if (communication.seedTag !== SEED_COMMUNICATION_TAG) {
+      throw new Error(
+        `Seeded communication ${communication.id} must carry the ${SEED_COMMUNICATION_TAG} tag`,
+      );
+    }
+    if (Date.parse(communication.occurredAt) > businessEffectiveAt) {
+      throw new Error(
+        `Seeded communication ${communication.id} is after the sandbox business clock`,
+      );
+    }
+  }
 }
 
 export function loadSupplyFixtures(directory: string): SupplyFixtures {
@@ -758,6 +858,14 @@ export function loadSupplyFixtures(directory: string): SupplyFixtures {
     fileSchema(InvoiceSchema),
     path.join(directory, 'invoices.json'),
   );
+  const customerTerms = parseFile(
+    fileSchema(CustomerTermsSchema),
+    path.join(directory, 'customer-terms.json'),
+  );
+  const communications = parseFile(
+    fileSchema(CustomerCommunicationSchema),
+    path.join(directory, 'communications.json'),
+  );
 
   const fixtures: SupplyFixtures = {
     products: products.items,
@@ -770,6 +878,8 @@ export function loadSupplyFixtures(directory: string): SupplyFixtures {
     reservations: inventory.reservations,
     deliveries: deliveries.items,
     invoices: invoices.items,
+    customerTerms: customerTerms.items,
+    communications: communications.items,
   };
   validateFixtureGraph(fixtures);
   return fixtures;
@@ -1192,6 +1302,54 @@ export async function seedEnterpriseSupply(
       ]),
     );
 
+    const customerTermsInserted = await insertRows(
+      client,
+      `INSERT INTO enterprise.customer_terms
+         (id, sandbox_id, customer_id, return_window_days, replacement_window_days,
+          address_change_before_dispatch, payment_terms, currency, version,
+          created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+       ON CONFLICT (sandbox_id, id) DO NOTHING`,
+      fixtures.customerTerms.map((row) => [
+        row.id,
+        sandboxId,
+        row.customerId,
+        row.returnWindowDays,
+        row.replacementWindowDays,
+        row.addressChangeBeforeDispatch,
+        row.paymentTerms,
+        row.currency,
+        row.version,
+        row.createdAt,
+        row.updatedAt,
+      ]),
+    );
+
+    const communicationInserted = await insertRows(
+      client,
+      `INSERT INTO enterprise.customer_communications
+         (id, sandbox_id, customer_id, sales_order_id, direction, channel, subject,
+          body, occurred_at, record_origin, seed_tag, version, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+       ON CONFLICT (sandbox_id, id) DO NOTHING`,
+      fixtures.communications.map((row) => [
+        row.id,
+        sandboxId,
+        row.customerId,
+        row.salesOrderId,
+        row.direction,
+        row.channel,
+        row.subject,
+        row.body,
+        row.occurredAt,
+        row.recordOrigin,
+        row.seedTag,
+        row.version,
+        row.createdAt,
+        row.updatedAt,
+      ]),
+    );
+
     await client.query('COMMIT');
     return {
       sandboxId,
@@ -1212,6 +1370,8 @@ export async function seedEnterpriseSupply(
         invoices: invoiceInserted,
         invoiceLines: invoiceLineInserted,
         invoiceDocumentKeys: invoiceDocumentKeyInserted,
+        customerTerms: customerTermsInserted,
+        customerCommunications: communicationInserted,
       },
     };
   } catch (error) {

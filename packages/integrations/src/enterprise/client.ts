@@ -1,4 +1,5 @@
 import {
+  CustomerContextResponseSchema,
   EnterpriseAffectedOrdersResponseSchema,
   EnterpriseAlternativesResponseSchema,
   EnterpriseCommandReceiptSchema,
@@ -9,6 +10,7 @@ import {
   EnterpriseReceiptKeySchema,
   ErrorCodeSchema,
   GetAffectedOrdersArgsSchema,
+  GetCustomerContextArgsSchema,
   GetInventoryArgsSchema,
   GetInvoiceContextArgsSchema,
   GetPurchaseOrderArgsSchema,
@@ -16,6 +18,7 @@ import {
   ProblemSchema,
   TOOL_CORRELATION_PATTERN,
   UuidSchema,
+  type CustomerContextResponse,
   type EnterpriseAffectedOrdersResponse,
   type EnterpriseAlternativesResponse,
   type EnterpriseCommandReceipt,
@@ -24,6 +27,7 @@ import {
   type EnterpriseInvoiceContextResponse,
   type EnterprisePurchaseOrderResponse,
   type GetAffectedOrdersArgs,
+  type GetCustomerContextArgs,
   type GetInventoryArgs,
   type GetInvoiceContextArgs,
   type GetPurchaseOrderArgs,
@@ -592,6 +596,44 @@ export class EnterpriseReadHttpClient
       EnterpriseInvoiceContextResponseSchema,
       options,
     )) as EnterpriseInvoiceContextResponse;
+  }
+
+  async getCustomerContext(
+    input: GetCustomerContextArgs,
+    options: EnterpriseReadOptions,
+  ): Promise<CustomerContextResponse> {
+    const args = parseArguments(GetCustomerContextArgsSchema, input);
+    const pairs: [string, string][] = [];
+    if (args.customerId !== undefined) {
+      pairs.push(['customerId', args.customerId]);
+    }
+    if (args.customerReference !== undefined) {
+      pairs.push(['customerReference', args.customerReference]);
+    }
+    if (args.salesOrderId !== undefined) {
+      pairs.push(['salesOrderId', args.salesOrderId]);
+    }
+    if (args.salesOrderReference !== undefined) {
+      pairs.push(['salesOrderReference', args.salesOrderReference]);
+    }
+    if (args.customerVersion !== undefined) {
+      pairs.push(['customerVersion', String(args.customerVersion)]);
+    }
+    if (args.salesOrderVersion !== undefined) {
+      pairs.push(['salesOrderVersion', String(args.salesOrderVersion)]);
+    }
+    if (args.communicationCursor !== undefined) {
+      pairs.push(['communicationCursor', args.communicationCursor]);
+    }
+    if (args.communicationLimit !== undefined) {
+      pairs.push(['communicationLimit', String(args.communicationLimit)]);
+    }
+    return (await this.read(
+      'customer-context',
+      queryFor(pairs),
+      CustomerContextResponseSchema,
+      options,
+    )) as CustomerContextResponse;
   }
 }
 

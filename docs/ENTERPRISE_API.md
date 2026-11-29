@@ -1,9 +1,10 @@
-# NEXUS Enterprise Simulator API (F07-F08, F30)
+# NEXUS Enterprise Simulator API (F07-F08, F30, F36)
 
 Status: F07 exposes read-only purchase-order, inventory, affected-order and supplier-alternative
 facts. F08 adds the private command transport, purchase-order creation, simulated supplier
 messages, command receipts and an origin-tagged enterprise outbox. F30 adds the read-only
-invoice-context route over seeded deliveries and staged invoices. F31 adds the verified
+invoice-context route over seeded deliveries and staged invoices. F36 adds the read-only
+customer-context route over seeded customer terms and prior communications. F31 adds the verified
 goods-receipt command and F32 the finance-approved invoice reconciled/hold dispositions; they do
 not implement the application executor, approvals, automatic publishing, payments, returns,
 customer addresses or financial effects; those arrive in later stages.
@@ -235,6 +236,32 @@ purchase orders return `NOT_FOUND`; a stored `invoiceId` whose normalized number
 `CONFLICT`. F30 exposes no receipt or invoice-status command; F31 adds the goods-receipt command
 and F32 the invoice-status commands.
 
+### `GET /v1/customer-context?customerId=<uuid>|customerReference=<ref>[&salesOrderId=<uuid>|salesOrderReference=<ref>][&customerVersion=<n>][&salesOrderVersion=<n>][&communicationLimit=<1..50>][&communicationCursor=<opaque>]`
+
+Scenario-C read facts (F36). The route requires an exact customer identifier (ID or reference) and
+resolves only that active sandbox customer; a name or fuzzy query is never used. It returns the
+authoritative customer identity/version, the current customer terms (return window, replacement
+window, pre-dispatch address-change permission, payment terms, currency), the candidate sales orders
+(newest first, bounded to 20 with `candidateOrdersTruncated`), and a page of prior and runtime
+communications (newest first by `occurredAt, id`, bounded to 50).
+
+When a sales order ID or reference is supplied, `orderMatch` is `exact` and `salesOrder` includes all
+lines with product identity/version, quantity, unit price and version; `delivery` mirrors the
+order's shipped/delivered timestamps and lines. Without an order identifier, `orderMatch` is `exact`
+when exactly one candidate order exists, `ambiguous` when several exist (no order is selected), and
+`none` when the customer has no order. `customerVersion` and `salesOrderVersion` are optional exact
+guards: a mismatch returns `STALE_STATE`; `customerId` plus `customerReference` (or an order ID plus
+reference) that resolve to different records return `CONFLICT`; an order belonging to another
+customer returns `CONFLICT`; unknown customers/orders return `NOT_FOUND`. Unknown sandbox customers
+are never visible.
+
+`communications` merge seeded prior history (`enterprise.customer_communications`,
+`origin='seed_prior'`, tag `f36-prior-communications`) with runtime F08 customer sends
+(`enterprise.communications`, `origin='runtime'`), so seed count assertions use the tag, not the
+route total. `communicationNextCursor` is an opaque keyset cursor for the next page;
+`priorCommunicationCount` is the total across both sources. The response never contains another
+customer's facts and no write route is added.
+
 ## Command transport (F08)
 
 ### `POST /v1/commands/:kind`
@@ -403,13 +430,20 @@ and its command client belong to F13A. See
 ## Seed and fixture ownership
 
 `pnpm demo:init` runs both migration sets, seeds local identity accounts and then calls
-`seedEnterpriseSupply` from `@nexus/enterprise-db/seed`. The seed reads the seven JSON files in
+`seedEnterpriseSupply` from `@nexus/enterprise-db/seed`. The seed reads the nine JSON files in
 `fixtures/company/` and validates counts, references and cross-row consistency before writing.
 
 Baseline counts: 6 suppliers, 12 products, 12 customers, 24 agreements, 12 purchase orders,
-24 sales orders, 12 inventory rows and 12 reservations. The seed is deterministic and
-idempotent: every write uses a stable UUID with `ON CONFLICT DO NOTHING`, so a repeated run
-inserts zero rows. It never truncates or overwrites existing scenario records.
+24 sales orders, 12 inventory rows, 12 reservations, 8 deliveries, 10 staged invoices, 12 customer
+term rows and exactly 30 tagged prior communications. The seed is deterministic and idempotent:
+every write uses a stable UUID with `ON CONFLICT DO NOTHING`, so a repeated run inserts zero rows.
+It never truncates or overwrites existing scenario records.
+
+`customer-terms.json` covers exactly one current terms row per customer. `communications.json` has
+exactly 30 prior rows, all tagged `f36-prior-communications`, all with `record_origin='seed_prior'`,
+all before the sandbox business clock, and every optional order reference belongs to the same
+customer. Runtime F08 sends live in `enterprise.communications` and are not part of the seeded
+count; the customer-context read merges both sources.
 
 The fixture graph includes:
 
@@ -428,6 +462,7 @@ Read details for tables, keys, checks and grants are in [DATA_MODEL.md](DATA_MOD
 pnpm build
 pnpm verify:phase F08
 pnpm test:integration F07
+pnpm verify:phase F36
 pnpm demo:init
 ```
 

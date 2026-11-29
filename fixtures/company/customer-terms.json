@@ -1,0 +1,149 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "7a000000-0000-4000-8000-000000000001",
+      "customerId": "30000000-0000-4000-8000-000000000001",
+      "returnWindowDays": 30,
+      "replacementWindowDays": 30,
+      "addressChangeBeforeDispatch": true,
+      "paymentTerms": "Net 30 invoice terms",
+      "currency": "EUR",
+      "version": 1,
+      "createdAt": "2026-01-10T08:00:00Z",
+      "updatedAt": "2026-09-30T08:00:00Z"
+    },
+    {
+      "id": "7a000000-0000-4000-8000-000000000002",
+      "customerId": "30000000-0000-4000-8000-000000000002",
+      "returnWindowDays": 21,
+      "replacementWindowDays": 30,
+      "addressChangeBeforeDispatch": true,
+      "paymentTerms": "Net 30 invoice terms",
+      "currency": "EUR",
+      "version": 1,
+      "createdAt": "2026-01-10T08:05:00Z",
+      "updatedAt": "2026-09-30T08:05:00Z"
+    },
+    {
+      "id": "7a000000-0000-4000-8000-000000000003",
+      "customerId": "30000000-0000-4000-8000-000000000003",
+      "returnWindowDays": 14,
+      "replacementWindowDays": 21,
+      "addressChangeBeforeDispatch": true,
+      "paymentTerms": "Net 14 invoice terms",
+      "currency": "EUR",
+      "version": 1,
+      "createdAt": "2026-01-10T08:10:00Z",
+      "updatedAt": "2026-09-30T08:10:00Z"
+    },
+    {
+      "id": "7a000000-0000-4000-8000-000000000004",
+      "customerId": "30000000-0000-4000-8000-000000000004",
+      "returnWindowDays": 30,
+      "replacementWindowDays": 30,
+      "addressChangeBeforeDispatch": true,
+      "paymentTerms": "Net 30 invoice terms",
+      "currency": "EUR",
+      "version": 1,
+      "createdAt": "2026-01-10T08:15:00Z",
+      "updatedAt": "2026-09-30T08:15:00Z"
+    },
+    {
+      "id": "7a000000-0000-4000-8000-000000000005",
+      "customerId": "30000000-0000-4000-8000-000000000005",
+      "returnWindowDays": 21,
+      "replacementWindowDays": 30,
+      "addressChangeBeforeDispatch": true,
+      "paymentTerms": "Net 45 invoice terms",
+      "currency": "EUR",
+      "version": 1,
+      "createdAt": "2026-01-10T08:20:00Z",
+      "updatedAt": "2026-09-30T08:20:00Z"
+    },
+    {
+      "id": "7a000000-0000-4000-8000-000000000006",
+      "customerId": "30000000-0000-4000-8000-000000000006",
+      "returnWindowDays": 30,
+      "replacementWindowDays": 30,
+      "addressChangeBeforeDispatch": true,
+      "paymentTerms": "Net 30 invoice terms",
+      "currency": "EUR",
+      "version": 1,
+      "createdAt": "2026-01-10T08:25:00Z",
+      "updatedAt": "2026-09-30T08:25:00Z"
+    },
+    {
+      "id": "7a000000-0000-4000-8000-000000000007",
+      "customerId": "30000000-0000-4000-8000-000000000007",
+      "returnWindowDays": 30,
+      "replacementWindowDays": 30,
+      "addressChangeBeforeDispatch": true,
+      "paymentTerms": "Net 30 invoice terms",
+      "currency": "EUR",
+      "version": 1,
+      "createdAt": "2026-01-10T08:30:00Z",
+      "updatedAt": "2026-09-30T08:30:00Z"
+    },
+    {
+      "id": "7a000000-0000-4000-8000-000000000008",
+      "customerId": "30000000-0000-4000-8000-000000000008",
+      "returnWindowDays": 30,
+      "replacementWindowDays": 30,
+      "addressChangeBeforeDispatch": true,
+      "paymentTerms": "Net 30 invoice terms",
+      "currency": "EUR",
+      "version": 1,
+      "createdAt": "2026-01-10T08:35:00Z",
+      "updatedAt": "2026-09-30T08:35:00Z"
+    },
+    {
+      "id": "7a000000-0000-4000-8000-000000000009",
+      "customerId": "30000000-0000-4000-8000-000000000009",
+      "returnWindowDays": 21,
+      "replacementWindowDays": 21,
+      "addressChangeBeforeDispatch": true,
+      "paymentTerms": "Net 30 invoice terms",
+      "currency": "EUR",
+      "version": 1,
+      "createdAt": "2026-01-10T08:40:00Z",
+      "updatedAt": "2026-09-30T08:40:00Z"
+    },
+    {
+      "id": "7a000000-0000-4000-8000-000000000010",
+      "customerId": "30000000-0000-4000-8000-000000000010",
+      "returnWindowDays": 0,
+      "replacementWindowDays": 0,
+      "addressChangeBeforeDispatch": false,
+      "paymentTerms": "Prepaid only",
+      "currency": "EUR",
+      "version": 1,
+      "createdAt": "2026-01-10T08:45:00Z",
+      "updatedAt": "2026-09-30T08:45:00Z"
+    },
+    {
+      "id": "7a000000-0000-4000-8000-000000000011",
+      "customerId": "30000000-0000-4000-8000-000000000011",
+      "returnWindowDays": 14,
+      "replacementWindowDays": 30,
+      "addressChangeBeforeDispatch": true,
+      "paymentTerms": "Net 30 invoice terms",
+      "currency": "EUR",
+      "version": 1,
+      "createdAt": "2026-01-10T08:50:00Z",
+      "updatedAt": "2026-09-30T08:50:00Z"
+    },
+    {
+      "id": "7a000000-0000-4000-8000-000000000012",
+      "customerId": "30000000-0000-4000-8000-000000000012",
+      "returnWindowDays": 30,
+      "replacementWindowDays": 30,
+      "addressChangeBeforeDispatch": false,
+      "paymentTerms": "Net 60 invoice terms",
+      "currency": "EUR",
+      "version": 1,
+      "createdAt": "2026-01-10T08:55:00Z",
+      "updatedAt": "2026-09-30T08:55:00Z"
+    }
+  ]
+}

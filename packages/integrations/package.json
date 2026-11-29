@@ -39,6 +39,10 @@
     "./tools/reconciliation": {
       "types": "./dist/tools/reconciliation.d.ts",
       "default": "./dist/tools/reconciliation.js"
+    },
+    "./tools/customer-context": {
+      "types": "./dist/tools/customer-context.d.ts",
+      "default": "./dist/tools/customer-context.js"
     }
   },
   "scripts": {

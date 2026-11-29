@@ -1,4 +1,5 @@
 import type {
+  CustomerContextResponse,
   EnterpriseAffectedOrdersResponse,
   EnterpriseAlternativesResponse,
   EnterpriseCommandReceipt,
@@ -7,6 +8,7 @@ import type {
   EnterpriseInvoiceContextResponse,
   EnterprisePurchaseOrderResponse,
   GetAffectedOrdersArgs,
+  GetCustomerContextArgs,
   GetInventoryArgs,
   GetInvoiceContextArgs,
   GetPurchaseOrderArgs,
@@ -41,6 +43,10 @@ export interface EnterpriseReadPort {
     input: GetInvoiceContextArgs,
     options: EnterpriseReadOptions,
   ): Promise<EnterpriseInvoiceContextResponse>;
+  getCustomerContext(
+    input: GetCustomerContextArgs,
+    options: EnterpriseReadOptions,
+  ): Promise<CustomerContextResponse>;
 }
 
 export interface EnterpriseCommandOptions {

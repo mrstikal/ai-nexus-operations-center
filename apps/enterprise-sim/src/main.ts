@@ -13,13 +13,20 @@ import {
   ProblemFilter,
 } from './auth.js';
 import { CommandController } from './command-controller.js';
+import { CustomerReadController } from './customer-read-controller.js';
 import { FinanceReadController } from './finance-read-controller.js';
 import { ReadController } from './read-controller.js';
 import { ReceiptController } from './receipt-controller.js';
 import { enterpriseOutboxBroker, startEnterpriseOutbox, type EnterpriseOutboxRuntime } from './outbox.js';
 
 @Module({
-  controllers: [ReadController, FinanceReadController, CommandController, ReceiptController],
+  controllers: [
+    ReadController,
+    FinanceReadController,
+    CustomerReadController,
+    CommandController,
+    ReceiptController,
+  ],
   providers: [
     {
       provide: ENTERPRISE_DB_POOL,

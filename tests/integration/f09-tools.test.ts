@@ -838,6 +838,9 @@ describe('F09 enterprise client and authorized tool registry', () => {
       getInvoiceContext: async () => {
         throw new Error('F30 finance read is not part of the F09 fake port');
       },
+      getCustomerContext: async () => {
+        throw new Error('F36 customer read is not part of the F09 fake port');
+      },
     };
     const fakePortRegistry = createToolRegistry(
       createEnterpriseReadToolDefinitions(fakePort),
@@ -946,6 +949,9 @@ describe('F09 enterprise client and authorized tool registry', () => {
       },
       getInvoiceContext: async () => {
         throw new Error('F30 finance read is not part of the F09 fake port');
+      },
+      getCustomerContext: async () => {
+        throw new Error('F36 customer read is not part of the F09 fake port');
       },
     };
     const replacedRegistry = createToolRegistry(

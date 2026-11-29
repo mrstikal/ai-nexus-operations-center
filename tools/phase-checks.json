@@ -3563,9 +3563,45 @@
       ],
       "checkpoint": false,
       "unitTests": [],
-      "integrationTests": [],
+      "integrationTests": [
+        "tests/integration/f36-customer-context.test.ts"
+      ],
       "e2eTests": [],
-      "artifacts": []
+      "artifacts": [
+        {
+          "path": "packages/enterprise-db/src/schema/customer-terms.ts",
+          "minBytes": 4000
+        },
+        {
+          "path": "packages/enterprise-db/migrations/0012_customer_context.sql",
+          "minBytes": 1500
+        },
+        {
+          "path": "apps/enterprise-sim/src/customer-read-controller.ts",
+          "minBytes": 12000
+        },
+        {
+          "path": "packages/contracts/src/customer-resolution.ts",
+          "minBytes": 4000
+        },
+        {
+          "path": "packages/integrations/src/tools/customer-context.ts",
+          "minBytes": 1000
+        },
+        {
+          "path": "fixtures/company/customer-terms.json",
+          "minBytes": 2000
+        },
+        {
+          "path": "fixtures/company/communications.json",
+          "minBytes": 5000
+        },
+        {
+          "path": "tests/integration/f36-customer-context.test.ts",
+          "minBytes": 12000
+        }
+      ],
+      "requiresInfrastructure": true
     },
     {
       "id": "F37",

@@ -48,6 +48,8 @@ const fixtureFiles = [
   'inventory.json',
   'deliveries.json',
   'invoices.json',
+  'customer-terms.json',
+  'communications.json',
 ] as const;
 const SANDBOX_ID = INITIAL_ENTERPRISE_SANDBOX.id;
 const SUPPLIER_BALTIC = '10000000-0000-4000-8000-000000000001';

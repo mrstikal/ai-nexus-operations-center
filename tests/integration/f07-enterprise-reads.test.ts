@@ -44,6 +44,8 @@ const fixtureFiles = [
   'inventory.json',
   'deliveries.json',
   'invoices.json',
+  'customer-terms.json',
+  'communications.json',
 ] as const;
 const PRODUCT_MONITOR_27 = '20000000-0000-4000-8000-000000000001';
 const PRODUCT_MONITOR_32 = '20000000-0000-4000-8000-000000000002';
@@ -558,6 +560,8 @@ describe('F07 enterprise supply and sales read model', () => {
       invoices: 0,
       invoiceLines: 0,
       invoiceDocumentKeys: 0,
+      customerTerms: 0,
+      customerCommunications: 0,
     });
 
     const response = await apiGet(
