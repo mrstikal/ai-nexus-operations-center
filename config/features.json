@@ -1,8 +1,8 @@
 {
   "revision": "features-v1",
-  "consequentialLive": false,
+  "consequentialLive": true,
   "liveChat": true,
   "liveVision": false,
   "liveEmbeddings": false,
-  "liveReviewer": false
+  "liveReviewer": true
 }

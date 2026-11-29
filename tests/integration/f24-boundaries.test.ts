@@ -227,6 +227,7 @@ function stubDefinition(): WorkflowDefinition {
     enterprise: {} as never,
     retriever: {} as never,
     gateway: {} as never,
+    reviewer: {} as never,
     policySource: {} as never,
     proposals: {} as never,
     executor: {} as never,

@@ -14,6 +14,7 @@ import { ProposalService } from '@nexus/application/actions/proposals';
 import { ActionExecutor } from '@nexus/application/actions/executor';
 import { DocumentExtractionService } from '@nexus/application/documents/extract';
 import { LexicalKnowledgeRetriever } from '@nexus/application/knowledge/lexical-retriever';
+import { IndependentReviewService } from '@nexus/application/verification/independent-review';
 import {
   createSupplyTriggerMap,
   createSupplyWorkflowDefinition,
@@ -87,6 +88,7 @@ export function createSupplyScenarioRuntime(
       enterprise,
       retriever: new LexicalKnowledgeRetriever(createKnowledgeStore(db)),
       gateway,
+      reviewer: new IndependentReviewService(gateway),
       policySource,
       proposals: new ProposalService(
         createActionProposalStore(db),

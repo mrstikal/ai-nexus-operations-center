@@ -5,6 +5,7 @@ import type {
   SupplyDocumentContext,
   SupplyWorkflowStore,
 } from '@nexus/application/scenarios/supply/steps';
+import type { VerificationControlStore } from '@nexus/application/verification/disagreement';
 import { canonicalJsonSha256 } from '@nexus/domain/canonical-json';
 import type { NexusDb } from '../connection.js';
 import { appendAuditInTransaction } from './audit.js';
@@ -17,7 +18,9 @@ function asRows<T>(result: { rows: unknown[] }): T[] {
   return result.rows as T[];
 }
 
-export function createSupplyWorkflowStore(db: NexusDb): SupplyWorkflowStore {
+export function createSupplyWorkflowStore(
+  db: NexusDb,
+): SupplyWorkflowStore & VerificationControlStore {
   return {
     async loadCaseContext(
       sandboxId: string,
@@ -141,6 +144,7 @@ export function createSupplyWorkflowStore(db: NexusDb): SupplyWorkflowStore {
           WHERE sandbox_id = ${sandboxId}
             AND case_id = ${caseId}
             AND kind = 'human_input'
+            AND captured_facts ? 'fields'
           ORDER BY captured_at DESC, id DESC
           LIMIT 1
         `),
@@ -257,6 +261,126 @@ export function createSupplyWorkflowStore(db: NexusDb): SupplyWorkflowStore {
       return facts !== null && typeof facts === 'object' && !Array.isArray(facts)
         ? (facts as Record<string, unknown>)
         : null;
+    },
+
+    async loadLatestCaseArtifact(
+      sandboxId: string,
+      caseId: string,
+      artifact: string,
+    ): Promise<{
+      id: string;
+      capturedFacts: Record<string, unknown>;
+      createdAt: string;
+    } | null> {
+      const rows = asRows<Row>(
+        await db.execute(sql`
+          SELECT id, captured_facts, captured_at
+          FROM nexus.evidence
+          WHERE sandbox_id = ${sandboxId}
+            AND case_id = ${caseId}
+            AND captured_facts->>'artifact' = ${artifact}
+          ORDER BY captured_at DESC, id DESC
+          LIMIT 1
+        `),
+      );
+      const row = rows[0];
+      if (!row) {
+        return null;
+      }
+      const facts = row['captured_facts'];
+      const capturedAt = row['captured_at'];
+      return {
+        id: String(row['id']),
+        capturedFacts:
+          facts !== null && typeof facts === 'object' && !Array.isArray(facts)
+            ? (facts as Record<string, unknown>)
+            : {},
+        createdAt:
+          capturedAt instanceof Date
+            ? capturedAt.toISOString()
+            : String(capturedAt),
+      };
+    },
+
+    async findLatestRun(
+      sandboxId: string,
+      caseId: string,
+    ): Promise<{ runId: string; status: string } | null> {
+      const rows = asRows<Row>(
+        await db.execute(sql`
+          SELECT id, status FROM nexus.workflow_runs
+          WHERE sandbox_id = ${sandboxId} AND case_id = ${caseId}
+          ORDER BY created_at DESC, id DESC
+          LIMIT 1
+        `),
+      );
+      const row = rows[0];
+      return row
+        ? { runId: String(row['id']), status: String(row['status']) }
+        : null;
+    },
+
+    async activeSandboxId(): Promise<string | null> {
+      const rows = asRows<Row>(
+        await db.execute(sql`
+          SELECT sandbox_id FROM nexus.active_sandbox LIMIT 1
+        `),
+      );
+      const value = rows[0]?.['sandbox_id'];
+      return typeof value === 'string' ? value : null;
+    },
+
+    async findCommandReplay(input: {
+      sandboxId: string;
+      actor: Actor;
+      route: string;
+      idempotencyKey: string;
+    }): Promise<{ requestHash: string; response: unknown } | null> {
+      const rows = asRows<Row>(
+        await db.execute(sql`
+          SELECT request_hash, response
+          FROM nexus.action_command_idempotency
+          WHERE sandbox_id = ${input.sandboxId}
+            AND actor_kind = ${input.actor.kind}
+            AND actor_id = ${input.actor.id}
+            AND route = ${input.route}
+            AND idempotency_key = ${input.idempotencyKey}
+          LIMIT 1
+        `),
+      );
+      const row = rows[0];
+      return row
+        ? {
+            requestHash: String(row['request_hash']),
+            response: row['response'],
+          }
+        : null;
+    },
+
+    async recordCommandReplay(input: {
+      sandboxId: string;
+      actor: Actor;
+      route: string;
+      idempotencyKey: string;
+      requestHash: string;
+      resourceType: string;
+      resourceId: string;
+      response: unknown;
+    }): Promise<void> {
+      await db.execute(sql`
+        INSERT INTO nexus.action_command_idempotency (
+          sandbox_id, actor_kind, actor_id, route, idempotency_key,
+          request_hash, resource_type, resource_id, response, created_at
+        ) VALUES (
+          ${input.sandboxId}, ${input.actor.kind}, ${input.actor.id},
+          ${input.route}, ${input.idempotencyKey}, ${input.requestHash},
+          ${input.resourceType}, ${input.resourceId},
+          ${JSON.stringify(input.response)}::jsonb, clock_timestamp()
+        )
+        ON CONFLICT (
+          sandbox_id, actor_kind, actor_id, route, idempotency_key
+        ) DO NOTHING
+      `);
     },
 
     async findWaitingRun(sandboxId: string, caseId: string) {

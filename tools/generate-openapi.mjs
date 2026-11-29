@@ -83,6 +83,9 @@ const {
   KnowledgeSearchRequestSchema,
   KnowledgeSearchResponseSchema,
   KnowledgeVersionSchema,
+  VerificationDisagreementRequestSchema,
+  VerificationDisagreementResponseSchema,
+  VerificationViewSchema,
   LoginRequestSchema,
   NoActionInputSchema,
   NoActionResponseSchema,
@@ -1649,6 +1652,100 @@ function registerDemoPaths(registry) {
   });
 }
 
+function registerVerificationPaths(registry) {
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/cases/{caseId}/verification',
+    tags: ['verification'],
+    summary: 'Read the latest independent-review outcome for a case',
+    security: [{ sessionCookie: [] }],
+    request: {
+      params: z.object({ caseId: UuidSchema }),
+    },
+    responses: {
+      200: {
+        description: 'Typed verification outcome and allowed resolutions',
+        content: {
+          'application/json': { schema: VerificationViewSchema },
+        },
+      },
+      400: {
+        description: 'Invalid case id',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      403: {
+        description: 'Viewer role required',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      404: {
+        description: 'Case or run not found',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      503: {
+        description: 'Verification storage unavailable',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/cases/{caseId}/verification/disagreement',
+    tags: ['verification'],
+    summary:
+      'Record a human disagreement and resume the blocked verification wait',
+    security: [{ sessionCookie: [] }],
+    request: {
+      headers: z.object({
+        Origin: z.string(),
+        'X-CSRF-Token': z.string(),
+        'Idempotency-Key': z.string(),
+      }),
+      params: z.object({ caseId: UuidSchema }),
+      body: {
+        content: {
+          'application/json': { schema: VerificationDisagreementRequestSchema },
+        },
+      },
+    },
+    responses: {
+      200: {
+        description: 'Recorded disagreement and resume status',
+        content: {
+          'application/json': { schema: VerificationDisagreementResponseSchema },
+        },
+      },
+      400: {
+        description: 'Invalid body, case id or idempotency key',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      403: {
+        description: 'Operator role, origin, CSRF or safety override check failed',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      404: {
+        description: 'Case or run not found',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      409: {
+        description: 'Run not waiting, no blocking review or idempotency mismatch',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      503: {
+        description: 'Verification storage unavailable',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
+}
+
 function registerAdminPaths(registry) {
   const RuntimeCapabilitiesSchema = z
     .object({
@@ -1824,6 +1921,7 @@ export function generateOpenApiDocument() {
   registerDocumentPaths(registry);
   registerKnowledgePaths(registry);
   registerDemoPaths(registry);
+  registerVerificationPaths(registry);
   registerAdminPaths(registry);
   const generator = new OpenApiGeneratorV31(registry.definitions);
   const document = generator.generateDocument({
@@ -1850,10 +1948,10 @@ export function generateOpenApiDocument() {
   }
 
   document['x-nexus-implementation-status'] = {
-    stage: 'F25',
+    stage: 'F28',
     contracts: 'declared-and-frozen',
-    httpControllers: 'auth, case reads, durable case intake, proposal create/edit/read, human decisions/clarification/reanalysis, no-action control, run control and run read/SSE, document upload/list/detail/content and extraction corrections, knowledge catalog/ingest/publication/revocation and lexical search, replay demo catalog and launch, runtime capabilities and model configuration admin',
-    openapiPaths: 'auth, sandbox, case/evidence reads, case intake, proposal create/edit/read, human decision/clarification/reanalysis/no-action control, run control, run detail/event pages and persisted SSE, document upload/list/detail/content and extraction correction, knowledge catalog/ingest/publication/revocation and lexical search, replay demo catalog and launch, runtime capabilities and model configuration admin; later controllers are declared in their owner stages',
+    httpControllers: 'auth, case reads, durable case intake, proposal create/edit/read, human decisions/clarification/reanalysis, no-action control, run control and run read/SSE, document upload/list/detail/content and extraction corrections, knowledge catalog/ingest/publication/revocation and lexical search, replay demo catalog and launch, verification review read and disagreement, runtime capabilities and model configuration admin',
+    openapiPaths: 'auth, sandbox, case/evidence reads, case intake, proposal create/edit/read, human decision/clarification/reanalysis/no-action control, run control, run detail/event pages and persisted SSE, document upload/list/detail/content and extraction correction, knowledge catalog/ingest/publication/revocation and lexical search, replay demo catalog and launch, verification review read and disagreement, runtime capabilities and model configuration admin; later controllers are declared in their owner stages',
   };
 
   return document;

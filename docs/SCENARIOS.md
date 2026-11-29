@@ -114,7 +114,8 @@ verifies a structured recommendation before it can become an executable proposal
   selects, not from the canonical best option in the impact record.
 
 Verification is pure and uses no model call. F20 calls it in `supply-v1` before proposing an
-action DAG; F28 adds the independent live reviewer on top, never replacing these checks.
+action DAG; F28 adds the independent reviewer after it, never replacing these checks and never
+allowing a reviewer or human to overrule a deterministic failure.
 
 ### supply-v1 workflow (F20)
 
@@ -122,8 +123,13 @@ The supply workflow composes only existing services: the case's extracted source
 human input overrides), exact enterprise reads, the F19 calculation and verifier, F18 lexical
 policy retrieval and the shared replay/live gateway. Steps are `validate_source` ->
 `match_enterprise` -> `read_enterprise` -> `calculate` -> `retrieve_policy` ->
-`compose_recommendation` -> `verify` -> `propose` -> (`approval` wait) -> `execute` ->
-`summarize`. Missing or ambiguous identity/fields produce a registered human-input wait recorded
+`compose_recommendation` -> `verify` -> `independent_review` -> `propose` -> (`approval` wait) ->
+`execute` -> `summarize`. `independent_review` skips routine replay recommendations and invokes the
+`verify` role once for a live consequential, contradictory or uncertain analysis; a disputed,
+insufficient or unavailable review is a human-input wait with the typed reason, and only an
+interpretive acknowledgement or a correction/reanalysis can release it. A proposal cannot be
+created while that review is blocking. Missing or ambiguous identity/fields produce a registered
+human-input wait recorded
 as `human_input` evidence and resumed through `POST /api/v1/cases/{caseId}/input`. An infeasible
 or policy-unavailable result fails the run and escalates without a business write. A feasible
 wait-and-notify outcome produces an approval-gated notification without a purchase order. A

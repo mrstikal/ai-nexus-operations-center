@@ -510,6 +510,18 @@ function dependencies(gateway: ModelGatewayPort) {
       }),
       retriever: new LexicalKnowledgeRetriever(createKnowledgeStore(workerDb)),
       gateway,
+      reviewer: {
+        async review() {
+          return {
+            status: 'supported' as const,
+            verdict: 'supported' as const,
+            findings: [],
+            evidenceIds: [],
+            blockedReason: null,
+            reviewer: null,
+          };
+        },
+      },
       policySource,
       proposals: new ProposalService(
         createActionProposalStore(workerDb),

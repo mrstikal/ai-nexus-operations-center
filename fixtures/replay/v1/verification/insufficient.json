@@ -1,0 +1,53 @@
+{
+  "recordId": "verification-insufficient",
+  "request": {
+    "role": "verify",
+    "capabilities": [
+      "structured_json"
+    ],
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "kind": "text",
+            "text": "Independently review the supply recommendation against the supplied evidence. Return supported, disputed or insufficient with exact evidence ids. Do not approve or execute the action.\n{\"allowedEvidenceIds\":[\"00000000-0000-4000-8000-000000000040\",\"00000000-0000-4000-8000-000000000050\"],\"calculation\":{\"infeasible\":false,\"inputHash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"noProcurementRequired\":false,\"options\":[],\"resultHash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"ruleVersion\":\"supply-v1\",\"shortages\":[],\"waitingOption\":{\"feasible\":false,\"revisedArrivalAt\":null}},\"documentFields\":{\"purchase_order_number\":\"PO-2026-1001\",\"supplier_name\":\"Baltic Components OU\"},\"policyExcerpts\":[\"Purchases above EUR 500 require finance approval.\"],\"recommendation\":{\"claims\":[],\"draft\":{\"body\":\"We are updating your delivery schedule.\",\"recipientKind\":\"customer\",\"subject\":\"Delivery update\"},\"findings\":[{\"kind\":\"interpretation\",\"text\":\"The plan covers the shortage.\"}],\"missingFields\":[],\"optionIds\":[\"option-1\"],\"recommendedOptionId\":\"option-1\",\"uncertainties\":[\"The revised quantity is not confirmed.\"]}}"
+          }
+        ]
+      }
+    ],
+    "outputSchemaId": "verification.review.v1",
+    "allowedToolNames": [],
+    "workflowRunId": null,
+    "budgetAccountId": "00000000-0000-4000-8000-000000000030",
+    "maxOutputTokens": 1000,
+    "stream": false
+  },
+  "promptVersion": "1e8355bb4a888dd48f0901af065a5be7e6c59a871578fbd138a2deb86b18fa28",
+  "configRevision": "models-default-2026-11-26",
+  "schemaVersion": 1,
+  "route": {
+    "provider": "replay",
+    "model": "replay-v1"
+  },
+  "outcome": {
+    "kind": "success",
+    "output": {
+      "verdict": "insufficient",
+      "findings": [
+        {
+          "code": "MISSING_EVIDENCE",
+          "evidenceIds": [],
+          "message": "The revised quantity has no authoritative source."
+        }
+      ],
+      "missingFields": [
+        "revised_quantity"
+      ]
+    },
+    "recordedUsage": {
+      "inputTokens": 400,
+      "outputTokens": 80
+    }
+  }
+}

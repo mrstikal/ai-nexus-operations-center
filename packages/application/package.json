@@ -251,6 +251,18 @@
     "./knowledge/embedding-jobs": {
       "types": "./dist/knowledge/embedding-jobs.d.ts",
       "default": "./dist/knowledge/embedding-jobs.js"
+    },
+    "./verification/review-policy": {
+      "types": "./dist/verification/review-policy.d.ts",
+      "default": "./dist/verification/review-policy.js"
+    },
+    "./verification/independent-review": {
+      "types": "./dist/verification/independent-review.d.ts",
+      "default": "./dist/verification/independent-review.js"
+    },
+    "./verification/disagreement": {
+      "types": "./dist/verification/disagreement.d.ts",
+      "default": "./dist/verification/disagreement.js"
     }
   },
   "scripts": {

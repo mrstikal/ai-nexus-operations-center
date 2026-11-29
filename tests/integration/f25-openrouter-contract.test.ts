@@ -699,7 +699,7 @@ describe('F25 OpenRouter adapter and live preflight', () => {
     ).get();
     expect(ready.liveReady).toBe(true);
     expect(ready.mode).toBe('live');
-    expect(ready.consequentialLive).toBe(false);
+    expect(ready.consequentialLive).toBe(true);
 
     const expired = await new RuntimeCapabilitiesService(
       {

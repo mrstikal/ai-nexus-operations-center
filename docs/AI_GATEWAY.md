@@ -3,7 +3,8 @@
 This document defines the shared model boundary introduced in F14. It applies to every workflow,
 document job, assistant run and evaluation that uses an AI role. F14 implements the replay mode,
 versioned role configuration, validated outputs and durable budget accounting. The live OpenRouter
-adapter and its preflight belong to F25; OCR/vision belongs to F26; embeddings belong to F27.
+adapter and its preflight belong to F25; OCR/vision belongs to F26; embeddings belong to F27; the
+independent reviewer and live admission gate belong to F28.
 
 ## Roles and Output Schemas
 
@@ -237,11 +238,12 @@ Activation requires every route check, a current snapshot and a `privacy_zdr_onl
 attestation. The attestation is an admin statement about the OpenRouter account/guardrail settings
 being ZDR-only, not a programmatic proof; the documented legal/CSAM exceptions remain.
 
-`config/features.json` keeps `consequentialLive = false` until F28. Runtime availability intersects
-the installed adapter, the worker-recorded key presence, an active unexpired validation, the
-privacy attestation and the feature flags. The browser mode slot shows `Replay`, `Live preflight`
-or the exact disabled reason and the sandbox business date; a key alone never enables live mode and
-a live failure is never relabeled as replay.
+`config/features.json` sets `consequentialLive = true` after F28 wired the independent reviewer into
+`supply-v1`. Runtime availability intersects the installed adapter, the worker-recorded key presence,
+an active unexpired validation, the privacy attestation and the feature flags. The browser mode slot
+shows `Replay`, `Live preflight` or the exact disabled reason and the sandbox business date; a key
+alone never enables live mode and a live failure is never relabeled as replay. F28 enables live
+consequential execution structurally; live quality is still unverified.
 
 Key/privacy setup: set `OPENROUTER_API_KEY` in the worker/gateway-adapter environment only (never in
 the API, the browser, prompts, logs or repository); review the OpenRouter provider-routing and ZDR
@@ -257,3 +259,35 @@ consent to spend: no paid smoke or evaluation runs in F25, and F54 owns the budg
 - A global configured fallback cannot cover the embedding role in the current config schema, so the
   checked-in live candidate uses no global fallback; F25 tests the fallback path with a chat-only
   config.
+
+## Independent Reviewer and Live Admission (F28)
+
+`packages/application/src/verification/review-policy.ts` decides whether a review is required. A
+routine validated classification, extraction or internal note never triggers one. An analysis is
+reviewed when it is a live consequential recommendation, when its evidence contradicts another
+source, or when an uncertain interpretation affects the action. Replay with straightforward facts
+stays on the deterministic path and makes no reviewer call.
+
+`IndependentReviewService` uses the separate `verify` role and the frozen `verification.review.v1`
+schema (`supported`, `disputed` or `insufficient`). It sends one bounded typed payload containing the
+recommendation, the calculation summary, bounded policy excerpts, document fields and the allowed
+evidence ids; no credentials, raw documents or tool arguments are included. Exactly one provider
+call is made per decision, with no retry loop, recursion or fallback verdict. A timeout, budget
+failure or invalid output is `unavailable` and blocks the affected action; a finding that cites an
+evidence id outside the allowed set is rejected as `FORGED_EVIDENCE`.
+
+`supply-v1` adds an `independent_review` step after the deterministic `verify` and before `propose`.
+A disputed, insufficient or unavailable review is a `human_input` wait with the typed reason, so no
+proposal or execution can be reached. The immutable review artifact is an `ai_recommendation`
+evidence row; the API exposes `GET /api/v1/cases/{caseId}/verification` and
+`POST /api/v1/cases/{caseId}/verification/disagreement`. A human may acknowledge only a non-safety
+interpretive dispute; identity, arithmetic, authorization, policy, permission, budget and
+stale/forged evidence findings remain blocking, and an insufficient review always requires a
+correction or a new analysis. A disagreement never approves a plan. Correction and reanalysis mark
+the analysis invalid and rerun the reads, calculation, policy retrieval, recommendation, deterministic
+verification and one fresh review before a proposal can be created.
+
+Deterministic verification remains authoritative: a failed `verify` step ends the run before the
+reviewer is consulted, so no reviewer verdict or human acknowledgement can overrule it. F28 proves
+the gate structurally and in replay; live A is enabled but not empirically quality-validated, and
+the specialized verification panel is F29.

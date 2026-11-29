@@ -405,6 +405,15 @@
       "@nexus/application/knowledge/embedding-jobs": [
         "./packages/application/src/knowledge/embedding-jobs.ts"
       ],
+      "@nexus/application/verification/review-policy": [
+        "./packages/application/src/verification/review-policy.ts"
+      ],
+      "@nexus/application/verification/independent-review": [
+        "./packages/application/src/verification/independent-review.ts"
+      ],
+      "@nexus/application/verification/disagreement": [
+        "./packages/application/src/verification/disagreement.ts"
+      ],
       "@nexus/domain/evaluation/retrieval-metrics": [
         "./packages/domain/src/evaluation/retrieval-metrics.ts"
       ],

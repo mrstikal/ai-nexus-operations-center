@@ -11,6 +11,7 @@ import { IngressModule } from './ingress/module.js';
 import { KnowledgeModule } from './knowledge/module.js';
 import { ProposalsModule } from './proposals/module.js';
 import { RunsModule } from './runs/module.js';
+import { VerificationModule } from './verification/module.js';
 import { ProblemFilter } from './errors.js';
 
 export const HEALTH_PROVIDER = 'NEXUS_HEALTH_PROVIDER';
@@ -56,6 +57,7 @@ export class HealthController {
     KnowledgeModule,
     RunsModule,
     ProposalsModule,
+    VerificationModule,
   ],
   controllers: [HealthController],
   providers: [

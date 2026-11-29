@@ -8,7 +8,9 @@ import type {
   SupplyCalculationResult,
   SupplyProcurementOption,
   SupplyRecommendationClaim,
+  VerificationResolution,
 } from '@nexus/contracts';
+import { VerificationReviewArtifactSchema } from '@nexus/contracts';
 import { canonicalJsonSha256 } from '@nexus/domain/canonical-json';
 import { parseMinor } from '@nexus/domain/money';
 import { calculateSupply } from '@nexus/domain/supply/calculate';
@@ -27,6 +29,9 @@ import {
   type CitedEvidenceRecord,
 } from '../../verification/citations.js';
 import { verifySupplyRecommendation } from '../../verification/deterministic.js';
+import type { IndependentReviewPort } from '../../verification/independent-review.js';
+import { evaluateReviewPolicy } from '../../verification/review-policy.js';
+import { resolveDisagreement } from '../../verification/disagreement.js';
 import type {
   WorkflowDefinition,
   StepExecution,
@@ -110,6 +115,11 @@ export interface SupplyRecommendationArtifact {
     readonly recipientKind: 'supplier' | 'customer';
   };
   readonly findingsText: string;
+  readonly findings: readonly { readonly kind: string; readonly text: string }[];
+  readonly findingKinds: readonly string[];
+  readonly uncertainties: readonly string[];
+  readonly missingFields: readonly string[];
+  readonly mode: 'replay' | 'live';
   readonly model?: unknown;
 }
 
@@ -156,6 +166,15 @@ export interface SupplyWorkflowStore {
     runId: string,
     artifact: string,
   ): Promise<Record<string, unknown> | null>;
+  loadLatestCaseArtifact(
+    sandboxId: string,
+    caseId: string,
+    artifact: string,
+  ): Promise<{
+    readonly id: string;
+    readonly capturedFacts: Record<string, unknown>;
+    readonly createdAt: string;
+  } | null>;
   findWaitingRun(
     sandboxId: string,
     caseId: string,
@@ -190,6 +209,7 @@ export interface SupplyWorkflowDependencies {
   readonly enterprise: EnterpriseReadPort;
   readonly retriever: KnowledgeRetriever;
   readonly gateway: ModelGatewayPort;
+  readonly reviewer: IndependentReviewPort;
   readonly policySource: PolicyBundleSource;
   readonly proposals: ProposalService;
   readonly executor: Pick<ActionExecutor, 'processOnce' | 'preflight'>;
@@ -256,11 +276,29 @@ function wait(prompt: string, value: Record<string, string | number | boolean | 
   };
 }
 
-function failure(errorClass: string): StepExecution {
-  return { status: 'permanent_failure', errorClass };
+function reviewBlockedPrompt(review: {
+  readonly status: string;
+  readonly verdict: string | null;
+  readonly findings: readonly { readonly code: string }[];
+  readonly blockedReason: string | null;
+}): string {
+  const codes = review.findings
+    .slice(0, 3)
+    .map((finding) => finding.code)
+    .join(', ');
+  const verdict = review.verdict === null ? '' : ` (${review.verdict})`;
+  const reason =
+    review.blockedReason === null ? '' : `: ${review.blockedReason}`;
+  const detail = codes === '' ? '' : ` Findings: ${codes}.`;
+  return `Independent review ${review.status}${verdict}${reason}.${detail} Correct the input or request reanalysis. An acknowledgement is allowed only for a non-safety interpretive dispute.`.slice(
+    0,
+    2000,
+  );
 }
 
-function retry(errorClass: string): StepExecution {
+function failure(errorClass: string): StepExecution {
+  return { status: 'permanent_failure', errorClass };
+}function retry(errorClass: string): StepExecution {
   return { status: 'retryable_failure', errorClass };
 }
 
@@ -400,7 +438,7 @@ export function buildRecommendationMessages(input: {
 export function createSupplyWorkflowDefinition(
   dependencies: SupplyWorkflowDependencies,
 ): WorkflowDefinition {
-  const { store, enterprise, retriever, gateway, policySource, proposals, executor } =
+  const { store, enterprise, retriever, gateway, reviewer, policySource, proposals, executor } =
     dependencies;
   const extraction = dependencies.extraction;
 
@@ -1147,7 +1185,9 @@ export function createSupplyWorkflowDefinition(
             subject: string;
             body: string;
           }>;
-          findings: Array<{ text: string }>;
+          findings: Array<{ kind: string; text: string }>;
+          uncertainties?: string[];
+          missingFields?: string[];
         };
         const recommendedAlias = recommendation.recommendedOptionId;
         const actualOptionId =
@@ -1202,6 +1242,22 @@ export function createSupplyWorkflowDefinition(
               .map((finding) => finding.text)
               .join(' ')
               .slice(0, 2000),
+            findings: recommendation.findings
+              .map((finding) => ({
+                kind: finding.kind,
+                text: finding.text.slice(0, 1000),
+              }))
+              .slice(0, 50),
+            findingKinds: recommendation.findings
+              .map((finding) => finding.kind)
+              .slice(0, 50),
+            uncertainties: (recommendation.uncertainties ?? [])
+              .map((entry) => entry.slice(0, 1000))
+              .slice(0, 20),
+            missingFields: (recommendation.missingFields ?? [])
+              .map((entry) => entry.slice(0, 100))
+              .slice(0, 50),
+            mode: result.provider === 'replay' ? 'replay' : 'live',
             model: {
               provider: result.provider,
               model: result.model,
@@ -1308,6 +1364,473 @@ export function createSupplyWorkflowDefinition(
       },
     },
     {
+      key: 'independent_review',
+      kind: 'read',
+      dependsOn: [
+        'validate_source',
+        'calculate',
+        'compose_recommendation',
+        'verify',
+        'retrieve_policy',
+      ],
+      maxAttempts: 1,
+      timeoutMs: 60_000,
+      execute: async (context) => {
+        type LoadedRecommendation = {
+          readonly calculationFacts: {
+            readonly result: SupplyCalculationResult;
+            readonly inputHash: string;
+            readonly resultHash: string;
+          };
+          readonly recommendation: SupplyRecommendationArtifact;
+        };
+        const loadRecommendation = async (
+          recommendationEvidenceId: string,
+          calculationEvidenceId: string,
+        ): Promise<LoadedRecommendation | null> => {
+          const calculationRecord = await store.loadArtifact(
+            context.sandboxId,
+            calculationEvidenceId,
+          );
+          const recommendationRecord = await store.loadArtifact(
+            context.sandboxId,
+            recommendationEvidenceId,
+          );
+          if (!calculationRecord || !recommendationRecord) {
+            return null;
+          }
+          return {
+            calculationFacts: calculationRecord.capturedFacts as unknown as {
+              result: SupplyCalculationResult;
+              inputHash: string;
+              resultHash: string;
+            },
+            recommendation:
+              recommendationRecord.capturedFacts as unknown as SupplyRecommendationArtifact,
+          };
+        };
+        let policyEvidenceIds = String(
+          context.dependencies['retrieve_policy']?.['policyEvidenceIds'] ?? '',
+        )
+          .split(',')
+          .filter(Boolean);
+        const policyTexts: string[] = [];
+        for (const evidenceId of policyEvidenceIds) {
+          const evidence = await store.loadArtifact(context.sandboxId, evidenceId);
+          const facts = evidence?.capturedFacts as { text?: unknown } | undefined;
+          if (typeof facts?.text === 'string') {
+            policyTexts.push(facts.text);
+          }
+        }
+        policyTexts.sort((left, right) => left.localeCompare(right));
+        const validateSource = context.dependencies['validate_source'] ?? {};
+        const sourceEvidenceIds = String(
+          validateSource['sourceEvidenceIds'] ?? '',
+        )
+          .split(',')
+          .filter(Boolean);
+        const documentFields: Record<string, string> = {
+          supplier_name: String(validateSource['supplierName'] ?? ''),
+          purchase_order_number: String(
+            validateSource['purchaseOrderReference'] ?? '',
+          ),
+          delivery_date: String(validateSource['revisedArrivalAt'] ?? ''),
+          revised_quantity: String(validateSource['revisedQuantity'] ?? ''),
+        };
+        let calculationEvidenceId = String(
+          context.dependencies['calculate']?.['calculationEvidenceId'] ?? '',
+        );
+        let recommendationEvidenceId = String(
+          context.dependencies['compose_recommendation']?.[
+            'recommendationEvidenceId'
+          ] ?? '',
+        );
+        let loaded = await loadRecommendation(
+          recommendationEvidenceId,
+          calculationEvidenceId,
+        );
+        if (!loaded) return failure('EVIDENCE_MISSING');
+        const decide = (current: LoadedRecommendation) => {
+          const recommendation = current.recommendation;
+          const consequential =
+            recommendation.optionIds.length > 0 ||
+            recommendation.draft.body.trim() !== '';
+          const uncertainInterpretation =
+            recommendation.uncertainties.length > 0 ||
+            recommendation.missingFields.length > 0 ||
+            recommendation.findingKinds.includes('unresolved');
+          return evaluateReviewPolicy({
+            kind: 'analysis',
+            mode: recommendation.mode,
+            consequential,
+            contradictoryEvidence: false,
+            uncertainInterpretation,
+          });
+        };
+        let decision = decide(loaded);
+        if (!decision.required) {
+          return output({
+            status: 'not_required',
+            verdict: '',
+            reviewEvidenceId: '',
+            reasons: '',
+          });
+        }
+        const existingArtifact = await store.loadLatestCaseArtifact(
+          context.sandboxId,
+          context.caseId,
+          'verification_review',
+        );
+        const existingReview = existingArtifact
+          ? VerificationReviewArtifactSchema.safeParse(
+              existingArtifact.capturedFacts,
+            )
+          : null;
+        if (
+          existingArtifact &&
+          existingReview?.success &&
+          existingReview.data.recommendationEvidenceId ===
+            recommendationEvidenceId
+        ) {
+          const review = existingReview.data;
+          if (review.status === 'supported' || review.status === 'acknowledged') {
+            return output({
+              status: 'supported',
+              verdict: review.verdict ?? '',
+              reviewEvidenceId: existingArtifact.id,
+              reasons: review.reasons.join(','),
+            });
+          }
+          const disagreementArtifact = await store.loadLatestCaseArtifact(
+            context.sandboxId,
+            context.caseId,
+            'verification_disagreement',
+          );
+          const disagreement = disagreementArtifact?.capturedFacts as
+            | {
+                reviewEvidenceId?: unknown;
+                resolution?: unknown;
+              }
+            | undefined;
+          const hasDisagreement =
+            disagreementArtifact !== null &&
+            disagreement?.reviewEvidenceId === existingArtifact.id;
+          const latestHumanInput =
+            context.resumeCause === 'human_input'
+              ? await store.loadLatestCaseArtifact(
+                  context.sandboxId,
+                  context.caseId,
+                  'supply_human_input',
+                )
+              : null;
+          const corrected =
+            latestHumanInput !== null &&
+            latestHumanInput.createdAt > existingArtifact.createdAt;
+          if (hasDisagreement || corrected) {
+            const resolution = hasDisagreement
+              ? resolveDisagreement({
+                  verdict: review.verdict,
+                  findings: review.findings,
+                  request: {
+                    resolution:
+                      disagreement.resolution as VerificationResolution,
+                  },
+                })
+              : {
+                  accepted: true as const,
+                  action: 'correct_input' as const,
+                  disputeKind: 'interpretive' as const,
+                  invalidateAnalysis: true,
+                  reanalyse: true,
+                  proceed: false,
+                  approvesPlan: false as const,
+                  code: null,
+                };
+            if (!resolution.accepted) {
+              return wait(
+                `The independent review cannot be overridden (${resolution.code ?? 'FORBIDDEN'}). Correct the input or request reanalysis.`,
+                {
+                  status: review.status,
+                  verdict: review.verdict ?? '',
+                  reviewEvidenceId: existingArtifact.id,
+                  blockedReason: resolution.code ?? 'FORBIDDEN',
+                },
+              );
+            }
+            if (resolution.proceed) {
+              const acknowledgedEvidenceId = await store.saveArtifact({
+                sandboxId: context.sandboxId,
+                caseId: context.caseId,
+                runId: context.runId,
+                kind: 'ai_recommendation',
+                capturedFacts: {
+                  ...review,
+                  artifact: 'verification_review',
+                  status: 'acknowledged',
+                  blockedReason: null,
+                },
+                sourceRef: null,
+                requestId: context.runId,
+                correlationId: context.runId,
+                actor: { kind: 'workflow', id: SUPPLY_WORKFLOW_NAME, roles: [] },
+              });
+              return output(
+                {
+                  status: 'acknowledged',
+                  verdict: review.verdict ?? '',
+                  reviewEvidenceId: acknowledgedEvidenceId,
+                  reasons: review.reasons.join(','),
+                },
+                [acknowledgedEvidenceId],
+              );
+            }
+            // A correction can change the supplier or purchase-order identity,
+            // which only validate_source and match_enterprise resolve. Re-run
+            // both so the fresh identity reaches the recomputed snapshot.
+            const validateStep = steps.find(
+              (step) => step.key === 'validate_source',
+            )!;
+            const revalidated = await validateStep.execute({
+              ...context,
+              stepKey: 'validate_source',
+              resumeCause: null,
+              dependencies: {},
+            });
+            if (revalidated.status !== 'succeeded') return revalidated;
+            const matchStep = steps.find(
+              (step) => step.key === 'match_enterprise',
+            )!;
+            const rematched = await matchStep.execute({
+              ...context,
+              stepKey: 'match_enterprise',
+              resumeCause: null,
+              dependencies: { validate_source: revalidated.output },
+            });
+            if (rematched.status !== 'succeeded') return rematched;
+            const effectiveValidateSource = revalidated.output;
+            documentFields['supplier_name'] = String(
+              effectiveValidateSource['supplierName'] ?? '',
+            );
+            documentFields['purchase_order_number'] = String(
+              effectiveValidateSource['purchaseOrderReference'] ?? '',
+            );
+            documentFields['delivery_date'] = String(
+              effectiveValidateSource['revisedArrivalAt'] ?? '',
+            );
+            documentFields['revised_quantity'] = String(
+              effectiveValidateSource['revisedQuantity'] ?? '',
+            );
+            sourceEvidenceIds.length = 0;
+            sourceEvidenceIds.push(
+              ...String(
+                effectiveValidateSource['sourceEvidenceIds'] ?? '',
+              )
+                .split(',')
+                .filter(Boolean),
+            );
+            const readStep = steps.find(
+              (step) => step.key === 'read_enterprise',
+            )!;
+            const refreshed = await readStep.execute({
+              ...context,
+              stepKey: 'read_enterprise',
+              resumeCause: null,
+              dependencies: {
+                validate_source: effectiveValidateSource,
+                match_enterprise: rematched.output,
+              },
+            });
+            if (refreshed.status !== 'succeeded') return refreshed;
+            const calculateStep = steps.find((step) => step.key === 'calculate')!;
+            const recalculated = await calculateStep.execute({
+              ...context,
+              stepKey: 'calculate',
+              resumeCause: null,
+              dependencies: {
+                validate_source: effectiveValidateSource,
+                read_enterprise: refreshed.output,
+              },
+            });
+            if (recalculated.status !== 'succeeded') return recalculated;
+            const policyStep = steps.find(
+              (step) => step.key === 'retrieve_policy',
+            )!;
+            const policyResult = await policyStep.execute({
+              ...context,
+              stepKey: 'retrieve_policy',
+              resumeCause: null,
+              dependencies: { calculate: recalculated.output },
+            });
+            if (policyResult.status !== 'succeeded') return policyResult;
+            const composeStep = steps.find(
+              (step) => step.key === 'compose_recommendation',
+            )!;
+            const recomposed = await composeStep.execute({
+              ...context,
+              stepKey: 'compose_recommendation',
+              resumeCause: null,
+              dependencies: {
+                validate_source: effectiveValidateSource,
+                calculate: recalculated.output,
+                retrieve_policy: policyResult.output,
+              },
+            });
+            if (recomposed.status !== 'succeeded') return recomposed;
+            const verifyStep = steps.find((step) => step.key === 'verify')!;
+            const reverified = await verifyStep.execute({
+              ...context,
+              stepKey: 'verify',
+              resumeCause: null,
+              dependencies: {
+                calculate: recalculated.output,
+                compose_recommendation: recomposed.output,
+                retrieve_policy: policyResult.output,
+              },
+            });
+            if (reverified.status !== 'succeeded') return reverified;
+            calculationEvidenceId = String(
+              recalculated.output['calculationEvidenceId'] ?? '',
+            );
+            recommendationEvidenceId = String(
+              recomposed.output['recommendationEvidenceId'] ?? '',
+            );
+            policyEvidenceIds = String(
+              policyResult.output['policyEvidenceIds'] ?? '',
+            )
+              .split(',')
+              .filter(Boolean);
+            policyTexts.length = 0;
+            for (const evidenceId of policyEvidenceIds) {
+              const evidence = await store.loadArtifact(
+                context.sandboxId,
+                evidenceId,
+              );
+              const facts = evidence?.capturedFacts as
+                | { text?: unknown }
+                | undefined;
+              if (typeof facts?.text === 'string') {
+                policyTexts.push(facts.text);
+              }
+            }
+            policyTexts.sort((left, right) => left.localeCompare(right));
+            loaded = await loadRecommendation(
+              recommendationEvidenceId,
+              calculationEvidenceId,
+            );
+            if (!loaded) return failure('EVIDENCE_MISSING');
+            decision = decide(loaded);
+            if (!decision.required) {
+              return output({
+                status: 'not_required',
+                verdict: '',
+                reviewEvidenceId: '',
+                reasons: '',
+              });
+            }
+          } else if (context.resumeCause === 'human_input') {
+            return wait(
+              `The independent review is still ${review.verdict ?? review.status} (${review.blockedReason ?? 'blocked'}). Correct the input or request reanalysis; an acknowledgement is not available for this finding.`,
+              {
+                status: review.status,
+                verdict: review.verdict ?? '',
+                reviewEvidenceId: existingArtifact.id,
+                blockedReason: review.blockedReason ?? '',
+              },
+            );
+          } else {
+            return wait(reviewBlockedPrompt(review), {
+              status: review.status,
+              verdict: review.verdict ?? '',
+              reviewEvidenceId: existingArtifact.id,
+              blockedReason: review.blockedReason ?? '',
+            });
+          }
+        }
+        const budgetAccountId = await store.ensureBudgetAccount(
+          context.sandboxId,
+          context.runId,
+        );
+        const allowedEvidenceIds = [
+          ...new Set([
+            calculationEvidenceId,
+            recommendationEvidenceId,
+            ...policyEvidenceIds,
+            ...sourceEvidenceIds,
+          ]),
+        ];
+        const result = await reviewer.review({
+          sandboxId: context.sandboxId,
+          caseId: context.caseId,
+          runId: context.runId,
+          budgetAccountId,
+          workflowRunId: context.runId,
+          recommendationEvidenceId,
+          calculationEvidenceId,
+          recommendation: {
+            recommendedOptionId: loaded.recommendation.recommendedOptionId,
+            optionIds: loaded.recommendation.optionIds,
+            claims: loaded.recommendation.claims,
+            draft: loaded.recommendation.draft,
+            findings: loaded.recommendation.findings,
+            uncertainties: loaded.recommendation.uncertainties,
+            missingFields: loaded.recommendation.missingFields,
+          },
+          calculation: loaded.calculationFacts.result,
+          policyTexts,
+          documentFields,
+          allowedEvidenceIds,
+        });
+        const reviewEvidenceId = await store.saveArtifact({
+          sandboxId: context.sandboxId,
+          caseId: context.caseId,
+          runId: context.runId,
+          kind: 'ai_recommendation',
+          capturedFacts: {
+            artifact: 'verification_review',
+            recommendationEvidenceId,
+            calculationEvidenceId,
+            mode: loaded.recommendation.mode,
+            status: result.status,
+            verdict: result.verdict,
+            reasons: [...decision.reasons],
+            findings: [...result.findings],
+            evidenceIds: [...result.evidenceIds],
+            blockedReason: result.blockedReason,
+            reviewer: result.reviewer,
+          },
+          sourceRef: null,
+          requestId: context.runId,
+          correlationId: context.runId,
+          actor: { kind: 'workflow', id: SUPPLY_WORKFLOW_NAME, roles: [] },
+        });
+        if (result.status === 'supported') {
+          return output(
+            {
+              status: 'supported',
+              verdict: 'supported',
+              reviewEvidenceId,
+              reasons: decision.reasons.join(','),
+            },
+            [reviewEvidenceId],
+          );
+        }
+        return wait(
+          reviewBlockedPrompt({
+            status: result.status,
+            verdict: result.verdict,
+            findings: result.findings,
+            blockedReason: result.blockedReason,
+          }),
+          {
+            status: result.status,
+            verdict: result.verdict ?? '',
+            reviewEvidenceId,
+            blockedReason: result.blockedReason ?? '',
+          },
+        );
+      },
+    },
+    {
       key: 'propose',
       kind: 'pure',
       dependsOn: [
@@ -1316,6 +1839,7 @@ export function createSupplyWorkflowDefinition(
         'calculate',
         'compose_recommendation',
         'verify',
+        'independent_review',
       ],
       maxAttempts: 1,
       execute: async (context) => {
@@ -1537,6 +2061,24 @@ export function createSupplyWorkflowDefinition(
               if (reverified.status !== 'succeeded') {
                 return reverified;
               }
+              const reviewStep = steps.find(
+                (step) => step.key === 'independent_review',
+              )!;
+              const rereviewed = await reviewStep.execute({
+                ...context,
+                stepKey: 'independent_review',
+                resumeCause: null,
+                dependencies: {
+                  validate_source: validateSource,
+                  calculate: recalculated.output,
+                  compose_recommendation: recomposed.output,
+                  verify: reverified.output,
+                  retrieve_policy: policyOutput,
+                },
+              });
+              if (rereviewed.status !== 'succeeded') {
+                return rereviewed;
+              }
               const proposeStep = steps.find(
                 (step) => step.key === 'propose',
               )!;
@@ -1548,6 +2090,7 @@ export function createSupplyWorkflowDefinition(
                   calculate: recalculated.output,
                   compose_recommendation: recomposed.output,
                   verify: reverified.output,
+                  independent_review: rereviewed.output,
                 },
               });
             }

@@ -3164,9 +3164,65 @@
       ],
       "checkpoint": false,
       "unitTests": [],
-      "integrationTests": [],
+      "integrationTests": [
+        "tests/integration/f28-verification.test.ts"
+      ],
       "e2eTests": [],
-      "artifacts": []
+      "artifacts": [
+        {
+          "path": "packages/application/src/verification/review-policy.ts",
+          "minBytes": 1000
+        },
+        {
+          "path": "packages/application/src/verification/independent-review.ts",
+          "minBytes": 4000
+        },
+        {
+          "path": "packages/application/src/verification/disagreement.ts",
+          "minBytes": 5000
+        },
+        {
+          "path": "apps/api/src/verification/controller.ts",
+          "minBytes": 2500
+        },
+        {
+          "path": "apps/api/src/verification/module.ts",
+          "minBytes": 500
+        },
+        {
+          "path": "packages/application/src/scenarios/supply/definition.ts",
+          "minBytes": 100
+        },
+        {
+          "path": "apps/worker/src/scenarios.module.ts",
+          "minBytes": 2000
+        },
+        {
+          "path": "packages/ai/src/prompts/verify/v1.ts",
+          "minBytes": 100
+        },
+        {
+          "path": "config/features.json",
+          "minBytes": 50
+        },
+        {
+          "path": "fixtures/replay/v1/verification/supported.json",
+          "minBytes": 500
+        },
+        {
+          "path": "fixtures/replay/v1/verification/disputed.json",
+          "minBytes": 500
+        },
+        {
+          "path": "fixtures/replay/v1/verification/insufficient.json",
+          "minBytes": 500
+        },
+        {
+          "path": "tests/integration/f28-verification.test.ts",
+          "minBytes": 8000
+        }
+      ],
+      "requiresInfrastructure": false
     },
     {
       "id": "F29",
