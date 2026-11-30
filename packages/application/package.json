@@ -383,6 +383,14 @@
     "./dashboard/briefing": {
       "types": "./dist/dashboard/briefing.d.ts",
       "default": "./dist/dashboard/briefing.js"
+    },
+    "./evaluations/scorers": {
+      "types": "./dist/evaluations/scorers.d.ts",
+      "default": "./dist/evaluations/scorers.js"
+    },
+    "./evaluations/runner": {
+      "types": "./dist/evaluations/runner.d.ts",
+      "default": "./dist/evaluations/runner.js"
     }
   },
   "scripts": {

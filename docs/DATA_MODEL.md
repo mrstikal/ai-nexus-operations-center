@@ -18,7 +18,8 @@ are not created here.
 | Operational memory | `memory_entries`, `memory_revisions`, `memory_evidence`, `memory_feedback`; knowledge projection columns | F45 |
 | Assistant | `assistant_conversations`, `assistant_runs`, `assistant_messages`, `assistant_run_events`; case discrepancy index columns | F46 |
 | Demo launcher | `demo_launches`, `demo_launch_claims` | F23 |
-| Events/workflows/actions/documents/assistant/evaluation | their own migrations | later stages |
+| Evaluation | `evaluation_runs`, `evaluation_results` (append-only diagnostic history; API SELECT/INSERT only) | F52 |
+| Events/workflows/actions/documents/assistant | their own migrations | later stages |
 
 Migrations are monotonically numbered SQL files under `packages/db/migrations/` and
 `packages/enterprise-db/migrations/`, applied with the checksummed ledger runner. Destructive

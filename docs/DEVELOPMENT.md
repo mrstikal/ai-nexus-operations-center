@@ -128,11 +128,18 @@ sets through a temporary PostgreSQL-only loopback port and restores the no-port 
 [operations guide](OPERATIONS.md) for roles, health checks, credentials, migration
 semantics, and test-resource cleanup.
 
-## Commands reserved for later phases
+## Implemented and reserved commands
 
-`pnpm demo:reset`, `pnpm eval:offline`, and `pnpm eval:live` are registered entry points.
-Until their owning phase is implemented they exit non-zero with the owner stage named. In
-particular, `eval:live` never pretends to succeed and never starts a paid call.
+`pnpm demo:reset` and `pnpm eval:live` remain registered entry points for F56/F54; until their owning
+phase is implemented they exit non-zero with the owner stage named. `eval:live` never pretends to
+succeed and never starts a paid call.
+
+`pnpm eval:offline -- --dataset smoke-v1` is implemented by F52. It builds the contracts, domain,
+observability, application and db packages, runs the deterministic scenario engines over the 12-case
+smoke dataset and writes the JSONL/JSON results under `test-results/evaluations/`. It makes no model
+call and no external network request; setting `NEXUS_EVALUATION_PERSIST=1` appends the run to the
+evaluation tables. See the [evaluation guide](EVALUATION.md) for metrics, exit codes and replay
+status semantics.
 
 `pnpm retrieval:check -- --dataset retrieval-v1` is implemented by F27. It builds the contracts,
 domain, observability and application packages and runs the offline labeled recall/MRR fixture

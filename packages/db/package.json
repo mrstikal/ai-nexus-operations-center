@@ -223,6 +223,14 @@
     "./repositories/admin-failures": {
       "types": "./dist/repositories/admin-failures.d.ts",
       "default": "./dist/repositories/admin-failures.js"
+    },
+    "./repositories/evaluations": {
+      "types": "./dist/repositories/evaluations.d.ts",
+      "default": "./dist/repositories/evaluations.js"
+    },
+    "./schema/evaluations": {
+      "types": "./dist/schema/evaluations.d.ts",
+      "default": "./dist/schema/evaluations.js"
     }
   },
   "scripts": {

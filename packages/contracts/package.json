@@ -95,6 +95,10 @@
     "./demo": {
       "types": "./dist/demo.d.ts",
       "default": "./dist/demo.js"
+    },
+    "./evaluations": {
+      "types": "./dist/evaluations.d.ts",
+      "default": "./dist/evaluations.js"
     }
   },
   "scripts": {

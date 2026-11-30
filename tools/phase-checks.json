@@ -4453,9 +4453,53 @@
       ],
       "checkpoint": false,
       "unitTests": [],
-      "integrationTests": [],
+      "integrationTests": [
+        "tests/integration/f52-evaluator.test.ts"
+      ],
       "e2eTests": [],
-      "artifacts": []
+      "artifacts": [
+        {
+          "path": "packages/contracts/src/evaluations.ts",
+          "minBytes": 4000
+        },
+        {
+          "path": "packages/application/src/evaluations/scorers.ts",
+          "minBytes": 8000
+        },
+        {
+          "path": "packages/application/src/evaluations/runner.ts",
+          "minBytes": 8000
+        },
+        {
+          "path": "packages/db/src/schema/evaluations.ts",
+          "minBytes": 1500
+        },
+        {
+          "path": "packages/db/migrations/0028_evaluations.sql",
+          "minBytes": 1000
+        },
+        {
+          "path": "packages/db/src/repositories/evaluations.ts",
+          "minBytes": 3000
+        },
+        {
+          "path": "tools/eval-offline.mjs",
+          "minBytes": 2000
+        },
+        {
+          "path": "fixtures/evaluations/smoke-v1/dataset.json",
+          "minBytes": 4000
+        },
+        {
+          "path": "tests/integration/f52-evaluator.test.ts",
+          "minBytes": 8000
+        },
+        {
+          "path": "docs/EVALUATION.md",
+          "minBytes": 3000
+        }
+      ],
+      "requiresInfrastructure": true
     },
     {
       "id": "F53",
