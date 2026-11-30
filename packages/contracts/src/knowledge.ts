@@ -189,5 +189,52 @@ export const KnowledgeRevokeRequestSchema = z
   .strict();
 export type KnowledgeRevokeRequest = z.infer<typeof KnowledgeRevokeRequestSchema>;
 
+export const KnowledgeDocumentDetailSchema = z
+  .object({
+    document: KnowledgeDocumentSchema,
+    versions: z.array(KnowledgeVersionSchema).max(200),
+    // Explicit control targets so a UI selection can never diverge from the
+    // server's highest-numbered published/draft version when the bounded
+    // history window excludes them.
+    currentPublishedVersion: KnowledgeVersionSchema.nullable(),
+    currentDraftVersion: KnowledgeVersionSchema.nullable(),
+  })
+  .strict();
+export type KnowledgeDocumentDetail = z.infer<
+  typeof KnowledgeDocumentDetailSchema
+>;
+
+export const KnowledgeIndexIdentitySchema = z
+  .object({
+    space: z.string().min(1).max(100),
+    model: z.string().min(1).max(200),
+    dimensions: z.literal(1536),
+  })
+  .strict();
+export type KnowledgeIndexIdentity = z.infer<typeof KnowledgeIndexIdentitySchema>;
+
+export const KnowledgeIndexGenerationSchema = z
+  .object({
+    generation: z.number().int().positive().max(2_147_483_647),
+    identity: KnowledgeIndexIdentitySchema,
+    embeddedChunks: z.number().int().nonnegative().max(10_000_000),
+    publishedChunks: z.number().int().nonnegative().max(10_000_000),
+  })
+  .strict();
+export type KnowledgeIndexGeneration = z.infer<
+  typeof KnowledgeIndexGenerationSchema
+>;
+
+export const KnowledgeIndexStatusSchema = z
+  .object({
+    searchMode: KnowledgeSearchModeSchema,
+    lexicalFallback: z.boolean(),
+    retrievalGeneration: z.number().int().positive().max(2_147_483_647).nullable(),
+    active: KnowledgeIndexGenerationSchema.nullable(),
+    building: KnowledgeIndexGenerationSchema.nullable(),
+  })
+  .strict();
+export type KnowledgeIndexStatus = z.infer<typeof KnowledgeIndexStatusSchema>;
+
 export const KnowledgeListResponseSchema = CursorPageSchema(KnowledgeDocumentSchema);
 export type KnowledgeListResponse = z.infer<typeof KnowledgeListResponseSchema>;

@@ -191,6 +191,42 @@ page-level horizontal overflow.
 `docs/adr/009-closed-ui-descriptors.md` records the practical AG-UI/A2UI evaluation and the chosen
 narrower equivalent.
 
+## Knowledge center (F48)
+
+`/knowledge` lists the cursor-paginated catalog with each document's kind, latest version state,
+effective time and parsed size. Viewers see the catalog read-only; admins additionally see the
+registered-source form. That form selects one of the reviewed `fixtures/knowledge/*.md` paths (or the
+untrusted injection fixture), not a browser file upload; the server enforces the registered path,
+parses deterministic chunks and stores an immutable draft. Operators see scoped search; other roles
+see a read-only explanation instead of a guaranteed-403 control.
+
+`/knowledge/:id` resolves the exact document through the single-document read (not a bounded page
+walk) and shows the latest version, a bounded version history, state, effective window, timestamps,
+source path, SHA-256, parsed counts and policy-bundle binding. The read also returns explicit current
+published/draft control fields, so a long version history cannot hide the version the publish/revoke
+controls target. An admin can publish a draft or revoke a published non-memory version with a
+required reason. The revoke control is driven by the presence of any published version, so it remains
+available when a newer draft sits above the current publication; revoking does not publish the
+pending draft. The UI never edits policy text or
+thresholds; a malicious policy fixture is rejected at publication with a conflict because its
+path/hash does not match the canonical bundle, and the draft remains draft.
+Publication/revocation notices show the committed retrieval generation and whether open proposals
+expired.
+
+The catalog shows a real **Index and rebuild status** card loaded from
+`GET /api/v1/knowledge/index-status`: composed search mode, committed retrieval generation, active and
+building generation identities, and embedded versus published chunk counts. An incomplete building
+generation is labelled **Incomplete · not activated**; the card states that a failed or stalled
+embedding rebuild leaves the active/lexical index serving and that the browser never starts, retries
+or activates a rebuild. Scoped search returns published chunks only, with heading paths, exact
+source/offset locators, score and evidence ID. The search card also labels the server-reported
+`lexical`/`hybrid` mode. A memory-kind document shows a read-only projection warning, hides
+publish/revoke and links to the source case's Memory review; it is never independently publishable.
+
+At 360px the catalog table scrolls inside its own bounded wrapper, detail cards stack, and navigation
+from the catalog to a source detail remains keyboard-accessible. `docs/KNOWLEDGE.md` contains the
+publication/rebuild runbook.
+
 ## Verification
 
 ```bash

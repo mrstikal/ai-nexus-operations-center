@@ -1500,3 +1500,27 @@ details > summary {
     width: 100vw;
   }
 }
+
+/* F48 knowledge center. */
+.nexus-knowledge-layout {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+}
+
+.nexus-knowledge-chunk {
+  background: var(--nexus-panel-soft);
+  border-radius: 8px;
+  margin: 6px 0 0;
+  max-height: 320px;
+  overflow: auto;
+  padding: 10px 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+@media (max-width: 900px) {
+  .nexus-knowledge-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

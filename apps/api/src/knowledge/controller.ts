@@ -20,6 +20,8 @@ import {
   TOOL_CORRELATION_PATTERN,
   UuidSchema,
   type KnowledgeIngestResponse,
+  type KnowledgeDocumentDetail,
+  type KnowledgeIndexStatus,
   type KnowledgeListResponse,
   type KnowledgePublicationResponse,
   type KnowledgeSearchResponse,
@@ -121,6 +123,34 @@ export class KnowledgeController {
         cursor,
         limit: parsedLimit,
       });
+    } catch (error) {
+      problemFor(error);
+    }
+  }
+
+  @Get('knowledge/index-status')
+  @Header('Cache-Control', 'no-store')
+  @UseGuards(SessionAuthGuard, RolesGuard)
+  @Roles('viewer')
+  async indexStatus(): Promise<KnowledgeIndexStatus> {
+    try {
+      return await requireService(this.api).indexStatus.get();
+    } catch (error) {
+      problemFor(error);
+    }
+  }
+
+  @Get('knowledge/:documentId')
+  @Header('Cache-Control', 'no-store')
+  @UseGuards(SessionAuthGuard, RolesGuard)
+  @Roles('viewer')
+  async detail(
+    @Param('documentId') documentId: string,
+  ): Promise<KnowledgeDocumentDetail> {
+    try {
+      return await requireService(this.api).detail.get(
+        requireDocumentId(documentId),
+      );
     } catch (error) {
       problemFor(error);
     }

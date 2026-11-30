@@ -46,7 +46,9 @@ describe('F03 OpenAPI fixture parity', () => {
       '/api/v1/documents/{documentId}/pages',
       '/api/v1/evidence/{evidenceId}',
       '/api/v1/knowledge',
+      '/api/v1/knowledge/index-status',
       '/api/v1/knowledge/search',
+      '/api/v1/knowledge/{documentId}',
       '/api/v1/knowledge/{documentId}/publish',
       '/api/v1/knowledge/{documentId}/revoke',
       '/api/v1/proposals/{proposalId}',
@@ -64,7 +66,7 @@ describe('F03 OpenAPI fixture parity', () => {
     expect(document['x-nexus-implementation-status']).toMatchObject({
       stage: 'F28',
       httpControllers:
-        'auth, case reads, durable case intake, proposal create/edit/read, human decisions/clarification/reanalysis, no-action control, run control and run read/SSE, document upload/list/detail/content, extraction read/pages and extraction corrections, knowledge catalog/ingest/publication/revocation and lexical search, replay demo catalog and launch, verification review read and disagreement, runtime capabilities and model configuration admin',
+        'auth, case reads, durable case intake, proposal create/edit/read, human decisions/clarification/reanalysis, no-action control, run control and run read/SSE, document upload/list/detail/content, extraction read/pages and extraction corrections, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, replay demo catalog and launch, verification review read and disagreement, runtime capabilities and model configuration admin',
     });
     const upload = document.paths['/api/v1/documents'] as {
       post: {

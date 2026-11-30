@@ -208,6 +208,14 @@
       "types": "./dist/knowledge/ingest.d.ts",
       "default": "./dist/knowledge/ingest.js"
     },
+    "./knowledge/detail": {
+      "types": "./dist/knowledge/detail.d.ts",
+      "default": "./dist/knowledge/detail.js"
+    },
+    "./knowledge/index-status": {
+      "types": "./dist/knowledge/index-status.d.ts",
+      "default": "./dist/knowledge/index-status.js"
+    },
     "./knowledge/publish": {
       "types": "./dist/knowledge/publish.d.ts",
       "default": "./dist/knowledge/publish.js"

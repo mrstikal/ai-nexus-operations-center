@@ -76,7 +76,9 @@ const {
   IdempotencyKeySchema,
   KnowledgeChunkLocatorSchema,
   KnowledgeChunkSchema,
+  KnowledgeDocumentDetailSchema,
   KnowledgeDocumentSchema,
+  KnowledgeIndexStatusSchema,
   KnowledgeIngestRequestSchema,
   KnowledgeIngestResponseSchema,
   KnowledgeListResponseSchema,
@@ -183,6 +185,8 @@ const COMPONENTS = [
   ['KnowledgeChunk', KnowledgeChunkSchema],
   ['KnowledgeVersion', KnowledgeVersionSchema],
   ['KnowledgeDocument', KnowledgeDocumentSchema],
+  ['KnowledgeDocumentDetail', KnowledgeDocumentDetailSchema],
+  ['KnowledgeIndexStatus', KnowledgeIndexStatusSchema],
   ['KnowledgeIngestRequest', KnowledgeIngestRequestSchema],
   ['KnowledgeIngestResponse', KnowledgeIngestResponseSchema],
   ['KnowledgeSearchRequest', KnowledgeSearchRequestSchema],
@@ -1412,6 +1416,60 @@ function registerKnowledgePaths(registry) {
     },
   });
   registry.registerPath({
+    method: 'get',
+    path: '/api/v1/knowledge/index-status',
+    tags: ['knowledge'],
+    summary: 'Read active/building embedding generations and the composed search mode',
+    security: [{ sessionCookie: [] }],
+    responses: {
+      200: {
+        description:
+          'Retrieval generation, active/building embedding generations, embedded counts and search mode',
+        content: { 'application/json': { schema: KnowledgeIndexStatusSchema } },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      503: {
+        description: 'Knowledge storage unavailable',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/knowledge/{documentId}',
+    tags: ['knowledge'],
+    summary: 'Read one knowledge document with its immutable version history',
+    security: [{ sessionCookie: [] }],
+    request: {
+      params: z.object({ documentId: UuidSchema }),
+    },
+    responses: {
+      200: {
+        description: 'Document and its latest 200 immutable versions',
+        content: { 'application/json': { schema: KnowledgeDocumentDetailSchema } },
+      },
+      400: {
+        description: 'Invalid document identifier',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      404: {
+        description: 'Document not found in the active sandbox',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      503: {
+        description: 'Knowledge storage unavailable',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
+  registry.registerPath({
     method: 'post',
     path: '/api/v1/knowledge',
     tags: ['knowledge'],
@@ -2058,8 +2116,8 @@ export function generateOpenApiDocument() {
   document['x-nexus-implementation-status'] = {
     stage: 'F28',
     contracts: 'declared-and-frozen',
-    httpControllers: 'auth, case reads, durable case intake, proposal create/edit/read, human decisions/clarification/reanalysis, no-action control, run control and run read/SSE, document upload/list/detail/content, extraction read/pages and extraction corrections, knowledge catalog/ingest/publication/revocation and lexical search, replay demo catalog and launch, verification review read and disagreement, runtime capabilities and model configuration admin',
-    openapiPaths: 'auth, sandbox, case/evidence reads, case intake, proposal create/edit/read, human decision/clarification/reanalysis/no-action control, run control, run detail/event pages and persisted SSE, document upload/list/detail/content, extraction read/pages and extraction correction, knowledge catalog/ingest/publication/revocation and lexical search, replay demo catalog and launch, verification review read and disagreement, runtime capabilities and model configuration admin; later controllers are declared in their owner stages',
+    httpControllers: 'auth, case reads, durable case intake, proposal create/edit/read, human decisions/clarification/reanalysis, no-action control, run control and run read/SSE, document upload/list/detail/content, extraction read/pages and extraction corrections, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, replay demo catalog and launch, verification review read and disagreement, runtime capabilities and model configuration admin',
+    openapiPaths: 'auth, sandbox, case/evidence reads, case intake, proposal create/edit/read, human decision/clarification/reanalysis/no-action control, run control, run detail/event pages and persisted SSE, document upload/list/detail/content, extraction read/pages and extraction correction, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, replay demo catalog and launch, verification review read and disagreement, runtime capabilities and model configuration admin; later controllers are declared in their owner stages',
   };
 
   return document;

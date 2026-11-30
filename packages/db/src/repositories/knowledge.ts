@@ -4,6 +4,8 @@ import {
   KnowledgeDocumentSchema,
   KnowledgeVersionSchema,
   type KnowledgeDocument,
+  type KnowledgeDocumentDetail,
+  type KnowledgeIndexGeneration,
   type KnowledgeVersion,
   type KnowledgeVersionState,
 } from '@nexus/contracts';
@@ -13,6 +15,11 @@ import type {
   KnowledgeIngestStore,
   SaveKnowledgeVersionInput,
 } from '@nexus/application/knowledge/ingest';
+import type { KnowledgeDocumentDetailStore } from '@nexus/application/knowledge/detail';
+import type {
+  KnowledgeIndexSnapshot,
+  KnowledgeIndexStatusStore,
+} from '@nexus/application/knowledge/index-status';
 import type {
   KnowledgeDocumentSnapshot,
   KnowledgePublicationStoreResult,
@@ -40,7 +47,9 @@ export interface KnowledgeStoreBundle
   extends KnowledgeIngestStore,
     KnowledgeCatalogStore,
     KnowledgePublishStore,
-    KnowledgeSearchStore {}
+    KnowledgeSearchStore,
+    KnowledgeDocumentDetailStore,
+    KnowledgeIndexStatusStore {}
 
 interface DocumentRow {
   readonly id: string;
@@ -664,6 +673,159 @@ export function createKnowledgeStore(db: NexusDb): KnowledgeStoreBundle {
         document: documentFromRow(documentRow, versions[0] ?? null),
         kind: documentRow.kind as 'policy' | 'informational' | 'memory',
         versions: versionRows.map(versionSnapshot),
+      };
+    },
+
+    async loadDocumentDetail(
+      sandboxId: string,
+      documentId: string,
+    ): Promise<KnowledgeDocumentDetail | null> {
+      const documentRows = asRows<DocumentRow>(
+        await db.execute(sql`
+          SELECT id, sandbox_id, kind, policy_id, source_path, created_at
+          FROM nexus.knowledge_documents
+          WHERE sandbox_id = ${sandboxId} AND id = ${documentId}
+          LIMIT 1
+        `),
+      );
+      const documentRow = documentRows[0];
+      if (!documentRow) {
+        return null;
+      }
+      const versionRows = asRows<VersionRow>(
+        await db.execute(sql`
+          SELECT *
+          FROM nexus.knowledge_versions
+          WHERE sandbox_id = ${sandboxId} AND document_id = ${documentId}
+          ORDER BY version_no DESC
+          LIMIT 200
+        `),
+      );
+      const versions = versionRows.map(versionFromRow);
+      const controlRows = asRows<VersionRow>(
+        await db.execute(sql`
+          SELECT DISTINCT ON (state) *
+          FROM nexus.knowledge_versions
+          WHERE sandbox_id = ${sandboxId}
+            AND document_id = ${documentId}
+            AND state IN ('published', 'draft')
+          ORDER BY state, version_no DESC
+        `),
+      );
+      const currentPublishedRow = controlRows.find(
+        (row) => row.state === 'published',
+      );
+      const currentDraftRow = controlRows.find((row) => row.state === 'draft');
+      return {
+        document: documentFromRow(documentRow, versions[0] ?? null),
+        versions,
+        currentPublishedVersion:
+          currentPublishedRow === undefined
+            ? null
+            : versionFromRow(currentPublishedRow),
+        currentDraftVersion:
+          currentDraftRow === undefined ? null : versionFromRow(currentDraftRow),
+      };
+    },
+
+    async loadIndexSnapshot(sandboxId: string): Promise<KnowledgeIndexSnapshot> {
+      const rows = asRows<{
+        retrieval_generation: number | null;
+        active_generation: number | null;
+        active_space: string | null;
+        active_model: string | null;
+        active_dimensions: number | null;
+        building_generation: number | null;
+        building_space: string | null;
+        building_model: string | null;
+        building_dimensions: number | null;
+        active_embedded: number;
+        building_embedded: number;
+        published_chunks: number;
+      }>(
+        await db.execute(sql`
+          SELECT
+            r.generation AS retrieval_generation,
+            s.active_generation,
+            s.active_space,
+            s.active_model,
+            s.active_dimensions,
+            s.building_generation,
+            s.building_space,
+            s.building_model,
+            s.building_dimensions,
+            (
+              SELECT count(*)::int
+              FROM nexus.knowledge_chunk_embeddings e
+              WHERE e.sandbox_id = ${sandboxId}
+                AND e.index_generation = s.active_generation
+            ) AS active_embedded,
+            (
+              SELECT count(*)::int
+              FROM nexus.knowledge_chunk_embeddings e
+              WHERE e.sandbox_id = ${sandboxId}
+                AND e.index_generation = s.building_generation
+            ) AS building_embedded,
+            (
+              SELECT count(*)::int
+              FROM nexus.knowledge_chunks c
+              JOIN nexus.knowledge_versions v
+                ON v.sandbox_id = c.sandbox_id
+               AND v.id = c.document_version_id
+              WHERE c.sandbox_id = ${sandboxId}
+                AND v.state = 'published'
+            ) AS published_chunks
+          FROM (SELECT ${sandboxId}::uuid AS sandbox_id) base
+          LEFT JOIN nexus.knowledge_index_state s
+            ON s.sandbox_id = base.sandbox_id
+          LEFT JOIN nexus.knowledge_retrieval_state r
+            ON r.sandbox_id = base.sandbox_id
+        `),
+      );
+      const row = rows[0];
+      if (!row) {
+        return { retrievalGeneration: null, active: null, building: null };
+      }
+      const publishedChunks = Number(row.published_chunks);
+      const active: KnowledgeIndexGeneration | null =
+        row.active_generation !== null &&
+        row.active_space !== null &&
+        row.active_model !== null &&
+        row.active_dimensions !== null
+          ? {
+              generation: row.active_generation,
+              identity: {
+                space: row.active_space,
+                model: row.active_model,
+                dimensions: 1536,
+              },
+              embeddedChunks: Number(row.active_embedded),
+              publishedChunks,
+            }
+          : null;
+      const building: KnowledgeIndexGeneration | null =
+        row.building_generation !== null &&
+        row.building_space !== null &&
+        row.building_model !== null &&
+        row.building_dimensions !== null
+          ? {
+              generation: row.building_generation,
+              identity: {
+                space: row.building_space,
+                model: row.building_model,
+                dimensions: 1536,
+              },
+              embeddedChunks: Number(row.building_embedded),
+              publishedChunks,
+            }
+          : null;
+      return {
+        retrievalGeneration:
+          row.retrieval_generation === null
+            ? null
+            : Number(row.retrieval_generation),
+        active,
+        building,
       };
     },
 

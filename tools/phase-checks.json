@@ -4136,8 +4136,64 @@
       "checkpoint": false,
       "unitTests": [],
       "integrationTests": [],
-      "e2eTests": [],
-      "artifacts": []
+      "e2eTests": [
+        "tests/e2e/f48-knowledge.spec.ts"
+      ],
+      "artifacts": [
+        {
+          "path": "apps/web/app/knowledge/page.tsx",
+          "minBytes": 1000
+        },
+        {
+          "path": "apps/web/app/knowledge/[id]/page.tsx",
+          "minBytes": 1000
+        },
+        {
+          "path": "apps/web/src/features/knowledge/upload.tsx",
+          "minBytes": 2000
+        },
+        {
+          "path": "apps/web/src/features/knowledge/versions.tsx",
+          "minBytes": 1500
+        },
+        {
+          "path": "apps/web/src/features/knowledge/publish.tsx",
+          "minBytes": 3000
+        },
+        {
+          "path": "apps/web/src/features/knowledge/search.tsx",
+          "minBytes": 2000
+        },
+        {
+          "path": "apps/web/src/features/knowledge/source.tsx",
+          "minBytes": 1000
+        },
+        {
+          "path": "apps/web/src/features/knowledge/index-status.tsx",
+          "minBytes": 2000
+        },
+        {
+          "path": "packages/application/src/knowledge/detail.ts",
+          "minBytes": 500
+        },
+        {
+          "path": "packages/application/src/knowledge/index-status.ts",
+          "minBytes": 500
+        },
+        {
+          "path": "tests/e2e/f48-knowledge.spec.ts",
+          "minBytes": 10000
+        },
+        {
+          "path": "docs/KNOWLEDGE.md",
+          "minBytes": 4000
+        },
+        {
+          "path": "docs/UI.md",
+          "minBytes": 8000
+        }
+      ],
+      "requiresInfrastructure": true
     },
     {
       "id": "F49",

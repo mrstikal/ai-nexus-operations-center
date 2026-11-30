@@ -2,8 +2,9 @@
 
 Status: F18 implements versioned knowledge, deterministic lexical retrieval and publication
 invalidation. F27 adds the pgvector embedding index and hybrid (FTS + vector RRF) ranking behind
-the same port. A reranker and the knowledge UI remain later stages (F48). See
-[ADR 007](adr/007-lexical-hybrid-retrieval.md).
+the same port. F48 adds the admin knowledge center and scoped search UI; the server routes and
+publication services are the F18/F27 implementations, not browser logic. A reranker remains a
+deferred option. See [ADR 007](adr/007-lexical-hybrid-retrieval.md).
 
 ## Authority and sources
 
@@ -114,6 +115,47 @@ implemented yet) simply recomputes from the database. Asynchronous invalidation 
 `nexus.knowledge.changed.v1` is an optimization only; the committed generation recheck keeps
 publication and revocation changes from being served stale.
 
+## Knowledge center UI (F48)
+
+`/knowledge` is a cursor-paginated catalog for viewers and the admin registration surface. The
+registration form accepts only the reviewed `fixtures/knowledge/*.md` (or the untrusted
+`fixtures/security/inject-policy.md` test fixture) paths offered by the page; the browser cannot
+upload arbitrary bytes, and the server re-validates the registered-path pattern. Ingestion parses
+deterministic heading chunks and creates an immutable draft version. The detail page
+`/knowledge/:id` resolves the exact document through `GET /api/v1/knowledge/:documentId`, which
+returns the document, the latest 200 versions and explicit `currentPublishedVersion` /
+`currentDraftVersion` fields; the control selection therefore always matches the server's highest
+published/draft version even when the bounded history window excludes it. The page shows the latest
+version, state, effective window, published/withdrawn timestamps, content SHA-256, parsed
+char/chunk counts, the policy-bundle binding and the version history. It then offers:
+
+- **Publish** for an admin when a draft exists. A policy draft is accepted only when its source path,
+  SHA-256, bundle revision and bundle content hash match the loaded canonical bundle. A mismatch is
+  shown as a conflict and the version stays draft; the page never edits policy files.
+- **Revoke** for an admin whenever any version is currently published, even if a newer draft sits
+  above it. The server revokes the highest published version with a required reason; the pending
+  draft is not published by that action. Historical versions stay auditable but are excluded from new
+  retrieval results.
+- **Scoped search** for operators: published chunks from the active sandbox with headings, exact
+  source/offset locators, score and evidence ID. Draft, superseded, withdrawn, expired and
+  cross-sandbox chunks are excluded by the server, never by hiding results in the browser.
+
+`GET /api/v1/knowledge/index-status` exposes the real active/building embedding generations, their
+identity, embedded/published chunk counts, the committed retrieval generation and the composed search
+mode. The UI labels that status (`lexical`/`hybrid`) and the F27 fallback boundary: hybrid requires an
+active matching generation; an incomplete, mismatched or failed building generation is reported as
+not activated and search continues on the active/lexical index rather than mixing spaces. Embedding
+batches/rebuild are background F27 jobs; the browser never starts, retries or activates one.
+Publication/revocation results also show the committed retrieval generation.
+A memory-kind document is a read-only F45 projection: the UI hides publish/revoke, states the
+authority boundary and links to the source case's Memory review (`/cases`). Ordinary search excludes
+memory unless the caller explicitly requests `kind: memory` (the F45 memory-search surface remains
+authoritative for historical experience).
+
+The API process may start from `apps/api`; knowledge source reads therefore resolve the repository
+root by looking for `fixtures/knowledge` in the current directory or up to three ancestors.
+`NEXUS_KNOWLEDGE_ROOT` can pin the root explicitly in a non-standard deployment.
+
 ## Rebuild and verification runbook
 
 1. Publish or revoke knowledge as usual; publication increments the retrieval generation and
@@ -171,6 +213,8 @@ state.
 | Route | Role | Behavior |
 |---|---|---|
 | `GET /api/v1/knowledge` | viewer | Cursor-paginated catalog of knowledge documents and their latest version |
+| `GET /api/v1/knowledge/{documentId}` | viewer | One document and its immutable version history (latest 200) |
+| `GET /api/v1/knowledge/index-status` | viewer | Retrieval generation, active/building embedding generations, embedded counts and composed search mode |
 | `POST /api/v1/knowledge` | admin | Ingest a registered fixture path into a draft version |
 | `POST /api/v1/knowledge/{documentId}/publish` | admin | Publish the latest draft after policy hash validation |
 | `POST /api/v1/knowledge/{documentId}/revoke` | admin | Withdraw a published version with a reason |
@@ -184,8 +228,8 @@ missing published version returns `CONFLICT`; malformed bodies, paths or bounds 
 ## Non-goals
 
 - No reranker, external search service or network dependency in retrieval.
-- No knowledge management UI (F48).
-- No second executable policy source or model-generated policy.
-- Reviewed operational memory is not ingested as independently editable knowledge. F45 derives a
-  read-only `memory` projection from an approved memory revision and excludes it from ordinary
-  knowledge search; see [MEMORY.md](MEMORY.md).
+- No arbitrary knowledge upload, policy editor, script or model-generated policy; the UI registers
+  only reviewed fixture paths and the server publishes only the hash-matching canonical policy.
+- No second executable policy source. Reviewed operational memory is not ingested as independently
+  editable knowledge. F45 derives a read-only `memory` projection from an approved memory revision
+  and excludes it from ordinary knowledge search; see [MEMORY.md](MEMORY.md).
