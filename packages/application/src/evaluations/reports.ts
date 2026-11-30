@@ -11,7 +11,6 @@ import {
   datasetCardFrom,
   p50Latency,
   p95Latency,
-  totalCostMicrousd,
   type EvaluationRunSnapshot,
 } from './baselines.js';
 
@@ -60,9 +59,14 @@ export function buildEvaluationReport(input: {
     : null;
   return EvaluationReportSchema.parse({
     dataset: datasetCardFrom(input.dataset, input.datasetHash),
+    mode: input.summary.mode,
     offlineNotice:
-      'Offline replay results validate the evaluation harness and deterministic scenario rules, not live-model quality.',
+      input.summary.mode === 'replay'
+        ? 'Offline replay results validate the evaluation harness and deterministic scenario rules, not live-model quality.'
+        : 'Opt-in live results cover communication helpfulness and grounding with the independent rubric; they do not certify workflow accuracy or live business correctness.',
     metrics: input.summary.metrics,
+    judge: input.summary.judge,
+    humanReview: input.summary.humanReview ?? null,
     securityFailureTotal,
     securityFailuresTruncated: securityFailureTotal > listedSecurityFailures.length,
     securityFailures: listedSecurityFailures,
@@ -73,8 +77,8 @@ export function buildEvaluationReport(input: {
       totalMs: input.summary.durationMs,
     },
     cost: {
-      basis: 'replay',
-      amountMicrousd: totalCostMicrousd(input.results).toString(),
+      basis: input.summary.cost.basis,
+      amountMicrousd: input.summary.cost.amountMicrousd,
     },
     baseline,
   });
@@ -102,6 +106,36 @@ export function renderEvaluationReportMarkdown(report: EvaluationReport): string
   );
   lines.push('');
   lines.push(`> ${report.offlineNotice}`);
+  lines.push('');
+  lines.push('## Judge');
+  lines.push('');
+  if (report.judge.status === 'not_run') {
+    lines.push(`NOT RUN: ${report.judge.reason}`);
+  } else {
+    lines.push(
+      `Rubric ${report.judge.rubricVersion} (${report.judge.rubricHash.slice(0, 12)}): helpfulness mean ${report.judge.helpfulnessMean.toFixed(2)} / 5 (threshold ${report.judge.helpfulnessThreshold}), grounding mean ${report.judge.groundingMean.toFixed(2)} / 5 (threshold ${report.judge.groundingThreshold}), disagreements ${report.judge.disagreements}, cost ${report.judge.costMicrousd} micro-USD.`,
+    );
+  }
+  lines.push('');
+  lines.push('## Human spot-check');
+  lines.push('');
+  if (report.humanReview === null || report.humanReview.status === 'not_run') {
+    lines.push('NOT RUN. The live empirical gate is not passed without six recorded human reviews.');
+    if (report.humanReview !== null && report.humanReview.status === 'not_run') {
+      for (const entry of report.humanReview.requiredCases) {
+        lines.push(`- required: ${entry.scenario} / ${entry.caseId}`);
+      }
+    }
+  } else {
+    lines.push(
+      `Completed by ${report.humanReview.reviewer} at ${report.humanReview.reviewedAt}.`,
+    );
+    for (const entry of report.humanReview.cases) {
+      lines.push(
+        `- ${entry.scenario} / ${entry.caseId}: helpfulness ${entry.helpfulness ?? 'N/A'}, grounding ${entry.grounding ?? 'N/A'}`,
+      );
+    }
+  }
   lines.push('');
   lines.push('## Metrics');
   lines.push('');
@@ -143,7 +177,7 @@ export function renderEvaluationReportMarkdown(report: EvaluationReport): string
   lines.push('## Cost and latency');
   lines.push('');
   lines.push(
-    `- Replay cost: ${report.cost.amountMicrousd} micro-USD (${report.cost.basis})`,
+    `- Run cost: ${report.cost.amountMicrousd} micro-USD (${report.cost.basis})`,
   );
   lines.push(`- Latency p50/p95: ${report.latency.p50Ms} / ${report.latency.p95Ms} ms`);
   lines.push(`- Total evaluated duration: ${report.latency.totalMs} ms`);
@@ -176,7 +210,7 @@ export function renderEvaluationReportMarkdown(report: EvaluationReport): string
       } |`,
     );
     lines.push(
-      `| replay cost | ${report.baseline.cost.currentMicrousd} | ${report.baseline.cost.baselineMicrousd} | - | ${
+      `| cost | ${report.baseline.cost.currentMicrousd} | ${report.baseline.cost.baselineMicrousd} | - | ${
         report.baseline.cost.regression ? 'REGRESSION' : 'ok'
       } |`,
     );

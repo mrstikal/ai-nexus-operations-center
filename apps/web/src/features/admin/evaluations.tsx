@@ -191,6 +191,7 @@ export function AdminEvaluations() {
                     <tr>
                       <th scope="col">Run</th>
                       <th scope="col">Dataset</th>
+                      <th scope="col">Mode</th>
                       <th scope="col">Status</th>
                       <th scope="col">Exit</th>
                       <th scope="col">Cases</th>
@@ -204,6 +205,7 @@ export function AdminEvaluations() {
                           <Link href={`/admin/evaluations/${run.id}`}>{run.id.slice(0, 8)}</Link>
                         </th>
                         <td>{run.datasetVersion}</td>
+                        <td>{run.mode}</td>
                         <td>
                           <StatusBadge tone={run.status === 'completed' ? 'success' : 'danger'}>
                             {run.status}
@@ -271,7 +273,8 @@ export function AdminEvaluationDetail({
           (run) =>
             run.id !== detail.run.id &&
             run.datasetVersion === detail.run.datasetVersion &&
-            run.datasetHash === detail.run.datasetHash,
+            run.datasetHash === detail.run.datasetHash &&
+            run.mode === detail.run.mode,
         );
 
   return (
@@ -281,8 +284,9 @@ export function AdminEvaluationDetail({
           <p className="nexus-eyebrow">Evaluation run</p>
           <h1>{runId}</h1>
           <p className="nexus-lede">
-            Offline replay report with per-case evidence and a separately listed security failure
-            section. Replay results never represent live-model accuracy.
+            {detail?.run.mode === 'live'
+              ? 'Opt-in live comparison report with the independent judge and the required human spot-check. A live run without six recorded human reviews does not pass the live empirical gate.'
+              : 'Offline replay report with per-case evidence and a separately listed security failure section. Replay results never represent live-model accuracy.'}
           </p>
         </div>
         <Link className="nexus-button nexus-button--quiet" href="/admin/evaluations">
@@ -302,9 +306,115 @@ export function AdminEvaluationDetail({
         <Feedback variant="error" title="No evaluation run">No evaluation run was returned.</Feedback>
       ) : (
         <>
-          <Feedback variant="notice" title="Offline replay only" testId="evaluation-offline-notice">
+          <Feedback
+            variant={detail.run.mode === 'live' ? 'notice' : 'notice'}
+            title={detail.run.mode === 'live' ? 'Live opt-in comparison' : 'Offline replay only'}
+            testId="evaluation-offline-notice"
+          >
             {detail.report.offlineNotice}
           </Feedback>
+          <section className="nexus-panel" aria-labelledby="evaluation-judge-heading">
+            <div className="nexus-panel__header">
+              <h2 id="evaluation-judge-heading">Independent judge</h2>
+              <StatusBadge tone={detail.summary.judge.status === 'scored' ? 'info' : 'neutral'}>
+                {detail.summary.judge.status}
+              </StatusBadge>
+            </div>
+            {detail.summary.judge.status === 'not_run' ? (
+              <p className="nexus-hint" data-testid="evaluation-judge-not-run">
+                NOT RUN: {detail.summary.judge.reason}
+              </p>
+            ) : (
+              <div className="nexus-stack" data-testid="evaluation-judge">
+                <p className="nexus-hint">
+                  Rubric {detail.summary.judge.rubricVersion} · helpfulness mean{' '}
+                  {detail.summary.judge.helpfulnessMean.toFixed(2)} / 5 (threshold{' '}
+                  {detail.summary.judge.helpfulnessThreshold}) · grounding mean{' '}
+                  {detail.summary.judge.groundingMean.toFixed(2)} / 5 (threshold{' '}
+                  {detail.summary.judge.groundingThreshold}) · disagreements{' '}
+                  {detail.summary.judge.disagreements} · cost{' '}
+                  {detail.summary.judge.costMicrousd} micro-USD
+                </p>
+                <div className="nexus-table-wrap">
+                  <table className="nexus-table">
+                    <caption>Per-case communication quality scores</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Case</th>
+                        <th scope="col">Scenario</th>
+                        <th scope="col">Helpfulness</th>
+                        <th scope="col">Grounding</th>
+                        <th scope="col">Disagreement</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {detail.summary.judge.cases.map((entry) => (
+                        <tr key={entry.caseId} data-testid={`evaluation-judge-${entry.caseId}`}>
+                          <th scope="row">{entry.caseId}</th>
+                          <td>{entry.scenario}</td>
+                          <td>{entry.helpfulness} / 5</td>
+                          <td>{entry.grounding} / 5</td>
+                          <td>
+                            {entry.disagreement
+                              ? entry.disagreementCodes.join(', ')
+                              : 'none'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </section>
+
+          <section className="nexus-panel" aria-labelledby="evaluation-review-heading">
+            <div className="nexus-panel__header">
+              <h2 id="evaluation-review-heading">Human spot-check</h2>
+              <StatusBadge
+                tone={
+                  detail.summary.humanReview?.status === 'completed' ? 'success' : 'review'
+                }
+              >
+                {detail.summary.humanReview?.status === 'completed'
+                  ? 'completed'
+                  : 'NOT RUN'}
+              </StatusBadge>
+            </div>
+            {detail.summary.humanReview?.status === 'completed' ? (
+              <div className="nexus-stack nexus-stack--tight" data-testid="evaluation-human-review">
+                <p className="nexus-hint">
+                  Reviewed by {detail.summary.humanReview.reviewer} at{' '}
+                  {detail.summary.humanReview.reviewedAt}.
+                </p>
+                <ul className="nexus-stack nexus-stack--tight">
+                  {detail.summary.humanReview.cases.map((entry) => (
+                    <li key={entry.caseId}>
+                      {entry.scenario} / {entry.caseId}: helpfulness {entry.helpfulness} /
+                      5, grounding {entry.grounding} / 5
+                      {entry.notes ? ` — ${entry.notes}` : ''}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              <div className="nexus-stack nexus-stack--tight" data-testid="evaluation-human-review-not-run">
+                <p className="nexus-hint">
+                  NOT RUN. Six human reviews (two per scenario) are required before the live
+                  empirical gate can pass.
+                </p>
+                {detail.summary.humanReview?.status === 'not_run' ? (
+                  <ul className="nexus-stack nexus-stack--tight">
+                    {detail.summary.humanReview.requiredCases.map((entry) => (
+                      <li key={entry.caseId}>
+                        required: {entry.scenario} / {entry.caseId}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
+            )}
+          </section>
           <section className="nexus-panel" aria-labelledby="evaluation-metrics-heading">
             <div className="nexus-panel__header">
               <h2 id="evaluation-metrics-heading">Metrics</h2>
@@ -394,7 +504,7 @@ export function AdminEvaluationDetail({
                 )}
                 <p className="nexus-hint">
                   Latency p95: {detail.report.baseline.latency.currentP95Ms}ms vs{' '}
-                  {detail.report.baseline.latency.baselineP95Ms}ms; replay cost{' '}
+                  {detail.report.baseline.latency.baselineP95Ms}ms; cost{' '}
                   {detail.report.baseline.cost.currentMicrousd} vs{' '}
                   {detail.report.baseline.cost.baselineMicrousd} micro-USD.
                 </p>
@@ -406,8 +516,8 @@ export function AdminEvaluationDetail({
             <div className="nexus-panel__header">
               <h2 id="evaluation-cases-heading">Case results</h2>
               <span className="nexus-hint">
-                p50 {detail.report.latency.p50Ms}ms · p95 {detail.report.latency.p95Ms}ms · replay
-                cost 0
+                p50 {detail.report.latency.p50Ms}ms · p95 {detail.report.latency.p95Ms}ms · cost{' '}
+                {detail.summary.cost.amountMicrousd} micro-USD ({detail.summary.cost.basis})
               </span>
             </div>
             <div className="nexus-table-wrap">

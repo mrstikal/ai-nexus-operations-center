@@ -1,0 +1,23 @@
+{
+  "revision": "evaluation-configs-2026-11-30",
+  "rubric": {
+    "id": "evaluation-judge",
+    "version": "evaluation-judge-v1",
+    "helpfulnessThreshold": 3,
+    "groundingThreshold": 3
+  },
+  "maxConfigs": 2,
+  "hardMaxUsd": "5",
+  "configs": {
+    "baseline": {
+      "label": "Baseline chat model with independent Sonnet judge",
+      "chatModel": "anthropic/claude-haiku-5.5",
+      "judgeModel": "anthropic/claude-sonnet-5.5"
+    },
+    "candidate": {
+      "label": "Sonnet chat model with independent Sonnet judge",
+      "chatModel": "anthropic/claude-sonnet-5.5",
+      "judgeModel": "anthropic/claude-sonnet-5.5"
+    }
+  }
+}

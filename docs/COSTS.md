@@ -152,3 +152,27 @@ Runtime limit revisions may only lower `maxActiveMs` (1,000-300,000 ms) and `max
 for newly scheduled runs. Hard ceilings, approval requirements, independent review and security
 behavior are code constants and cannot be raised or disabled. A run keeps the limits and config
 revision pinned at its own scheduling time.
+
+## F54 Live Evaluation Costs
+
+`pnpm eval:live` is the only paid evaluation entry point. It requires the explicit `--allow-paid`
+flag and a requested `--max-usd`; ordinary tests, CI and browser actions never invoke it. The
+requested cap is honored and can never exceed the hard USD 5 per invocation.
+
+- One global `evaluation` budget account carries the requested cap for the whole invocation. Each
+  compared configuration gets a child account, but every reservation locks the global parent too, so
+  configurations cannot each spend the full cap. There is no per-model or per-config full allowance.
+- Communication-draft calls, any fallback/repair attempt and the independent judge calls all reserve
+  and settle through that same hierarchy. The run summary reports the settled total; the judge
+  result additionally reports judge-call cost.
+- A provider timeout or unaccounted response retains the full reservation as `uncertain` and blocks
+  remaining headroom until finalized, exactly like other model calls. A budget stop exits with code
+  `4` and is never reported as a quality result.
+- Replay remains zero actual spend. A live run cannot silently fall back to replay; the summary mode
+  records `live` and every call carries `mode = 'live'` in the model ledger.
+- The independent judge has a versioned rubric (`evaluation-judge-v1`) and scores only communication
+  helpfulness/grounding. It has no authority over authorization, arithmetic, policy or business
+  outcomes. Its cost and scores are visible in the evaluation detail, and any disagreement is shown
+  per case rather than folded into one composite number.
+- No real paid run has been executed as part of F54 implementation. The live empirical gate is
+  `NOT RUN` until a separately authorized invocation and six human reviews are recorded.

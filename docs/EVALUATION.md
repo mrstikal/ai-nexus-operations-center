@@ -1,9 +1,10 @@
 # Evaluation
 
-This document defines the F52 offline evaluation engine. It validates the evaluation harness and the
-deterministic replay engines; it does **not** measure real-model quality and cannot label a replay run
-as live accuracy. Live comparisons and the independent judge belong to F54 and require separate paid
-authorization.
+This document defines the F52 offline evaluation engine and the F54 opt-in live comparison. Offline
+runs validate the evaluation harness and the deterministic replay engines; they do **not** measure
+real-model quality and cannot label a replay run as live accuracy. Live comparisons require separate
+paid authorization, an explicit budget and a ZDR-only privacy attestation; the browser never starts
+one.
 
 ## Dataset
 
@@ -192,3 +193,95 @@ mutate business state.
 pass; a failure in the smoke run means the harness or a deterministic rule regressed. Retrieval and
 judge quality are `not_applicable`/`not_run`; real-model accuracy, latency under live providers and
 paid spend require F53's benchmark and F54's explicitly authorized live run.
+
+## F54 opt-in live comparison and independent rubric
+
+Live evaluation is CLI-only. The browser, ordinary tests and CI never start a paid request. The one
+authorized command is:
+
+```bash
+pnpm eval:live -- --dataset v1 --split holdout --config baseline --max-usd 1 --allow-paid
+# comparison of two checked-in configurations:
+pnpm eval:live -- --dataset v1 --split holdout --config baseline --config candidate \
+  --max-usd 1 --allow-paid
+```
+
+`config/evaluations/baseline.json` defines the checked-in `baseline` and `candidate` model
+configurations and the versioned judge rubric. A comparison accepts at most two configurations, must
+list `baseline` first, and must reference models present in the current pricing snapshot. Changing the
+dataset version/hash, split, mode, metric set or rubric makes a comparison incompatible; the command
+rejects it instead of printing a misleading delta.
+
+### Admission, before any billable request
+
+`packages/application/src/evaluations/live-budget.ts` performs pure, fail-closed admission before a
+provider client or budget account exists. All of the following are required:
+
+1. `--allow-paid` and an explicit positive `--max-usd`. The requested cap is honored; the hard
+   per-invocation maximum is USD 5 even when a larger value is passed.
+2. `--dataset` and `--split` (the split needs at least six cases and two per scenario for the human
+   checklist).
+3. One or two `--config` values from the checked-in configuration file.
+4. A server-side OpenRouter key. The key is read from `OPENROUTER_API_KEY` by the CLI only, is never
+   printed, logged or written into a summary.
+5. An active worker-recorded model validation with `keyConfigured = true`, a current expiry and a
+   ZDR-only privacy attestation.
+6. A current pricing snapshot that prices every configured chat and judge model.
+
+A missing flag, key, price or privacy attestation exits with code `4` and makes zero provider calls.
+The integration suite proves this by asserting a request counter stays at zero for every rejection.
+
+### Budget hierarchy and accounting
+
+One global `evaluation` budget account is created for the invocation with the requested cap. Each
+compared configuration gets a child account, but the global parent is the enforcement point: a
+reservation locks the whole ancestor chain, so two configurations can never each spend the full
+allowance. Draft calls, retries/fallbacks, and judge calls all reserve against the same hierarchy; all
+settled and uncertain costs appear in the run and judge cost totals. An uncertain reservation is
+retained and blocks further headroom until it is finalized.
+
+### What a live run measures
+
+A live run asks each selected configuration to draft one supplier/customer communication from bounded
+case evidence, then asks that configuration's independent judge route to score only communication
+helpfulness (1-5) and grounding (0-5). The deterministic scenario policies, arithmetic and workflow
+terminals remain the offline benchmark's responsibility; the live summary records the explicit plan
+deviation `F54-LIVE-COMMUNICATION-PROBE`. A live run never claims live workflow accuracy.
+
+The judge rubric lives in `packages/ai/src/prompts/evaluation-judge/v1.ts` and is pinned by content
+hash. The judge has no authority over authorization, arithmetic, policy, identity, budgets or business
+outcomes. A citation outside the supplied evidence set is reported as `FORGED_EVIDENCE`, forces
+grounding to zero and fails the quality gate; an ordinary disagreement is shown explicitly rather than
+averaged away. Helpfulness/grounding means below the configured thresholds fail with exit code `3`.
+
+### Six-case human spot-check
+
+A live empirical gate requires six human reviews, two per scenario. The required cases are recorded
+in the summary as `humanReview.requiredCases` with status `not_run` until a person completes them.
+The checklist is supplied to the CLI as JSON with exactly six entries (two per scenario):
+
+```json
+{
+  "status": "completed",
+  "reviewer": "Reviewer name",
+  "reviewedAt": "2026-11-30T12:00:00.000Z",
+  "cases": [
+    { "caseId": "v1-s-001...", "scenario": "supply", "helpfulness": 4, "grounding": 4, "notes": null }
+  ]
+}
+```
+
+The CLI validates the checklist before any paid call and rejects unknown case IDs. Without a supplied
+completed checklist, the live empirical gate is printed as `NOT RUN`; it is never inferred from judge
+scores. The `/admin/evaluations` detail shows the per-case judge scores, disagreements, and the
+human-review checklist state. Live results are persisted only with `NEXUS_EVALUATION_PERSIST=1`, like
+offline runs, so the UI can list and compare compatible live runs.
+
+### Exit codes and evidence
+
+Live evaluation keeps the closed exit-code contract: `0` completed within thresholds, `2` a software
+or configuration error, `3` a quality failure (including judge gate failure or forged evidence), `4` an
+admission or budget stop. Outputs are written under
+`test-results/evaluations/live/<dataset>-<split>/<config>/` (JSONL, summary, Markdown) and are
+git-ignored. No real paid run has been executed in this stage; the live empirical gate is `NOT RUN`
+until a separately authorized run and the six human reviews are recorded.

@@ -176,6 +176,21 @@ export const DraftCommunicationV1Schema = z
   .strict();
 export type DraftCommunicationV1 = z.infer<typeof DraftCommunicationV1Schema>;
 
+/**
+ * F54 independent quality rubric output. The judge may only score
+ * communication helpfulness and grounding; authorization, arithmetic and
+ * business correctness are out of scope and remain deterministic checks.
+ */
+export const EvaluationJudgeV1Schema = z
+  .object({
+    helpfulness: z.number().int().min(1).max(5),
+    grounding: z.number().int().min(0).max(5),
+    evidenceIds: z.array(EntityIdSchema).max(20),
+    disagreements: z.array(z.string().min(1).max(500)).max(20),
+  })
+  .strict();
+export type EvaluationJudgeV1 = z.infer<typeof EvaluationJudgeV1Schema>;
+
 export const AnalysisRecommendationV1Schema = z
   .object({
     findings: z.array(AnalysisFindingV1Schema).min(1).max(50),
@@ -267,6 +282,18 @@ export const AI_OUTPUT_REGISTRY: readonly AiOutputRegistration[] = Object.freeze
     1,
     'verify',
     ReviewerOutputSchema as z.ZodType<JsonValue>,
+  ),
+  registration(
+    'evaluation.judge.v1',
+    1,
+    'verify',
+    EvaluationJudgeV1Schema as z.ZodType<JsonValue>,
+  ),
+  registration(
+    'evaluation.communication_draft.v1',
+    1,
+    'write',
+    DraftCommunicationV1Schema as z.ZodType<JsonValue>,
   ),
   registration(
     'customer.response_draft.v1',

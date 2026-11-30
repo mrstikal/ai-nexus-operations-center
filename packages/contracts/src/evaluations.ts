@@ -204,23 +204,133 @@ export const EvaluationMetricResultSchema = z
   .strict();
 export type EvaluationMetricResult = z.infer<typeof EvaluationMetricResultSchema>;
 
-export const EvaluationJudgeResultSchema = z
+/**
+ * The F54 independent judge scores only communication helpfulness and
+ * grounding. It has no authority over authorization, arithmetic, policy or
+ * business outcomes; those remain deterministic checks. A replay run keeps
+ * `not_run`; an opt-in live run records the versioned rubric and per-case
+ * scores, including explicit disagreement flags instead of one hidden average.
+ */
+export const EvaluationJudgeCaseResultSchema = z
   .object({
-    status: z.literal('not_run'),
-    reason: z.string().min(1).max(300),
+    caseId: EvaluationKeySchema,
+    scenario: EvaluationScenarioSchema,
+    helpfulness: z.number().int().min(1).max(5),
+    grounding: z.number().int().min(0).max(5),
+    evidenceIds: z.array(z.string().min(1).max(200)).max(20),
+    disagreement: z.boolean(),
+    disagreementCodes: z.array(EvaluationKeySchema).max(20),
   })
   .strict();
+export type EvaluationJudgeCaseResult = z.infer<
+  typeof EvaluationJudgeCaseResultSchema
+>;
+
+export const EvaluationJudgeResultSchema = z.discriminatedUnion('status', [
+  z
+    .object({
+      status: z.literal('not_run'),
+      reason: z.string().min(1).max(300),
+    })
+    .strict(),
+  z
+    .object({
+      status: z.literal('scored'),
+      rubricVersion: z.string().min(1).max(100),
+      rubricHash: Sha256Schema,
+      configId: z.string().min(1).max(100),
+      helpfulnessMean: z.number().min(0).max(5),
+      groundingMean: z.number().min(0).max(5),
+      helpfulnessThreshold: z.number().min(0).max(5),
+      groundingThreshold: z.number().min(0).max(5),
+      disagreements: z.number().int().nonnegative().max(1000),
+      cases: z.array(EvaluationJudgeCaseResultSchema).min(1).max(100),
+      costMicrousd: MinorAmountSchema,
+    })
+    .strict(),
+]);
 export type EvaluationJudgeResult = z.infer<typeof EvaluationJudgeResultSchema>;
+
+const HumanReviewCaseRefSchema = z
+  .object({
+    caseId: EvaluationKeySchema,
+    scenario: EvaluationScenarioSchema,
+  })
+  .strict();
+
+const HumanReviewCaseSchema = HumanReviewCaseRefSchema.extend({
+  helpfulness: z.number().int().min(1).max(5),
+  grounding: z.number().int().min(0).max(5),
+  notes: z.string().max(500).nullable(),
+}).strict();
+
+function twoPerScenario(
+  entries: readonly { readonly scenario: EvaluationScenario }[],
+  context: z.RefinementCtx,
+): void {
+  for (const scenario of EVALUATION_SCENARIOS) {
+    const count = entries.filter((entry) => entry.scenario === scenario).length;
+    if (count !== 2) {
+      context.addIssue({
+        code: 'custom',
+        path: [],
+        message: `Human review requires exactly two ${scenario} cases`,
+      });
+    }
+  }
+}
+
+/**
+ * A six-case human spot-check (two per scenario) recorded only when a person
+ * actually performed it. `not_run` names the required cases; a fabricated or
+ * partial checklist must never become a completed review.
+ */
+export const EvaluationHumanReviewSchema = z.discriminatedUnion('status', [
+  z
+    .object({
+      status: z.literal('not_run'),
+      requiredCases: z.array(HumanReviewCaseRefSchema).length(6),
+    })
+    .strict()
+    .superRefine((value, context) => twoPerScenario(value.requiredCases, context)),
+  z
+    .object({
+      status: z.literal('completed'),
+      reviewer: z.string().min(1).max(200),
+      reviewedAt: z.iso.datetime(),
+      cases: z.array(HumanReviewCaseSchema).length(6),
+    })
+    .strict()
+    .superRefine((value, context) => twoPerScenario(value.cases, context)),
+]);
+export type EvaluationHumanReview = z.infer<typeof EvaluationHumanReviewSchema>;
+
+export const EvaluationLiveConfigurationSchema = z
+  .object({
+    configId: z.string().min(1).max(100),
+    chatModel: z.string().min(1).max(200),
+    judgeModel: z.string().min(1).max(200),
+    maxUsdMicrousd: MinorAmountSchema,
+  })
+  .strict();
+export type EvaluationLiveConfiguration = z.infer<
+  typeof EvaluationLiveConfigurationSchema
+>;
 
 export const EvaluationSummarySchema = z
   .object({
     datasetVersion: z.string().min(1).max(100),
     datasetHash: Sha256Schema,
-    mode: z.literal('replay'),
+    mode: EvaluationModeSchema,
     seed: z.string().min(1).max(100),
+    split: EvaluationSplitSchema.optional(),
     execution: z
       .object({
-        basis: z.enum(['deterministic-fixture', 'registered-workflow']),
+        basis: z.enum([
+          'deterministic-fixture',
+          'registered-workflow',
+          'live-communication-probe',
+        ]),
         planDeviation: z
           .object({
             code: z.string().min(1).max(100),
@@ -237,6 +347,7 @@ export const EvaluationSummarySchema = z
         modelRevision: z.string().min(1).max(200).nullable(),
       })
       .strict(),
+    configuration: EvaluationLiveConfigurationSchema.nullable().optional(),
     softwareRevision: z.string().min(1).max(200),
     environment: z
       .object({
@@ -249,10 +360,11 @@ export const EvaluationSummarySchema = z
     cases: z.number().int().positive().max(100),
     metrics: z.array(EvaluationMetricResultSchema).max(20),
     judge: EvaluationJudgeResultSchema,
+    humanReview: EvaluationHumanReviewSchema.optional(),
     cost: z
       .object({
-        basis: z.literal('replay'),
-        amountMicrousd: z.literal('0'),
+        basis: z.enum(['estimated', 'reported', 'replay']),
+        amountMicrousd: MinorAmountSchema,
       })
       .strict(),
     durationMs: z.number().int().nonnegative().max(3_600_000),
@@ -316,8 +428,11 @@ export type EvaluationBaselineComparison = z.infer<
 export const EvaluationReportSchema = z
   .object({
     dataset: EvaluationDatasetCardSchema,
+    mode: EvaluationModeSchema,
     offlineNotice: z.string().min(1).max(300),
     metrics: z.array(EvaluationMetricResultSchema).max(20),
+    judge: EvaluationJudgeResultSchema,
+    humanReview: EvaluationHumanReviewSchema.nullable(),
     securityFailureTotal: z.number().int().nonnegative(),
     securityFailuresTruncated: z.boolean(),
     securityFailures: z.array(EvaluationMetricFailureSchema).max(100),
@@ -331,8 +446,8 @@ export const EvaluationReportSchema = z
       .strict(),
     cost: z
       .object({
-        basis: z.literal('replay'),
-        amountMicrousd: z.literal('0'),
+        basis: z.enum(['estimated', 'reported', 'replay']),
+        amountMicrousd: MinorAmountSchema,
       })
       .strict(),
     baseline: EvaluationBaselineComparisonSchema.nullable(),
@@ -345,7 +460,7 @@ export const EvaluationRunListItemSchema = z
     id: z.uuid(),
     datasetVersion: z.string().min(1).max(100),
     datasetHash: Sha256Schema,
-    mode: z.literal('replay'),
+    mode: EvaluationModeSchema,
     status: EvaluationStatusSchema,
     exitCode: EvaluationExitCodeSchema,
     cases: z.number().int().positive().max(100),

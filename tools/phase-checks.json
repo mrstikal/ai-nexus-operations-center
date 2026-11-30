@@ -4576,9 +4576,49 @@
       ],
       "checkpoint": false,
       "unitTests": [],
-      "integrationTests": [],
+      "integrationTests": [
+        "tests/integration/f54-live-eval-admission.test.ts"
+      ],
       "e2eTests": [],
-      "artifacts": []
+      "artifacts": [
+        {
+          "path": "tools/eval-live.mjs",
+          "minBytes": 6000
+        },
+        {
+          "path": "packages/application/src/evaluations/live-budget.ts",
+          "minBytes": 5000
+        },
+        {
+          "path": "packages/application/src/evaluations/comparison.ts",
+          "minBytes": 8000
+        },
+        {
+          "path": "packages/application/src/evaluations/judge.ts",
+          "minBytes": 4000
+        },
+        {
+          "path": "packages/ai/src/prompts/evaluation-judge/v1.ts",
+          "minBytes": 500
+        },
+        {
+          "path": "config/evaluations/baseline.json",
+          "minBytes": 300
+        },
+        {
+          "path": "tests/integration/f54-live-eval-admission.test.ts",
+          "minBytes": 6000
+        },
+        {
+          "path": "docs/EVALUATION.md",
+          "minBytes": 6000
+        },
+        {
+          "path": "docs/COSTS.md",
+          "minBytes": 5000
+        }
+      ],
+      "requiresInfrastructure": true
     },
     {
       "id": "F55",

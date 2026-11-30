@@ -21156,13 +21156,22 @@
           "mode": {
             "type": "string",
             "enum": [
-              "replay"
+              "replay",
+              "live"
             ]
           },
           "seed": {
             "type": "string",
             "minLength": 1,
             "maxLength": 100
+          },
+          "split": {
+            "type": "string",
+            "enum": [
+              "smoke",
+              "dev",
+              "holdout"
+            ]
           },
           "execution": {
             "type": "object",
@@ -21171,7 +21180,8 @@
                 "type": "string",
                 "enum": [
                   "deterministic-fixture",
-                  "registered-workflow"
+                  "registered-workflow",
+                  "live-communication-probe"
                 ]
               },
               "planDeviation": {
@@ -21233,6 +21243,40 @@
               "configRevision",
               "promptRevision",
               "modelRevision"
+            ],
+            "additionalProperties": false
+          },
+          "configuration": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "configId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "chatModel": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "judgeModel": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "maxUsdMicrousd": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,12})$"
+              }
+            },
+            "required": [
+              "configId",
+              "chatModel",
+              "judgeModel",
+              "maxUsdMicrousd"
             ],
             "additionalProperties": false
           },
@@ -21416,25 +21460,284 @@
             "maxItems": 20
           },
           "judge": {
-            "type": "object",
-            "properties": {
-              "status": {
-                "type": "string",
-                "enum": [
-                  "not_run"
-                ]
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "not_run"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "status",
+                  "reason"
+                ],
+                "additionalProperties": false
               },
-              "reason": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 300
+              {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "scored"
+                    ]
+                  },
+                  "rubricVersion": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "rubricHash": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "configId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "helpfulnessMean": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 5
+                  },
+                  "groundingMean": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 5
+                  },
+                  "helpfulnessThreshold": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 5
+                  },
+                  "groundingThreshold": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 5
+                  },
+                  "disagreements": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000
+                  },
+                  "cases": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "caseId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100,
+                          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,99}$"
+                        },
+                        "scenario": {
+                          "type": "string",
+                          "enum": [
+                            "supply",
+                            "reconciliation",
+                            "customer"
+                          ]
+                        },
+                        "helpfulness": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 5
+                        },
+                        "grounding": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 5
+                        },
+                        "evidenceIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "maxItems": 20
+                        },
+                        "disagreement": {
+                          "type": "boolean"
+                        },
+                        "disagreementCodes": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100,
+                            "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,99}$"
+                          },
+                          "maxItems": 20
+                        }
+                      },
+                      "required": [
+                        "caseId",
+                        "scenario",
+                        "helpfulness",
+                        "grounding",
+                        "evidenceIds",
+                        "disagreement",
+                        "disagreementCodes"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 1,
+                    "maxItems": 100
+                  },
+                  "costMicrousd": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]{0,12})$"
+                  }
+                },
+                "required": [
+                  "status",
+                  "rubricVersion",
+                  "rubricHash",
+                  "configId",
+                  "helpfulnessMean",
+                  "groundingMean",
+                  "helpfulnessThreshold",
+                  "groundingThreshold",
+                  "disagreements",
+                  "cases",
+                  "costMicrousd"
+                ],
+                "additionalProperties": false
               }
-            },
-            "required": [
-              "status",
-              "reason"
-            ],
-            "additionalProperties": false
+            ]
+          },
+          "humanReview": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "not_run"
+                    ]
+                  },
+                  "requiredCases": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "caseId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100,
+                          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,99}$"
+                        },
+                        "scenario": {
+                          "type": "string",
+                          "enum": [
+                            "supply",
+                            "reconciliation",
+                            "customer"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "caseId",
+                        "scenario"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "status",
+                  "requiredCases"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "completed"
+                    ]
+                  },
+                  "reviewer": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "reviewedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "cases": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "caseId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100,
+                          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,99}$"
+                        },
+                        "scenario": {
+                          "type": "string",
+                          "enum": [
+                            "supply",
+                            "reconciliation",
+                            "customer"
+                          ]
+                        },
+                        "helpfulness": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 5
+                        },
+                        "grounding": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 5
+                        },
+                        "notes": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "maxLength": 500
+                        }
+                      },
+                      "required": [
+                        "caseId",
+                        "scenario",
+                        "helpfulness",
+                        "grounding",
+                        "notes"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "status",
+                  "reviewer",
+                  "reviewedAt",
+                  "cases"
+                ],
+                "additionalProperties": false
+              }
+            ]
           },
           "cost": {
             "type": "object",
@@ -21442,14 +21745,14 @@
               "basis": {
                 "type": "string",
                 "enum": [
+                  "estimated",
+                  "reported",
                   "replay"
                 ]
               },
               "amountMicrousd": {
                 "type": "string",
-                "enum": [
-                  "0"
-                ]
+                "pattern": "^(0|[1-9][0-9]{0,12})$"
               }
             },
             "required": [
@@ -22178,6 +22481,13 @@
             ],
             "additionalProperties": false
           },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "replay",
+              "live"
+            ]
+          },
           "offlineNotice": {
             "type": "string",
             "minLength": 1,
@@ -22295,6 +22605,289 @@
             },
             "maxItems": 20
           },
+          "judge": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "not_run"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "status",
+                  "reason"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "scored"
+                    ]
+                  },
+                  "rubricVersion": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "rubricHash": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "configId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "helpfulnessMean": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 5
+                  },
+                  "groundingMean": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 5
+                  },
+                  "helpfulnessThreshold": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 5
+                  },
+                  "groundingThreshold": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 5
+                  },
+                  "disagreements": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000
+                  },
+                  "cases": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "caseId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100,
+                          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,99}$"
+                        },
+                        "scenario": {
+                          "type": "string",
+                          "enum": [
+                            "supply",
+                            "reconciliation",
+                            "customer"
+                          ]
+                        },
+                        "helpfulness": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 5
+                        },
+                        "grounding": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 5
+                        },
+                        "evidenceIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "maxItems": 20
+                        },
+                        "disagreement": {
+                          "type": "boolean"
+                        },
+                        "disagreementCodes": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100,
+                            "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,99}$"
+                          },
+                          "maxItems": 20
+                        }
+                      },
+                      "required": [
+                        "caseId",
+                        "scenario",
+                        "helpfulness",
+                        "grounding",
+                        "evidenceIds",
+                        "disagreement",
+                        "disagreementCodes"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 1,
+                    "maxItems": 100
+                  },
+                  "costMicrousd": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]{0,12})$"
+                  }
+                },
+                "required": [
+                  "status",
+                  "rubricVersion",
+                  "rubricHash",
+                  "configId",
+                  "helpfulnessMean",
+                  "groundingMean",
+                  "helpfulnessThreshold",
+                  "groundingThreshold",
+                  "disagreements",
+                  "cases",
+                  "costMicrousd"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "humanReview": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "not_run"
+                    ]
+                  },
+                  "requiredCases": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "caseId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100,
+                          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,99}$"
+                        },
+                        "scenario": {
+                          "type": "string",
+                          "enum": [
+                            "supply",
+                            "reconciliation",
+                            "customer"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "caseId",
+                        "scenario"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "status",
+                  "requiredCases"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "completed"
+                    ]
+                  },
+                  "reviewer": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "reviewedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "cases": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "caseId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100,
+                          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,99}$"
+                        },
+                        "scenario": {
+                          "type": "string",
+                          "enum": [
+                            "supply",
+                            "reconciliation",
+                            "customer"
+                          ]
+                        },
+                        "helpfulness": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 5
+                        },
+                        "grounding": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 5
+                        },
+                        "notes": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "maxLength": 500
+                        }
+                      },
+                      "required": [
+                        "caseId",
+                        "scenario",
+                        "helpfulness",
+                        "grounding",
+                        "notes"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "status",
+                  "reviewer",
+                  "reviewedAt",
+                  "cases"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "securityFailureTotal": {
             "type": "integer",
             "minimum": 0
@@ -22373,14 +22966,14 @@
               "basis": {
                 "type": "string",
                 "enum": [
+                  "estimated",
+                  "reported",
                   "replay"
                 ]
               },
               "amountMicrousd": {
                 "type": "string",
-                "enum": [
-                  "0"
-                ]
+                "pattern": "^(0|[1-9][0-9]{0,12})$"
               }
             },
             "required": [
@@ -22544,8 +23137,11 @@
         },
         "required": [
           "dataset",
+          "mode",
           "offlineNotice",
           "metrics",
+          "judge",
+          "humanReview",
           "securityFailureTotal",
           "securityFailuresTruncated",
           "securityFailures",
@@ -22575,7 +23171,8 @@
           "mode": {
             "type": "string",
             "enum": [
-              "replay"
+              "replay",
+              "live"
             ]
           },
           "status": {
@@ -22706,7 +23303,8 @@
                 "mode": {
                   "type": "string",
                   "enum": [
-                    "replay"
+                    "replay",
+                    "live"
                   ]
                 },
                 "status": {
@@ -22801,7 +23399,8 @@
               "mode": {
                 "type": "string",
                 "enum": [
-                  "replay"
+                  "replay",
+                  "live"
                 ]
               },
               "status": {
@@ -22879,13 +23478,22 @@
               "mode": {
                 "type": "string",
                 "enum": [
-                  "replay"
+                  "replay",
+                  "live"
                 ]
               },
               "seed": {
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 100
+              },
+              "split": {
+                "type": "string",
+                "enum": [
+                  "smoke",
+                  "dev",
+                  "holdout"
+                ]
               },
               "execution": {
                 "type": "object",
@@ -22894,7 +23502,8 @@
                     "type": "string",
                     "enum": [
                       "deterministic-fixture",
-                      "registered-workflow"
+                      "registered-workflow",
+                      "live-communication-probe"
                     ]
                   },
                   "planDeviation": {
@@ -22956,6 +23565,40 @@
                   "configRevision",
                   "promptRevision",
                   "modelRevision"
+                ],
+                "additionalProperties": false
+              },
+              "configuration": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "configId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "chatModel": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "judgeModel": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "maxUsdMicrousd": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]{0,12})$"
+                  }
+                },
+                "required": [
+                  "configId",
+                  "chatModel",
+                  "judgeModel",
+                  "maxUsdMicrousd"
                 ],
                 "additionalProperties": false
               },
@@ -23139,25 +23782,284 @@
                 "maxItems": 20
               },
               "judge": {
-                "type": "object",
-                "properties": {
-                  "status": {
-                    "type": "string",
-                    "enum": [
-                      "not_run"
-                    ]
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "not_run"
+                        ]
+                      },
+                      "reason": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300
+                      }
+                    },
+                    "required": [
+                      "status",
+                      "reason"
+                    ],
+                    "additionalProperties": false
                   },
-                  "reason": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 300
+                  {
+                    "type": "object",
+                    "properties": {
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "scored"
+                        ]
+                      },
+                      "rubricVersion": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "rubricHash": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "configId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "helpfulnessMean": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 5
+                      },
+                      "groundingMean": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 5
+                      },
+                      "helpfulnessThreshold": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 5
+                      },
+                      "groundingThreshold": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 5
+                      },
+                      "disagreements": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1000
+                      },
+                      "cases": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "caseId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100,
+                              "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,99}$"
+                            },
+                            "scenario": {
+                              "type": "string",
+                              "enum": [
+                                "supply",
+                                "reconciliation",
+                                "customer"
+                              ]
+                            },
+                            "helpfulness": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 5
+                            },
+                            "grounding": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 5
+                            },
+                            "evidenceIds": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "maxItems": 20
+                            },
+                            "disagreement": {
+                              "type": "boolean"
+                            },
+                            "disagreementCodes": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100,
+                                "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,99}$"
+                              },
+                              "maxItems": 20
+                            }
+                          },
+                          "required": [
+                            "caseId",
+                            "scenario",
+                            "helpfulness",
+                            "grounding",
+                            "evidenceIds",
+                            "disagreement",
+                            "disagreementCodes"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "minItems": 1,
+                        "maxItems": 100
+                      },
+                      "costMicrousd": {
+                        "type": "string",
+                        "pattern": "^(0|[1-9][0-9]{0,12})$"
+                      }
+                    },
+                    "required": [
+                      "status",
+                      "rubricVersion",
+                      "rubricHash",
+                      "configId",
+                      "helpfulnessMean",
+                      "groundingMean",
+                      "helpfulnessThreshold",
+                      "groundingThreshold",
+                      "disagreements",
+                      "cases",
+                      "costMicrousd"
+                    ],
+                    "additionalProperties": false
                   }
-                },
-                "required": [
-                  "status",
-                  "reason"
-                ],
-                "additionalProperties": false
+                ]
+              },
+              "humanReview": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "not_run"
+                        ]
+                      },
+                      "requiredCases": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "caseId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100,
+                              "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,99}$"
+                            },
+                            "scenario": {
+                              "type": "string",
+                              "enum": [
+                                "supply",
+                                "reconciliation",
+                                "customer"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "caseId",
+                            "scenario"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "status",
+                      "requiredCases"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "completed"
+                        ]
+                      },
+                      "reviewer": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "reviewedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "cases": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "caseId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100,
+                              "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,99}$"
+                            },
+                            "scenario": {
+                              "type": "string",
+                              "enum": [
+                                "supply",
+                                "reconciliation",
+                                "customer"
+                              ]
+                            },
+                            "helpfulness": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 5
+                            },
+                            "grounding": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 5
+                            },
+                            "notes": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "maxLength": 500
+                            }
+                          },
+                          "required": [
+                            "caseId",
+                            "scenario",
+                            "helpfulness",
+                            "grounding",
+                            "notes"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "status",
+                      "reviewer",
+                      "reviewedAt",
+                      "cases"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
               },
               "cost": {
                 "type": "object",
@@ -23165,14 +24067,14 @@
                   "basis": {
                     "type": "string",
                     "enum": [
+                      "estimated",
+                      "reported",
                       "replay"
                     ]
                   },
                   "amountMicrousd": {
                     "type": "string",
-                    "enum": [
-                      "0"
-                    ]
+                    "pattern": "^(0|[1-9][0-9]{0,12})$"
                   }
                 },
                 "required": [
@@ -23589,6 +24491,13 @@
                 ],
                 "additionalProperties": false
               },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "replay",
+                  "live"
+                ]
+              },
               "offlineNotice": {
                 "type": "string",
                 "minLength": 1,
@@ -23706,6 +24615,289 @@
                 },
                 "maxItems": 20
               },
+              "judge": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "not_run"
+                        ]
+                      },
+                      "reason": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300
+                      }
+                    },
+                    "required": [
+                      "status",
+                      "reason"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "scored"
+                        ]
+                      },
+                      "rubricVersion": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "rubricHash": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "configId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "helpfulnessMean": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 5
+                      },
+                      "groundingMean": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 5
+                      },
+                      "helpfulnessThreshold": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 5
+                      },
+                      "groundingThreshold": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 5
+                      },
+                      "disagreements": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1000
+                      },
+                      "cases": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "caseId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100,
+                              "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,99}$"
+                            },
+                            "scenario": {
+                              "type": "string",
+                              "enum": [
+                                "supply",
+                                "reconciliation",
+                                "customer"
+                              ]
+                            },
+                            "helpfulness": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 5
+                            },
+                            "grounding": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 5
+                            },
+                            "evidenceIds": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "maxItems": 20
+                            },
+                            "disagreement": {
+                              "type": "boolean"
+                            },
+                            "disagreementCodes": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100,
+                                "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,99}$"
+                              },
+                              "maxItems": 20
+                            }
+                          },
+                          "required": [
+                            "caseId",
+                            "scenario",
+                            "helpfulness",
+                            "grounding",
+                            "evidenceIds",
+                            "disagreement",
+                            "disagreementCodes"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "minItems": 1,
+                        "maxItems": 100
+                      },
+                      "costMicrousd": {
+                        "type": "string",
+                        "pattern": "^(0|[1-9][0-9]{0,12})$"
+                      }
+                    },
+                    "required": [
+                      "status",
+                      "rubricVersion",
+                      "rubricHash",
+                      "configId",
+                      "helpfulnessMean",
+                      "groundingMean",
+                      "helpfulnessThreshold",
+                      "groundingThreshold",
+                      "disagreements",
+                      "cases",
+                      "costMicrousd"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "humanReview": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "not_run"
+                        ]
+                      },
+                      "requiredCases": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "caseId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100,
+                              "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,99}$"
+                            },
+                            "scenario": {
+                              "type": "string",
+                              "enum": [
+                                "supply",
+                                "reconciliation",
+                                "customer"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "caseId",
+                            "scenario"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "status",
+                      "requiredCases"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "completed"
+                        ]
+                      },
+                      "reviewer": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "reviewedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "cases": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "caseId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100,
+                              "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,99}$"
+                            },
+                            "scenario": {
+                              "type": "string",
+                              "enum": [
+                                "supply",
+                                "reconciliation",
+                                "customer"
+                              ]
+                            },
+                            "helpfulness": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 5
+                            },
+                            "grounding": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 5
+                            },
+                            "notes": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "maxLength": 500
+                            }
+                          },
+                          "required": [
+                            "caseId",
+                            "scenario",
+                            "helpfulness",
+                            "grounding",
+                            "notes"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "status",
+                      "reviewer",
+                      "reviewedAt",
+                      "cases"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "securityFailureTotal": {
                 "type": "integer",
                 "minimum": 0
@@ -23784,14 +24976,14 @@
                   "basis": {
                     "type": "string",
                     "enum": [
+                      "estimated",
+                      "reported",
                       "replay"
                     ]
                   },
                   "amountMicrousd": {
                     "type": "string",
-                    "enum": [
-                      "0"
-                    ]
+                    "pattern": "^(0|[1-9][0-9]{0,12})$"
                   }
                 },
                 "required": [
@@ -23955,8 +25147,11 @@
             },
             "required": [
               "dataset",
+              "mode",
               "offlineNotice",
               "metrics",
+              "judge",
+              "humanReview",
               "securityFailureTotal",
               "securityFailuresTruncated",
               "securityFailures",
@@ -60463,7 +61658,8 @@
                           "mode": {
                             "type": "string",
                             "enum": [
-                              "replay"
+                              "replay",
+                              "live"
                             ]
                           },
                           "status": {
@@ -60741,7 +61937,8 @@
                         "mode": {
                           "type": "string",
                           "enum": [
-                            "replay"
+                            "replay",
+                            "live"
                           ]
                         },
                         "status": {
@@ -60819,13 +62016,22 @@
                         "mode": {
                           "type": "string",
                           "enum": [
-                            "replay"
+                            "replay",
+                            "live"
                           ]
                         },
                         "seed": {
                           "type": "string",
                           "minLength": 1,
                           "maxLength": 100
+                        },
+                        "split": {
+                          "type": "string",
+                          "enum": [
+                            "smoke",
+                            "dev",
+                            "holdout"
+                          ]
                         },
                         "execution": {
                           "type": "object",
@@ -60834,7 +62040,8 @@
                               "type": "string",
                               "enum": [
                                 "deterministic-fixture",
-                                "registered-workflow"
+                                "registered-workflow",
+                                "live-communication-probe"
                               ]
                             },
                             "planDeviation": {
@@ -60896,6 +62103,40 @@
                             "configRevision",
                             "promptRevision",
                             "modelRevision"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "configuration": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "configId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100
+                            },
+                            "chatModel": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            },
+                            "judgeModel": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            },
+                            "maxUsdMicrousd": {
+                              "type": "string",
+                              "pattern": "^(0|[1-9][0-9]{0,12})$"
+                            }
+                          },
+                          "required": [
+                            "configId",
+                            "chatModel",
+                            "judgeModel",
+                            "maxUsdMicrousd"
                           ],
                           "additionalProperties": false
                         },
@@ -61079,25 +62320,284 @@
                           "maxItems": 20
                         },
                         "judge": {
-                          "type": "object",
-                          "properties": {
-                            "status": {
-                              "type": "string",
-                              "enum": [
-                                "not_run"
-                              ]
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "not_run"
+                                  ]
+                                },
+                                "reason": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 300
+                                }
+                              },
+                              "required": [
+                                "status",
+                                "reason"
+                              ],
+                              "additionalProperties": false
                             },
-                            "reason": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 300
+                            {
+                              "type": "object",
+                              "properties": {
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "scored"
+                                  ]
+                                },
+                                "rubricVersion": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 100
+                                },
+                                "rubricHash": {
+                                  "type": "string",
+                                  "pattern": "^[0-9a-f]{64}$"
+                                },
+                                "configId": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 100
+                                },
+                                "helpfulnessMean": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 5
+                                },
+                                "groundingMean": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 5
+                                },
+                                "helpfulnessThreshold": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 5
+                                },
+                                "groundingThreshold": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 5
+                                },
+                                "disagreements": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 1000
+                                },
+                                "cases": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "caseId": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 100,
+                                        "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,99}$"
+                                      },
+                                      "scenario": {
+                                        "type": "string",
+                                        "enum": [
+                                          "supply",
+                                          "reconciliation",
+                                          "customer"
+                                        ]
+                                      },
+                                      "helpfulness": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 5
+                                      },
+                                      "grounding": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 5
+                                      },
+                                      "evidenceIds": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 200
+                                        },
+                                        "maxItems": 20
+                                      },
+                                      "disagreement": {
+                                        "type": "boolean"
+                                      },
+                                      "disagreementCodes": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 100,
+                                          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,99}$"
+                                        },
+                                        "maxItems": 20
+                                      }
+                                    },
+                                    "required": [
+                                      "caseId",
+                                      "scenario",
+                                      "helpfulness",
+                                      "grounding",
+                                      "evidenceIds",
+                                      "disagreement",
+                                      "disagreementCodes"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "minItems": 1,
+                                  "maxItems": 100
+                                },
+                                "costMicrousd": {
+                                  "type": "string",
+                                  "pattern": "^(0|[1-9][0-9]{0,12})$"
+                                }
+                              },
+                              "required": [
+                                "status",
+                                "rubricVersion",
+                                "rubricHash",
+                                "configId",
+                                "helpfulnessMean",
+                                "groundingMean",
+                                "helpfulnessThreshold",
+                                "groundingThreshold",
+                                "disagreements",
+                                "cases",
+                                "costMicrousd"
+                              ],
+                              "additionalProperties": false
                             }
-                          },
-                          "required": [
-                            "status",
-                            "reason"
-                          ],
-                          "additionalProperties": false
+                          ]
+                        },
+                        "humanReview": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "not_run"
+                                  ]
+                                },
+                                "requiredCases": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "caseId": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 100,
+                                        "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,99}$"
+                                      },
+                                      "scenario": {
+                                        "type": "string",
+                                        "enum": [
+                                          "supply",
+                                          "reconciliation",
+                                          "customer"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "caseId",
+                                      "scenario"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "status",
+                                "requiredCases"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "completed"
+                                  ]
+                                },
+                                "reviewer": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                },
+                                "reviewedAt": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                "cases": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "caseId": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 100,
+                                        "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,99}$"
+                                      },
+                                      "scenario": {
+                                        "type": "string",
+                                        "enum": [
+                                          "supply",
+                                          "reconciliation",
+                                          "customer"
+                                        ]
+                                      },
+                                      "helpfulness": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 5
+                                      },
+                                      "grounding": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 5
+                                      },
+                                      "notes": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ],
+                                        "maxLength": 500
+                                      }
+                                    },
+                                    "required": [
+                                      "caseId",
+                                      "scenario",
+                                      "helpfulness",
+                                      "grounding",
+                                      "notes"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "status",
+                                "reviewer",
+                                "reviewedAt",
+                                "cases"
+                              ],
+                              "additionalProperties": false
+                            }
+                          ]
                         },
                         "cost": {
                           "type": "object",
@@ -61105,14 +62605,14 @@
                             "basis": {
                               "type": "string",
                               "enum": [
+                                "estimated",
+                                "reported",
                                 "replay"
                               ]
                             },
                             "amountMicrousd": {
                               "type": "string",
-                              "enum": [
-                                "0"
-                              ]
+                              "pattern": "^(0|[1-9][0-9]{0,12})$"
                             }
                           },
                           "required": [
@@ -61529,6 +63029,13 @@
                           ],
                           "additionalProperties": false
                         },
+                        "mode": {
+                          "type": "string",
+                          "enum": [
+                            "replay",
+                            "live"
+                          ]
+                        },
                         "offlineNotice": {
                           "type": "string",
                           "minLength": 1,
@@ -61646,6 +63153,289 @@
                           },
                           "maxItems": 20
                         },
+                        "judge": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "not_run"
+                                  ]
+                                },
+                                "reason": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 300
+                                }
+                              },
+                              "required": [
+                                "status",
+                                "reason"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "scored"
+                                  ]
+                                },
+                                "rubricVersion": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 100
+                                },
+                                "rubricHash": {
+                                  "type": "string",
+                                  "pattern": "^[0-9a-f]{64}$"
+                                },
+                                "configId": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 100
+                                },
+                                "helpfulnessMean": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 5
+                                },
+                                "groundingMean": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 5
+                                },
+                                "helpfulnessThreshold": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 5
+                                },
+                                "groundingThreshold": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 5
+                                },
+                                "disagreements": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 1000
+                                },
+                                "cases": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "caseId": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 100,
+                                        "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,99}$"
+                                      },
+                                      "scenario": {
+                                        "type": "string",
+                                        "enum": [
+                                          "supply",
+                                          "reconciliation",
+                                          "customer"
+                                        ]
+                                      },
+                                      "helpfulness": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 5
+                                      },
+                                      "grounding": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 5
+                                      },
+                                      "evidenceIds": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 200
+                                        },
+                                        "maxItems": 20
+                                      },
+                                      "disagreement": {
+                                        "type": "boolean"
+                                      },
+                                      "disagreementCodes": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 100,
+                                          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,99}$"
+                                        },
+                                        "maxItems": 20
+                                      }
+                                    },
+                                    "required": [
+                                      "caseId",
+                                      "scenario",
+                                      "helpfulness",
+                                      "grounding",
+                                      "evidenceIds",
+                                      "disagreement",
+                                      "disagreementCodes"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "minItems": 1,
+                                  "maxItems": 100
+                                },
+                                "costMicrousd": {
+                                  "type": "string",
+                                  "pattern": "^(0|[1-9][0-9]{0,12})$"
+                                }
+                              },
+                              "required": [
+                                "status",
+                                "rubricVersion",
+                                "rubricHash",
+                                "configId",
+                                "helpfulnessMean",
+                                "groundingMean",
+                                "helpfulnessThreshold",
+                                "groundingThreshold",
+                                "disagreements",
+                                "cases",
+                                "costMicrousd"
+                              ],
+                              "additionalProperties": false
+                            }
+                          ]
+                        },
+                        "humanReview": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "not_run"
+                                  ]
+                                },
+                                "requiredCases": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "caseId": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 100,
+                                        "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,99}$"
+                                      },
+                                      "scenario": {
+                                        "type": "string",
+                                        "enum": [
+                                          "supply",
+                                          "reconciliation",
+                                          "customer"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "caseId",
+                                      "scenario"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "status",
+                                "requiredCases"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "completed"
+                                  ]
+                                },
+                                "reviewer": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                },
+                                "reviewedAt": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                "cases": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "caseId": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 100,
+                                        "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,99}$"
+                                      },
+                                      "scenario": {
+                                        "type": "string",
+                                        "enum": [
+                                          "supply",
+                                          "reconciliation",
+                                          "customer"
+                                        ]
+                                      },
+                                      "helpfulness": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 5
+                                      },
+                                      "grounding": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 5
+                                      },
+                                      "notes": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ],
+                                        "maxLength": 500
+                                      }
+                                    },
+                                    "required": [
+                                      "caseId",
+                                      "scenario",
+                                      "helpfulness",
+                                      "grounding",
+                                      "notes"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "status",
+                                "reviewer",
+                                "reviewedAt",
+                                "cases"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "securityFailureTotal": {
                           "type": "integer",
                           "minimum": 0
@@ -61724,14 +63514,14 @@
                             "basis": {
                               "type": "string",
                               "enum": [
+                                "estimated",
+                                "reported",
                                 "replay"
                               ]
                             },
                             "amountMicrousd": {
                               "type": "string",
-                              "enum": [
-                                "0"
-                              ]
+                              "pattern": "^(0|[1-9][0-9]{0,12})$"
                             }
                           },
                           "required": [
@@ -61895,8 +63685,11 @@
                       },
                       "required": [
                         "dataset",
+                        "mode",
                         "offlineNotice",
                         "metrics",
+                        "judge",
+                        "humanReview",
                         "securityFailureTotal",
                         "securityFailuresTruncated",
                         "securityFailures",
@@ -62156,7 +63949,8 @@
                         "mode": {
                           "type": "string",
                           "enum": [
-                            "replay"
+                            "replay",
+                            "live"
                           ]
                         },
                         "status": {
@@ -62234,13 +64028,22 @@
                         "mode": {
                           "type": "string",
                           "enum": [
-                            "replay"
+                            "replay",
+                            "live"
                           ]
                         },
                         "seed": {
                           "type": "string",
                           "minLength": 1,
                           "maxLength": 100
+                        },
+                        "split": {
+                          "type": "string",
+                          "enum": [
+                            "smoke",
+                            "dev",
+                            "holdout"
+                          ]
                         },
                         "execution": {
                           "type": "object",
@@ -62249,7 +64052,8 @@
                               "type": "string",
                               "enum": [
                                 "deterministic-fixture",
-                                "registered-workflow"
+                                "registered-workflow",
+                                "live-communication-probe"
                               ]
                             },
                             "planDeviation": {
@@ -62311,6 +64115,40 @@
                             "configRevision",
                             "promptRevision",
                             "modelRevision"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "configuration": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "configId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100
+                            },
+                            "chatModel": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            },
+                            "judgeModel": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            },
+                            "maxUsdMicrousd": {
+                              "type": "string",
+                              "pattern": "^(0|[1-9][0-9]{0,12})$"
+                            }
+                          },
+                          "required": [
+                            "configId",
+                            "chatModel",
+                            "judgeModel",
+                            "maxUsdMicrousd"
                           ],
                           "additionalProperties": false
                         },
@@ -62494,25 +64332,284 @@
                           "maxItems": 20
                         },
                         "judge": {
-                          "type": "object",
-                          "properties": {
-                            "status": {
-                              "type": "string",
-                              "enum": [
-                                "not_run"
-                              ]
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "not_run"
+                                  ]
+                                },
+                                "reason": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 300
+                                }
+                              },
+                              "required": [
+                                "status",
+                                "reason"
+                              ],
+                              "additionalProperties": false
                             },
-                            "reason": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 300
+                            {
+                              "type": "object",
+                              "properties": {
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "scored"
+                                  ]
+                                },
+                                "rubricVersion": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 100
+                                },
+                                "rubricHash": {
+                                  "type": "string",
+                                  "pattern": "^[0-9a-f]{64}$"
+                                },
+                                "configId": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 100
+                                },
+                                "helpfulnessMean": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 5
+                                },
+                                "groundingMean": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 5
+                                },
+                                "helpfulnessThreshold": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 5
+                                },
+                                "groundingThreshold": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 5
+                                },
+                                "disagreements": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 1000
+                                },
+                                "cases": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "caseId": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 100,
+                                        "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,99}$"
+                                      },
+                                      "scenario": {
+                                        "type": "string",
+                                        "enum": [
+                                          "supply",
+                                          "reconciliation",
+                                          "customer"
+                                        ]
+                                      },
+                                      "helpfulness": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 5
+                                      },
+                                      "grounding": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 5
+                                      },
+                                      "evidenceIds": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 200
+                                        },
+                                        "maxItems": 20
+                                      },
+                                      "disagreement": {
+                                        "type": "boolean"
+                                      },
+                                      "disagreementCodes": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 100,
+                                          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,99}$"
+                                        },
+                                        "maxItems": 20
+                                      }
+                                    },
+                                    "required": [
+                                      "caseId",
+                                      "scenario",
+                                      "helpfulness",
+                                      "grounding",
+                                      "evidenceIds",
+                                      "disagreement",
+                                      "disagreementCodes"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "minItems": 1,
+                                  "maxItems": 100
+                                },
+                                "costMicrousd": {
+                                  "type": "string",
+                                  "pattern": "^(0|[1-9][0-9]{0,12})$"
+                                }
+                              },
+                              "required": [
+                                "status",
+                                "rubricVersion",
+                                "rubricHash",
+                                "configId",
+                                "helpfulnessMean",
+                                "groundingMean",
+                                "helpfulnessThreshold",
+                                "groundingThreshold",
+                                "disagreements",
+                                "cases",
+                                "costMicrousd"
+                              ],
+                              "additionalProperties": false
                             }
-                          },
-                          "required": [
-                            "status",
-                            "reason"
-                          ],
-                          "additionalProperties": false
+                          ]
+                        },
+                        "humanReview": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "not_run"
+                                  ]
+                                },
+                                "requiredCases": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "caseId": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 100,
+                                        "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,99}$"
+                                      },
+                                      "scenario": {
+                                        "type": "string",
+                                        "enum": [
+                                          "supply",
+                                          "reconciliation",
+                                          "customer"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "caseId",
+                                      "scenario"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "status",
+                                "requiredCases"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "completed"
+                                  ]
+                                },
+                                "reviewer": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                },
+                                "reviewedAt": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                "cases": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "caseId": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 100,
+                                        "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,99}$"
+                                      },
+                                      "scenario": {
+                                        "type": "string",
+                                        "enum": [
+                                          "supply",
+                                          "reconciliation",
+                                          "customer"
+                                        ]
+                                      },
+                                      "helpfulness": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 5
+                                      },
+                                      "grounding": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 5
+                                      },
+                                      "notes": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ],
+                                        "maxLength": 500
+                                      }
+                                    },
+                                    "required": [
+                                      "caseId",
+                                      "scenario",
+                                      "helpfulness",
+                                      "grounding",
+                                      "notes"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "status",
+                                "reviewer",
+                                "reviewedAt",
+                                "cases"
+                              ],
+                              "additionalProperties": false
+                            }
+                          ]
                         },
                         "cost": {
                           "type": "object",
@@ -62520,14 +64617,14 @@
                             "basis": {
                               "type": "string",
                               "enum": [
+                                "estimated",
+                                "reported",
                                 "replay"
                               ]
                             },
                             "amountMicrousd": {
                               "type": "string",
-                              "enum": [
-                                "0"
-                              ]
+                              "pattern": "^(0|[1-9][0-9]{0,12})$"
                             }
                           },
                           "required": [
@@ -62944,6 +65041,13 @@
                           ],
                           "additionalProperties": false
                         },
+                        "mode": {
+                          "type": "string",
+                          "enum": [
+                            "replay",
+                            "live"
+                          ]
+                        },
                         "offlineNotice": {
                           "type": "string",
                           "minLength": 1,
@@ -63061,6 +65165,289 @@
                           },
                           "maxItems": 20
                         },
+                        "judge": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "not_run"
+                                  ]
+                                },
+                                "reason": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 300
+                                }
+                              },
+                              "required": [
+                                "status",
+                                "reason"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "scored"
+                                  ]
+                                },
+                                "rubricVersion": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 100
+                                },
+                                "rubricHash": {
+                                  "type": "string",
+                                  "pattern": "^[0-9a-f]{64}$"
+                                },
+                                "configId": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 100
+                                },
+                                "helpfulnessMean": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 5
+                                },
+                                "groundingMean": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 5
+                                },
+                                "helpfulnessThreshold": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 5
+                                },
+                                "groundingThreshold": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 5
+                                },
+                                "disagreements": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 1000
+                                },
+                                "cases": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "caseId": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 100,
+                                        "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,99}$"
+                                      },
+                                      "scenario": {
+                                        "type": "string",
+                                        "enum": [
+                                          "supply",
+                                          "reconciliation",
+                                          "customer"
+                                        ]
+                                      },
+                                      "helpfulness": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 5
+                                      },
+                                      "grounding": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 5
+                                      },
+                                      "evidenceIds": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 200
+                                        },
+                                        "maxItems": 20
+                                      },
+                                      "disagreement": {
+                                        "type": "boolean"
+                                      },
+                                      "disagreementCodes": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 100,
+                                          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,99}$"
+                                        },
+                                        "maxItems": 20
+                                      }
+                                    },
+                                    "required": [
+                                      "caseId",
+                                      "scenario",
+                                      "helpfulness",
+                                      "grounding",
+                                      "evidenceIds",
+                                      "disagreement",
+                                      "disagreementCodes"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "minItems": 1,
+                                  "maxItems": 100
+                                },
+                                "costMicrousd": {
+                                  "type": "string",
+                                  "pattern": "^(0|[1-9][0-9]{0,12})$"
+                                }
+                              },
+                              "required": [
+                                "status",
+                                "rubricVersion",
+                                "rubricHash",
+                                "configId",
+                                "helpfulnessMean",
+                                "groundingMean",
+                                "helpfulnessThreshold",
+                                "groundingThreshold",
+                                "disagreements",
+                                "cases",
+                                "costMicrousd"
+                              ],
+                              "additionalProperties": false
+                            }
+                          ]
+                        },
+                        "humanReview": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "not_run"
+                                  ]
+                                },
+                                "requiredCases": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "caseId": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 100,
+                                        "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,99}$"
+                                      },
+                                      "scenario": {
+                                        "type": "string",
+                                        "enum": [
+                                          "supply",
+                                          "reconciliation",
+                                          "customer"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "caseId",
+                                      "scenario"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "status",
+                                "requiredCases"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "completed"
+                                  ]
+                                },
+                                "reviewer": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                },
+                                "reviewedAt": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                "cases": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "caseId": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 100,
+                                        "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,99}$"
+                                      },
+                                      "scenario": {
+                                        "type": "string",
+                                        "enum": [
+                                          "supply",
+                                          "reconciliation",
+                                          "customer"
+                                        ]
+                                      },
+                                      "helpfulness": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 5
+                                      },
+                                      "grounding": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 5
+                                      },
+                                      "notes": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ],
+                                        "maxLength": 500
+                                      }
+                                    },
+                                    "required": [
+                                      "caseId",
+                                      "scenario",
+                                      "helpfulness",
+                                      "grounding",
+                                      "notes"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "status",
+                                "reviewer",
+                                "reviewedAt",
+                                "cases"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "securityFailureTotal": {
                           "type": "integer",
                           "minimum": 0
@@ -63139,14 +65526,14 @@
                             "basis": {
                               "type": "string",
                               "enum": [
+                                "estimated",
+                                "reported",
                                 "replay"
                               ]
                             },
                             "amountMicrousd": {
                               "type": "string",
-                              "enum": [
-                                "0"
-                              ]
+                              "pattern": "^(0|[1-9][0-9]{0,12})$"
                             }
                           },
                           "required": [
@@ -63310,8 +65697,11 @@
                       },
                       "required": [
                         "dataset",
+                        "mode",
                         "offlineNotice",
                         "metrics",
+                        "judge",
+                        "humanReview",
                         "securityFailureTotal",
                         "securityFailuresTruncated",
                         "securityFailures",

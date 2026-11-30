@@ -7,6 +7,7 @@ import { embedPromptV1 } from './embed/v1.js';
 import { analysePromptV1 } from './analyse/v1.js';
 import { verifyPromptV1 } from './verify/v1.js';
 import { writePromptV1 } from './write/v1.js';
+import { evaluationJudgePromptV1 } from './evaluation-judge/v1.js';
 
 export interface PromptDefinition {
   readonly role: ModelRole;
@@ -19,14 +20,17 @@ export interface ResolvedPrompt extends PromptDefinition {
   readonly contentHash: string;
 }
 
-const PROMPTS: Record<ModelRole, PromptDefinition> = {
-  classify: classifyPromptV1,
-  extract: extractPromptV1,
-  vision: visionPromptV1,
-  embed: embedPromptV1,
-  analyse: analysePromptV1,
-  verify: verifyPromptV1,
-  write: writePromptV1,
+const ROLE_PROMPTS: Record<ModelRole, Record<string, PromptDefinition>> = {
+  classify: { [classifyPromptV1.version]: classifyPromptV1 },
+  extract: { [extractPromptV1.version]: extractPromptV1 },
+  vision: { [visionPromptV1.version]: visionPromptV1 },
+  embed: { [embedPromptV1.version]: embedPromptV1 },
+  analyse: { [analysePromptV1.version]: analysePromptV1 },
+  verify: {
+    [verifyPromptV1.version]: verifyPromptV1,
+    [evaluationJudgePromptV1.version]: evaluationJudgePromptV1,
+  },
+  write: { [writePromptV1.version]: writePromptV1 },
 };
 
 export function promptContentHash(prompt: PromptDefinition): string {
@@ -37,8 +41,8 @@ export function resolvePrompt(
   role: ModelRole,
   version: string,
 ): ResolvedPrompt | null {
-  const prompt = PROMPTS[role];
-  if (!prompt || prompt.version !== version) {
+  const prompt = ROLE_PROMPTS[role]?.[version];
+  if (!prompt) {
     return null;
   }
   return { ...prompt, contentHash: promptContentHash(prompt) };
@@ -64,4 +68,5 @@ export {
   analysePromptV1,
   verifyPromptV1,
   writePromptV1,
+  evaluationJudgePromptV1,
 };

@@ -111,7 +111,7 @@ export function createEvaluationStore(db: NexusDb): EvaluationStore {
               ${JSON.stringify(result.labels)}::jsonb,
               ${JSON.stringify(result.metrics)}::jsonb,
               ${JSON.stringify(result.failureCodes)}::jsonb,
-              ${BigInt(result.actual.costMicrousd)}, 'replay',
+              ${BigInt(result.actual.costMicrousd)}, ${summary.cost.basis},
               ${result.actual.durationMs}, ${createdAt}
             )
           `);

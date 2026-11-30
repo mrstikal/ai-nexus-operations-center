@@ -399,6 +399,18 @@
     "./evaluations/reports": {
       "types": "./dist/evaluations/reports.d.ts",
       "default": "./dist/evaluations/reports.js"
+    },
+    "./evaluations/live-budget": {
+      "types": "./dist/evaluations/live-budget.d.ts",
+      "default": "./dist/evaluations/live-budget.js"
+    },
+    "./evaluations/comparison": {
+      "types": "./dist/evaluations/comparison.d.ts",
+      "default": "./dist/evaluations/comparison.js"
+    },
+    "./evaluations/judge": {
+      "types": "./dist/evaluations/judge.d.ts",
+      "default": "./dist/evaluations/judge.js"
     }
   },
   "scripts": {
