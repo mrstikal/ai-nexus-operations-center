@@ -264,3 +264,53 @@ Failure runbook:
 4. An unknown execution is never retried from this page. Use the F13B receipt reconciliation path;
    the API returns 409 and cannot force success. The execution row is not rewritten.
 5. Never delete dead letters, executions or audit rows to clear the board. Retention is F57.
+
+## F56 non-destructive sandbox reset
+
+`POST /api/v1/demo/reset` (admin, CSRF, UUID `Idempotency-Key`) persists a
+`nexus.sandbox_resets` request and returns `202`; the worker owns the lifecycle token and executes
+the ordered saga. `GET /api/v1/demo/reset` and `GET /api/v1/demo/reset/:id` show the persisted state
+and step receipts; `POST /api/v1/demo/reset/:id/resume` requeues a blocked saga from its blocked
+step. The `/demo` page shows this panel to admins only. There is no browser control for lifecycle
+tokens, shells or process kills.
+
+States: `pending` (requested), `running` (a worker lease), `blocked` (unknown effects, simulator
+unavailable or a changed active sandbox), `completed`, `failed`. At most one reset can be
+non-terminal; a second key returns `409` and an idempotent repeat returns the same request.
+
+Ordered steps (each persisted with its expected prior state and a JSON receipt):
+
+1. `maintenance` — set `nexus.maintenance_state`; API business mutations return `503` and the
+   worker's action executor pauses. Reads, auth and the reset control routes stay available.
+2. `drain_runs` — request cancellation of every non-terminal workflow run in the current sandbox.
+3. `freeze_simulator` — the simulator freezes the old enterprise sandbox under the same advisory
+   lock as commands, so an in-flight command finishes before the freeze and later commands see
+   `STALE_STATE`.
+4. `reconcile_receipts` — run the F13B reconciler; any remaining in-flight or unknown execution
+   blocks the saga and keeps maintenance/read-only mode on. Never unfreeze automatically.
+5. `seed_generation` — create a new inactive enterprise sandbox with the checked-in fixtures and a
+   new inactive nexus sandbox, including the 12 synthetic historical cases scoped to the new
+   sandbox. Repeating a step is idempotent and never reseeds an existing generation.
+6. `activate_simulator` — activate the new enterprise sandbox (only `inactive` may activate).
+7. `switch_nexus` — one transaction retires the old nexus sandbox, activates the new one, selects it
+   in `nexus.active_sandbox` and disables maintenance.
+8. `retire_old` — retire the old enterprise sandbox. Its history stays readable in the database and
+   is read-only; no command can target it.
+
+Crash recovery: a `running` row with an expired lease is claimed again and resumes from the
+persisted step. A `blocked` row is never retried automatically; resolve the named cause, then use
+Resume. Unknown effects keep the old sandbox frozen and are never reissued by the reset.
+
+Local CLI:
+
+```bash
+pnpm demo:reset -- --confirm-local --reason "fresh walkthrough"
+```
+
+The CLI refuses without `--confirm-local`, a non-loopback `NEXUS_DB_HOST`, `NODE_ENV=production` or
+a non-local `NEXUS_OWNER`. It creates the request through the same application service and polls the
+persisted row; it never truncates SQL and never holds `ENTERPRISE_SIM_LIFECYCLE_TOKEN`. That token is
+configured only for the worker and must differ from the read and command tokens.
+
+No step deletes a Docker volume, drops a database, truncates a table or removes historical
+receipts/approvals/audit rows. Retention is F57.

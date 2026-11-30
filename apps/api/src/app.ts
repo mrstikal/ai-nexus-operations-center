@@ -7,10 +7,12 @@ import {
   telemetryConfigFromEnv,
 } from '@nexus/observability/otel';
 import { processMetrics } from '@nexus/observability/metrics';
+import { createNexusDb, createNexusPool } from '@nexus/db/connection';
 import { AuthModule } from './auth/module.js';
 import { CasesModule } from './cases/module.js';
 import { DashboardModule } from './dashboard/module.js';
 import { DemoModule } from './demo/module.js';
+import { MaintenanceGuard } from './demo/maintenance.guard.js';
 import { AdminModule } from './admin/module.js';
 import { EvaluationsModule } from './evaluations/module.js';
 import { AssistantModule } from './assistant/module.js';
@@ -117,5 +119,13 @@ export async function createApiApp(): Promise<INestApplication> {
     ) => void,
   );
   app.useGlobalFilters(new ProblemFilter());
+  const maintenanceDb = (() => {
+    try {
+      return createNexusDb(createNexusPool('api'));
+    } catch {
+      return null;
+    }
+  })();
+  app.useGlobalGuards(new MaintenanceGuard(maintenanceDb));
   return app;
 }

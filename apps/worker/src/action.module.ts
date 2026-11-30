@@ -10,6 +10,7 @@ import { ReconcileService } from '@nexus/application/actions/reconcile';
 import { createNexusDb, createNexusPool } from '@nexus/db/connection';
 import { createExecutionStore } from '@nexus/db/repositories/executions';
 import { createReconciliationStore } from '@nexus/db/repositories/recovery';
+import { maintenanceEnabled } from '@nexus/db/repositories/sandbox-reset';
 import { completeCancelRequestedRuns } from '@nexus/db/repositories/workflow-control';
 import { createEnterpriseCommandPort } from '@nexus/integrations/enterprise/commands';
 
@@ -77,10 +78,13 @@ export class ActionRuntime implements OnModuleInit, OnModuleDestroy {
       } catch {
         // A terminal-case cancellation must not block execution.
       }
-      try {
-        await executor.processOnce();
-      } catch {
-        // The next tick retries; no effect is claimed without a durable attempt row.
+      const paused = await maintenanceEnabled(db).catch(() => false);
+      if (!paused) {
+        try {
+          await executor.processOnce();
+        } catch {
+          // The next tick retries; no effect is claimed without a durable attempt row.
+        }
       }
       await Promise.race([
         new Promise<void>((resolve) => setTimeout(resolve, 1_000)),

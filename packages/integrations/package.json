@@ -28,6 +28,10 @@
       "types": "./dist/enterprise/commands.d.ts",
       "default": "./dist/enterprise/commands.js"
     },
+    "./enterprise/lifecycle": {
+      "types": "./dist/enterprise/lifecycle.d.ts",
+      "default": "./dist/enterprise/lifecycle.js"
+    },
     "./tools/supply-calculation": {
       "types": "./dist/tools/supply-calculation.d.ts",
       "default": "./dist/tools/supply-calculation.js"

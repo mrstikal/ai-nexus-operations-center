@@ -22,7 +22,7 @@
     "infra:up": "node tools/infra-up.mjs",
     "db:migrate": "pnpm --filter @nexus/db --filter @nexus/enterprise-db build && node tools/demo-init.mjs --migrate-only",
     "demo:init": "pnpm --filter @nexus/db --filter @nexus/enterprise-db --filter @nexus/application build && node tools/demo-init.mjs",
-    "demo:reset": "node tools/not-implemented.mjs demo:reset F56",
+    "demo:reset": "pnpm --filter @nexus/contracts --filter @nexus/domain --filter @nexus/application --filter @nexus/db build && node tools/demo-reset.mjs",
     "eval:offline": "pnpm --filter @nexus/contracts --filter @nexus/domain --filter @nexus/observability --filter @nexus/application --filter @nexus/db build && node tools/eval-offline.mjs",
     "retrieval:check": "pnpm --filter @nexus/contracts --filter @nexus/domain --filter @nexus/observability --filter @nexus/application build && node tools/check-retrieval.mjs",
     "eval:live": "pnpm --filter @nexus/contracts --filter @nexus/domain --filter @nexus/observability --filter @nexus/application --filter @nexus/db --filter @nexus/ai build && node tools/eval-live.mjs",

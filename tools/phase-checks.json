@@ -4694,10 +4694,86 @@
         "F55"
       ],
       "checkpoint": false,
-      "unitTests": [],
-      "integrationTests": [],
-      "e2eTests": [],
-      "artifacts": []
+      "unitTests": [
+        "tests/unit/f56-reset.test.ts"
+      ],
+      "integrationTests": [
+        "tests/integration/f56-reset.test.ts"
+      ],
+      "e2eTests": [
+        "tests/e2e/f56-reset.spec.ts"
+      ],
+      "artifacts": [
+        {
+          "path": "packages/db/migrations/0029_demo_reset.sql",
+          "minBytes": 2000
+        },
+        {
+          "path": "packages/enterprise-db/migrations/0018_sandbox_lifecycle.sql",
+          "minBytes": 800
+        },
+        {
+          "path": "packages/db/src/schema/reset.ts",
+          "minBytes": 1200
+        },
+        {
+          "path": "packages/application/src/demo/reset.ts",
+          "minBytes": 10000
+        },
+        {
+          "path": "packages/db/src/repositories/sandbox-reset.ts",
+          "minBytes": 15000
+        },
+        {
+          "path": "packages/contracts/src/sandbox-lifecycle.ts",
+          "minBytes": 800
+        },
+        {
+          "path": "apps/enterprise-sim/src/sandbox-controller.ts",
+          "minBytes": 4000
+        },
+        {
+          "path": "apps/api/src/demo/reset-controller.ts",
+          "minBytes": 2500
+        },
+        {
+          "path": "apps/api/src/demo/maintenance.guard.ts",
+          "minBytes": 800
+        },
+        {
+          "path": "apps/worker/src/lifecycle.module.ts",
+          "minBytes": 2500
+        },
+        {
+          "path": "packages/integrations/src/enterprise/lifecycle.ts",
+          "minBytes": 1500
+        },
+        {
+          "path": "apps/web/src/features/demo/reset.tsx",
+          "minBytes": 6000
+        },
+        {
+          "path": "tools/demo-reset.mjs",
+          "minBytes": 3000
+        },
+        {
+          "path": "tests/unit/f56-reset.test.ts",
+          "minBytes": 5000
+        },
+        {
+          "path": "tests/integration/f56-reset.test.ts",
+          "minBytes": 10000
+        },
+        {
+          "path": "tests/e2e/f56-reset.spec.ts",
+          "minBytes": 3000
+        },
+        {
+          "path": "docs/OPERATIONS.md",
+          "minBytes": 12000
+        }
+      ],
+      "requiresInfrastructure": true
     },
     {
       "id": "F57",

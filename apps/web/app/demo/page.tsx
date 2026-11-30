@@ -54,6 +54,7 @@ export default async function DemoPage() {
   }
 
   const canLaunch = state.user.roles.includes('operator');
+  const canReset = state.user.roles.includes('admin');
 
   return (
     <RuntimeShell
@@ -63,7 +64,7 @@ export default async function DemoPage() {
       sandbox={state.sandbox}
       footer={<SignOutButton />}
     >
-      <DemoLauncher canLaunch={canLaunch} />
+      <DemoLauncher canLaunch={canLaunch} canReset={canReset} />
     </RuntimeShell>
   );
 }

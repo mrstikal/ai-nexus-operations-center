@@ -92,7 +92,7 @@ export const RequestContextSchema = z
   .strict();
 export type RequestContext = z.infer<typeof RequestContextSchema>;
 
-export const SANDBOX_STATUSES = ['active', 'retired'] as const;
+export const SANDBOX_STATUSES = ['active', 'inactive', 'retired'] as const;
 export const SandboxStatusSchema = z.enum(SANDBOX_STATUSES);
 export type SandboxStatus = z.infer<typeof SandboxStatusSchema>;
 

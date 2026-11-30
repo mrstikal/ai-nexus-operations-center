@@ -67,6 +67,8 @@ const {
   DemoDocumentMediaTypeSchema,
   DemoLaunchResponseSchema,
   DemoLaunchStatusSchema,
+  SandboxResetLatestResponseSchema,
+  SandboxResetResponseSchema,
   DashboardBriefingRequestSchema,
   DashboardBriefingSchema,
   DashboardSnapshotSchema,
@@ -1963,6 +1965,142 @@ function registerDemoPaths(registry) {
       },
     },
   });
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/demo/reset',
+    tags: ['demo'],
+    summary: 'Read the latest persisted sandbox reset (admin)',
+    security: [{ sessionCookie: [] }],
+    responses: {
+      200: {
+        description: 'The latest reset or null',
+        content: { 'application/json': { schema: SandboxResetLatestResponseSchema } },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      403: {
+        description: 'Admin role required',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      503: {
+        description: 'Reset storage unavailable',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/demo/reset',
+    tags: ['demo'],
+    summary: 'Request a non-destructive local sandbox reset (admin)',
+    security: [{ sessionCookie: [] }],
+    request: {
+      headers: z.object({ 'idempotency-key': UuidSchema }),
+      body: {
+        content: {
+          'application/json': {
+            schema: z.object({ reason: z.string().min(1).max(500) }).strict(),
+          },
+        },
+      },
+    },
+    responses: {
+      202: {
+        description: 'The persisted reset request; the worker runs the saga',
+        content: { 'application/json': { schema: SandboxResetResponseSchema } },
+      },
+      400: {
+        description: 'Invalid reason, key or request',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      403: {
+        description: 'Admin role, origin or CSRF check failed',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      409: {
+        description: 'Another reset is active or the key is bound to another request',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      503: {
+        description: 'Reset storage unavailable',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/demo/reset/{resetId}',
+    tags: ['demo'],
+    summary: 'Read one persisted sandbox reset (admin)',
+    security: [{ sessionCookie: [] }],
+    request: { params: z.object({ resetId: UuidSchema }) },
+    responses: {
+      200: {
+        description: 'The reset with persisted step receipts',
+        content: { 'application/json': { schema: SandboxResetResponseSchema } },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      403: {
+        description: 'Admin role required',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      404: {
+        description: 'Reset not found',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      503: {
+        description: 'Reset storage unavailable',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/demo/reset/{resetId}/resume',
+    tags: ['demo'],
+    summary: 'Requeue a blocked sandbox reset from its blocked step (admin)',
+    security: [{ sessionCookie: [] }],
+    request: { params: z.object({ resetId: UuidSchema }) },
+    responses: {
+      200: {
+        description: 'The pending reset',
+        content: { 'application/json': { schema: SandboxResetResponseSchema } },
+      },
+      400: {
+        description: 'The reset is not blocked',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      403: {
+        description: 'Admin role, origin or CSRF check failed',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      404: {
+        description: 'Reset not found',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      409: {
+        description: 'Another reset already holds the active slot',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      503: {
+        description: 'Reset storage unavailable',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
 }
 
 function registerVerificationPaths(registry) {
@@ -2595,8 +2733,8 @@ export function generateOpenApiDocument() {
   document['x-nexus-implementation-status'] = {
     stage: 'F53',
     contracts: 'declared-and-frozen',
-    httpControllers: 'auth, case reads, durable case intake, proposal create/edit/read, human decisions/clarification/reanalysis, no-action control, run control and run read/SSE, document upload/list/detail/content, extraction read/pages and extraction corrections, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, verification review read and disagreement, runtime capabilities and model configuration admin, bounded model-revision, usage and runtime-limit administration, admin failure inspection with safe dead-letter retry, and versioned offline evaluation catalog/run/report reads and offline-run start',
-    openapiPaths: 'auth, sandbox, case/evidence reads, case intake, proposal create/edit/read, human decision/clarification/reanalysis/no-action control, run control, run detail/event pages and persisted SSE, document upload/list/detail/content, extraction read/pages and extraction correction, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, verification review read and disagreement, runtime capabilities and model configuration admin, bounded model-revision, usage and runtime-limit administration, admin failure inspection/retry, and evaluation catalog/detail/offline start; later controllers are declared in their owner stages',
+    httpControllers: 'auth, case reads, durable case intake, proposal create/edit/read, human decisions/clarification/reanalysis, no-action control, run control and run read/SSE, document upload/list/detail/content, extraction read/pages and extraction corrections, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, admin sandbox reset request/status/resume, verification review read and disagreement, runtime capabilities and model configuration admin, bounded model-revision, usage and runtime-limit administration, admin failure inspection with safe dead-letter retry, and versioned offline evaluation catalog/run/report reads and offline-run start',
+    openapiPaths: 'auth, sandbox, case/evidence reads, case intake, proposal create/edit/read, human decision/clarification/reanalysis/no-action control, run control, run detail/event pages and persisted SSE, document upload/list/detail/content, extraction read/pages and extraction correction, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, admin sandbox reset request/status/resume, verification review read and disagreement, runtime capabilities and model configuration admin, bounded model-revision, usage and runtime-limit administration, admin failure inspection/retry, and evaluation catalog/detail/offline start; later controllers are declared in their owner stages',
   };
 
   return document;

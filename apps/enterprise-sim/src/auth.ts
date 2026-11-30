@@ -19,6 +19,7 @@ import type { Pool } from 'pg';
 export const ENTERPRISE_DB_POOL = Symbol('ENTERPRISE_DB_POOL');
 export const ENTERPRISE_READ_TOKEN_ENV = 'ENTERPRISE_SIM_READ_TOKEN';
 export const ENTERPRISE_COMMAND_TOKEN_ENV = 'ENTERPRISE_SIM_COMMAND_TOKEN';
+export const ENTERPRISE_LIFECYCLE_TOKEN_ENV = 'ENTERPRISE_SIM_LIFECYCLE_TOKEN';
 const TOKEN_MINIMUM_LENGTH = 32;
 const CORRELATION_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 
@@ -170,6 +171,19 @@ export function configuredCommandToken(
   return configuredToken(ENTERPRISE_COMMAND_TOKEN_ENV, env);
 }
 
+export function configuredLifecycleToken(
+  env: NodeJS.ProcessEnv = process.env,
+): string {
+  const lifecycle = configuredToken(ENTERPRISE_LIFECYCLE_TOKEN_ENV, env);
+  if (
+    lifecycle === configuredReadToken(env) ||
+    lifecycle === configuredCommandToken(env)
+  ) {
+    throw new Error('The lifecycle token must differ from the read and command tokens');
+  }
+  return lifecycle;
+}
+
 function tokenDigest(value: string): Buffer {
   return createHash('sha256').update(value, 'utf8').digest();
 }
@@ -274,5 +288,36 @@ export class EnterpriseCommandGuard implements CanActivate {
       this.expectedDigest,
       'command',
     );
+  }
+}
+
+@Injectable()
+export class EnterpriseLifecycleGuard implements CanActivate {
+  private readonly expectedDigest: Buffer | null;
+
+  constructor() {
+    try {
+      this.expectedDigest = tokenDigest(configuredLifecycleToken());
+    } catch {
+      this.expectedDigest = null;
+    }
+  }
+
+  canActivate(context: ExecutionContext): boolean {
+    if (!this.expectedDigest) {
+      throw new ProblemException(
+        'DEPENDENCY_UNAVAILABLE',
+        'The sandbox lifecycle endpoints are not configured',
+      );
+    }
+    const request = context.switchToHttp().getRequest<EnterpriseRequest>();
+    const token = bearerToken(singleHeader(request, 'authorization'));
+    if (!token || !timingSafeEqual(tokenDigest(token), this.expectedDigest)) {
+      throw new ProblemException(
+        'UNAUTHENTICATED',
+        'A valid lifecycle token is required',
+      );
+    }
+    return true;
   }
 }

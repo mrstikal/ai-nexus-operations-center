@@ -9,6 +9,7 @@ import {
   configuredReadToken,
   ENTERPRISE_DB_POOL,
   EnterpriseCommandGuard,
+  EnterpriseLifecycleGuard,
   EnterpriseReadGuard,
   ProblemFilter,
 } from './auth.js';
@@ -17,6 +18,7 @@ import { CustomerReadController } from './customer-read-controller.js';
 import { FinanceReadController } from './finance-read-controller.js';
 import { ReadController } from './read-controller.js';
 import { ReceiptController } from './receipt-controller.js';
+import { SandboxController } from './sandbox-controller.js';
 import { enterpriseOutboxBroker, startEnterpriseOutbox, type EnterpriseOutboxRuntime } from './outbox.js';
 
 @Module({
@@ -26,6 +28,7 @@ import { enterpriseOutboxBroker, startEnterpriseOutbox, type EnterpriseOutboxRun
     CustomerReadController,
     CommandController,
     ReceiptController,
+    SandboxController,
   ],
   providers: [
     {
@@ -34,6 +37,7 @@ import { enterpriseOutboxBroker, startEnterpriseOutbox, type EnterpriseOutboxRun
     },
     EnterpriseReadGuard,
     EnterpriseCommandGuard,
+    EnterpriseLifecycleGuard,
   ],
 })
 class EnterpriseSimulatorModule {}

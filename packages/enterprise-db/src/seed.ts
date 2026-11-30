@@ -892,6 +892,10 @@ export interface EnterpriseSeedSummary {
 
 export interface EnterpriseSeedOptions {
   readonly fixturesDirectory: string;
+  readonly sandboxId?: string;
+  readonly name?: string;
+  readonly businessEffectiveAt?: string;
+  readonly status?: 'active' | 'inactive';
 }
 
 type SeedClient = Client | PoolClient;
@@ -900,31 +904,39 @@ function insertedCount(result: { rowCount: number | null }): number {
   return result.rowCount ?? 0;
 }
 
-async function insertSandbox(client: SeedClient): Promise<number> {
+async function insertSandbox(
+  client: SeedClient,
+  input: {
+    sandboxId: string;
+    name: string;
+    businessEffectiveAt: string;
+    status: 'active' | 'inactive';
+  },
+): Promise<number> {
   const result = await client.query(
     `INSERT INTO enterprise.sandboxes
        (id, name, status, business_effective_at, version, created_at, updated_at)
-     VALUES ($1, $2, 'active', $3, 0, $3, $3)
+     VALUES ($1, $2, $3, $4, 0, $4, $4)
      ON CONFLICT (id) DO NOTHING`,
-    [
-      INITIAL_ENTERPRISE_SANDBOX.id,
-      INITIAL_ENTERPRISE_SANDBOX.name,
-      INITIAL_ENTERPRISE_SANDBOX.businessEffectiveAt,
-    ],
+    [input.sandboxId, input.name, input.status, input.businessEffectiveAt],
   );
   return insertedCount(result);
 }
 
-async function verifySandboxClock(client: SeedClient): Promise<void> {
+async function verifySandboxClock(
+  client: SeedClient,
+  sandboxId: string,
+  businessEffectiveAt: string,
+): Promise<void> {
   const result = await client.query<{ business_effective_at: Date }>(
     'SELECT business_effective_at FROM enterprise.sandboxes WHERE id = $1',
-    [INITIAL_ENTERPRISE_SANDBOX.id],
+    [sandboxId],
   );
   const value = result.rows[0]?.business_effective_at;
   if (!(value instanceof Date)) {
     throw new Error('Enterprise sandbox seed row is missing');
   }
-  if (value.getTime() !== Date.parse(INITIAL_ENTERPRISE_SANDBOX.businessEffectiveAt)) {
+  if (value.getTime() !== Date.parse(businessEffectiveAt)) {
     throw new Error(
       'Enterprise sandbox business clock does not match the accepted scenario clock',
     );
@@ -948,12 +960,21 @@ export async function seedEnterpriseSupply(
   options: EnterpriseSeedOptions,
 ): Promise<EnterpriseSeedSummary> {
   const fixtures = loadSupplyFixtures(options.fixturesDirectory);
-  const sandboxId = INITIAL_ENTERPRISE_SANDBOX.id;
+  const sandboxId = options.sandboxId ?? INITIAL_ENTERPRISE_SANDBOX.id;
+  const sandboxName = options.name ?? INITIAL_ENTERPRISE_SANDBOX.name;
+  const businessEffectiveAt =
+    options.businessEffectiveAt ?? INITIAL_ENTERPRISE_SANDBOX.businessEffectiveAt;
+  const sandboxStatus = options.status ?? 'active';
 
   await client.query('BEGIN');
   try {
-    const sandboxInserted = await insertSandbox(client);
-    await verifySandboxClock(client);
+    const sandboxInserted = await insertSandbox(client, {
+      sandboxId,
+      name: sandboxName,
+      businessEffectiveAt,
+      status: sandboxStatus,
+    });
+    await verifySandboxClock(client, sandboxId, businessEffectiveAt);
 
     const supplierInserted = await insertRows(
       client,

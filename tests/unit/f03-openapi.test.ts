@@ -47,6 +47,9 @@ describe('F03 OpenAPI fixture parity', () => {
       '/api/v1/cases/{caseId}/verification',
       '/api/v1/cases/{caseId}/verification/disagreement',
       '/api/v1/dashboard',
+      '/api/v1/demo/reset',
+      '/api/v1/demo/reset/{resetId}',
+      '/api/v1/demo/reset/{resetId}/resume',
       '/api/v1/demo/scenarios',
       '/api/v1/demo/scenarios/{scenarioId}/launch',
       '/api/v1/documents',
@@ -78,7 +81,7 @@ describe('F03 OpenAPI fixture parity', () => {
     expect(document['x-nexus-implementation-status']).toMatchObject({
       stage: 'F53',
       httpControllers:
-        'auth, case reads, durable case intake, proposal create/edit/read, human decisions/clarification/reanalysis, no-action control, run control and run read/SSE, document upload/list/detail/content, extraction read/pages and extraction corrections, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, verification review read and disagreement, runtime capabilities and model configuration admin, bounded model-revision, usage and runtime-limit administration, admin failure inspection with safe dead-letter retry, and versioned offline evaluation catalog/run/report reads and offline-run start',
+        'auth, case reads, durable case intake, proposal create/edit/read, human decisions/clarification/reanalysis, no-action control, run control and run read/SSE, document upload/list/detail/content, extraction read/pages and extraction corrections, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, admin sandbox reset request/status/resume, verification review read and disagreement, runtime capabilities and model configuration admin, bounded model-revision, usage and runtime-limit administration, admin failure inspection with safe dead-letter retry, and versioned offline evaluation catalog/run/report reads and offline-run start',
     });
     const upload = document.paths['/api/v1/documents'] as {
       post: {

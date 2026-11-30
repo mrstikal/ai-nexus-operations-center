@@ -27,6 +27,7 @@ export * from './failures.js';
 export * from './evaluations.js';
 export * from './verification.js';
 export * from './demo.js';
+export * from './sandbox-lifecycle.js';
 export * from './ai-outputs.js';
 export * from './ui.js';
 export * from './events/index.js';

@@ -280,6 +280,10 @@
       "types": "./dist/demo/launcher.d.ts",
       "default": "./dist/demo/launcher.js"
     },
+    "./demo/reset": {
+      "types": "./dist/demo/reset.d.ts",
+      "default": "./dist/demo/reset.js"
+    },
     "./admin/model-config": {
       "types": "./dist/admin/model-config.d.ts",
       "default": "./dist/admin/model-config.js"

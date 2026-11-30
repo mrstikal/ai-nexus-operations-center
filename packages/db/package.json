@@ -180,6 +180,10 @@
       "types": "./dist/repositories/demo.d.ts",
       "default": "./dist/repositories/demo.js"
     },
+    "./repositories/sandbox-reset": {
+      "types": "./dist/repositories/sandbox-reset.d.ts",
+      "default": "./dist/repositories/sandbox-reset.js"
+    },
     "./schema/knowledge-vectors": {
       "types": "./dist/schema/knowledge-vectors.d.ts",
       "default": "./dist/schema/knowledge-vectors.js"

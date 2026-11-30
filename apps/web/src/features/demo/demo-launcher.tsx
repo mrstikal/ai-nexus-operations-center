@@ -14,12 +14,14 @@ import { CustomerRequestLauncher } from '../customer/request-intake';
 import { DemoCatalogPanel } from './catalog';
 import { DemoCostPreviewPanel } from './cost-preview';
 import { GuidedPathsPanel } from './guided-path';
+import { SandboxResetPanel } from './reset';
 
 export interface DemoLauncherProps {
   readonly canLaunch: boolean;
+  readonly canReset: boolean;
 }
 
-export function DemoLauncher({ canLaunch }: DemoLauncherProps) {
+export function DemoLauncher({ canLaunch, canReset }: DemoLauncherProps) {
   const [catalog, setCatalog] = useState<DemoCatalogResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -162,6 +164,7 @@ export function DemoLauncher({ canLaunch }: DemoLauncherProps) {
         onLaunch={launch}
       />
       <CustomerRequestLauncher canLaunch={canLaunch} />
+      {canReset ? <SandboxResetPanel /> : null}
 
       <section className="nexus-panel" aria-labelledby="demo-provenance-heading">
         <div className="nexus-panel__header">
