@@ -26,6 +26,7 @@ import {
   DocumentConflictError,
   DocumentIdempotencyMismatchError,
   DocumentNotFoundError,
+  DocumentSourceExpiredError,
   DocumentStorageError,
   DocumentValidationError,
   sanitizeDisplayFilename,
@@ -85,7 +86,11 @@ export interface DocumentStore extends SandboxResolver {
   getDownload(
     sandboxId: string,
     documentId: string,
-  ): Promise<{ document: DocumentVersion; storageKey: string } | null>;
+  ): Promise<{
+    document: DocumentVersion;
+    storageKey: string;
+    blobState: 'available' | 'deleted';
+  } | null>;
 }
 
 export interface DocumentIntakeConfig {
@@ -323,6 +328,9 @@ export class DocumentIntakeService {
     const found = await this.store.getDownload(sandbox.id, id);
     if (!found) {
       throw new DocumentNotFoundError();
+    }
+    if (found.blobState === 'deleted') {
+      throw new DocumentSourceExpiredError();
     }
     const document = DocumentVersionSchema.parse(found.document);
     const info = await this.blobs.stat(found.storageKey);

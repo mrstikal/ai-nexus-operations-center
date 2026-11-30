@@ -29,6 +29,11 @@ describe('F03 OpenAPI fixture parity', () => {
       '/api/v1/admin/models/attest',
       '/api/v1/admin/models/revisions',
       '/api/v1/admin/runtime-capabilities',
+      '/api/v1/admin/storage',
+      '/api/v1/admin/storage/holds',
+      '/api/v1/admin/storage/holds/{holdId}/release',
+      '/api/v1/admin/storage/retention-runs',
+      '/api/v1/admin/storage/retention-runs/{runId}',
       '/api/v1/admin/usage',
       '/api/v1/approvals',
       '/api/v1/auth/csrf',
@@ -81,7 +86,7 @@ describe('F03 OpenAPI fixture parity', () => {
     expect(document['x-nexus-implementation-status']).toMatchObject({
       stage: 'F53',
       httpControllers:
-        'auth, case reads, durable case intake, proposal create/edit/read, human decisions/clarification/reanalysis, no-action control, run control and run read/SSE, document upload/list/detail/content, extraction read/pages and extraction corrections, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, admin sandbox reset request/status/resume, verification review read and disagreement, runtime capabilities and model configuration admin, bounded model-revision, usage and runtime-limit administration, admin failure inspection with safe dead-letter retry, and versioned offline evaluation catalog/run/report reads and offline-run start',
+        'auth, case reads, durable case intake, proposal create/edit/read, human decisions/clarification/reanalysis, no-action control, run control and run read/SSE, document upload/list/detail/content, extraction read/pages and extraction corrections, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, admin sandbox reset request/status/resume, verification review read and disagreement, runtime capabilities and model configuration admin, bounded model-revision, usage and runtime-limit administration, admin failure inspection with safe dead-letter retry, admin storage retention/holds status and run request, and versioned offline evaluation catalog/run/report reads and offline-run start',
     });
     const upload = document.paths['/api/v1/documents'] as {
       post: {

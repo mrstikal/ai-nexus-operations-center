@@ -184,6 +184,10 @@
       "types": "./dist/repositories/sandbox-reset.d.ts",
       "default": "./dist/repositories/sandbox-reset.js"
     },
+    "./repositories/retention": {
+      "types": "./dist/repositories/retention.d.ts",
+      "default": "./dist/repositories/retention.js"
+    },
     "./schema/knowledge-vectors": {
       "types": "./dist/schema/knowledge-vectors.d.ts",
       "default": "./dist/schema/knowledge-vectors.js"

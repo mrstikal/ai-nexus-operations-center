@@ -8,6 +8,7 @@ import { DocumentModule } from './document.module.js';
 import { MessagingModule } from './messaging.module.js';
 import { LifecycleModule } from './lifecycle.module.js';
 import { ProposalEventsModule } from './proposal-events.module.js';
+import { RetentionModule } from './retention.module.js';
 import { WorkflowModule } from './workflow.module.js';
 
 export const WORKER_PROVIDER = 'NEXUS_WORKER_PROVIDER';
@@ -32,6 +33,7 @@ export class WorkerStatus {
     WorkflowModule,
     ProposalEventsModule,
     LifecycleModule,
+    RetentionModule,
   ],
   providers: [
     {

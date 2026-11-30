@@ -7,9 +7,18 @@ import {
   RuntimeCapabilitiesService,
 } from '@nexus/application/admin/runtime-capabilities';
 import { RuntimeLimitService } from '@nexus/application/admin/limits';
+import { DiskUsageService, retentionPolicyFromEnv } from '@nexus/application/lifecycle/disk-usage';
+import { RetentionHoldService } from '@nexus/application/lifecycle/holds';
+import { RetentionService } from '@nexus/application/lifecycle/retention';
+import { blobAdmissionBytesFromEnv } from '@nexus/application/documents/admission';
 import { createNexusDb, createNexusPool } from '@nexus/db/connection';
 import { createAdminFailureStore } from '@nexus/db/repositories/admin-failures';
 import { createAdminUsageStore } from '@nexus/db/repositories/admin-usage';
+import {
+  createRetentionHoldStore,
+  createRetentionRunStore,
+  createStorageStatusStore,
+} from '@nexus/db/repositories/retention';
 import { processMetrics } from '@nexus/observability/metrics';
 import {
   createAdminModelCandidateStore,
@@ -22,7 +31,8 @@ import { AuthModule } from '../auth/module.js';
 import { FailuresController } from './failures-controller.js';
 import { ModelsController, type ModelAdminBundle } from './models-controller.js';
 import { LimitsController } from './limits-controller.js';
-import { NEXUS_MODEL_ADMIN } from './tokens.js';
+import { StorageController, type StorageServiceBundle } from './storage-controller.js';
+import { NEXUS_MODEL_ADMIN, NEXUS_STORAGE } from './tokens.js';
 
 function resolveConfigPath(filename: string): string {
   const configured = process.env['NEXUS_CONFIG_ROOT'];
@@ -54,7 +64,7 @@ function loadPricingSnapshot(): unknown {
 
 @Module({
   imports: [AuthModule],
-  controllers: [ModelsController, LimitsController, FailuresController],
+  controllers: [ModelsController, LimitsController, FailuresController, StorageController],
   providers: [
     {
       provide: NEXUS_MODEL_ADMIN,
@@ -85,6 +95,25 @@ function loadPricingSnapshot(): unknown {
             failures: createAdminFailureStore(db),
             metrics: processMetrics,
             pricingSnapshot: loadPricingSnapshot(),
+          };
+        } catch {
+          return null;
+        }
+      },
+    },
+    {
+      provide: NEXUS_STORAGE,
+      useFactory: (): StorageServiceBundle | null => {
+        try {
+          const db = createNexusDb(createNexusPool('api'));
+          return {
+            disk: new DiskUsageService(
+              createStorageStatusStore(db),
+              retentionPolicyFromEnv(),
+              blobAdmissionBytesFromEnv(),
+            ),
+            retention: new RetentionService(createRetentionRunStore(db)),
+            holds: new RetentionHoldService(createRetentionHoldStore(db)),
           };
         } catch {
           return null;

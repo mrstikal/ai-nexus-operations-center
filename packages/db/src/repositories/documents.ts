@@ -44,6 +44,7 @@ interface VersionRow {
   job_id?: string | null;
   duplicate_of?: string | null;
   storage_key?: string;
+  blob_state?: string;
 }
 
 function asRows<T>(result: { rows: unknown[] }): T[] {
@@ -512,7 +513,11 @@ export function createDocumentStore(db: NexusDb): DocumentStore {
     async getDownload(
       sandboxId,
       documentId,
-    ): Promise<{ document: DocumentVersion; storageKey: string } | null> {
+    ): Promise<{
+      document: DocumentVersion;
+      storageKey: string;
+      blobState: 'available' | 'deleted';
+    } | null> {
       const rows = asRows<VersionRow>(
         await db.execute(sql`
           SELECT
@@ -528,7 +533,8 @@ export function createDocumentStore(db: NexusDb): DocumentStore {
             v.parser_version,
             v.version_no,
             d.created_at,
-            b.storage_key
+            b.storage_key,
+            b.state AS blob_state
           FROM nexus.documents d
           JOIN nexus.document_versions v
             ON v.sandbox_id = d.sandbox_id
@@ -551,6 +557,7 @@ export function createDocumentStore(db: NexusDb): DocumentStore {
       return {
         document: { ...documentVersion(row), sandboxId },
         storageKey: row.storage_key,
+        blobState: row.blob_state === 'deleted' ? 'deleted' : 'available',
       };
     },
   };

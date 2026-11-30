@@ -4,6 +4,7 @@
     "noEmit": true,
     "allowJs": true,
     "checkJs": false,
+    "experimentalDecorators": true,
     "lib": [
       "ES2023",
       "DOM"

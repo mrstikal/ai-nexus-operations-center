@@ -38,6 +38,7 @@ import {
   DocumentConflictError,
   DocumentIdempotencyMismatchError,
   DocumentNotFoundError,
+  DocumentSourceExpiredError,
   DocumentStorageError,
   DocumentTooLargeError,
   DocumentUnsupportedMediaError,
@@ -158,6 +159,9 @@ function problemFor(error: unknown): never {
     throw new ProblemException('IDEMPOTENCY_MISMATCH', error.message);
   }
   if (error instanceof DocumentNotFoundError) {
+    throw new ProblemException('NOT_FOUND', error.message);
+  }
+  if (error instanceof DocumentSourceExpiredError) {
     throw new ProblemException('NOT_FOUND', error.message);
   }
   if (error instanceof DocumentConflictError) {

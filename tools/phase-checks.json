@@ -4785,9 +4785,63 @@
       ],
       "checkpoint": false,
       "unitTests": [],
-      "integrationTests": [],
-      "e2eTests": [],
-      "artifacts": []
+      "integrationTests": [
+        "tests/integration/f57-retention.test.ts"
+      ],
+      "e2eTests": [
+        "tests/e2e/f57-storage.spec.ts"
+      ],
+      "artifacts": [
+        {
+          "path": "packages/db/migrations/0030_retention.sql",
+          "minBytes": 2000
+        },
+        {
+          "path": "packages/db/src/schema/retention.ts",
+          "minBytes": 1500
+        },
+        {
+          "path": "packages/db/src/repositories/retention.ts",
+          "minBytes": 12000
+        },
+        {
+          "path": "packages/application/src/lifecycle/holds.ts",
+          "minBytes": 1200
+        },
+        {
+          "path": "packages/application/src/lifecycle/retention.ts",
+          "minBytes": 5000
+        },
+        {
+          "path": "packages/application/src/lifecycle/disk-usage.ts",
+          "minBytes": 1500
+        },
+        {
+          "path": "packages/contracts/src/retention.ts",
+          "minBytes": 3000
+        },
+        {
+          "path": "apps/api/src/admin/storage-controller.ts",
+          "minBytes": 3500
+        },
+        {
+          "path": "apps/worker/src/retention.module.ts",
+          "minBytes": 1500
+        },
+        {
+          "path": "tests/integration/f57-retention.test.ts",
+          "minBytes": 12000
+        },
+        {
+          "path": "tests/e2e/f57-storage.spec.ts",
+          "minBytes": 4000
+        },
+        {
+          "path": "docs/OPERATIONS.md",
+          "minBytes": 12000
+        }
+      ],
+      "requiresInfrastructure": true
     },
     {
       "id": "F58",

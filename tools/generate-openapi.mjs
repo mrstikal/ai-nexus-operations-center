@@ -69,6 +69,12 @@ const {
   DemoLaunchStatusSchema,
   SandboxResetLatestResponseSchema,
   SandboxResetResponseSchema,
+  RetentionHoldCreateSchema,
+  RetentionHoldListResponseSchema,
+  RetentionHoldResponseSchema,
+  RetentionRunRequestSchema,
+  RetentionRunResponseSchema,
+  StorageStatusResponseSchema,
   DashboardBriefingRequestSchema,
   DashboardBriefingSchema,
   DashboardSnapshotSchema,
@@ -2579,6 +2585,184 @@ function registerAdminPaths(registry) {
   });
 }
 
+function registerStoragePaths(registry) {
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/admin/storage',
+    tags: ['admin'],
+    summary: 'Read reference-safe retention and disk status (admin)',
+    security: [{ sessionCookie: [] }],
+    responses: {
+      200: {
+        description: 'Admission cap, used bytes, tombstones, holds and latest runs',
+        content: { 'application/json': { schema: StorageStatusResponseSchema } },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      403: {
+        description: 'Admin role required',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      503: {
+        description: 'Storage status unavailable',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/admin/storage/holds',
+    tags: ['admin'],
+    summary: 'List active retention holds (admin)',
+    security: [{ sessionCookie: [] }],
+    responses: {
+      200: {
+        description: 'Active holds',
+        content: { 'application/json': { schema: RetentionHoldListResponseSchema } },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      403: {
+        description: 'Admin role required',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      503: {
+        description: 'Storage status unavailable',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/admin/storage/holds',
+    tags: ['admin'],
+    summary: 'Place a retention hold on a blob, document, sandbox or case (admin)',
+    security: [{ sessionCookie: [] }],
+    request: {
+      body: { content: { 'application/json': { schema: RetentionHoldCreateSchema } } },
+    },
+    responses: {
+      201: {
+        description: 'The active hold',
+        content: { 'application/json': { schema: RetentionHoldResponseSchema } },
+      },
+      400: {
+        description: 'Invalid hold',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      403: {
+        description: 'Admin role, origin or CSRF check failed',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      503: {
+        description: 'Storage administration unavailable',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/admin/storage/holds/{holdId}/release',
+    tags: ['admin'],
+    summary: 'Release a retention hold (admin)',
+    security: [{ sessionCookie: [] }],
+    request: { params: z.object({ holdId: UuidSchema }) },
+    responses: {
+      200: {
+        description: 'The released hold',
+        content: { 'application/json': { schema: RetentionHoldResponseSchema } },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      403: {
+        description: 'Admin role, origin or CSRF check failed',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      404: {
+        description: 'Hold not found',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      503: {
+        description: 'Storage administration unavailable',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/admin/storage/retention-runs',
+    tags: ['admin'],
+    summary: 'Request a reference-safe retention run (admin)',
+    security: [{ sessionCookie: [] }],
+    request: {
+      headers: z.object({ 'idempotency-key': UuidSchema }),
+      body: { content: { 'application/json': { schema: RetentionRunRequestSchema } } },
+    },
+    responses: {
+      202: {
+        description: 'The persisted pending run; the worker executes it with a lease',
+        content: { 'application/json': { schema: RetentionRunResponseSchema } },
+      },
+      400: {
+        description: 'Invalid key, mode or batch size',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      403: {
+        description: 'Admin role, origin or CSRF check failed',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      503: {
+        description: 'Storage administration unavailable',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/admin/storage/retention-runs/{runId}',
+    tags: ['admin'],
+    summary: 'Read a retention run and its counts (admin)',
+    security: [{ sessionCookie: [] }],
+    request: { params: z.object({ runId: UuidSchema }) },
+    responses: {
+      200: {
+        description: 'The run state and receipt',
+        content: { 'application/json': { schema: RetentionRunResponseSchema } },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      403: {
+        description: 'Admin role required',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      404: {
+        description: 'Run not found',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      503: {
+        description: 'Storage administration unavailable',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
+}
+
 function registerEvaluationPaths(registry) {
   registry.registerPath({
     method: 'get',
@@ -2705,6 +2889,7 @@ export function generateOpenApiDocument() {
   registerDemoPaths(registry);
   registerVerificationPaths(registry);
   registerAdminPaths(registry);
+  registerStoragePaths(registry);
   registerEvaluationPaths(registry);
   const generator = new OpenApiGeneratorV31(registry.definitions);
   const document = generator.generateDocument({
@@ -2733,8 +2918,8 @@ export function generateOpenApiDocument() {
   document['x-nexus-implementation-status'] = {
     stage: 'F53',
     contracts: 'declared-and-frozen',
-    httpControllers: 'auth, case reads, durable case intake, proposal create/edit/read, human decisions/clarification/reanalysis, no-action control, run control and run read/SSE, document upload/list/detail/content, extraction read/pages and extraction corrections, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, admin sandbox reset request/status/resume, verification review read and disagreement, runtime capabilities and model configuration admin, bounded model-revision, usage and runtime-limit administration, admin failure inspection with safe dead-letter retry, and versioned offline evaluation catalog/run/report reads and offline-run start',
-    openapiPaths: 'auth, sandbox, case/evidence reads, case intake, proposal create/edit/read, human decision/clarification/reanalysis/no-action control, run control, run detail/event pages and persisted SSE, document upload/list/detail/content, extraction read/pages and extraction correction, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, admin sandbox reset request/status/resume, verification review read and disagreement, runtime capabilities and model configuration admin, bounded model-revision, usage and runtime-limit administration, admin failure inspection/retry, and evaluation catalog/detail/offline start; later controllers are declared in their owner stages',
+    httpControllers: 'auth, case reads, durable case intake, proposal create/edit/read, human decisions/clarification/reanalysis, no-action control, run control and run read/SSE, document upload/list/detail/content, extraction read/pages and extraction corrections, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, admin sandbox reset request/status/resume, verification review read and disagreement, runtime capabilities and model configuration admin, bounded model-revision, usage and runtime-limit administration, admin failure inspection with safe dead-letter retry, admin storage retention/holds status and run request, and versioned offline evaluation catalog/run/report reads and offline-run start',
+    openapiPaths: 'auth, sandbox, case/evidence reads, case intake, proposal create/edit/read, human decision/clarification/reanalysis/no-action control, run control, run detail/event pages and persisted SSE, document upload/list/detail/content, extraction read/pages and extraction correction, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, admin sandbox reset request/status/resume, verification review read and disagreement, runtime capabilities and model configuration admin, bounded model-revision, usage and runtime-limit administration, admin failure inspection/retry, admin storage retention/holds status and run request, and evaluation catalog/detail/offline start; later controllers are declared in their owner stages',
   };
 
   return document;

@@ -314,3 +314,73 @@ configured only for the worker and must differ from the read and command tokens.
 
 No step deletes a Docker volume, drops a database, truncates a table or removes historical
 receipts/approvals/audit rows. Retention is F57.
+
+## F57 storage retention, holds and admission
+
+Retention is an engineering policy, not regulatory compliance. The defaults are raw blob content 30
+days, diagnostic traces and redacted model outputs 30 days, reviewed operational memory 180 days and
+audit/decision/receipt/spend records at least 365 days. Core never automatically deletes
+`nexus.audit_events`, approval decisions, command receipts, execution receipts or model-call spend
+rows; those grants remain append-only. Memory expiry/revocation uses the existing F45 lifecycle.
+
+Admin routes (all admin-only; mutations also require the session CSRF token and exact origin):
+
+- `GET /api/v1/admin/storage` — admission cap and used bytes, available blob count/bytes, tombstone
+  and pending-tombstone counts, eligible expired blobs, expired diagnostics, active holds and the
+  latest retention runs. It is read-only.
+- `POST /api/v1/admin/storage/retention-runs` — body `{ mode: "dry_run" | "execute", batchSize? }`
+  with a UUID `Idempotency-Key`; returns a persisted pending run. The worker claims and executes it
+  with a lease; `dry_run` only counts candidates.
+- `GET /api/v1/admin/storage/retention-runs/:id` — state and receipt (candidate/tombstone/blob/
+  diagnostic counts, cutoffs).
+- `POST /api/v1/admin/storage/holds` — `{ subjectType: "blob"|"document"|"sandbox"|"case",
+  subjectId, reason }`; `GET /api/v1/admin/storage/holds` lists active holds and
+  `POST .../holds/:id/release` releases one. An unreleased hold on any related subject blocks the
+  blob from being eligible.
+
+Retention windows are configurable with `NEXUS_RETENTION_RAW_BLOB_DAYS` (default 30) and
+`NEXUS_RETENTION_DIAGNOSTIC_DAYS` (default 30), each bounded to 1-3650 days. The raw admission cap
+is `NEXUS_BLOB_ADMISSION_BYTES` (default 5 GiB).
+
+Eligibility is reference-checked in SQL before a blob is tombstoned. An expired available blob is
+eligible only when every document version that references it is safe: a case-linked document's case
+is `resolved`, `escalated` or `cancelled` with no non-terminal workflow run and no
+pending/in-progress/unknown action execution; a case-less document is `ready`, `rejected` or
+`failed`. No unreleased hold may name the blob, its sandbox, any linked document or any linked case.
+A run processes at most `batchSize` (≤100) records in total across pending tombstones, new expired
+candidates and diagnostic rows, oldest candidates first.
+
+Tombstoning preserves the original `storage_key`, `sha256`, size and reason in
+`nexus.retention_tombstones`, marks the blob metadata deleted, then removes the physical file through
+the key-validating blob store and decrements `nexus.blob_storage_state.used_bytes`. A crash between
+the tombstone and the file deletion is resumed by the next run: pending tombstones are finished
+exactly once, and a repeated cleanup finds no candidate and does not decrement again. A single file
+that cannot be unlinked does not stop the batch: the run records `failedDeletions` and the bounded
+`failedStorageKeys`, leaves that tombstone pending with its bytes still counted, and continues with
+the remaining tombstones and candidates; a run with `batchSize` 2 or more retries pending
+tombstones, while `batchSize` 1 reclaims a candidate instead. A run reserves one expired-blob
+candidate slot and, when `batchSize` is at least 3, one diagnostic slot before limiting
+pending-tombstone attempts (with `batchSize` 1 it does not retry pending tombstones, and with
+`batchSize` 2 the run retries one pending tombstone plus one candidate with no diagnostic slot).
+Any remaining budget goes back to candidates, so one stuck tombstone does not reduce a default-size
+run to a single candidate. A failed attempt records `attempt_count`/`last_attempt_at` so retried
+tombstones rotate behind untried ones instead of pinning the head of the queue. A database failure
+while finalizing a tombstone fails the whole run with `failureDetail` (the unlink is already done, so
+a later run finalizes it). Evidence,
+document-version metadata and reports stay in the database; the raw source is simply unavailable
+after expiry. A source download then fails with a not-found message rather than fabricated bytes.
+
+Diagnostic cleanup deletes only expired `nexus.trace_events` rows whose run is terminal (or has no
+run); traces linked to a non-terminal run are preserved. The authoritative audit and receipt rows are
+never part of this cleanup.
+
+The raw admission cap stays the single atomic 5 GiB default (`NEXUS_BLOB_ADMISSION_BYTES`); uploads
+that would exceed it are rejected and no arbitrary file is deleted to make room. Retention never
+accepts a filesystem path from an operator: blob keys are UUID-validated by the blob store, so path
+traversal is rejected before any unlink. The worker owns the retention execution grant
+(`DELETE` on trace events, `UPDATE` on blob state and the retention tables); tools/CLI have no
+delete capability.
+
+Measured local status is available from `GET /api/v1/admin/storage`; it reports the configured cap,
+the authoritative used-byte counter, available bytes and expired/tombstone counts without changing
+anything.

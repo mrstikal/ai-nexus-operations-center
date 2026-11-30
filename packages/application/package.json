@@ -284,6 +284,18 @@
       "types": "./dist/demo/reset.d.ts",
       "default": "./dist/demo/reset.js"
     },
+    "./lifecycle/holds": {
+      "types": "./dist/lifecycle/holds.d.ts",
+      "default": "./dist/lifecycle/holds.js"
+    },
+    "./lifecycle/retention": {
+      "types": "./dist/lifecycle/retention.d.ts",
+      "default": "./dist/lifecycle/retention.js"
+    },
+    "./lifecycle/disk-usage": {
+      "types": "./dist/lifecycle/disk-usage.d.ts",
+      "default": "./dist/lifecycle/disk-usage.js"
+    },
     "./admin/model-config": {
       "types": "./dist/admin/model-config.d.ts",
       "default": "./dist/admin/model-config.js"

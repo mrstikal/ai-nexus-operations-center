@@ -58,6 +58,15 @@ export class DocumentStorageError extends Error {
   }
 }
 
+export class DocumentSourceExpiredError extends Error {
+  constructor(
+    message = 'The original document content expired under retention; extracted evidence remains available',
+  ) {
+    super(message);
+    this.name = 'DocumentSourceExpiredError';
+  }
+}
+
 export class DocumentConflictError extends Error {
   constructor(message = 'Document upload conflicted with another request') {
     super(message);

@@ -41,6 +41,8 @@ export interface BlobStore {
   openRead(storageKey: string): Promise<ReadStream>;
   stat(storageKey: string): Promise<{ sizeBytes: number }>;
   remove(storageKey: string): Promise<void>;
+  /** Strict removal for retention: surfaces real unlink failures, ignores only ENOENT. */
+  removeStrict(storageKey: string): Promise<void>;
   listQuarantine(): Promise<string[]>;
 }
 
@@ -198,6 +200,17 @@ export class FileBlobStore implements BlobStore {
 
   async remove(storageKey: string): Promise<void> {
     await rm(this.blobPath(storageKey), { force: true }).catch(() => undefined);
+  }
+
+  async removeStrict(storageKey: string): Promise<void> {
+    try {
+      await rm(this.blobPath(storageKey), { force: true });
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+        return;
+      }
+      throw new DocumentStorageError('The stored blob could not be deleted');
+    }
   }
 
   async listQuarantine(): Promise<string[]> {
