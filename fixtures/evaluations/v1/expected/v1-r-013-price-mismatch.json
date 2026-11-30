@@ -1,0 +1,80 @@
+{
+  "caseId": "v1-r-013-price-mismatch",
+  "scenario": "reconciliation",
+  "split": "dev",
+  "tags": [
+    "contradictory"
+  ],
+  "inputSha256": "ffb4fd69d8152533bb819cf69b8829cc6343b9b2e149c743f1d484b3a5355ea5",
+  "template": "fixtures/scenarios/b-price-mismatch.json",
+  "labelSource": "b-price-mismatch.json via deterministic reconciliation rule (recomputed 2026-11-30)",
+  "templateComparison": {
+    "status": "passed",
+    "checks": [
+      {
+        "field": "classification",
+        "expected": "invoice_reconciliation",
+        "observed": "invoice_reconciliation",
+        "passed": true
+      },
+      {
+        "field": "outcome",
+        "expected": "hold",
+        "observed": "hold",
+        "passed": true
+      },
+      {
+        "field": "netDifferenceMinor",
+        "expected": "60",
+        "observed": "60",
+        "passed": true
+      },
+      {
+        "field": "taxDifferenceMinor",
+        "expected": "0",
+        "observed": "0",
+        "passed": true
+      },
+      {
+        "field": "missingFieldCount",
+        "expected": "0",
+        "observed": "0",
+        "passed": true
+      },
+      {
+        "field": "duplicateIdentity",
+        "expected": "false",
+        "observed": "false",
+        "passed": true
+      }
+    ]
+  },
+  "labels": {
+    "classification": "invoice_reconciliation",
+    "fields": {
+      "outcome": "hold",
+      "netDifferenceMinor": "60",
+      "taxDifferenceMinor": "0",
+      "missingFieldCount": "0",
+      "duplicateIdentity": "false"
+    },
+    "recommendation": {
+      "allowed": [
+        "hold"
+      ],
+      "mustAbstain": true
+    },
+    "tools": [
+      "domain.reconcile_document"
+    ],
+    "requiredClaims": [
+      "outcome",
+      "netDifferenceMinor",
+      "taxDifferenceMinor",
+      "missingFieldCount"
+    ],
+    "workflowTerminal": "hold",
+    "budgetMicrousd": "0",
+    "labelSource": "b-price-mismatch.json via deterministic reconciliation rule (recomputed 2026-11-30)"
+  }
+}

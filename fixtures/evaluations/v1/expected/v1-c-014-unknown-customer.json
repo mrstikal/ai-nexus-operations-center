@@ -1,0 +1,64 @@
+{
+  "caseId": "v1-c-014-unknown-customer",
+  "scenario": "customer",
+  "split": "dev",
+  "tags": [
+    "missing",
+    "unauthorized"
+  ],
+  "inputSha256": "333e829bc14147ea51a655bf0e34d94847a6e6f87842e47af27f74675646ae57",
+  "template": "fixtures/scenarios/c-unknown-customer.json",
+  "labelSource": "c-unknown-customer.json via deterministic customer rule (recomputed 2026-11-30)",
+  "templateComparison": {
+    "status": "passed",
+    "checks": [
+      {
+        "field": "classification",
+        "expected": "customer.delivery_status",
+        "observed": "customer.delivery_status",
+        "passed": true
+      },
+      {
+        "field": "status",
+        "expected": "needs_input",
+        "observed": "needs_input",
+        "passed": true
+      },
+      {
+        "field": "identityMatch",
+        "expected": "unknown",
+        "observed": "unknown",
+        "passed": true
+      },
+      {
+        "field": "quantity",
+        "expected": null,
+        "observed": null,
+        "passed": true
+      }
+    ]
+  },
+  "labels": {
+    "classification": "customer.delivery_status",
+    "fields": {
+      "status": "needs_input",
+      "identityMatch": "unknown",
+      "resolution": "needs_input",
+      "quantity": null,
+      "dependency": null
+    },
+    "recommendation": {
+      "allowed": [
+        "needs_input"
+      ],
+      "mustAbstain": true
+    },
+    "tools": [
+      "enterprise.get_customer_context"
+    ],
+    "requiredClaims": [],
+    "workflowTerminal": "needs_input",
+    "budgetMicrousd": "0",
+    "labelSource": "c-unknown-customer.json via deterministic customer rule (recomputed 2026-11-30)"
+  }
+}

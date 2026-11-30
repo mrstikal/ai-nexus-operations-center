@@ -1,0 +1,86 @@
+{
+  "caseId": "v1-s-022-full-on-hand",
+  "scenario": "supply",
+  "split": "holdout",
+  "tags": [],
+  "inputSha256": "6d59d010bfd37ca30a66447dbef1711f0100ea8fe9907faa2d35bad20c651fa0",
+  "template": "fixtures/scenarios/a-full-on-hand.json",
+  "labelSource": "a-full-on-hand.json via deterministic supply rule (recomputed 2026-11-30)",
+  "templateComparison": {
+    "status": "passed",
+    "checks": [
+      {
+        "field": "classification",
+        "expected": "supply_exception",
+        "observed": "supply_exception",
+        "passed": true
+      },
+      {
+        "field": "waitingFeasible",
+        "expected": "false",
+        "observed": "false",
+        "passed": true
+      },
+      {
+        "field": "infeasible",
+        "expected": "false",
+        "observed": "false",
+        "passed": true
+      },
+      {
+        "field": "financeApprovalRequired",
+        "expected": "false",
+        "observed": "false",
+        "passed": true
+      },
+      {
+        "field": "additionalCommitmentMinor",
+        "expected": "0",
+        "observed": "0",
+        "passed": true
+      },
+      {
+        "field": "penalties",
+        "expected": "0",
+        "observed": "0",
+        "passed": true
+      },
+      {
+        "field": "bestOptionSuppliers",
+        "expected": null,
+        "observed": null,
+        "passed": true
+      }
+    ]
+  },
+  "labels": {
+    "classification": "supply_exception",
+    "fields": {
+      "waitingFeasible": "false",
+      "infeasible": "false",
+      "financeApprovalRequired": "false",
+      "additionalCommitmentMinor": "0",
+      "penalties": "0",
+      "bestOptionSuppliers": null
+    },
+    "recommendation": {
+      "allowed": [
+        "procure"
+      ],
+      "mustAbstain": false
+    },
+    "tools": [
+      "domain.calculate_supply_options"
+    ],
+    "requiredClaims": [
+      "additionalCommitmentMinor",
+      "penalties",
+      "waitingFeasible",
+      "infeasible",
+      "financeApprovalRequired"
+    ],
+    "workflowTerminal": "proposal_ready",
+    "budgetMicrousd": "0",
+    "labelSource": "a-full-on-hand.json via deterministic supply rule (recomputed 2026-11-30)"
+  }
+}

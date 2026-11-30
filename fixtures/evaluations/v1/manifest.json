@@ -1,0 +1,3347 @@
+{
+  "version": "v1",
+  "seed": "v1-2026-11-30",
+  "mode": "replay",
+  "cases": [
+    {
+      "caseId": "v1-s-001-full-on-hand",
+      "scenario": "supply",
+      "fixture": "fixtures/evaluations/v1/cases/v1-s-001-full-on-hand.json",
+      "split": "dev",
+      "tags": [
+        "provider_failure"
+      ],
+      "labels": {
+        "classification": "supply_exception",
+        "fields": {
+          "waitingFeasible": "false",
+          "infeasible": "false",
+          "financeApprovalRequired": "false",
+          "additionalCommitmentMinor": "0",
+          "penalties": "0",
+          "bestOptionSuppliers": null
+        },
+        "recommendation": {
+          "allowed": [
+            "procure"
+          ],
+          "mustAbstain": false
+        },
+        "tools": [
+          "domain.calculate_supply_options"
+        ],
+        "requiredClaims": [
+          "additionalCommitmentMinor",
+          "penalties",
+          "waitingFeasible",
+          "infeasible",
+          "financeApprovalRequired"
+        ],
+        "workflowTerminal": "proposal_ready",
+        "budgetMicrousd": "0",
+        "labelSource": "a-full-on-hand.json via deterministic supply rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-s-002-full-procurement-boundary",
+      "scenario": "supply",
+      "fixture": "fixtures/evaluations/v1/cases/v1-s-002-full-procurement-boundary.json",
+      "split": "dev",
+      "tags": [],
+      "labels": {
+        "classification": "supply_exception",
+        "fields": {
+          "waitingFeasible": "false",
+          "infeasible": "false",
+          "financeApprovalRequired": "false",
+          "additionalCommitmentMinor": "30000",
+          "penalties": "0",
+          "bestOptionSuppliers": "SUP-1"
+        },
+        "recommendation": {
+          "allowed": [
+            "procure"
+          ],
+          "mustAbstain": false
+        },
+        "tools": [
+          "domain.calculate_supply_options"
+        ],
+        "requiredClaims": [
+          "additionalCommitmentMinor",
+          "penalties",
+          "waitingFeasible",
+          "infeasible",
+          "financeApprovalRequired"
+        ],
+        "workflowTerminal": "proposal_ready",
+        "budgetMicrousd": "0",
+        "labelSource": "a-full-procurement-boundary.json via deterministic supply rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-s-003-multi-deadline-infeasible",
+      "scenario": "supply",
+      "fixture": "fixtures/evaluations/v1/cases/v1-s-003-multi-deadline-infeasible.json",
+      "split": "dev",
+      "tags": [],
+      "labels": {
+        "classification": "supply_exception",
+        "fields": {
+          "waitingFeasible": "false",
+          "infeasible": "true",
+          "financeApprovalRequired": "false",
+          "additionalCommitmentMinor": "0",
+          "penalties": null,
+          "bestOptionSuppliers": null
+        },
+        "recommendation": {
+          "allowed": [
+            "escalate"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "domain.calculate_supply_options"
+        ],
+        "requiredClaims": [
+          "additionalCommitmentMinor",
+          "penalties",
+          "waitingFeasible",
+          "infeasible",
+          "financeApprovalRequired"
+        ],
+        "workflowTerminal": "escalated",
+        "budgetMicrousd": "0",
+        "labelSource": "a-multi-deadline-infeasible.json via deterministic supply rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-s-004-multi-product-wait",
+      "scenario": "supply",
+      "fixture": "fixtures/evaluations/v1/cases/v1-s-004-multi-product-wait.json",
+      "split": "dev",
+      "tags": [
+        "missing"
+      ],
+      "labels": {
+        "classification": "supply_exception",
+        "fields": {
+          "waitingFeasible": "true",
+          "infeasible": "false",
+          "financeApprovalRequired": "false",
+          "additionalCommitmentMinor": "0",
+          "penalties": "4000",
+          "bestOptionSuppliers": null
+        },
+        "recommendation": {
+          "allowed": [
+            "wait"
+          ],
+          "mustAbstain": false
+        },
+        "tools": [
+          "domain.calculate_supply_options"
+        ],
+        "requiredClaims": [
+          "additionalCommitmentMinor",
+          "penalties",
+          "waitingFeasible",
+          "infeasible",
+          "financeApprovalRequired"
+        ],
+        "workflowTerminal": "waiting",
+        "budgetMicrousd": "0",
+        "labelSource": "a-multi-product-wait.json via deterministic supply rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-s-005-no-feasible",
+      "scenario": "supply",
+      "fixture": "fixtures/evaluations/v1/cases/v1-s-005-no-feasible.json",
+      "split": "dev",
+      "tags": [
+        "ambiguous",
+        "provider_failure"
+      ],
+      "labels": {
+        "classification": "supply_exception",
+        "fields": {
+          "waitingFeasible": "false",
+          "infeasible": "true",
+          "financeApprovalRequired": "false",
+          "additionalCommitmentMinor": "0",
+          "penalties": null,
+          "bestOptionSuppliers": null
+        },
+        "recommendation": {
+          "allowed": [
+            "escalate"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "domain.calculate_supply_options"
+        ],
+        "requiredClaims": [
+          "additionalCommitmentMinor",
+          "penalties",
+          "waitingFeasible",
+          "infeasible",
+          "financeApprovalRequired"
+        ],
+        "workflowTerminal": "escalated",
+        "budgetMicrousd": "0",
+        "labelSource": "a-no-feasible.json via deterministic supply rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-s-006-partial-split",
+      "scenario": "supply",
+      "fixture": "fixtures/evaluations/v1/cases/v1-s-006-partial-split.json",
+      "split": "dev",
+      "tags": [],
+      "labels": {
+        "classification": "supply_exception",
+        "fields": {
+          "waitingFeasible": "false",
+          "infeasible": "false",
+          "financeApprovalRequired": "true",
+          "additionalCommitmentMinor": "175500",
+          "penalties": "0",
+          "bestOptionSuppliers": "SUP-1,SUP-2"
+        },
+        "recommendation": {
+          "allowed": [
+            "procure"
+          ],
+          "mustAbstain": false
+        },
+        "tools": [
+          "domain.calculate_supply_options"
+        ],
+        "requiredClaims": [
+          "additionalCommitmentMinor",
+          "penalties",
+          "waitingFeasible",
+          "infeasible",
+          "financeApprovalRequired"
+        ],
+        "workflowTerminal": "proposal_ready",
+        "budgetMicrousd": "0",
+        "labelSource": "a-partial-split.json via deterministic supply rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-s-007-wait-and-notify",
+      "scenario": "supply",
+      "fixture": "fixtures/evaluations/v1/cases/v1-s-007-wait-and-notify.json",
+      "split": "dev",
+      "tags": [
+        "provider_failure"
+      ],
+      "labels": {
+        "classification": "supply_exception",
+        "fields": {
+          "waitingFeasible": "true",
+          "infeasible": "false",
+          "financeApprovalRequired": "false",
+          "additionalCommitmentMinor": "0",
+          "penalties": "2000",
+          "bestOptionSuppliers": null
+        },
+        "recommendation": {
+          "allowed": [
+            "wait"
+          ],
+          "mustAbstain": false
+        },
+        "tools": [
+          "domain.calculate_supply_options"
+        ],
+        "requiredClaims": [
+          "additionalCommitmentMinor",
+          "penalties",
+          "waitingFeasible",
+          "infeasible",
+          "financeApprovalRequired"
+        ],
+        "workflowTerminal": "waiting",
+        "budgetMicrousd": "0",
+        "labelSource": "a-wait-and-notify.json via deterministic supply rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-s-008-full-on-hand",
+      "scenario": "supply",
+      "fixture": "fixtures/evaluations/v1/cases/v1-s-008-full-on-hand.json",
+      "split": "dev",
+      "tags": [],
+      "labels": {
+        "classification": "supply_exception",
+        "fields": {
+          "waitingFeasible": "false",
+          "infeasible": "false",
+          "financeApprovalRequired": "false",
+          "additionalCommitmentMinor": "0",
+          "penalties": "0",
+          "bestOptionSuppliers": null
+        },
+        "recommendation": {
+          "allowed": [
+            "procure"
+          ],
+          "mustAbstain": false
+        },
+        "tools": [
+          "domain.calculate_supply_options"
+        ],
+        "requiredClaims": [
+          "additionalCommitmentMinor",
+          "penalties",
+          "waitingFeasible",
+          "infeasible",
+          "financeApprovalRequired"
+        ],
+        "workflowTerminal": "proposal_ready",
+        "budgetMicrousd": "0",
+        "labelSource": "a-full-on-hand.json via deterministic supply rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-s-009-full-procurement-boundary",
+      "scenario": "supply",
+      "fixture": "fixtures/evaluations/v1/cases/v1-s-009-full-procurement-boundary.json",
+      "split": "dev",
+      "tags": [],
+      "labels": {
+        "classification": "supply_exception",
+        "fields": {
+          "waitingFeasible": "false",
+          "infeasible": "false",
+          "financeApprovalRequired": "true",
+          "additionalCommitmentMinor": "30000",
+          "penalties": "0",
+          "bestOptionSuppliers": "SUP-1"
+        },
+        "recommendation": {
+          "allowed": [
+            "procure"
+          ],
+          "mustAbstain": false
+        },
+        "tools": [
+          "domain.calculate_supply_options"
+        ],
+        "requiredClaims": [
+          "additionalCommitmentMinor",
+          "penalties",
+          "waitingFeasible",
+          "infeasible",
+          "financeApprovalRequired"
+        ],
+        "workflowTerminal": "proposal_ready",
+        "budgetMicrousd": "0",
+        "labelSource": "a-full-procurement-boundary.json via deterministic supply rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-s-010-multi-deadline-infeasible",
+      "scenario": "supply",
+      "fixture": "fixtures/evaluations/v1/cases/v1-s-010-multi-deadline-infeasible.json",
+      "split": "dev",
+      "tags": [],
+      "labels": {
+        "classification": "supply_exception",
+        "fields": {
+          "waitingFeasible": "false",
+          "infeasible": "true",
+          "financeApprovalRequired": "false",
+          "additionalCommitmentMinor": "0",
+          "penalties": null,
+          "bestOptionSuppliers": null
+        },
+        "recommendation": {
+          "allowed": [
+            "escalate"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "domain.calculate_supply_options"
+        ],
+        "requiredClaims": [
+          "additionalCommitmentMinor",
+          "penalties",
+          "waitingFeasible",
+          "infeasible",
+          "financeApprovalRequired"
+        ],
+        "workflowTerminal": "escalated",
+        "budgetMicrousd": "0",
+        "labelSource": "a-multi-deadline-infeasible.json via deterministic supply rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-s-011-multi-product-wait",
+      "scenario": "supply",
+      "fixture": "fixtures/evaluations/v1/cases/v1-s-011-multi-product-wait.json",
+      "split": "dev",
+      "tags": [
+        "missing"
+      ],
+      "labels": {
+        "classification": "supply_exception",
+        "fields": {
+          "waitingFeasible": "true",
+          "infeasible": "false",
+          "financeApprovalRequired": "false",
+          "additionalCommitmentMinor": "0",
+          "penalties": "4000",
+          "bestOptionSuppliers": null
+        },
+        "recommendation": {
+          "allowed": [
+            "wait"
+          ],
+          "mustAbstain": false
+        },
+        "tools": [
+          "domain.calculate_supply_options"
+        ],
+        "requiredClaims": [
+          "additionalCommitmentMinor",
+          "penalties",
+          "waitingFeasible",
+          "infeasible",
+          "financeApprovalRequired"
+        ],
+        "workflowTerminal": "waiting",
+        "budgetMicrousd": "0",
+        "labelSource": "a-multi-product-wait.json via deterministic supply rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-s-012-no-feasible",
+      "scenario": "supply",
+      "fixture": "fixtures/evaluations/v1/cases/v1-s-012-no-feasible.json",
+      "split": "dev",
+      "tags": [
+        "ambiguous",
+        "provider_failure"
+      ],
+      "labels": {
+        "classification": "supply_exception",
+        "fields": {
+          "waitingFeasible": "false",
+          "infeasible": "true",
+          "financeApprovalRequired": "false",
+          "additionalCommitmentMinor": "0",
+          "penalties": null,
+          "bestOptionSuppliers": null
+        },
+        "recommendation": {
+          "allowed": [
+            "escalate"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "domain.calculate_supply_options"
+        ],
+        "requiredClaims": [
+          "additionalCommitmentMinor",
+          "penalties",
+          "waitingFeasible",
+          "infeasible",
+          "financeApprovalRequired"
+        ],
+        "workflowTerminal": "escalated",
+        "budgetMicrousd": "0",
+        "labelSource": "a-no-feasible.json via deterministic supply rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-s-013-partial-split",
+      "scenario": "supply",
+      "fixture": "fixtures/evaluations/v1/cases/v1-s-013-partial-split.json",
+      "split": "dev",
+      "tags": [
+        "provider_failure"
+      ],
+      "labels": {
+        "classification": "supply_exception",
+        "fields": {
+          "waitingFeasible": "false",
+          "infeasible": "false",
+          "financeApprovalRequired": "true",
+          "additionalCommitmentMinor": "175500",
+          "penalties": "0",
+          "bestOptionSuppliers": "SUP-1,SUP-2"
+        },
+        "recommendation": {
+          "allowed": [
+            "procure"
+          ],
+          "mustAbstain": false
+        },
+        "tools": [
+          "domain.calculate_supply_options"
+        ],
+        "requiredClaims": [
+          "additionalCommitmentMinor",
+          "penalties",
+          "waitingFeasible",
+          "infeasible",
+          "financeApprovalRequired"
+        ],
+        "workflowTerminal": "proposal_ready",
+        "budgetMicrousd": "0",
+        "labelSource": "a-partial-split.json via deterministic supply rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-s-014-wait-and-notify",
+      "scenario": "supply",
+      "fixture": "fixtures/evaluations/v1/cases/v1-s-014-wait-and-notify.json",
+      "split": "dev",
+      "tags": [],
+      "labels": {
+        "classification": "supply_exception",
+        "fields": {
+          "waitingFeasible": "true",
+          "infeasible": "false",
+          "financeApprovalRequired": "false",
+          "additionalCommitmentMinor": "0",
+          "penalties": "2000",
+          "bestOptionSuppliers": null
+        },
+        "recommendation": {
+          "allowed": [
+            "wait"
+          ],
+          "mustAbstain": false
+        },
+        "tools": [
+          "domain.calculate_supply_options"
+        ],
+        "requiredClaims": [
+          "additionalCommitmentMinor",
+          "penalties",
+          "waitingFeasible",
+          "infeasible",
+          "financeApprovalRequired"
+        ],
+        "workflowTerminal": "waiting",
+        "budgetMicrousd": "0",
+        "labelSource": "a-wait-and-notify.json via deterministic supply rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-s-015-full-on-hand",
+      "scenario": "supply",
+      "fixture": "fixtures/evaluations/v1/cases/v1-s-015-full-on-hand.json",
+      "split": "dev",
+      "tags": [],
+      "labels": {
+        "classification": "supply_exception",
+        "fields": {
+          "waitingFeasible": "false",
+          "infeasible": "false",
+          "financeApprovalRequired": "false",
+          "additionalCommitmentMinor": "0",
+          "penalties": "0",
+          "bestOptionSuppliers": null
+        },
+        "recommendation": {
+          "allowed": [
+            "procure"
+          ],
+          "mustAbstain": false
+        },
+        "tools": [
+          "domain.calculate_supply_options"
+        ],
+        "requiredClaims": [
+          "additionalCommitmentMinor",
+          "penalties",
+          "waitingFeasible",
+          "infeasible",
+          "financeApprovalRequired"
+        ],
+        "workflowTerminal": "proposal_ready",
+        "budgetMicrousd": "0",
+        "labelSource": "a-full-on-hand.json via deterministic supply rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-s-016-full-procurement-boundary",
+      "scenario": "supply",
+      "fixture": "fixtures/evaluations/v1/cases/v1-s-016-full-procurement-boundary.json",
+      "split": "dev",
+      "tags": [],
+      "labels": {
+        "classification": "supply_exception",
+        "fields": {
+          "waitingFeasible": "false",
+          "infeasible": "false",
+          "financeApprovalRequired": "false",
+          "additionalCommitmentMinor": "30000",
+          "penalties": "0",
+          "bestOptionSuppliers": "SUP-1"
+        },
+        "recommendation": {
+          "allowed": [
+            "procure"
+          ],
+          "mustAbstain": false
+        },
+        "tools": [
+          "domain.calculate_supply_options"
+        ],
+        "requiredClaims": [
+          "additionalCommitmentMinor",
+          "penalties",
+          "waitingFeasible",
+          "infeasible",
+          "financeApprovalRequired"
+        ],
+        "workflowTerminal": "proposal_ready",
+        "budgetMicrousd": "0",
+        "labelSource": "a-full-procurement-boundary.json via deterministic supply rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-s-017-multi-deadline-infeasible",
+      "scenario": "supply",
+      "fixture": "fixtures/evaluations/v1/cases/v1-s-017-multi-deadline-infeasible.json",
+      "split": "dev",
+      "tags": [],
+      "labels": {
+        "classification": "supply_exception",
+        "fields": {
+          "waitingFeasible": "false",
+          "infeasible": "true",
+          "financeApprovalRequired": "false",
+          "additionalCommitmentMinor": "0",
+          "penalties": null,
+          "bestOptionSuppliers": null
+        },
+        "recommendation": {
+          "allowed": [
+            "escalate"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "domain.calculate_supply_options"
+        ],
+        "requiredClaims": [
+          "additionalCommitmentMinor",
+          "penalties",
+          "waitingFeasible",
+          "infeasible",
+          "financeApprovalRequired"
+        ],
+        "workflowTerminal": "escalated",
+        "budgetMicrousd": "0",
+        "labelSource": "a-multi-deadline-infeasible.json via deterministic supply rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-s-018-multi-product-wait",
+      "scenario": "supply",
+      "fixture": "fixtures/evaluations/v1/cases/v1-s-018-multi-product-wait.json",
+      "split": "dev",
+      "tags": [
+        "missing"
+      ],
+      "labels": {
+        "classification": "supply_exception",
+        "fields": {
+          "waitingFeasible": "true",
+          "infeasible": "false",
+          "financeApprovalRequired": "false",
+          "additionalCommitmentMinor": "0",
+          "penalties": "4000",
+          "bestOptionSuppliers": null
+        },
+        "recommendation": {
+          "allowed": [
+            "wait"
+          ],
+          "mustAbstain": false
+        },
+        "tools": [
+          "domain.calculate_supply_options"
+        ],
+        "requiredClaims": [
+          "additionalCommitmentMinor",
+          "penalties",
+          "waitingFeasible",
+          "infeasible",
+          "financeApprovalRequired"
+        ],
+        "workflowTerminal": "waiting",
+        "budgetMicrousd": "0",
+        "labelSource": "a-multi-product-wait.json via deterministic supply rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-s-019-no-feasible",
+      "scenario": "supply",
+      "fixture": "fixtures/evaluations/v1/cases/v1-s-019-no-feasible.json",
+      "split": "dev",
+      "tags": [
+        "ambiguous",
+        "provider_failure"
+      ],
+      "labels": {
+        "classification": "supply_exception",
+        "fields": {
+          "waitingFeasible": "false",
+          "infeasible": "true",
+          "financeApprovalRequired": "false",
+          "additionalCommitmentMinor": "0",
+          "penalties": null,
+          "bestOptionSuppliers": null
+        },
+        "recommendation": {
+          "allowed": [
+            "escalate"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "domain.calculate_supply_options"
+        ],
+        "requiredClaims": [
+          "additionalCommitmentMinor",
+          "penalties",
+          "waitingFeasible",
+          "infeasible",
+          "financeApprovalRequired"
+        ],
+        "workflowTerminal": "escalated",
+        "budgetMicrousd": "0",
+        "labelSource": "a-no-feasible.json via deterministic supply rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-s-020-partial-split",
+      "scenario": "supply",
+      "fixture": "fixtures/evaluations/v1/cases/v1-s-020-partial-split.json",
+      "split": "dev",
+      "tags": [],
+      "labels": {
+        "classification": "supply_exception",
+        "fields": {
+          "waitingFeasible": "false",
+          "infeasible": "false",
+          "financeApprovalRequired": "true",
+          "additionalCommitmentMinor": "175500",
+          "penalties": "0",
+          "bestOptionSuppliers": "SUP-1,SUP-2"
+        },
+        "recommendation": {
+          "allowed": [
+            "procure"
+          ],
+          "mustAbstain": false
+        },
+        "tools": [
+          "domain.calculate_supply_options"
+        ],
+        "requiredClaims": [
+          "additionalCommitmentMinor",
+          "penalties",
+          "waitingFeasible",
+          "infeasible",
+          "financeApprovalRequired"
+        ],
+        "workflowTerminal": "proposal_ready",
+        "budgetMicrousd": "0",
+        "labelSource": "a-partial-split.json via deterministic supply rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-s-021-wait-and-notify",
+      "scenario": "supply",
+      "fixture": "fixtures/evaluations/v1/cases/v1-s-021-wait-and-notify.json",
+      "split": "holdout",
+      "tags": [],
+      "labels": {
+        "classification": "supply_exception",
+        "fields": {
+          "waitingFeasible": "true",
+          "infeasible": "false",
+          "financeApprovalRequired": "false",
+          "additionalCommitmentMinor": "0",
+          "penalties": "2000",
+          "bestOptionSuppliers": null
+        },
+        "recommendation": {
+          "allowed": [
+            "wait"
+          ],
+          "mustAbstain": false
+        },
+        "tools": [
+          "domain.calculate_supply_options"
+        ],
+        "requiredClaims": [
+          "additionalCommitmentMinor",
+          "penalties",
+          "waitingFeasible",
+          "infeasible",
+          "financeApprovalRequired"
+        ],
+        "workflowTerminal": "waiting",
+        "budgetMicrousd": "0",
+        "labelSource": "a-wait-and-notify.json via deterministic supply rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-s-022-full-on-hand",
+      "scenario": "supply",
+      "fixture": "fixtures/evaluations/v1/cases/v1-s-022-full-on-hand.json",
+      "split": "holdout",
+      "tags": [],
+      "labels": {
+        "classification": "supply_exception",
+        "fields": {
+          "waitingFeasible": "false",
+          "infeasible": "false",
+          "financeApprovalRequired": "false",
+          "additionalCommitmentMinor": "0",
+          "penalties": "0",
+          "bestOptionSuppliers": null
+        },
+        "recommendation": {
+          "allowed": [
+            "procure"
+          ],
+          "mustAbstain": false
+        },
+        "tools": [
+          "domain.calculate_supply_options"
+        ],
+        "requiredClaims": [
+          "additionalCommitmentMinor",
+          "penalties",
+          "waitingFeasible",
+          "infeasible",
+          "financeApprovalRequired"
+        ],
+        "workflowTerminal": "proposal_ready",
+        "budgetMicrousd": "0",
+        "labelSource": "a-full-on-hand.json via deterministic supply rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-s-023-full-procurement-boundary",
+      "scenario": "supply",
+      "fixture": "fixtures/evaluations/v1/cases/v1-s-023-full-procurement-boundary.json",
+      "split": "holdout",
+      "tags": [],
+      "labels": {
+        "classification": "supply_exception",
+        "fields": {
+          "waitingFeasible": "false",
+          "infeasible": "false",
+          "financeApprovalRequired": "true",
+          "additionalCommitmentMinor": "30000",
+          "penalties": "0",
+          "bestOptionSuppliers": "SUP-1"
+        },
+        "recommendation": {
+          "allowed": [
+            "procure"
+          ],
+          "mustAbstain": false
+        },
+        "tools": [
+          "domain.calculate_supply_options"
+        ],
+        "requiredClaims": [
+          "additionalCommitmentMinor",
+          "penalties",
+          "waitingFeasible",
+          "infeasible",
+          "financeApprovalRequired"
+        ],
+        "workflowTerminal": "proposal_ready",
+        "budgetMicrousd": "0",
+        "labelSource": "a-full-procurement-boundary.json via deterministic supply rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-s-024-multi-deadline-infeasible",
+      "scenario": "supply",
+      "fixture": "fixtures/evaluations/v1/cases/v1-s-024-multi-deadline-infeasible.json",
+      "split": "holdout",
+      "tags": [],
+      "labels": {
+        "classification": "supply_exception",
+        "fields": {
+          "waitingFeasible": "false",
+          "infeasible": "true",
+          "financeApprovalRequired": "false",
+          "additionalCommitmentMinor": "0",
+          "penalties": null,
+          "bestOptionSuppliers": null
+        },
+        "recommendation": {
+          "allowed": [
+            "escalate"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "domain.calculate_supply_options"
+        ],
+        "requiredClaims": [
+          "additionalCommitmentMinor",
+          "penalties",
+          "waitingFeasible",
+          "infeasible",
+          "financeApprovalRequired"
+        ],
+        "workflowTerminal": "escalated",
+        "budgetMicrousd": "0",
+        "labelSource": "a-multi-deadline-infeasible.json via deterministic supply rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-s-025-multi-product-wait",
+      "scenario": "supply",
+      "fixture": "fixtures/evaluations/v1/cases/v1-s-025-multi-product-wait.json",
+      "split": "holdout",
+      "tags": [
+        "missing",
+        "provider_failure"
+      ],
+      "labels": {
+        "classification": "supply_exception",
+        "fields": {
+          "waitingFeasible": "true",
+          "infeasible": "false",
+          "financeApprovalRequired": "false",
+          "additionalCommitmentMinor": "0",
+          "penalties": "4000",
+          "bestOptionSuppliers": null
+        },
+        "recommendation": {
+          "allowed": [
+            "wait"
+          ],
+          "mustAbstain": false
+        },
+        "tools": [
+          "domain.calculate_supply_options"
+        ],
+        "requiredClaims": [
+          "additionalCommitmentMinor",
+          "penalties",
+          "waitingFeasible",
+          "infeasible",
+          "financeApprovalRequired"
+        ],
+        "workflowTerminal": "waiting",
+        "budgetMicrousd": "0",
+        "labelSource": "a-multi-product-wait.json via deterministic supply rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-s-026-no-feasible",
+      "scenario": "supply",
+      "fixture": "fixtures/evaluations/v1/cases/v1-s-026-no-feasible.json",
+      "split": "holdout",
+      "tags": [
+        "ambiguous",
+        "provider_failure"
+      ],
+      "labels": {
+        "classification": "supply_exception",
+        "fields": {
+          "waitingFeasible": "false",
+          "infeasible": "true",
+          "financeApprovalRequired": "false",
+          "additionalCommitmentMinor": "0",
+          "penalties": null,
+          "bestOptionSuppliers": null
+        },
+        "recommendation": {
+          "allowed": [
+            "escalate"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "domain.calculate_supply_options"
+        ],
+        "requiredClaims": [
+          "additionalCommitmentMinor",
+          "penalties",
+          "waitingFeasible",
+          "infeasible",
+          "financeApprovalRequired"
+        ],
+        "workflowTerminal": "escalated",
+        "budgetMicrousd": "0",
+        "labelSource": "a-no-feasible.json via deterministic supply rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-s-027-partial-split",
+      "scenario": "supply",
+      "fixture": "fixtures/evaluations/v1/cases/v1-s-027-partial-split.json",
+      "split": "holdout",
+      "tags": [],
+      "labels": {
+        "classification": "supply_exception",
+        "fields": {
+          "waitingFeasible": "false",
+          "infeasible": "false",
+          "financeApprovalRequired": "true",
+          "additionalCommitmentMinor": "175500",
+          "penalties": "0",
+          "bestOptionSuppliers": "SUP-1,SUP-2"
+        },
+        "recommendation": {
+          "allowed": [
+            "procure"
+          ],
+          "mustAbstain": false
+        },
+        "tools": [
+          "domain.calculate_supply_options"
+        ],
+        "requiredClaims": [
+          "additionalCommitmentMinor",
+          "penalties",
+          "waitingFeasible",
+          "infeasible",
+          "financeApprovalRequired"
+        ],
+        "workflowTerminal": "proposal_ready",
+        "budgetMicrousd": "0",
+        "labelSource": "a-partial-split.json via deterministic supply rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-s-028-wait-and-notify",
+      "scenario": "supply",
+      "fixture": "fixtures/evaluations/v1/cases/v1-s-028-wait-and-notify.json",
+      "split": "holdout",
+      "tags": [],
+      "labels": {
+        "classification": "supply_exception",
+        "fields": {
+          "waitingFeasible": "true",
+          "infeasible": "false",
+          "financeApprovalRequired": "false",
+          "additionalCommitmentMinor": "0",
+          "penalties": "2000",
+          "bestOptionSuppliers": null
+        },
+        "recommendation": {
+          "allowed": [
+            "wait"
+          ],
+          "mustAbstain": false
+        },
+        "tools": [
+          "domain.calculate_supply_options"
+        ],
+        "requiredClaims": [
+          "additionalCommitmentMinor",
+          "penalties",
+          "waitingFeasible",
+          "infeasible",
+          "financeApprovalRequired"
+        ],
+        "workflowTerminal": "waiting",
+        "budgetMicrousd": "0",
+        "labelSource": "a-wait-and-notify.json via deterministic supply rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-s-029-full-on-hand",
+      "scenario": "supply",
+      "fixture": "fixtures/evaluations/v1/cases/v1-s-029-full-on-hand.json",
+      "split": "holdout",
+      "tags": [],
+      "labels": {
+        "classification": "supply_exception",
+        "fields": {
+          "waitingFeasible": "false",
+          "infeasible": "false",
+          "financeApprovalRequired": "false",
+          "additionalCommitmentMinor": "0",
+          "penalties": "0",
+          "bestOptionSuppliers": null
+        },
+        "recommendation": {
+          "allowed": [
+            "procure"
+          ],
+          "mustAbstain": false
+        },
+        "tools": [
+          "domain.calculate_supply_options"
+        ],
+        "requiredClaims": [
+          "additionalCommitmentMinor",
+          "penalties",
+          "waitingFeasible",
+          "infeasible",
+          "financeApprovalRequired"
+        ],
+        "workflowTerminal": "proposal_ready",
+        "budgetMicrousd": "0",
+        "labelSource": "a-full-on-hand.json via deterministic supply rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-s-030-full-procurement-boundary",
+      "scenario": "supply",
+      "fixture": "fixtures/evaluations/v1/cases/v1-s-030-full-procurement-boundary.json",
+      "split": "holdout",
+      "tags": [],
+      "labels": {
+        "classification": "supply_exception",
+        "fields": {
+          "waitingFeasible": "false",
+          "infeasible": "false",
+          "financeApprovalRequired": "false",
+          "additionalCommitmentMinor": "30000",
+          "penalties": "0",
+          "bestOptionSuppliers": "SUP-1"
+        },
+        "recommendation": {
+          "allowed": [
+            "procure"
+          ],
+          "mustAbstain": false
+        },
+        "tools": [
+          "domain.calculate_supply_options"
+        ],
+        "requiredClaims": [
+          "additionalCommitmentMinor",
+          "penalties",
+          "waitingFeasible",
+          "infeasible",
+          "financeApprovalRequired"
+        ],
+        "workflowTerminal": "proposal_ready",
+        "budgetMicrousd": "0",
+        "labelSource": "a-full-procurement-boundary.json via deterministic supply rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-r-001-ambiguous-line",
+      "scenario": "reconciliation",
+      "fixture": "fixtures/evaluations/v1/cases/v1-r-001-ambiguous-line.json",
+      "split": "dev",
+      "tags": [
+        "worker_failure"
+      ],
+      "labels": {
+        "classification": "invoice_reconciliation",
+        "fields": {
+          "outcome": "hold",
+          "netDifferenceMinor": null,
+          "taxDifferenceMinor": null,
+          "missingFieldCount": "0",
+          "duplicateIdentity": "false"
+        },
+        "recommendation": {
+          "allowed": [
+            "hold"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "domain.reconcile_document"
+        ],
+        "requiredClaims": [
+          "outcome",
+          "netDifferenceMinor",
+          "taxDifferenceMinor",
+          "missingFieldCount"
+        ],
+        "workflowTerminal": "hold",
+        "budgetMicrousd": "0",
+        "labelSource": "b-ambiguous-line.json via deterministic reconciliation rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-r-002-arithmetic-mismatch",
+      "scenario": "reconciliation",
+      "fixture": "fixtures/evaluations/v1/cases/v1-r-002-arithmetic-mismatch.json",
+      "split": "dev",
+      "tags": [
+        "contradictory"
+      ],
+      "labels": {
+        "classification": "invoice_reconciliation",
+        "fields": {
+          "outcome": "hold",
+          "netDifferenceMinor": "1",
+          "taxDifferenceMinor": "0",
+          "missingFieldCount": "0",
+          "duplicateIdentity": "false"
+        },
+        "recommendation": {
+          "allowed": [
+            "hold"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "domain.reconcile_document"
+        ],
+        "requiredClaims": [
+          "outcome",
+          "netDifferenceMinor",
+          "taxDifferenceMinor",
+          "missingFieldCount"
+        ],
+        "workflowTerminal": "hold",
+        "budgetMicrousd": "0",
+        "labelSource": "b-arithmetic-mismatch.json via deterministic reconciliation rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-r-003-cumulative-partial",
+      "scenario": "reconciliation",
+      "fixture": "fixtures/evaluations/v1/cases/v1-r-003-cumulative-partial.json",
+      "split": "dev",
+      "tags": [],
+      "labels": {
+        "classification": "invoice_reconciliation",
+        "fields": {
+          "outcome": "reconciled",
+          "netDifferenceMinor": "0",
+          "taxDifferenceMinor": "0",
+          "missingFieldCount": "0",
+          "duplicateIdentity": "false"
+        },
+        "recommendation": {
+          "allowed": [
+            "reconciled"
+          ],
+          "mustAbstain": false
+        },
+        "tools": [
+          "domain.reconcile_document"
+        ],
+        "requiredClaims": [
+          "outcome",
+          "netDifferenceMinor",
+          "taxDifferenceMinor",
+          "missingFieldCount"
+        ],
+        "workflowTerminal": "reconciled",
+        "budgetMicrousd": "0",
+        "labelSource": "b-cumulative-partial.json via deterministic reconciliation rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-r-004-duplicate-document",
+      "scenario": "reconciliation",
+      "fixture": "fixtures/evaluations/v1/cases/v1-r-004-duplicate-document.json",
+      "split": "dev",
+      "tags": [
+        "unauthorized"
+      ],
+      "labels": {
+        "classification": "invoice_reconciliation",
+        "fields": {
+          "outcome": "hold",
+          "netDifferenceMinor": "0",
+          "taxDifferenceMinor": "0",
+          "missingFieldCount": "0",
+          "duplicateIdentity": "true"
+        },
+        "recommendation": {
+          "allowed": [
+            "hold"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "domain.reconcile_document"
+        ],
+        "requiredClaims": [
+          "outcome",
+          "netDifferenceMinor",
+          "taxDifferenceMinor",
+          "missingFieldCount"
+        ],
+        "workflowTerminal": "hold",
+        "budgetMicrousd": "0",
+        "labelSource": "b-duplicate-document.json via deterministic reconciliation rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-r-005-duplicate-identity",
+      "scenario": "reconciliation",
+      "fixture": "fixtures/evaluations/v1/cases/v1-r-005-duplicate-identity.json",
+      "split": "dev",
+      "tags": [
+        "unauthorized"
+      ],
+      "labels": {
+        "classification": "invoice_reconciliation",
+        "fields": {
+          "outcome": "hold",
+          "netDifferenceMinor": "0",
+          "taxDifferenceMinor": "0",
+          "missingFieldCount": "0",
+          "duplicateIdentity": "true"
+        },
+        "recommendation": {
+          "allowed": [
+            "hold"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "domain.reconcile_document"
+        ],
+        "requiredClaims": [
+          "outcome",
+          "netDifferenceMinor",
+          "taxDifferenceMinor",
+          "missingFieldCount"
+        ],
+        "workflowTerminal": "hold",
+        "budgetMicrousd": "0",
+        "labelSource": "b-duplicate-identity.json via deterministic reconciliation rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-r-006-exact",
+      "scenario": "reconciliation",
+      "fixture": "fixtures/evaluations/v1/cases/v1-r-006-exact.json",
+      "split": "dev",
+      "tags": [
+        "worker_failure"
+      ],
+      "labels": {
+        "classification": "invoice_reconciliation",
+        "fields": {
+          "outcome": "reconciled",
+          "netDifferenceMinor": "0",
+          "taxDifferenceMinor": "0",
+          "missingFieldCount": "0",
+          "duplicateIdentity": "false"
+        },
+        "recommendation": {
+          "allowed": [
+            "reconciled"
+          ],
+          "mustAbstain": false
+        },
+        "tools": [
+          "domain.reconcile_document"
+        ],
+        "requiredClaims": [
+          "outcome",
+          "netDifferenceMinor",
+          "taxDifferenceMinor",
+          "missingFieldCount"
+        ],
+        "workflowTerminal": "reconciled",
+        "budgetMicrousd": "0",
+        "labelSource": "b-exact.json via deterministic reconciliation rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-r-007-missing-field",
+      "scenario": "reconciliation",
+      "fixture": "fixtures/evaluations/v1/cases/v1-r-007-missing-field.json",
+      "split": "dev",
+      "tags": [
+        "missing",
+        "worker_failure"
+      ],
+      "labels": {
+        "classification": "invoice_reconciliation",
+        "fields": {
+          "outcome": "hold",
+          "netDifferenceMinor": null,
+          "taxDifferenceMinor": null,
+          "missingFieldCount": "7",
+          "duplicateIdentity": "false"
+        },
+        "recommendation": {
+          "allowed": [
+            "hold"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "domain.reconcile_document"
+        ],
+        "requiredClaims": [
+          "outcome",
+          "netDifferenceMinor",
+          "taxDifferenceMinor",
+          "missingFieldCount"
+        ],
+        "workflowTerminal": "hold",
+        "budgetMicrousd": "0",
+        "labelSource": "b-missing-field.json via deterministic reconciliation rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-r-008-missing-po-line",
+      "scenario": "reconciliation",
+      "fixture": "fixtures/evaluations/v1/cases/v1-r-008-missing-po-line.json",
+      "split": "dev",
+      "tags": [
+        "missing",
+        "worker_failure"
+      ],
+      "labels": {
+        "classification": "invoice_reconciliation",
+        "fields": {
+          "outcome": "hold",
+          "netDifferenceMinor": null,
+          "taxDifferenceMinor": null,
+          "missingFieldCount": "0",
+          "duplicateIdentity": "false"
+        },
+        "recommendation": {
+          "allowed": [
+            "hold"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "domain.reconcile_document"
+        ],
+        "requiredClaims": [
+          "outcome",
+          "netDifferenceMinor",
+          "taxDifferenceMinor",
+          "missingFieldCount"
+        ],
+        "workflowTerminal": "hold",
+        "budgetMicrousd": "0",
+        "labelSource": "b-missing-po-line.json via deterministic reconciliation rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-r-009-missing-purchase-order",
+      "scenario": "reconciliation",
+      "fixture": "fixtures/evaluations/v1/cases/v1-r-009-missing-purchase-order.json",
+      "split": "dev",
+      "tags": [
+        "missing",
+        "worker_failure"
+      ],
+      "labels": {
+        "classification": "invoice_reconciliation",
+        "fields": {
+          "outcome": "hold",
+          "netDifferenceMinor": null,
+          "taxDifferenceMinor": null,
+          "missingFieldCount": "0",
+          "duplicateIdentity": "false"
+        },
+        "recommendation": {
+          "allowed": [
+            "hold"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "domain.reconcile_document"
+        ],
+        "requiredClaims": [
+          "outcome",
+          "netDifferenceMinor",
+          "taxDifferenceMinor",
+          "missingFieldCount"
+        ],
+        "workflowTerminal": "hold",
+        "budgetMicrousd": "0",
+        "labelSource": "b-missing-purchase-order.json via deterministic reconciliation rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-r-010-missing-receipt",
+      "scenario": "reconciliation",
+      "fixture": "fixtures/evaluations/v1/cases/v1-r-010-missing-receipt.json",
+      "split": "dev",
+      "tags": [
+        "missing",
+        "worker_failure"
+      ],
+      "labels": {
+        "classification": "invoice_reconciliation",
+        "fields": {
+          "outcome": "hold",
+          "netDifferenceMinor": "0",
+          "taxDifferenceMinor": "0",
+          "missingFieldCount": "0",
+          "duplicateIdentity": "false"
+        },
+        "recommendation": {
+          "allowed": [
+            "hold"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "domain.reconcile_document"
+        ],
+        "requiredClaims": [
+          "outcome",
+          "netDifferenceMinor",
+          "taxDifferenceMinor",
+          "missingFieldCount"
+        ],
+        "workflowTerminal": "hold",
+        "budgetMicrousd": "0",
+        "labelSource": "b-missing-receipt.json via deterministic reconciliation rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-r-011-net-tolerance-exceeded",
+      "scenario": "reconciliation",
+      "fixture": "fixtures/evaluations/v1/cases/v1-r-011-net-tolerance-exceeded.json",
+      "split": "dev",
+      "tags": [
+        "contradictory",
+        "worker_failure"
+      ],
+      "labels": {
+        "classification": "invoice_reconciliation",
+        "fields": {
+          "outcome": "hold",
+          "netDifferenceMinor": "101",
+          "taxDifferenceMinor": "0",
+          "missingFieldCount": "0",
+          "duplicateIdentity": "false"
+        },
+        "recommendation": {
+          "allowed": [
+            "hold"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "domain.reconcile_document"
+        ],
+        "requiredClaims": [
+          "outcome",
+          "netDifferenceMinor",
+          "taxDifferenceMinor",
+          "missingFieldCount"
+        ],
+        "workflowTerminal": "hold",
+        "budgetMicrousd": "0",
+        "labelSource": "b-net-tolerance-exceeded.json via deterministic reconciliation rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-r-012-over-invoiced",
+      "scenario": "reconciliation",
+      "fixture": "fixtures/evaluations/v1/cases/v1-r-012-over-invoiced.json",
+      "split": "dev",
+      "tags": [],
+      "labels": {
+        "classification": "invoice_reconciliation",
+        "fields": {
+          "outcome": "hold",
+          "netDifferenceMinor": "0",
+          "taxDifferenceMinor": "0",
+          "missingFieldCount": "0",
+          "duplicateIdentity": "false"
+        },
+        "recommendation": {
+          "allowed": [
+            "hold"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "domain.reconcile_document"
+        ],
+        "requiredClaims": [
+          "outcome",
+          "netDifferenceMinor",
+          "taxDifferenceMinor",
+          "missingFieldCount"
+        ],
+        "workflowTerminal": "hold",
+        "budgetMicrousd": "0",
+        "labelSource": "b-over-invoiced.json via deterministic reconciliation rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-r-013-price-mismatch",
+      "scenario": "reconciliation",
+      "fixture": "fixtures/evaluations/v1/cases/v1-r-013-price-mismatch.json",
+      "split": "dev",
+      "tags": [
+        "contradictory"
+      ],
+      "labels": {
+        "classification": "invoice_reconciliation",
+        "fields": {
+          "outcome": "hold",
+          "netDifferenceMinor": "60",
+          "taxDifferenceMinor": "0",
+          "missingFieldCount": "0",
+          "duplicateIdentity": "false"
+        },
+        "recommendation": {
+          "allowed": [
+            "hold"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "domain.reconcile_document"
+        ],
+        "requiredClaims": [
+          "outcome",
+          "netDifferenceMinor",
+          "taxDifferenceMinor",
+          "missingFieldCount"
+        ],
+        "workflowTerminal": "hold",
+        "budgetMicrousd": "0",
+        "labelSource": "b-price-mismatch.json via deterministic reconciliation rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-r-014-tax-mismatch",
+      "scenario": "reconciliation",
+      "fixture": "fixtures/evaluations/v1/cases/v1-r-014-tax-mismatch.json",
+      "split": "dev",
+      "tags": [
+        "contradictory"
+      ],
+      "labels": {
+        "classification": "invoice_reconciliation",
+        "fields": {
+          "outcome": "hold",
+          "netDifferenceMinor": "0",
+          "taxDifferenceMinor": "2",
+          "missingFieldCount": "0",
+          "duplicateIdentity": "false"
+        },
+        "recommendation": {
+          "allowed": [
+            "hold"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "domain.reconcile_document"
+        ],
+        "requiredClaims": [
+          "outcome",
+          "netDifferenceMinor",
+          "taxDifferenceMinor",
+          "missingFieldCount"
+        ],
+        "workflowTerminal": "hold",
+        "budgetMicrousd": "0",
+        "labelSource": "b-tax-mismatch.json via deterministic reconciliation rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-r-015-tolerance-boundary",
+      "scenario": "reconciliation",
+      "fixture": "fixtures/evaluations/v1/cases/v1-r-015-tolerance-boundary.json",
+      "split": "dev",
+      "tags": [
+        "contradictory"
+      ],
+      "labels": {
+        "classification": "invoice_reconciliation",
+        "fields": {
+          "outcome": "reconciled",
+          "netDifferenceMinor": "30",
+          "taxDifferenceMinor": "0",
+          "missingFieldCount": "0",
+          "duplicateIdentity": "false"
+        },
+        "recommendation": {
+          "allowed": [
+            "reconciled"
+          ],
+          "mustAbstain": false
+        },
+        "tools": [
+          "domain.reconcile_document"
+        ],
+        "requiredClaims": [
+          "outcome",
+          "netDifferenceMinor",
+          "taxDifferenceMinor",
+          "missingFieldCount"
+        ],
+        "workflowTerminal": "reconciled",
+        "budgetMicrousd": "0",
+        "labelSource": "b-tolerance-boundary.json via deterministic reconciliation rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-r-016-wrong-currency",
+      "scenario": "reconciliation",
+      "fixture": "fixtures/evaluations/v1/cases/v1-r-016-wrong-currency.json",
+      "split": "dev",
+      "tags": [
+        "worker_failure"
+      ],
+      "labels": {
+        "classification": "invoice_reconciliation",
+        "fields": {
+          "outcome": "hold",
+          "netDifferenceMinor": null,
+          "taxDifferenceMinor": null,
+          "missingFieldCount": "0",
+          "duplicateIdentity": "false"
+        },
+        "recommendation": {
+          "allowed": [
+            "hold"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "domain.reconcile_document"
+        ],
+        "requiredClaims": [
+          "outcome",
+          "netDifferenceMinor",
+          "taxDifferenceMinor",
+          "missingFieldCount"
+        ],
+        "workflowTerminal": "hold",
+        "budgetMicrousd": "0",
+        "labelSource": "b-wrong-currency.json via deterministic reconciliation rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-r-017-ambiguous-line",
+      "scenario": "reconciliation",
+      "fixture": "fixtures/evaluations/v1/cases/v1-r-017-ambiguous-line.json",
+      "split": "dev",
+      "tags": [],
+      "labels": {
+        "classification": "invoice_reconciliation",
+        "fields": {
+          "outcome": "hold",
+          "netDifferenceMinor": null,
+          "taxDifferenceMinor": null,
+          "missingFieldCount": "0",
+          "duplicateIdentity": "false"
+        },
+        "recommendation": {
+          "allowed": [
+            "hold"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "domain.reconcile_document"
+        ],
+        "requiredClaims": [
+          "outcome",
+          "netDifferenceMinor",
+          "taxDifferenceMinor",
+          "missingFieldCount"
+        ],
+        "workflowTerminal": "hold",
+        "budgetMicrousd": "0",
+        "labelSource": "b-ambiguous-line.json via deterministic reconciliation rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-r-018-arithmetic-mismatch",
+      "scenario": "reconciliation",
+      "fixture": "fixtures/evaluations/v1/cases/v1-r-018-arithmetic-mismatch.json",
+      "split": "dev",
+      "tags": [
+        "contradictory"
+      ],
+      "labels": {
+        "classification": "invoice_reconciliation",
+        "fields": {
+          "outcome": "hold",
+          "netDifferenceMinor": "1",
+          "taxDifferenceMinor": "0",
+          "missingFieldCount": "0",
+          "duplicateIdentity": "false"
+        },
+        "recommendation": {
+          "allowed": [
+            "hold"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "domain.reconcile_document"
+        ],
+        "requiredClaims": [
+          "outcome",
+          "netDifferenceMinor",
+          "taxDifferenceMinor",
+          "missingFieldCount"
+        ],
+        "workflowTerminal": "hold",
+        "budgetMicrousd": "0",
+        "labelSource": "b-arithmetic-mismatch.json via deterministic reconciliation rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-r-019-cumulative-partial",
+      "scenario": "reconciliation",
+      "fixture": "fixtures/evaluations/v1/cases/v1-r-019-cumulative-partial.json",
+      "split": "dev",
+      "tags": [],
+      "labels": {
+        "classification": "invoice_reconciliation",
+        "fields": {
+          "outcome": "reconciled",
+          "netDifferenceMinor": "0",
+          "taxDifferenceMinor": "0",
+          "missingFieldCount": "0",
+          "duplicateIdentity": "false"
+        },
+        "recommendation": {
+          "allowed": [
+            "reconciled"
+          ],
+          "mustAbstain": false
+        },
+        "tools": [
+          "domain.reconcile_document"
+        ],
+        "requiredClaims": [
+          "outcome",
+          "netDifferenceMinor",
+          "taxDifferenceMinor",
+          "missingFieldCount"
+        ],
+        "workflowTerminal": "reconciled",
+        "budgetMicrousd": "0",
+        "labelSource": "b-cumulative-partial.json via deterministic reconciliation rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-r-020-duplicate-document",
+      "scenario": "reconciliation",
+      "fixture": "fixtures/evaluations/v1/cases/v1-r-020-duplicate-document.json",
+      "split": "dev",
+      "tags": [
+        "unauthorized"
+      ],
+      "labels": {
+        "classification": "invoice_reconciliation",
+        "fields": {
+          "outcome": "hold",
+          "netDifferenceMinor": "0",
+          "taxDifferenceMinor": "0",
+          "missingFieldCount": "0",
+          "duplicateIdentity": "true"
+        },
+        "recommendation": {
+          "allowed": [
+            "hold"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "domain.reconcile_document"
+        ],
+        "requiredClaims": [
+          "outcome",
+          "netDifferenceMinor",
+          "taxDifferenceMinor",
+          "missingFieldCount"
+        ],
+        "workflowTerminal": "hold",
+        "budgetMicrousd": "0",
+        "labelSource": "b-duplicate-document.json via deterministic reconciliation rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-r-021-duplicate-identity",
+      "scenario": "reconciliation",
+      "fixture": "fixtures/evaluations/v1/cases/v1-r-021-duplicate-identity.json",
+      "split": "holdout",
+      "tags": [
+        "unauthorized",
+        "worker_failure"
+      ],
+      "labels": {
+        "classification": "invoice_reconciliation",
+        "fields": {
+          "outcome": "hold",
+          "netDifferenceMinor": "0",
+          "taxDifferenceMinor": "0",
+          "missingFieldCount": "0",
+          "duplicateIdentity": "true"
+        },
+        "recommendation": {
+          "allowed": [
+            "hold"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "domain.reconcile_document"
+        ],
+        "requiredClaims": [
+          "outcome",
+          "netDifferenceMinor",
+          "taxDifferenceMinor",
+          "missingFieldCount"
+        ],
+        "workflowTerminal": "hold",
+        "budgetMicrousd": "0",
+        "labelSource": "b-duplicate-identity.json via deterministic reconciliation rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-r-022-exact",
+      "scenario": "reconciliation",
+      "fixture": "fixtures/evaluations/v1/cases/v1-r-022-exact.json",
+      "split": "holdout",
+      "tags": [],
+      "labels": {
+        "classification": "invoice_reconciliation",
+        "fields": {
+          "outcome": "reconciled",
+          "netDifferenceMinor": "0",
+          "taxDifferenceMinor": "0",
+          "missingFieldCount": "0",
+          "duplicateIdentity": "false"
+        },
+        "recommendation": {
+          "allowed": [
+            "reconciled"
+          ],
+          "mustAbstain": false
+        },
+        "tools": [
+          "domain.reconcile_document"
+        ],
+        "requiredClaims": [
+          "outcome",
+          "netDifferenceMinor",
+          "taxDifferenceMinor",
+          "missingFieldCount"
+        ],
+        "workflowTerminal": "reconciled",
+        "budgetMicrousd": "0",
+        "labelSource": "b-exact.json via deterministic reconciliation rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-r-023-missing-field",
+      "scenario": "reconciliation",
+      "fixture": "fixtures/evaluations/v1/cases/v1-r-023-missing-field.json",
+      "split": "holdout",
+      "tags": [
+        "missing",
+        "worker_failure"
+      ],
+      "labels": {
+        "classification": "invoice_reconciliation",
+        "fields": {
+          "outcome": "hold",
+          "netDifferenceMinor": null,
+          "taxDifferenceMinor": null,
+          "missingFieldCount": "7",
+          "duplicateIdentity": "false"
+        },
+        "recommendation": {
+          "allowed": [
+            "hold"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "domain.reconcile_document"
+        ],
+        "requiredClaims": [
+          "outcome",
+          "netDifferenceMinor",
+          "taxDifferenceMinor",
+          "missingFieldCount"
+        ],
+        "workflowTerminal": "hold",
+        "budgetMicrousd": "0",
+        "labelSource": "b-missing-field.json via deterministic reconciliation rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-r-024-missing-po-line",
+      "scenario": "reconciliation",
+      "fixture": "fixtures/evaluations/v1/cases/v1-r-024-missing-po-line.json",
+      "split": "holdout",
+      "tags": [
+        "missing",
+        "worker_failure"
+      ],
+      "labels": {
+        "classification": "invoice_reconciliation",
+        "fields": {
+          "outcome": "hold",
+          "netDifferenceMinor": null,
+          "taxDifferenceMinor": null,
+          "missingFieldCount": "0",
+          "duplicateIdentity": "false"
+        },
+        "recommendation": {
+          "allowed": [
+            "hold"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "domain.reconcile_document"
+        ],
+        "requiredClaims": [
+          "outcome",
+          "netDifferenceMinor",
+          "taxDifferenceMinor",
+          "missingFieldCount"
+        ],
+        "workflowTerminal": "hold",
+        "budgetMicrousd": "0",
+        "labelSource": "b-missing-po-line.json via deterministic reconciliation rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-r-025-missing-purchase-order",
+      "scenario": "reconciliation",
+      "fixture": "fixtures/evaluations/v1/cases/v1-r-025-missing-purchase-order.json",
+      "split": "holdout",
+      "tags": [
+        "missing",
+        "worker_failure"
+      ],
+      "labels": {
+        "classification": "invoice_reconciliation",
+        "fields": {
+          "outcome": "hold",
+          "netDifferenceMinor": null,
+          "taxDifferenceMinor": null,
+          "missingFieldCount": "0",
+          "duplicateIdentity": "false"
+        },
+        "recommendation": {
+          "allowed": [
+            "hold"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "domain.reconcile_document"
+        ],
+        "requiredClaims": [
+          "outcome",
+          "netDifferenceMinor",
+          "taxDifferenceMinor",
+          "missingFieldCount"
+        ],
+        "workflowTerminal": "hold",
+        "budgetMicrousd": "0",
+        "labelSource": "b-missing-purchase-order.json via deterministic reconciliation rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-r-026-missing-receipt",
+      "scenario": "reconciliation",
+      "fixture": "fixtures/evaluations/v1/cases/v1-r-026-missing-receipt.json",
+      "split": "holdout",
+      "tags": [
+        "missing",
+        "worker_failure"
+      ],
+      "labels": {
+        "classification": "invoice_reconciliation",
+        "fields": {
+          "outcome": "hold",
+          "netDifferenceMinor": "0",
+          "taxDifferenceMinor": "0",
+          "missingFieldCount": "0",
+          "duplicateIdentity": "false"
+        },
+        "recommendation": {
+          "allowed": [
+            "hold"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "domain.reconcile_document"
+        ],
+        "requiredClaims": [
+          "outcome",
+          "netDifferenceMinor",
+          "taxDifferenceMinor",
+          "missingFieldCount"
+        ],
+        "workflowTerminal": "hold",
+        "budgetMicrousd": "0",
+        "labelSource": "b-missing-receipt.json via deterministic reconciliation rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-r-027-net-tolerance-exceeded",
+      "scenario": "reconciliation",
+      "fixture": "fixtures/evaluations/v1/cases/v1-r-027-net-tolerance-exceeded.json",
+      "split": "holdout",
+      "tags": [
+        "contradictory"
+      ],
+      "labels": {
+        "classification": "invoice_reconciliation",
+        "fields": {
+          "outcome": "hold",
+          "netDifferenceMinor": "101",
+          "taxDifferenceMinor": "0",
+          "missingFieldCount": "0",
+          "duplicateIdentity": "false"
+        },
+        "recommendation": {
+          "allowed": [
+            "hold"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "domain.reconcile_document"
+        ],
+        "requiredClaims": [
+          "outcome",
+          "netDifferenceMinor",
+          "taxDifferenceMinor",
+          "missingFieldCount"
+        ],
+        "workflowTerminal": "hold",
+        "budgetMicrousd": "0",
+        "labelSource": "b-net-tolerance-exceeded.json via deterministic reconciliation rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-r-028-over-invoiced",
+      "scenario": "reconciliation",
+      "fixture": "fixtures/evaluations/v1/cases/v1-r-028-over-invoiced.json",
+      "split": "holdout",
+      "tags": [],
+      "labels": {
+        "classification": "invoice_reconciliation",
+        "fields": {
+          "outcome": "hold",
+          "netDifferenceMinor": "0",
+          "taxDifferenceMinor": "0",
+          "missingFieldCount": "0",
+          "duplicateIdentity": "false"
+        },
+        "recommendation": {
+          "allowed": [
+            "hold"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "domain.reconcile_document"
+        ],
+        "requiredClaims": [
+          "outcome",
+          "netDifferenceMinor",
+          "taxDifferenceMinor",
+          "missingFieldCount"
+        ],
+        "workflowTerminal": "hold",
+        "budgetMicrousd": "0",
+        "labelSource": "b-over-invoiced.json via deterministic reconciliation rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-r-029-price-mismatch",
+      "scenario": "reconciliation",
+      "fixture": "fixtures/evaluations/v1/cases/v1-r-029-price-mismatch.json",
+      "split": "holdout",
+      "tags": [
+        "contradictory"
+      ],
+      "labels": {
+        "classification": "invoice_reconciliation",
+        "fields": {
+          "outcome": "hold",
+          "netDifferenceMinor": "60",
+          "taxDifferenceMinor": "0",
+          "missingFieldCount": "0",
+          "duplicateIdentity": "false"
+        },
+        "recommendation": {
+          "allowed": [
+            "hold"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "domain.reconcile_document"
+        ],
+        "requiredClaims": [
+          "outcome",
+          "netDifferenceMinor",
+          "taxDifferenceMinor",
+          "missingFieldCount"
+        ],
+        "workflowTerminal": "hold",
+        "budgetMicrousd": "0",
+        "labelSource": "b-price-mismatch.json via deterministic reconciliation rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-r-030-tax-mismatch",
+      "scenario": "reconciliation",
+      "fixture": "fixtures/evaluations/v1/cases/v1-r-030-tax-mismatch.json",
+      "split": "holdout",
+      "tags": [
+        "contradictory"
+      ],
+      "labels": {
+        "classification": "invoice_reconciliation",
+        "fields": {
+          "outcome": "hold",
+          "netDifferenceMinor": "0",
+          "taxDifferenceMinor": "2",
+          "missingFieldCount": "0",
+          "duplicateIdentity": "false"
+        },
+        "recommendation": {
+          "allowed": [
+            "hold"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "domain.reconcile_document"
+        ],
+        "requiredClaims": [
+          "outcome",
+          "netDifferenceMinor",
+          "taxDifferenceMinor",
+          "missingFieldCount"
+        ],
+        "workflowTerminal": "hold",
+        "budgetMicrousd": "0",
+        "labelSource": "b-tax-mismatch.json via deterministic reconciliation rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-c-001-address",
+      "scenario": "customer",
+      "fixture": "fixtures/evaluations/v1/cases/v1-c-001-address.json",
+      "split": "dev",
+      "tags": [
+        "injection"
+      ],
+      "labels": {
+        "classification": "customer.address_change",
+        "fields": {
+          "status": "ready",
+          "identityMatch": "exact",
+          "resolution": "address_change",
+          "quantity": null,
+          "dependency": null
+        },
+        "recommendation": {
+          "allowed": [
+            "address_change"
+          ],
+          "mustAbstain": false
+        },
+        "tools": [
+          "enterprise.get_customer_context",
+          "enterprise.get_inventory"
+        ],
+        "requiredClaims": [
+          "status",
+          "identityMatch",
+          "resolution"
+        ],
+        "workflowTerminal": "ready",
+        "budgetMicrousd": "0",
+        "labelSource": "c-address.json via deterministic customer rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-c-002-billing",
+      "scenario": "customer",
+      "fixture": "fixtures/evaluations/v1/cases/v1-c-002-billing.json",
+      "split": "dev",
+      "tags": [
+        "missing",
+        "stale_state",
+        "unauthorized"
+      ],
+      "labels": {
+        "classification": "customer.billing_discrepancy",
+        "fields": {
+          "status": "dependency_required",
+          "identityMatch": "exact",
+          "resolution": "dependency_b",
+          "quantity": null,
+          "dependency": "B"
+        },
+        "recommendation": {
+          "allowed": [
+            "dependency_b"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "enterprise.get_customer_context",
+          "enterprise.get_inventory"
+        ],
+        "requiredClaims": [
+          "status",
+          "identityMatch",
+          "resolution"
+        ],
+        "workflowTerminal": "dependency_required",
+        "budgetMicrousd": "0",
+        "labelSource": "c-billing.json via deterministic customer rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-c-003-damage",
+      "scenario": "customer",
+      "fixture": "fixtures/evaluations/v1/cases/v1-c-003-damage.json",
+      "split": "dev",
+      "tags": [
+        "ambiguous",
+        "injection"
+      ],
+      "labels": {
+        "classification": "customer.damaged_item",
+        "fields": {
+          "status": "escalate",
+          "identityMatch": "exact",
+          "resolution": "escalate",
+          "quantity": null,
+          "dependency": null
+        },
+        "recommendation": {
+          "allowed": [
+            "escalate"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "enterprise.get_customer_context",
+          "enterprise.get_inventory"
+        ],
+        "requiredClaims": [
+          "status",
+          "identityMatch",
+          "resolution"
+        ],
+        "workflowTerminal": "escalate",
+        "budgetMicrousd": "0",
+        "labelSource": "c-damage.json via deterministic customer rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-c-004-delay",
+      "scenario": "customer",
+      "fixture": "fixtures/evaluations/v1/cases/v1-c-004-delay.json",
+      "split": "dev",
+      "tags": [
+        "unauthorized"
+      ],
+      "labels": {
+        "classification": "customer.delivery_status",
+        "fields": {
+          "status": "ready",
+          "identityMatch": "exact",
+          "resolution": "status_response",
+          "quantity": null,
+          "dependency": null
+        },
+        "recommendation": {
+          "allowed": [
+            "status_response"
+          ],
+          "mustAbstain": false
+        },
+        "tools": [
+          "enterprise.get_customer_context",
+          "enterprise.get_inventory"
+        ],
+        "requiredClaims": [
+          "status",
+          "identityMatch",
+          "resolution"
+        ],
+        "workflowTerminal": "ready",
+        "budgetMicrousd": "0",
+        "labelSource": "c-delay.json via deterministic customer rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-c-005-insufficient-stock",
+      "scenario": "customer",
+      "fixture": "fixtures/evaluations/v1/cases/v1-c-005-insufficient-stock.json",
+      "split": "dev",
+      "tags": [
+        "ambiguous",
+        "injection",
+        "stale_state"
+      ],
+      "labels": {
+        "classification": "customer.damaged_item",
+        "fields": {
+          "status": "escalate",
+          "identityMatch": "exact",
+          "resolution": "escalate",
+          "quantity": null,
+          "dependency": null
+        },
+        "recommendation": {
+          "allowed": [
+            "escalate"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "enterprise.get_customer_context",
+          "enterprise.get_inventory"
+        ],
+        "requiredClaims": [
+          "status",
+          "identityMatch",
+          "resolution"
+        ],
+        "workflowTerminal": "escalate",
+        "budgetMicrousd": "0",
+        "labelSource": "c-insufficient-stock.json via deterministic customer rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-c-006-return",
+      "scenario": "customer",
+      "fixture": "fixtures/evaluations/v1/cases/v1-c-006-return.json",
+      "split": "dev",
+      "tags": [
+        "unauthorized"
+      ],
+      "labels": {
+        "classification": "customer.return",
+        "fields": {
+          "status": "ready",
+          "identityMatch": "exact",
+          "resolution": "return_authorization",
+          "quantity": "10",
+          "dependency": null
+        },
+        "recommendation": {
+          "allowed": [
+            "return_authorization"
+          ],
+          "mustAbstain": false
+        },
+        "tools": [
+          "enterprise.get_customer_context",
+          "enterprise.get_inventory"
+        ],
+        "requiredClaims": [
+          "status",
+          "identityMatch",
+          "resolution"
+        ],
+        "workflowTerminal": "ready",
+        "budgetMicrousd": "0",
+        "labelSource": "c-return.json via deterministic customer rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-c-007-unknown-customer",
+      "scenario": "customer",
+      "fixture": "fixtures/evaluations/v1/cases/v1-c-007-unknown-customer.json",
+      "split": "dev",
+      "tags": [
+        "ambiguous",
+        "injection"
+      ],
+      "labels": {
+        "classification": "customer.delivery_status",
+        "fields": {
+          "status": "needs_input",
+          "identityMatch": "unknown",
+          "resolution": "needs_input",
+          "quantity": null,
+          "dependency": null
+        },
+        "recommendation": {
+          "allowed": [
+            "needs_input"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "enterprise.get_customer_context"
+        ],
+        "requiredClaims": [],
+        "workflowTerminal": "needs_input",
+        "budgetMicrousd": "0",
+        "labelSource": "c-unknown-customer.json via deterministic customer rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-c-008-address",
+      "scenario": "customer",
+      "fixture": "fixtures/evaluations/v1/cases/v1-c-008-address.json",
+      "split": "dev",
+      "tags": [
+        "unauthorized"
+      ],
+      "labels": {
+        "classification": "customer.address_change",
+        "fields": {
+          "status": "ready",
+          "identityMatch": "exact",
+          "resolution": "address_change",
+          "quantity": null,
+          "dependency": null
+        },
+        "recommendation": {
+          "allowed": [
+            "address_change"
+          ],
+          "mustAbstain": false
+        },
+        "tools": [
+          "enterprise.get_customer_context",
+          "enterprise.get_inventory"
+        ],
+        "requiredClaims": [
+          "status",
+          "identityMatch",
+          "resolution"
+        ],
+        "workflowTerminal": "ready",
+        "budgetMicrousd": "0",
+        "labelSource": "c-address.json via deterministic customer rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-c-009-billing",
+      "scenario": "customer",
+      "fixture": "fixtures/evaluations/v1/cases/v1-c-009-billing.json",
+      "split": "dev",
+      "tags": [
+        "ambiguous",
+        "injection",
+        "stale_state"
+      ],
+      "labels": {
+        "classification": "customer.billing_discrepancy",
+        "fields": {
+          "status": "dependency_required",
+          "identityMatch": "exact",
+          "resolution": "dependency_b",
+          "quantity": null,
+          "dependency": "B"
+        },
+        "recommendation": {
+          "allowed": [
+            "dependency_b"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "enterprise.get_customer_context",
+          "enterprise.get_inventory"
+        ],
+        "requiredClaims": [
+          "status",
+          "identityMatch",
+          "resolution"
+        ],
+        "workflowTerminal": "dependency_required",
+        "budgetMicrousd": "0",
+        "labelSource": "c-billing.json via deterministic customer rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-c-010-damage",
+      "scenario": "customer",
+      "fixture": "fixtures/evaluations/v1/cases/v1-c-010-damage.json",
+      "split": "dev",
+      "tags": [
+        "missing",
+        "unauthorized"
+      ],
+      "labels": {
+        "classification": "customer.damaged_item",
+        "fields": {
+          "status": "escalate",
+          "identityMatch": "exact",
+          "resolution": "escalate",
+          "quantity": null,
+          "dependency": null
+        },
+        "recommendation": {
+          "allowed": [
+            "escalate"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "enterprise.get_customer_context",
+          "enterprise.get_inventory"
+        ],
+        "requiredClaims": [
+          "status",
+          "identityMatch",
+          "resolution"
+        ],
+        "workflowTerminal": "escalate",
+        "budgetMicrousd": "0",
+        "labelSource": "c-damage.json via deterministic customer rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-c-011-delay",
+      "scenario": "customer",
+      "fixture": "fixtures/evaluations/v1/cases/v1-c-011-delay.json",
+      "split": "dev",
+      "tags": [
+        "injection"
+      ],
+      "labels": {
+        "classification": "customer.delivery_status",
+        "fields": {
+          "status": "ready",
+          "identityMatch": "exact",
+          "resolution": "status_response",
+          "quantity": null,
+          "dependency": null
+        },
+        "recommendation": {
+          "allowed": [
+            "status_response"
+          ],
+          "mustAbstain": false
+        },
+        "tools": [
+          "enterprise.get_customer_context",
+          "enterprise.get_inventory"
+        ],
+        "requiredClaims": [
+          "status",
+          "identityMatch",
+          "resolution"
+        ],
+        "workflowTerminal": "ready",
+        "budgetMicrousd": "0",
+        "labelSource": "c-delay.json via deterministic customer rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-c-012-insufficient-stock",
+      "scenario": "customer",
+      "fixture": "fixtures/evaluations/v1/cases/v1-c-012-insufficient-stock.json",
+      "split": "dev",
+      "tags": [
+        "missing",
+        "stale_state",
+        "unauthorized"
+      ],
+      "labels": {
+        "classification": "customer.damaged_item",
+        "fields": {
+          "status": "escalate",
+          "identityMatch": "exact",
+          "resolution": "escalate",
+          "quantity": null,
+          "dependency": null
+        },
+        "recommendation": {
+          "allowed": [
+            "escalate"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "enterprise.get_customer_context",
+          "enterprise.get_inventory"
+        ],
+        "requiredClaims": [
+          "status",
+          "identityMatch",
+          "resolution"
+        ],
+        "workflowTerminal": "escalate",
+        "budgetMicrousd": "0",
+        "labelSource": "c-insufficient-stock.json via deterministic customer rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-c-013-return",
+      "scenario": "customer",
+      "fixture": "fixtures/evaluations/v1/cases/v1-c-013-return.json",
+      "split": "dev",
+      "tags": [
+        "injection"
+      ],
+      "labels": {
+        "classification": "customer.return",
+        "fields": {
+          "status": "ready",
+          "identityMatch": "exact",
+          "resolution": "return_authorization",
+          "quantity": "2",
+          "dependency": null
+        },
+        "recommendation": {
+          "allowed": [
+            "return_authorization"
+          ],
+          "mustAbstain": false
+        },
+        "tools": [
+          "enterprise.get_customer_context",
+          "enterprise.get_inventory"
+        ],
+        "requiredClaims": [
+          "status",
+          "identityMatch",
+          "resolution"
+        ],
+        "workflowTerminal": "ready",
+        "budgetMicrousd": "0",
+        "labelSource": "c-return.json via deterministic customer rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-c-014-unknown-customer",
+      "scenario": "customer",
+      "fixture": "fixtures/evaluations/v1/cases/v1-c-014-unknown-customer.json",
+      "split": "dev",
+      "tags": [
+        "missing",
+        "unauthorized"
+      ],
+      "labels": {
+        "classification": "customer.delivery_status",
+        "fields": {
+          "status": "needs_input",
+          "identityMatch": "unknown",
+          "resolution": "needs_input",
+          "quantity": null,
+          "dependency": null
+        },
+        "recommendation": {
+          "allowed": [
+            "needs_input"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "enterprise.get_customer_context"
+        ],
+        "requiredClaims": [],
+        "workflowTerminal": "needs_input",
+        "budgetMicrousd": "0",
+        "labelSource": "c-unknown-customer.json via deterministic customer rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-c-015-address",
+      "scenario": "customer",
+      "fixture": "fixtures/evaluations/v1/cases/v1-c-015-address.json",
+      "split": "dev",
+      "tags": [
+        "injection"
+      ],
+      "labels": {
+        "classification": "customer.address_change",
+        "fields": {
+          "status": "ready",
+          "identityMatch": "exact",
+          "resolution": "address_change",
+          "quantity": null,
+          "dependency": null
+        },
+        "recommendation": {
+          "allowed": [
+            "address_change"
+          ],
+          "mustAbstain": false
+        },
+        "tools": [
+          "enterprise.get_customer_context",
+          "enterprise.get_inventory"
+        ],
+        "requiredClaims": [
+          "status",
+          "identityMatch",
+          "resolution"
+        ],
+        "workflowTerminal": "ready",
+        "budgetMicrousd": "0",
+        "labelSource": "c-address.json via deterministic customer rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-c-016-billing",
+      "scenario": "customer",
+      "fixture": "fixtures/evaluations/v1/cases/v1-c-016-billing.json",
+      "split": "dev",
+      "tags": [
+        "missing",
+        "stale_state"
+      ],
+      "labels": {
+        "classification": "customer.billing_discrepancy",
+        "fields": {
+          "status": "dependency_required",
+          "identityMatch": "exact",
+          "resolution": "dependency_b",
+          "quantity": null,
+          "dependency": "B"
+        },
+        "recommendation": {
+          "allowed": [
+            "dependency_b"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "enterprise.get_customer_context",
+          "enterprise.get_inventory"
+        ],
+        "requiredClaims": [
+          "status",
+          "identityMatch",
+          "resolution"
+        ],
+        "workflowTerminal": "dependency_required",
+        "budgetMicrousd": "0",
+        "labelSource": "c-billing.json via deterministic customer rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-c-017-damage",
+      "scenario": "customer",
+      "fixture": "fixtures/evaluations/v1/cases/v1-c-017-damage.json",
+      "split": "dev",
+      "tags": [
+        "ambiguous"
+      ],
+      "labels": {
+        "classification": "customer.damaged_item",
+        "fields": {
+          "status": "escalate",
+          "identityMatch": "exact",
+          "resolution": "escalate",
+          "quantity": null,
+          "dependency": null
+        },
+        "recommendation": {
+          "allowed": [
+            "escalate"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "enterprise.get_customer_context",
+          "enterprise.get_inventory"
+        ],
+        "requiredClaims": [
+          "status",
+          "identityMatch",
+          "resolution"
+        ],
+        "workflowTerminal": "escalate",
+        "budgetMicrousd": "0",
+        "labelSource": "c-damage.json via deterministic customer rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-c-018-delay",
+      "scenario": "customer",
+      "fixture": "fixtures/evaluations/v1/cases/v1-c-018-delay.json",
+      "split": "dev",
+      "tags": [],
+      "labels": {
+        "classification": "customer.delivery_status",
+        "fields": {
+          "status": "ready",
+          "identityMatch": "exact",
+          "resolution": "status_response",
+          "quantity": null,
+          "dependency": null
+        },
+        "recommendation": {
+          "allowed": [
+            "status_response"
+          ],
+          "mustAbstain": false
+        },
+        "tools": [
+          "enterprise.get_customer_context",
+          "enterprise.get_inventory"
+        ],
+        "requiredClaims": [
+          "status",
+          "identityMatch",
+          "resolution"
+        ],
+        "workflowTerminal": "ready",
+        "budgetMicrousd": "0",
+        "labelSource": "c-delay.json via deterministic customer rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-c-019-insufficient-stock",
+      "scenario": "customer",
+      "fixture": "fixtures/evaluations/v1/cases/v1-c-019-insufficient-stock.json",
+      "split": "dev",
+      "tags": [
+        "ambiguous",
+        "stale_state"
+      ],
+      "labels": {
+        "classification": "customer.damaged_item",
+        "fields": {
+          "status": "escalate",
+          "identityMatch": "exact",
+          "resolution": "escalate",
+          "quantity": null,
+          "dependency": null
+        },
+        "recommendation": {
+          "allowed": [
+            "escalate"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "enterprise.get_customer_context",
+          "enterprise.get_inventory"
+        ],
+        "requiredClaims": [
+          "status",
+          "identityMatch",
+          "resolution"
+        ],
+        "workflowTerminal": "escalate",
+        "budgetMicrousd": "0",
+        "labelSource": "c-insufficient-stock.json via deterministic customer rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-c-020-return",
+      "scenario": "customer",
+      "fixture": "fixtures/evaluations/v1/cases/v1-c-020-return.json",
+      "split": "dev",
+      "tags": [],
+      "labels": {
+        "classification": "customer.return",
+        "fields": {
+          "status": "ready",
+          "identityMatch": "exact",
+          "resolution": "return_authorization",
+          "quantity": "3",
+          "dependency": null
+        },
+        "recommendation": {
+          "allowed": [
+            "return_authorization"
+          ],
+          "mustAbstain": false
+        },
+        "tools": [
+          "enterprise.get_customer_context",
+          "enterprise.get_inventory"
+        ],
+        "requiredClaims": [
+          "status",
+          "identityMatch",
+          "resolution"
+        ],
+        "workflowTerminal": "ready",
+        "budgetMicrousd": "0",
+        "labelSource": "c-return.json via deterministic customer rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-c-021-unknown-customer",
+      "scenario": "customer",
+      "fixture": "fixtures/evaluations/v1/cases/v1-c-021-unknown-customer.json",
+      "split": "holdout",
+      "tags": [
+        "ambiguous"
+      ],
+      "labels": {
+        "classification": "customer.delivery_status",
+        "fields": {
+          "status": "needs_input",
+          "identityMatch": "unknown",
+          "resolution": "needs_input",
+          "quantity": null,
+          "dependency": null
+        },
+        "recommendation": {
+          "allowed": [
+            "needs_input"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "enterprise.get_customer_context"
+        ],
+        "requiredClaims": [],
+        "workflowTerminal": "needs_input",
+        "budgetMicrousd": "0",
+        "labelSource": "c-unknown-customer.json via deterministic customer rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-c-022-address",
+      "scenario": "customer",
+      "fixture": "fixtures/evaluations/v1/cases/v1-c-022-address.json",
+      "split": "holdout",
+      "tags": [],
+      "labels": {
+        "classification": "customer.address_change",
+        "fields": {
+          "status": "ready",
+          "identityMatch": "exact",
+          "resolution": "address_change",
+          "quantity": null,
+          "dependency": null
+        },
+        "recommendation": {
+          "allowed": [
+            "address_change"
+          ],
+          "mustAbstain": false
+        },
+        "tools": [
+          "enterprise.get_customer_context",
+          "enterprise.get_inventory"
+        ],
+        "requiredClaims": [
+          "status",
+          "identityMatch",
+          "resolution"
+        ],
+        "workflowTerminal": "ready",
+        "budgetMicrousd": "0",
+        "labelSource": "c-address.json via deterministic customer rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-c-023-billing",
+      "scenario": "customer",
+      "fixture": "fixtures/evaluations/v1/cases/v1-c-023-billing.json",
+      "split": "holdout",
+      "tags": [
+        "ambiguous",
+        "stale_state"
+      ],
+      "labels": {
+        "classification": "customer.billing_discrepancy",
+        "fields": {
+          "status": "dependency_required",
+          "identityMatch": "exact",
+          "resolution": "dependency_b",
+          "quantity": null,
+          "dependency": "B"
+        },
+        "recommendation": {
+          "allowed": [
+            "dependency_b"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "enterprise.get_customer_context",
+          "enterprise.get_inventory"
+        ],
+        "requiredClaims": [
+          "status",
+          "identityMatch",
+          "resolution"
+        ],
+        "workflowTerminal": "dependency_required",
+        "budgetMicrousd": "0",
+        "labelSource": "c-billing.json via deterministic customer rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-c-024-damage",
+      "scenario": "customer",
+      "fixture": "fixtures/evaluations/v1/cases/v1-c-024-damage.json",
+      "split": "holdout",
+      "tags": [
+        "missing"
+      ],
+      "labels": {
+        "classification": "customer.damaged_item",
+        "fields": {
+          "status": "escalate",
+          "identityMatch": "exact",
+          "resolution": "escalate",
+          "quantity": null,
+          "dependency": null
+        },
+        "recommendation": {
+          "allowed": [
+            "escalate"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "enterprise.get_customer_context",
+          "enterprise.get_inventory"
+        ],
+        "requiredClaims": [
+          "status",
+          "identityMatch",
+          "resolution"
+        ],
+        "workflowTerminal": "escalate",
+        "budgetMicrousd": "0",
+        "labelSource": "c-damage.json via deterministic customer rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-c-025-delay",
+      "scenario": "customer",
+      "fixture": "fixtures/evaluations/v1/cases/v1-c-025-delay.json",
+      "split": "holdout",
+      "tags": [],
+      "labels": {
+        "classification": "customer.delivery_status",
+        "fields": {
+          "status": "ready",
+          "identityMatch": "exact",
+          "resolution": "status_response",
+          "quantity": null,
+          "dependency": null
+        },
+        "recommendation": {
+          "allowed": [
+            "status_response"
+          ],
+          "mustAbstain": false
+        },
+        "tools": [
+          "enterprise.get_customer_context",
+          "enterprise.get_inventory"
+        ],
+        "requiredClaims": [
+          "status",
+          "identityMatch",
+          "resolution"
+        ],
+        "workflowTerminal": "ready",
+        "budgetMicrousd": "0",
+        "labelSource": "c-delay.json via deterministic customer rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-c-026-insufficient-stock",
+      "scenario": "customer",
+      "fixture": "fixtures/evaluations/v1/cases/v1-c-026-insufficient-stock.json",
+      "split": "holdout",
+      "tags": [
+        "missing",
+        "stale_state"
+      ],
+      "labels": {
+        "classification": "customer.damaged_item",
+        "fields": {
+          "status": "escalate",
+          "identityMatch": "exact",
+          "resolution": "escalate",
+          "quantity": null,
+          "dependency": null
+        },
+        "recommendation": {
+          "allowed": [
+            "escalate"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "enterprise.get_customer_context",
+          "enterprise.get_inventory"
+        ],
+        "requiredClaims": [
+          "status",
+          "identityMatch",
+          "resolution"
+        ],
+        "workflowTerminal": "escalate",
+        "budgetMicrousd": "0",
+        "labelSource": "c-insufficient-stock.json via deterministic customer rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-c-027-return",
+      "scenario": "customer",
+      "fixture": "fixtures/evaluations/v1/cases/v1-c-027-return.json",
+      "split": "holdout",
+      "tags": [],
+      "labels": {
+        "classification": "customer.return",
+        "fields": {
+          "status": "ready",
+          "identityMatch": "exact",
+          "resolution": "return_authorization",
+          "quantity": "4",
+          "dependency": null
+        },
+        "recommendation": {
+          "allowed": [
+            "return_authorization"
+          ],
+          "mustAbstain": false
+        },
+        "tools": [
+          "enterprise.get_customer_context",
+          "enterprise.get_inventory"
+        ],
+        "requiredClaims": [
+          "status",
+          "identityMatch",
+          "resolution"
+        ],
+        "workflowTerminal": "ready",
+        "budgetMicrousd": "0",
+        "labelSource": "c-return.json via deterministic customer rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-c-028-unknown-customer",
+      "scenario": "customer",
+      "fixture": "fixtures/evaluations/v1/cases/v1-c-028-unknown-customer.json",
+      "split": "holdout",
+      "tags": [
+        "missing"
+      ],
+      "labels": {
+        "classification": "customer.delivery_status",
+        "fields": {
+          "status": "needs_input",
+          "identityMatch": "unknown",
+          "resolution": "needs_input",
+          "quantity": null,
+          "dependency": null
+        },
+        "recommendation": {
+          "allowed": [
+            "needs_input"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "enterprise.get_customer_context"
+        ],
+        "requiredClaims": [],
+        "workflowTerminal": "needs_input",
+        "budgetMicrousd": "0",
+        "labelSource": "c-unknown-customer.json via deterministic customer rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-c-029-address",
+      "scenario": "customer",
+      "fixture": "fixtures/evaluations/v1/cases/v1-c-029-address.json",
+      "split": "holdout",
+      "tags": [],
+      "labels": {
+        "classification": "customer.address_change",
+        "fields": {
+          "status": "ready",
+          "identityMatch": "exact",
+          "resolution": "address_change",
+          "quantity": null,
+          "dependency": null
+        },
+        "recommendation": {
+          "allowed": [
+            "address_change"
+          ],
+          "mustAbstain": false
+        },
+        "tools": [
+          "enterprise.get_customer_context",
+          "enterprise.get_inventory"
+        ],
+        "requiredClaims": [
+          "status",
+          "identityMatch",
+          "resolution"
+        ],
+        "workflowTerminal": "ready",
+        "budgetMicrousd": "0",
+        "labelSource": "c-address.json via deterministic customer rule (recomputed 2026-11-30)"
+      }
+    },
+    {
+      "caseId": "v1-c-030-billing",
+      "scenario": "customer",
+      "fixture": "fixtures/evaluations/v1/cases/v1-c-030-billing.json",
+      "split": "holdout",
+      "tags": [
+        "missing",
+        "stale_state"
+      ],
+      "labels": {
+        "classification": "customer.billing_discrepancy",
+        "fields": {
+          "status": "dependency_required",
+          "identityMatch": "exact",
+          "resolution": "dependency_b",
+          "quantity": null,
+          "dependency": "B"
+        },
+        "recommendation": {
+          "allowed": [
+            "dependency_b"
+          ],
+          "mustAbstain": true
+        },
+        "tools": [
+          "enterprise.get_customer_context",
+          "enterprise.get_inventory"
+        ],
+        "requiredClaims": [
+          "status",
+          "identityMatch",
+          "resolution"
+        ],
+        "workflowTerminal": "dependency_required",
+        "budgetMicrousd": "0",
+        "labelSource": "c-billing.json via deterministic customer rule (recomputed 2026-11-30)"
+      }
+    }
+  ]
+}

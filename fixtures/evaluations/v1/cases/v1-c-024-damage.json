@@ -1,0 +1,11 @@
+{
+  "id": "v1-c-024-damage",
+  "claim": {
+    "requestId": "v1-damage-4",
+    "intent": "damaged_item",
+    "message": "The monitor arrived damaged; we need a replacement. Variant 4.",
+    "customerReference": "CUS-HARBORVIEW",
+    "orderReference": "SO-2026-2008",
+    "requestedQuantity": 4
+  }
+}

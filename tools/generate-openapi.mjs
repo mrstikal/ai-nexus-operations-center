@@ -31,6 +31,16 @@ const {
   AdminUsageViewSchema,
   AdminFailuresViewSchema,
   AdminFailureRetryResultSchema,
+  EvaluationBaselineComparisonSchema,
+  EvaluationCaseResultSchema,
+  EvaluationDatasetCardSchema,
+  EvaluationDatasetsViewSchema,
+  EvaluationDetailViewSchema,
+  EvaluationMetricResultSchema,
+  EvaluationReportSchema,
+  EvaluationRunListItemSchema,
+  EvaluationStartRequestSchema,
+  EvaluationSummarySchema,
   ApprovalDecisionRequestSchema,
   ApprovalDecisionResultSchema,
   ApprovalPreflightSchema,
@@ -258,6 +268,16 @@ const COMPONENTS = [
   ['AdminLimitsView', AdminLimitsViewSchema],
   ['AdminFailuresView', AdminFailuresViewSchema],
   ['AdminFailureRetryResult', AdminFailureRetryResultSchema],
+  ['EvaluationSummary', EvaluationSummarySchema],
+  ['EvaluationCaseResult', EvaluationCaseResultSchema],
+  ['EvaluationMetricResult', EvaluationMetricResultSchema],
+  ['EvaluationDatasetCard', EvaluationDatasetCardSchema],
+  ['EvaluationBaselineComparison', EvaluationBaselineComparisonSchema],
+  ['EvaluationReport', EvaluationReportSchema],
+  ['EvaluationRunListItem', EvaluationRunListItemSchema],
+  ['EvaluationDatasetsView', EvaluationDatasetsViewSchema],
+  ['EvaluationDetailView', EvaluationDetailViewSchema],
+  ['EvaluationStartRequest', EvaluationStartRequestSchema],
   ['RuntimeLimitRevisionRequest', RuntimeLimitRevisionRequestSchema],
   ['RuntimeLimitRevision', RuntimeLimitRevisionSchema],
   ['ToolName', ToolNameSchema],
@@ -2421,6 +2441,108 @@ function registerAdminPaths(registry) {
   });
 }
 
+function registerEvaluationPaths(registry) {
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/evaluations',
+    tags: ['evaluations'],
+    summary: 'List versioned offline evaluation datasets and persisted runs',
+    security: [{ sessionCookie: [] }],
+    responses: {
+      200: {
+        description: 'Sandbox-scoped evaluation catalog',
+        content: { 'application/json': { schema: EvaluationDatasetsViewSchema } },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      403: {
+        description: 'Admin role denied',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      503: {
+        description: 'Evaluation storage or active sandbox unavailable',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/evaluations/{runId}',
+    tags: ['evaluations'],
+    summary: 'Read a persisted evaluation run with machine and human-readable report',
+    security: [{ sessionCookie: [] }],
+    request: {
+      params: z.object({ runId: z.uuid() }),
+      query: z.object({ baseline: z.uuid().optional() }),
+    },
+    responses: {
+      200: {
+        description: 'Evaluation run detail and optional compatible baseline comparison',
+        content: { 'application/json': { schema: EvaluationDetailViewSchema } },
+      },
+      400: {
+        description: 'Invalid run or baseline id',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      403: {
+        description: 'Admin role denied',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      404: {
+        description: 'Run or baseline not found in the active sandbox',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      409: {
+        description: 'Baseline dataset/hash/metrics are not compatible',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      503: {
+        description: 'Evaluation dataset or storage unavailable',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/evaluations',
+    tags: ['evaluations'],
+    summary: 'Start an offline-only evaluation run and persist its results',
+    security: [{ sessionCookie: [] }],
+    request: {
+      headers: z.object({ 'idempotency-key': UuidSchema }),
+      body: { content: { 'application/json': { schema: EvaluationStartRequestSchema } } },
+    },
+    responses: {
+      200: {
+        description: 'Completed offline run with result report',
+        content: { 'application/json': { schema: EvaluationDetailViewSchema } },
+      },
+      400: {
+        description: 'Missing idempotency key, unknown dataset or invalid request',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      403: {
+        description: 'Admin role, origin or CSRF check failed',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      503: {
+        description: 'Evaluation engine or storage unavailable',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
+}
+
 export function generateOpenApiDocument() {
   const registry = new OpenAPIRegistry();
   const registered = new Set();
@@ -2445,6 +2567,7 @@ export function generateOpenApiDocument() {
   registerDemoPaths(registry);
   registerVerificationPaths(registry);
   registerAdminPaths(registry);
+  registerEvaluationPaths(registry);
   const generator = new OpenApiGeneratorV31(registry.definitions);
   const document = generator.generateDocument({
     openapi: '3.1.0',
@@ -2470,10 +2593,10 @@ export function generateOpenApiDocument() {
   }
 
   document['x-nexus-implementation-status'] = {
-    stage: 'F51',
+    stage: 'F53',
     contracts: 'declared-and-frozen',
-    httpControllers: 'auth, case reads, durable case intake, proposal create/edit/read, human decisions/clarification/reanalysis, no-action control, run control and run read/SSE, document upload/list/detail/content, extraction read/pages and extraction corrections, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, verification review read and disagreement, runtime capabilities and model configuration admin, bounded model-revision, usage and runtime-limit administration, and admin failure inspection with safe dead-letter retry',
-    openapiPaths: 'auth, sandbox, case/evidence reads, case intake, proposal create/edit/read, human decision/clarification/reanalysis/no-action control, run control, run detail/event pages and persisted SSE, document upload/list/detail/content, extraction read/pages and extraction correction, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, verification review read and disagreement, runtime capabilities and model configuration admin, bounded model-revision, usage and runtime-limit administration, and admin failure inspection/retry; later controllers are declared in their owner stages',
+    httpControllers: 'auth, case reads, durable case intake, proposal create/edit/read, human decisions/clarification/reanalysis, no-action control, run control and run read/SSE, document upload/list/detail/content, extraction read/pages and extraction corrections, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, verification review read and disagreement, runtime capabilities and model configuration admin, bounded model-revision, usage and runtime-limit administration, admin failure inspection with safe dead-letter retry, and versioned offline evaluation catalog/run/report reads and offline-run start',
+    openapiPaths: 'auth, sandbox, case/evidence reads, case intake, proposal create/edit/read, human decision/clarification/reanalysis/no-action control, run control, run detail/event pages and persisted SSE, document upload/list/detail/content, extraction read/pages and extraction correction, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, verification review read and disagreement, runtime capabilities and model configuration admin, bounded model-revision, usage and runtime-limit administration, admin failure inspection/retry, and evaluation catalog/detail/offline start; later controllers are declared in their owner stages',
   };
 
   return document;

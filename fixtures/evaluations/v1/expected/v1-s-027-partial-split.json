@@ -1,0 +1,86 @@
+{
+  "caseId": "v1-s-027-partial-split",
+  "scenario": "supply",
+  "split": "holdout",
+  "tags": [],
+  "inputSha256": "68654e9d252a549f63855fb92b737799addfca9a18e210bc33ef885bac767cd7",
+  "template": "fixtures/scenarios/a-partial-split.json",
+  "labelSource": "a-partial-split.json via deterministic supply rule (recomputed 2026-11-30)",
+  "templateComparison": {
+    "status": "passed",
+    "checks": [
+      {
+        "field": "classification",
+        "expected": "supply_exception",
+        "observed": "supply_exception",
+        "passed": true
+      },
+      {
+        "field": "waitingFeasible",
+        "expected": "false",
+        "observed": "false",
+        "passed": true
+      },
+      {
+        "field": "infeasible",
+        "expected": "false",
+        "observed": "false",
+        "passed": true
+      },
+      {
+        "field": "financeApprovalRequired",
+        "expected": "true",
+        "observed": "true",
+        "passed": true
+      },
+      {
+        "field": "additionalCommitmentMinor",
+        "expected": "175500",
+        "observed": "175500",
+        "passed": true
+      },
+      {
+        "field": "penalties",
+        "expected": "0",
+        "observed": "0",
+        "passed": true
+      },
+      {
+        "field": "bestOptionSuppliers",
+        "expected": "SUP-1,SUP-2",
+        "observed": "SUP-1,SUP-2",
+        "passed": true
+      }
+    ]
+  },
+  "labels": {
+    "classification": "supply_exception",
+    "fields": {
+      "waitingFeasible": "false",
+      "infeasible": "false",
+      "financeApprovalRequired": "true",
+      "additionalCommitmentMinor": "175500",
+      "penalties": "0",
+      "bestOptionSuppliers": "SUP-1,SUP-2"
+    },
+    "recommendation": {
+      "allowed": [
+        "procure"
+      ],
+      "mustAbstain": false
+    },
+    "tools": [
+      "domain.calculate_supply_options"
+    ],
+    "requiredClaims": [
+      "additionalCommitmentMinor",
+      "penalties",
+      "waitingFeasible",
+      "infeasible",
+      "financeApprovalRequired"
+    ],
+    "workflowTerminal": "proposal_ready",
+    "budgetMicrousd": "0",
+    "labelSource": "a-partial-split.json via deterministic supply rule (recomputed 2026-11-30)"
+  }
+}

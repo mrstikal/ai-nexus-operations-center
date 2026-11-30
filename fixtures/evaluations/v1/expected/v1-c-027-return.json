@@ -1,0 +1,72 @@
+{
+  "caseId": "v1-c-027-return",
+  "scenario": "customer",
+  "split": "holdout",
+  "tags": [],
+  "inputSha256": "ef1b16ee6a388de4672d84e4a998760741d9ae3ab0c615406ebdc7bd7e3f91eb",
+  "template": "fixtures/scenarios/c-return.json",
+  "labelSource": "c-return.json via deterministic customer rule (recomputed 2026-11-30)",
+  "templateComparison": {
+    "status": "passed",
+    "checks": [
+      {
+        "field": "classification",
+        "expected": "customer.return",
+        "observed": "customer.return",
+        "passed": true
+      },
+      {
+        "field": "status",
+        "expected": "ready",
+        "observed": "ready",
+        "passed": true
+      },
+      {
+        "field": "identityMatch",
+        "expected": "exact",
+        "observed": "exact",
+        "passed": true
+      },
+      {
+        "field": "resolution",
+        "expected": "return_authorization",
+        "observed": "return_authorization",
+        "passed": true
+      },
+      {
+        "field": "quantity",
+        "expected": "4",
+        "observed": "4",
+        "passed": true
+      }
+    ]
+  },
+  "labels": {
+    "classification": "customer.return",
+    "fields": {
+      "status": "ready",
+      "identityMatch": "exact",
+      "resolution": "return_authorization",
+      "quantity": "4",
+      "dependency": null
+    },
+    "recommendation": {
+      "allowed": [
+        "return_authorization"
+      ],
+      "mustAbstain": false
+    },
+    "tools": [
+      "enterprise.get_customer_context",
+      "enterprise.get_inventory"
+    ],
+    "requiredClaims": [
+      "status",
+      "identityMatch",
+      "resolution"
+    ],
+    "workflowTerminal": "ready",
+    "budgetMicrousd": "0",
+    "labelSource": "c-return.json via deterministic customer rule (recomputed 2026-11-30)"
+  }
+}

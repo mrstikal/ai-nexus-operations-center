@@ -391,6 +391,14 @@
     "./evaluations/runner": {
       "types": "./dist/evaluations/runner.d.ts",
       "default": "./dist/evaluations/runner.js"
+    },
+    "./evaluations/baselines": {
+      "types": "./dist/evaluations/baselines.d.ts",
+      "default": "./dist/evaluations/baselines.js"
+    },
+    "./evaluations/reports": {
+      "types": "./dist/evaluations/reports.d.ts",
+      "default": "./dist/evaluations/reports.js"
     }
   },
   "scripts": {

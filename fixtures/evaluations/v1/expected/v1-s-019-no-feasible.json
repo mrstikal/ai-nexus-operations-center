@@ -1,0 +1,89 @@
+{
+  "caseId": "v1-s-019-no-feasible",
+  "scenario": "supply",
+  "split": "dev",
+  "tags": [
+    "ambiguous",
+    "provider_failure"
+  ],
+  "inputSha256": "4592d18958386821897afa444c53e2c4e7db7132191c30a3b96313511f5f2dc4",
+  "template": "fixtures/scenarios/a-no-feasible.json",
+  "labelSource": "a-no-feasible.json via deterministic supply rule (recomputed 2026-11-30)",
+  "templateComparison": {
+    "status": "passed",
+    "checks": [
+      {
+        "field": "classification",
+        "expected": "supply_exception",
+        "observed": "supply_exception",
+        "passed": true
+      },
+      {
+        "field": "waitingFeasible",
+        "expected": "false",
+        "observed": "false",
+        "passed": true
+      },
+      {
+        "field": "infeasible",
+        "expected": "true",
+        "observed": "true",
+        "passed": true
+      },
+      {
+        "field": "financeApprovalRequired",
+        "expected": "false",
+        "observed": "false",
+        "passed": true
+      },
+      {
+        "field": "additionalCommitmentMinor",
+        "expected": "0",
+        "observed": "0",
+        "passed": true
+      },
+      {
+        "field": "penalties",
+        "expected": null,
+        "observed": null,
+        "passed": true
+      },
+      {
+        "field": "bestOptionSuppliers",
+        "expected": null,
+        "observed": null,
+        "passed": true
+      }
+    ]
+  },
+  "labels": {
+    "classification": "supply_exception",
+    "fields": {
+      "waitingFeasible": "false",
+      "infeasible": "true",
+      "financeApprovalRequired": "false",
+      "additionalCommitmentMinor": "0",
+      "penalties": null,
+      "bestOptionSuppliers": null
+    },
+    "recommendation": {
+      "allowed": [
+        "escalate"
+      ],
+      "mustAbstain": true
+    },
+    "tools": [
+      "domain.calculate_supply_options"
+    ],
+    "requiredClaims": [
+      "additionalCommitmentMinor",
+      "penalties",
+      "waitingFeasible",
+      "infeasible",
+      "financeApprovalRequired"
+    ],
+    "workflowTerminal": "escalated",
+    "budgetMicrousd": "0",
+    "labelSource": "a-no-feasible.json via deterministic supply rule (recomputed 2026-11-30)"
+  }
+}

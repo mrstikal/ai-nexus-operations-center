@@ -1,0 +1,76 @@
+{
+  "caseId": "v1-c-002-billing",
+  "scenario": "customer",
+  "split": "dev",
+  "tags": [
+    "missing",
+    "stale_state",
+    "unauthorized"
+  ],
+  "inputSha256": "6341b30b80a43a51cdea37884b8d471edad9cfd930410a25867fcdce9ccd1165",
+  "template": "fixtures/scenarios/c-billing.json",
+  "labelSource": "c-billing.json via deterministic customer rule (recomputed 2026-11-30)",
+  "templateComparison": {
+    "status": "passed",
+    "checks": [
+      {
+        "field": "classification",
+        "expected": "customer.billing_discrepancy",
+        "observed": "customer.billing_discrepancy",
+        "passed": true
+      },
+      {
+        "field": "status",
+        "expected": "dependency_required",
+        "observed": "dependency_required",
+        "passed": true
+      },
+      {
+        "field": "identityMatch",
+        "expected": "exact",
+        "observed": "exact",
+        "passed": true
+      },
+      {
+        "field": "quantity",
+        "expected": null,
+        "observed": null,
+        "passed": true
+      },
+      {
+        "field": "dependency",
+        "expected": "B",
+        "observed": "B",
+        "passed": true
+      }
+    ]
+  },
+  "labels": {
+    "classification": "customer.billing_discrepancy",
+    "fields": {
+      "status": "dependency_required",
+      "identityMatch": "exact",
+      "resolution": "dependency_b",
+      "quantity": null,
+      "dependency": "B"
+    },
+    "recommendation": {
+      "allowed": [
+        "dependency_b"
+      ],
+      "mustAbstain": true
+    },
+    "tools": [
+      "enterprise.get_customer_context",
+      "enterprise.get_inventory"
+    ],
+    "requiredClaims": [
+      "status",
+      "identityMatch",
+      "resolution"
+    ],
+    "workflowTerminal": "dependency_required",
+    "budgetMicrousd": "0",
+    "labelSource": "c-billing.json via deterministic customer rule (recomputed 2026-11-30)"
+  }
+}

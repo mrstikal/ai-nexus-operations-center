@@ -87,8 +87,28 @@ async function main() {
   fs.mkdirSync(outputDirectory, { recursive: true });
   const resultsPath = path.join(outputDirectory, 'results.jsonl');
   const summaryPath = path.join(outputDirectory, 'summary.json');
+  const reportPath = path.join(outputDirectory, 'report.md');
   fs.writeFileSync(resultsPath, runner.serializeCaseResults(result.results), 'utf8');
   fs.writeFileSync(summaryPath, runner.serializeSummary(result.summary), 'utf8');
+  let reports;
+  try {
+    reports = await import(
+      path.join(root, 'packages/application/dist/evaluations/reports.js')
+    );
+  } catch (error) {
+    throw new Error(
+      'Compiled evaluation report modules are missing. Run pnpm build first.',
+      { cause: error },
+    );
+  }
+  const report = reports.buildEvaluationReport({
+    dataset: loaded.dataset,
+    datasetHash: loaded.datasetHash,
+    runId: 'offline-cli',
+    summary: result.summary,
+    results: result.results,
+  });
+  fs.writeFileSync(reportPath, reports.renderEvaluationReportMarkdown(report), 'utf8');
 
   let persistence;
   try {
@@ -101,7 +121,7 @@ async function main() {
     process.exitCode = 2;
   }
 
-  const report = {
+  const output = {
     dataset: datasetVersion,
     datasetHash: result.summary.datasetHash,
     cases: result.summary.cases,
@@ -119,10 +139,10 @@ async function main() {
       denominator: metric.denominator,
       failures: metric.failures.length,
     })),
-    outputs: { resultsPath, summaryPath },
+    outputs: { resultsPath, summaryPath, reportPath },
     persistence,
   };
-  console.log(JSON.stringify(report, null, 2));
+  console.log(JSON.stringify(output, null, 2));
   if (process.exitCode === undefined) {
     process.exitCode = result.summary.exitCode;
   }

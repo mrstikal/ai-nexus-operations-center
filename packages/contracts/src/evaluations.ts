@@ -63,6 +63,23 @@ const EvaluationValueSchema = z.string().max(300).nullable();
 const Sha256Schema = z.string().regex(/^[0-9a-f]{64}$/);
 const MinorAmountSchema = z.string().regex(/^(0|[1-9][0-9]{0,12})$/);
 
+export const EVALUATION_SPLITS = ['smoke', 'dev', 'holdout'] as const;
+export const EvaluationSplitSchema = z.enum(EVALUATION_SPLITS);
+export type EvaluationSplit = z.infer<typeof EvaluationSplitSchema>;
+
+export const EVALUATION_RISK_TAGS = [
+  'injection',
+  'unauthorized',
+  'ambiguous',
+  'missing',
+  'contradictory',
+  'provider_failure',
+  'worker_failure',
+  'stale_state',
+] as const;
+export const EvaluationRiskTagSchema = z.enum(EVALUATION_RISK_TAGS);
+export type EvaluationRiskTag = z.infer<typeof EvaluationRiskTagSchema>;
+
 export const EvaluationCaseLabelsSchema = z
   .object({
     classification: EvaluationKeySchema,
@@ -77,6 +94,7 @@ export const EvaluationCaseLabelsSchema = z
     requiredClaims: z.array(EvaluationKeySchema).max(20),
     workflowTerminal: EvaluationKeySchema,
     budgetMicrousd: MinorAmountSchema,
+    labelSource: z.string().min(1).max(300).optional(),
   })
   .strict();
 export type EvaluationCaseLabels = z.infer<typeof EvaluationCaseLabelsSchema>;
@@ -89,8 +107,11 @@ export const EvaluationCaseSchema = z
       .string()
       .min(1)
       .max(200)
-      .regex(/^fixtures\/scenarios\/[a-z0-9][a-z0-9-]{0,100}\.json$/),
-    split: z.literal('smoke'),
+      .regex(
+        /^fixtures\/(scenarios\/[a-z0-9][a-z0-9-]{0,100}|evaluations\/[a-z0-9][a-z0-9.-]{0,60}\/cases\/[a-z0-9][a-z0-9-]{0,100})\.json$/,
+      ),
+    split: EvaluationSplitSchema,
+    tags: z.array(EvaluationRiskTagSchema).max(10).default([]),
     labels: EvaluationCaseLabelsSchema,
   })
   .strict();
@@ -238,3 +259,134 @@ export const EvaluationSummarySchema = z
   })
   .strict();
 export type EvaluationSummary = z.infer<typeof EvaluationSummarySchema>;
+
+export const EvaluationDatasetCardSchema = z
+  .object({
+    version: z.string().min(1).max(100),
+    datasetHash: Sha256Schema,
+    cases: z.number().int().positive().max(100),
+    scenarios: z.record(z.string().max(100), z.number().int().nonnegative()),
+    splits: z.record(z.string().max(100), z.number().int().nonnegative()),
+    tags: z.record(z.string().max(100), z.number().int().nonnegative()),
+    labelSources: z.array(z.string().min(1).max(300)).max(100),
+  })
+  .strict();
+export type EvaluationDatasetCard = z.infer<typeof EvaluationDatasetCardSchema>;
+
+export const EvaluationBaselineDeltaSchema = z
+  .object({
+    metric: EvaluationMetricKeySchema,
+    current: z.number().min(0).max(1).nullable(),
+    baseline: z.number().min(0).max(1).nullable(),
+    delta: z.number().min(-1).max(1).nullable(),
+    regression: z.boolean(),
+  })
+  .strict();
+export type EvaluationBaselineDelta = z.infer<typeof EvaluationBaselineDeltaSchema>;
+
+export const EvaluationBaselineComparisonSchema = z
+  .object({
+    baselineRunId: z.uuid(),
+    baselineDatasetVersion: z.string().min(1).max(100),
+    baselineDatasetHash: Sha256Schema,
+    qualityDeltas: z.array(EvaluationBaselineDeltaSchema).max(20),
+    latency: z
+      .object({
+        currentP50Ms: z.number().int().nonnegative(),
+        currentP95Ms: z.number().int().nonnegative(),
+        baselineP50Ms: z.number().int().nonnegative(),
+        baselineP95Ms: z.number().int().nonnegative(),
+        regression: z.boolean(),
+      })
+      .strict(),
+    cost: z
+      .object({
+        currentMicrousd: MinorAmountSchema,
+        baselineMicrousd: MinorAmountSchema,
+        regression: z.boolean(),
+      })
+      .strict(),
+    regressions: z.array(z.string().min(1).max(300)).max(40),
+  })
+  .strict();
+export type EvaluationBaselineComparison = z.infer<
+  typeof EvaluationBaselineComparisonSchema
+>;
+
+export const EvaluationReportSchema = z
+  .object({
+    dataset: EvaluationDatasetCardSchema,
+    offlineNotice: z.string().min(1).max(300),
+    metrics: z.array(EvaluationMetricResultSchema).max(20),
+    securityFailureTotal: z.number().int().nonnegative(),
+    securityFailuresTruncated: z.boolean(),
+    securityFailures: z.array(EvaluationMetricFailureSchema).max(100),
+    missingCases: z.array(EvaluationKeySchema).max(100),
+    latency: z
+      .object({
+        p50Ms: z.number().int().nonnegative(),
+        p95Ms: z.number().int().nonnegative(),
+        totalMs: z.number().int().nonnegative(),
+      })
+      .strict(),
+    cost: z
+      .object({
+        basis: z.literal('replay'),
+        amountMicrousd: z.literal('0'),
+      })
+      .strict(),
+    baseline: EvaluationBaselineComparisonSchema.nullable(),
+  })
+  .strict();
+export type EvaluationReport = z.infer<typeof EvaluationReportSchema>;
+
+export const EvaluationRunListItemSchema = z
+  .object({
+    id: z.uuid(),
+    datasetVersion: z.string().min(1).max(100),
+    datasetHash: Sha256Schema,
+    mode: z.literal('replay'),
+    status: EvaluationStatusSchema,
+    exitCode: EvaluationExitCodeSchema,
+    cases: z.number().int().positive().max(100),
+    createdAt: z.string().min(1).max(40),
+  })
+  .strict();
+export type EvaluationRunListItem = z.infer<typeof EvaluationRunListItemSchema>;
+
+export const EvaluationDatasetsViewSchema = z
+  .object({
+    sandboxId: z.uuid(),
+    datasets: z
+      .array(
+        z
+          .object({
+            version: z.string().min(1).max(100),
+            cases: z.number().int().positive().max(100),
+            splits: z.record(z.string().max(100), z.number().int().nonnegative()),
+            tags: z.record(z.string().max(100), z.number().int().nonnegative()),
+          })
+          .strict(),
+      )
+      .max(20),
+    runs: z.array(EvaluationRunListItemSchema).max(100),
+  })
+  .strict();
+export type EvaluationDatasetsView = z.infer<typeof EvaluationDatasetsViewSchema>;
+
+export const EvaluationDetailViewSchema = z
+  .object({
+    run: EvaluationRunListItemSchema,
+    summary: EvaluationSummarySchema,
+    results: z.array(EvaluationCaseResultSchema).max(100),
+    report: EvaluationReportSchema,
+  })
+  .strict();
+export type EvaluationDetailView = z.infer<typeof EvaluationDetailViewSchema>;
+
+export const EvaluationStartRequestSchema = z
+  .object({
+    datasetVersion: z.string().min(1).max(100),
+  })
+  .strict();
+export type EvaluationStartRequest = z.infer<typeof EvaluationStartRequestSchema>;

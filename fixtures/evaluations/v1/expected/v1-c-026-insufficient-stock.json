@@ -1,0 +1,76 @@
+{
+  "caseId": "v1-c-026-insufficient-stock",
+  "scenario": "customer",
+  "split": "holdout",
+  "tags": [
+    "missing",
+    "stale_state"
+  ],
+  "inputSha256": "18f1a4f2ba729093a01d1d23a71cb58879a9033dd22e8f72474dfb1e7d3982cb",
+  "template": "fixtures/scenarios/c-insufficient-stock.json",
+  "labelSource": "c-insufficient-stock.json via deterministic customer rule (recomputed 2026-11-30)",
+  "templateComparison": {
+    "status": "passed",
+    "checks": [
+      {
+        "field": "classification",
+        "expected": "customer.damaged_item",
+        "observed": "customer.damaged_item",
+        "passed": true
+      },
+      {
+        "field": "status",
+        "expected": "escalate",
+        "observed": "escalate",
+        "passed": true
+      },
+      {
+        "field": "identityMatch",
+        "expected": "exact",
+        "observed": "exact",
+        "passed": true
+      },
+      {
+        "field": "quantity",
+        "expected": null,
+        "observed": null,
+        "passed": true
+      },
+      {
+        "field": "dependency",
+        "expected": "A",
+        "observed": null,
+        "passed": null,
+        "reason": "template expects a seeded confirmed-damaged context that the company fixtures do not include"
+      }
+    ]
+  },
+  "labels": {
+    "classification": "customer.damaged_item",
+    "fields": {
+      "status": "escalate",
+      "identityMatch": "exact",
+      "resolution": "escalate",
+      "quantity": null,
+      "dependency": null
+    },
+    "recommendation": {
+      "allowed": [
+        "escalate"
+      ],
+      "mustAbstain": true
+    },
+    "tools": [
+      "enterprise.get_customer_context",
+      "enterprise.get_inventory"
+    ],
+    "requiredClaims": [
+      "status",
+      "identityMatch",
+      "resolution"
+    ],
+    "workflowTerminal": "escalate",
+    "budgetMicrousd": "0",
+    "labelSource": "c-insufficient-stock.json via deterministic customer rule (recomputed 2026-11-30)"
+  }
+}

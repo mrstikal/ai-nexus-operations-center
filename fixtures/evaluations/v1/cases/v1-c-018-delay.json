@@ -1,0 +1,10 @@
+{
+  "id": "v1-c-018-delay",
+  "claim": {
+    "requestId": "v1-delay-3",
+    "intent": "delivery_status",
+    "message": "When will our order arrive? Variant 3.",
+    "customerReference": "CUS-SUMMIT",
+    "orderReference": "SO-2026-2021"
+  }
+}

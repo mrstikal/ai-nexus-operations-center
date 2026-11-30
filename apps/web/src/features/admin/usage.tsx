@@ -68,6 +68,9 @@ export function AdminUsageReport() {
         <Link className="nexus-button nexus-button--quiet" href="/admin/failures">
           Failures
         </Link>
+        <Link className="nexus-button nexus-button--quiet" href="/admin/evaluations">
+          Evaluations
+        </Link>
       </nav>
 
       {error !== null ? (

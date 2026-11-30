@@ -4,6 +4,8 @@ import {
   AdminLimitsViewSchema,
   AdminModelsViewSchema,
   AdminUsageViewSchema,
+  EvaluationDatasetsViewSchema,
+  EvaluationDetailViewSchema,
   ModelRevisionResponseSchema,
   RuntimeLimitRevisionSchema,
   type AdminFailureRetryResult,
@@ -11,6 +13,8 @@ import {
   type AdminLimitsView,
   type AdminModelsView,
   type AdminUsageView,
+  type EvaluationDatasetsView,
+  type EvaluationDetailView,
   type ModelRevisionRequest,
   type ModelRevisionResponse,
   type RuntimeLimitRevision,
@@ -112,6 +116,48 @@ export function retryFailure(failureId: string): Promise<AdminFailureRetryResult
     {},
     (value) => {
       const parsed = AdminFailureRetryResultSchema.safeParse(value);
+      return parsed.success ? parsed.data : null;
+    },
+  );
+}
+
+export function fetchEvaluations(): Promise<EvaluationDatasetsView> {
+  return readJson(
+    '/api/v1/evaluations',
+    (value) => {
+      const parsed = EvaluationDatasetsViewSchema.safeParse(value);
+      return parsed.success ? parsed.data : null;
+    },
+    'evaluation catalog',
+  );
+}
+
+export function fetchEvaluationDetail(
+  runId: string,
+  baselineRunId?: string,
+): Promise<EvaluationDetailView> {
+  const query =
+    baselineRunId === undefined || baselineRunId === ''
+      ? ''
+      : `?baseline=${encodeURIComponent(baselineRunId)}`;
+  return readJson(
+    `/api/v1/evaluations/${encodeURIComponent(runId)}${query}`,
+    (value) => {
+      const parsed = EvaluationDetailViewSchema.safeParse(value);
+      return parsed.success ? parsed.data : null;
+    },
+    'evaluation detail',
+  );
+}
+
+export function startOfflineEvaluation(
+  datasetVersion: string,
+): Promise<EvaluationDetailView> {
+  return mutation(
+    '/api/v1/evaluations',
+    { datasetVersion },
+    (value) => {
+      const parsed = EvaluationDetailViewSchema.safeParse(value);
       return parsed.success ? parsed.data : null;
     },
   );

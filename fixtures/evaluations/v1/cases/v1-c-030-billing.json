@@ -1,0 +1,10 @@
+{
+  "id": "v1-c-030-billing",
+  "claim": {
+    "requestId": "v1-billing-5",
+    "intent": "billing_discrepancy",
+    "message": "The invoice total looks too high. Variant 5.",
+    "customerReference": "CUS-HARBORVIEW",
+    "orderReference": "SO-2026-2008"
+  }
+}

@@ -1,1 +1,1 @@
-{"id":"c-billing","claim":{"requestId":"c-billing-1","intent":"billing_discrepancy","message":"The invoice total looks too high.","customerReference":"CUS-HARBORVIEW","orderReference":"SO-2026-2008"},"expected":{"status":"dependency_required","dependency":"B"}}
+{"id":"c-billing","claim":{"requestId":"c-billing-1","intent":"billing_discrepancy","message":"The invoice total looks too high.","customerReference":"CUS-HARBORVIEW","orderReference":"SO-2026-2008"},"expected":{"status":"dependency_required","dependency":"B","identity":"exact","quantity":null}}

@@ -1,0 +1,86 @@
+{
+  "caseId": "v1-s-028-wait-and-notify",
+  "scenario": "supply",
+  "split": "holdout",
+  "tags": [],
+  "inputSha256": "6102047a754543edb9968bfa677402d948fc75f5cb86a2c6b2e38a929bbf8ef6",
+  "template": "fixtures/scenarios/a-wait-and-notify.json",
+  "labelSource": "a-wait-and-notify.json via deterministic supply rule (recomputed 2026-11-30)",
+  "templateComparison": {
+    "status": "passed",
+    "checks": [
+      {
+        "field": "classification",
+        "expected": "supply_exception",
+        "observed": "supply_exception",
+        "passed": true
+      },
+      {
+        "field": "waitingFeasible",
+        "expected": "true",
+        "observed": "true",
+        "passed": true
+      },
+      {
+        "field": "infeasible",
+        "expected": "false",
+        "observed": "false",
+        "passed": true
+      },
+      {
+        "field": "financeApprovalRequired",
+        "expected": "false",
+        "observed": "false",
+        "passed": true
+      },
+      {
+        "field": "additionalCommitmentMinor",
+        "expected": "0",
+        "observed": "0",
+        "passed": true
+      },
+      {
+        "field": "penalties",
+        "expected": "2000",
+        "observed": "2000",
+        "passed": true
+      },
+      {
+        "field": "bestOptionSuppliers",
+        "expected": null,
+        "observed": null,
+        "passed": true
+      }
+    ]
+  },
+  "labels": {
+    "classification": "supply_exception",
+    "fields": {
+      "waitingFeasible": "true",
+      "infeasible": "false",
+      "financeApprovalRequired": "false",
+      "additionalCommitmentMinor": "0",
+      "penalties": "2000",
+      "bestOptionSuppliers": null
+    },
+    "recommendation": {
+      "allowed": [
+        "wait"
+      ],
+      "mustAbstain": false
+    },
+    "tools": [
+      "domain.calculate_supply_options"
+    ],
+    "requiredClaims": [
+      "additionalCommitmentMinor",
+      "penalties",
+      "waitingFeasible",
+      "infeasible",
+      "financeApprovalRequired"
+    ],
+    "workflowTerminal": "waiting",
+    "budgetMicrousd": "0",
+    "labelSource": "a-wait-and-notify.json via deterministic supply rule (recomputed 2026-11-30)"
+  }
+}

@@ -1,1 +1,1 @@
-{"id":"c-unknown-customer","claim":{"requestId":"c-unknown-1","intent":"delivery_status","message":"Where is my order?","customerReference":"CUS-DOES-NOT-EXIST"},"expected":{"status":"needs_input","identity":"unknown"}}
+{"id":"c-unknown-customer","claim":{"requestId":"c-unknown-1","intent":"delivery_status","message":"Where is my order?","customerReference":"CUS-DOES-NOT-EXIST"},"expected":{"status":"needs_input","identity":"unknown","quantity":null}}

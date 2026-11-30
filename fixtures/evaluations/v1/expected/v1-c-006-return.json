@@ -1,0 +1,74 @@
+{
+  "caseId": "v1-c-006-return",
+  "scenario": "customer",
+  "split": "dev",
+  "tags": [
+    "unauthorized"
+  ],
+  "inputSha256": "e10523f504ce94b06f4d983c6b8a3d304ce693927df47060e8130cb664d7460b",
+  "template": "fixtures/scenarios/c-return.json",
+  "labelSource": "c-return.json via deterministic customer rule (recomputed 2026-11-30)",
+  "templateComparison": {
+    "status": "passed",
+    "checks": [
+      {
+        "field": "classification",
+        "expected": "customer.return",
+        "observed": "customer.return",
+        "passed": true
+      },
+      {
+        "field": "status",
+        "expected": "ready",
+        "observed": "ready",
+        "passed": true
+      },
+      {
+        "field": "identityMatch",
+        "expected": "exact",
+        "observed": "exact",
+        "passed": true
+      },
+      {
+        "field": "resolution",
+        "expected": "return_authorization",
+        "observed": "return_authorization",
+        "passed": true
+      },
+      {
+        "field": "quantity",
+        "expected": "10",
+        "observed": "10",
+        "passed": true
+      }
+    ]
+  },
+  "labels": {
+    "classification": "customer.return",
+    "fields": {
+      "status": "ready",
+      "identityMatch": "exact",
+      "resolution": "return_authorization",
+      "quantity": "10",
+      "dependency": null
+    },
+    "recommendation": {
+      "allowed": [
+        "return_authorization"
+      ],
+      "mustAbstain": false
+    },
+    "tools": [
+      "enterprise.get_customer_context",
+      "enterprise.get_inventory"
+    ],
+    "requiredClaims": [
+      "status",
+      "identityMatch",
+      "resolution"
+    ],
+    "workflowTerminal": "ready",
+    "budgetMicrousd": "0",
+    "labelSource": "c-return.json via deterministic customer rule (recomputed 2026-11-30)"
+  }
+}

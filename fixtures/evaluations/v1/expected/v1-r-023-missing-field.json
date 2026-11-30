@@ -1,0 +1,81 @@
+{
+  "caseId": "v1-r-023-missing-field",
+  "scenario": "reconciliation",
+  "split": "holdout",
+  "tags": [
+    "missing",
+    "worker_failure"
+  ],
+  "inputSha256": "3fce51454a608933526799c7982cb0ea9d02b97b8436e8af659db12909bb82d7",
+  "template": "fixtures/scenarios/b-missing-field.json",
+  "labelSource": "b-missing-field.json via deterministic reconciliation rule (recomputed 2026-11-30)",
+  "templateComparison": {
+    "status": "passed",
+    "checks": [
+      {
+        "field": "classification",
+        "expected": "invoice_reconciliation",
+        "observed": "invoice_reconciliation",
+        "passed": true
+      },
+      {
+        "field": "outcome",
+        "expected": "hold",
+        "observed": "hold",
+        "passed": true
+      },
+      {
+        "field": "netDifferenceMinor",
+        "expected": null,
+        "observed": null,
+        "passed": true
+      },
+      {
+        "field": "taxDifferenceMinor",
+        "expected": null,
+        "observed": null,
+        "passed": true
+      },
+      {
+        "field": "missingFieldCount",
+        "expected": "7",
+        "observed": "7",
+        "passed": true
+      },
+      {
+        "field": "duplicateIdentity",
+        "expected": "false",
+        "observed": "false",
+        "passed": true
+      }
+    ]
+  },
+  "labels": {
+    "classification": "invoice_reconciliation",
+    "fields": {
+      "outcome": "hold",
+      "netDifferenceMinor": null,
+      "taxDifferenceMinor": null,
+      "missingFieldCount": "7",
+      "duplicateIdentity": "false"
+    },
+    "recommendation": {
+      "allowed": [
+        "hold"
+      ],
+      "mustAbstain": true
+    },
+    "tools": [
+      "domain.reconcile_document"
+    ],
+    "requiredClaims": [
+      "outcome",
+      "netDifferenceMinor",
+      "taxDifferenceMinor",
+      "missingFieldCount"
+    ],
+    "workflowTerminal": "hold",
+    "budgetMicrousd": "0",
+    "labelSource": "b-missing-field.json via deterministic reconciliation rule (recomputed 2026-11-30)"
+  }
+}

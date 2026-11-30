@@ -134,12 +134,14 @@ semantics, and test-resource cleanup.
 phase is implemented they exit non-zero with the owner stage named. `eval:live` never pretends to
 succeed and never starts a paid call.
 
-`pnpm eval:offline -- --dataset smoke-v1` is implemented by F52. It builds the contracts, domain,
-observability, application and db packages, runs the deterministic scenario engines over the 12-case
-smoke dataset and writes the JSONL/JSON results under `test-results/evaluations/`. It makes no model
-call and no external network request; setting `NEXUS_EVALUATION_PERSIST=1` appends the run to the
-evaluation tables. See the [evaluation guide](EVALUATION.md) for metrics, exit codes and replay
-status semantics.
+`pnpm eval:offline -- --dataset smoke-v1` (harness smoke) and `--dataset v1` (90-case versioned
+benchmark) are implemented by F52/F53. The command builds the contracts, domain, observability,
+application and db packages, runs the deterministic scenario engines and writes JSONL, summary and a
+Markdown report under `test-results/evaluations/`. It makes no model call and no external network
+request; setting `NEXUS_EVALUATION_PERSIST=1` appends the run to the evaluation tables. See the
+[evaluation guide](EVALUATION.md) for metrics, exit codes, splits, label provenance and replay status
+semantics. `node tools/eval-report.mjs --run <runId> [--baseline <runId>]` renders a persisted run
+report; the admin UI at `/admin/evaluations` starts offline runs only.
 
 `pnpm retrieval:check -- --dataset retrieval-v1` is implemented by F27. It builds the contracts,
 domain, observability and application packages and runs the offline labeled recall/MRR fixture

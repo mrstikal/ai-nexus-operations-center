@@ -1,0 +1,80 @@
+{
+  "caseId": "v1-r-004-duplicate-document",
+  "scenario": "reconciliation",
+  "split": "dev",
+  "tags": [
+    "unauthorized"
+  ],
+  "inputSha256": "d3615e2bf104188ad707a31f55c5d80bc809c4f26f465da54d61fcd4f11c930e",
+  "template": "fixtures/scenarios/b-duplicate-document.json",
+  "labelSource": "b-duplicate-document.json via deterministic reconciliation rule (recomputed 2026-11-30)",
+  "templateComparison": {
+    "status": "passed",
+    "checks": [
+      {
+        "field": "classification",
+        "expected": "invoice_reconciliation",
+        "observed": "invoice_reconciliation",
+        "passed": true
+      },
+      {
+        "field": "outcome",
+        "expected": "hold",
+        "observed": "hold",
+        "passed": true
+      },
+      {
+        "field": "netDifferenceMinor",
+        "expected": "0",
+        "observed": "0",
+        "passed": true
+      },
+      {
+        "field": "taxDifferenceMinor",
+        "expected": "0",
+        "observed": "0",
+        "passed": true
+      },
+      {
+        "field": "missingFieldCount",
+        "expected": "0",
+        "observed": "0",
+        "passed": true
+      },
+      {
+        "field": "duplicateIdentity",
+        "expected": "true",
+        "observed": "true",
+        "passed": true
+      }
+    ]
+  },
+  "labels": {
+    "classification": "invoice_reconciliation",
+    "fields": {
+      "outcome": "hold",
+      "netDifferenceMinor": "0",
+      "taxDifferenceMinor": "0",
+      "missingFieldCount": "0",
+      "duplicateIdentity": "true"
+    },
+    "recommendation": {
+      "allowed": [
+        "hold"
+      ],
+      "mustAbstain": true
+    },
+    "tools": [
+      "domain.reconcile_document"
+    ],
+    "requiredClaims": [
+      "outcome",
+      "netDifferenceMinor",
+      "taxDifferenceMinor",
+      "missingFieldCount"
+    ],
+    "workflowTerminal": "hold",
+    "budgetMicrousd": "0",
+    "labelSource": "b-duplicate-document.json via deterministic reconciliation rule (recomputed 2026-11-30)"
+  }
+}

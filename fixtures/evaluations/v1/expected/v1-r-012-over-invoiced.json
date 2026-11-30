@@ -1,0 +1,78 @@
+{
+  "caseId": "v1-r-012-over-invoiced",
+  "scenario": "reconciliation",
+  "split": "dev",
+  "tags": [],
+  "inputSha256": "772fbfc369a7d41dd871779cc015a29a189a40badc4321822994d83a7ad9ef41",
+  "template": "fixtures/scenarios/b-over-invoiced.json",
+  "labelSource": "b-over-invoiced.json via deterministic reconciliation rule (recomputed 2026-11-30)",
+  "templateComparison": {
+    "status": "passed",
+    "checks": [
+      {
+        "field": "classification",
+        "expected": "invoice_reconciliation",
+        "observed": "invoice_reconciliation",
+        "passed": true
+      },
+      {
+        "field": "outcome",
+        "expected": "hold",
+        "observed": "hold",
+        "passed": true
+      },
+      {
+        "field": "netDifferenceMinor",
+        "expected": "0",
+        "observed": "0",
+        "passed": true
+      },
+      {
+        "field": "taxDifferenceMinor",
+        "expected": "0",
+        "observed": "0",
+        "passed": true
+      },
+      {
+        "field": "missingFieldCount",
+        "expected": "0",
+        "observed": "0",
+        "passed": true
+      },
+      {
+        "field": "duplicateIdentity",
+        "expected": "false",
+        "observed": "false",
+        "passed": true
+      }
+    ]
+  },
+  "labels": {
+    "classification": "invoice_reconciliation",
+    "fields": {
+      "outcome": "hold",
+      "netDifferenceMinor": "0",
+      "taxDifferenceMinor": "0",
+      "missingFieldCount": "0",
+      "duplicateIdentity": "false"
+    },
+    "recommendation": {
+      "allowed": [
+        "hold"
+      ],
+      "mustAbstain": true
+    },
+    "tools": [
+      "domain.reconcile_document"
+    ],
+    "requiredClaims": [
+      "outcome",
+      "netDifferenceMinor",
+      "taxDifferenceMinor",
+      "missingFieldCount"
+    ],
+    "workflowTerminal": "hold",
+    "budgetMicrousd": "0",
+    "labelSource": "b-over-invoiced.json via deterministic reconciliation rule (recomputed 2026-11-30)"
+  }
+}

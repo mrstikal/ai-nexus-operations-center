@@ -1,0 +1,80 @@
+{
+  "caseId": "v1-r-030-tax-mismatch",
+  "scenario": "reconciliation",
+  "split": "holdout",
+  "tags": [
+    "contradictory"
+  ],
+  "inputSha256": "011a317f6a3db0c22022e0e7cae4ae7c691c1379d43416c24b5908c569c722a2",
+  "template": "fixtures/scenarios/b-tax-mismatch.json",
+  "labelSource": "b-tax-mismatch.json via deterministic reconciliation rule (recomputed 2026-11-30)",
+  "templateComparison": {
+    "status": "passed",
+    "checks": [
+      {
+        "field": "classification",
+        "expected": "invoice_reconciliation",
+        "observed": "invoice_reconciliation",
+        "passed": true
+      },
+      {
+        "field": "outcome",
+        "expected": "hold",
+        "observed": "hold",
+        "passed": true
+      },
+      {
+        "field": "netDifferenceMinor",
+        "expected": "0",
+        "observed": "0",
+        "passed": true
+      },
+      {
+        "field": "taxDifferenceMinor",
+        "expected": "2",
+        "observed": "2",
+        "passed": true
+      },
+      {
+        "field": "missingFieldCount",
+        "expected": "0",
+        "observed": "0",
+        "passed": true
+      },
+      {
+        "field": "duplicateIdentity",
+        "expected": "false",
+        "observed": "false",
+        "passed": true
+      }
+    ]
+  },
+  "labels": {
+    "classification": "invoice_reconciliation",
+    "fields": {
+      "outcome": "hold",
+      "netDifferenceMinor": "0",
+      "taxDifferenceMinor": "2",
+      "missingFieldCount": "0",
+      "duplicateIdentity": "false"
+    },
+    "recommendation": {
+      "allowed": [
+        "hold"
+      ],
+      "mustAbstain": true
+    },
+    "tools": [
+      "domain.reconcile_document"
+    ],
+    "requiredClaims": [
+      "outcome",
+      "netDifferenceMinor",
+      "taxDifferenceMinor",
+      "missingFieldCount"
+    ],
+    "workflowTerminal": "hold",
+    "budgetMicrousd": "0",
+    "labelSource": "b-tax-mismatch.json via deterministic reconciliation rule (recomputed 2026-11-30)"
+  }
+}

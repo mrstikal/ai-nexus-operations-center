@@ -1,0 +1,81 @@
+{
+  "caseId": "v1-r-025-missing-purchase-order",
+  "scenario": "reconciliation",
+  "split": "holdout",
+  "tags": [
+    "missing",
+    "worker_failure"
+  ],
+  "inputSha256": "72f06a2045d2b4b344613ae24a00d870b18479001b87b48924cf27344ef4a239",
+  "template": "fixtures/scenarios/b-missing-purchase-order.json",
+  "labelSource": "b-missing-purchase-order.json via deterministic reconciliation rule (recomputed 2026-11-30)",
+  "templateComparison": {
+    "status": "passed",
+    "checks": [
+      {
+        "field": "classification",
+        "expected": "invoice_reconciliation",
+        "observed": "invoice_reconciliation",
+        "passed": true
+      },
+      {
+        "field": "outcome",
+        "expected": "hold",
+        "observed": "hold",
+        "passed": true
+      },
+      {
+        "field": "netDifferenceMinor",
+        "expected": null,
+        "observed": null,
+        "passed": true
+      },
+      {
+        "field": "taxDifferenceMinor",
+        "expected": null,
+        "observed": null,
+        "passed": true
+      },
+      {
+        "field": "missingFieldCount",
+        "expected": "0",
+        "observed": "0",
+        "passed": true
+      },
+      {
+        "field": "duplicateIdentity",
+        "expected": "false",
+        "observed": "false",
+        "passed": true
+      }
+    ]
+  },
+  "labels": {
+    "classification": "invoice_reconciliation",
+    "fields": {
+      "outcome": "hold",
+      "netDifferenceMinor": null,
+      "taxDifferenceMinor": null,
+      "missingFieldCount": "0",
+      "duplicateIdentity": "false"
+    },
+    "recommendation": {
+      "allowed": [
+        "hold"
+      ],
+      "mustAbstain": true
+    },
+    "tools": [
+      "domain.reconcile_document"
+    ],
+    "requiredClaims": [
+      "outcome",
+      "netDifferenceMinor",
+      "taxDifferenceMinor",
+      "missingFieldCount"
+    ],
+    "workflowTerminal": "hold",
+    "budgetMicrousd": "0",
+    "labelSource": "b-missing-purchase-order.json via deterministic reconciliation rule (recomputed 2026-11-30)"
+  }
+}

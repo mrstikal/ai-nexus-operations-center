@@ -313,3 +313,18 @@ service is used.
   IDs and a finance approval link.
 - The demo launcher labels the scan fixture honestly as an OCR path that requires the pinned
   Tesseract image and is not launchable in this sandbox.
+
+## Evaluation catalog and reports (F53)
+
+`/admin/evaluations` is admin-only and lists the available offline datasets (`smoke-v1`, `v1`) with
+case/split/risk-tag counts plus persisted runs. The only start action is an offline run; the page
+cannot start a paid/live run, select an arbitrary dataset path or invoke the judge. Starting `v1`
+runs the 90 cases through the deterministic engines and persists the append-only run/results before
+navigating to the detail page.
+
+`/admin/evaluations/:id` shows the offline-replay notice, metric table with explicit
+numerator/denominator/threshold, a separate security/zero-tolerance failure list, missing runs,
+replay cost and p50/p95 latency. The per-case table exposes actual recommendation, failure codes and
+evidence source refs; selecting a compatible persisted run in the baseline control shows the
+2-point/20% regression flags and deltas. No evaluation control approves, executes or sends a
+business action. Viewer and operator accounts receive a role-denial page and 403 API responses.

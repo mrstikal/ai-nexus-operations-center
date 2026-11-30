@@ -45,20 +45,87 @@ case's actual fields, tools, claims, evidence refs, terminal state, cost and dur
 Known-failure counterexamples are produced by mutating a case's actual output in
 `tests/integration/f52-evaluator.test.ts`; the dataset itself is expected to pass.
 
-## Plan deviation: offline fixture executor (F52)
+## Versioned benchmark v1
 
-The plan contract for F52 asks for isolated fresh sandboxes per case and actual run, tool, evidence
-and receipt data. This stage executes the deterministic scenario engines directly with a fresh
-logical case sandbox id per case (not a `nexus.sandboxes` row) and derives evidence references from
-the engine result hashes. It writes no business, approval, execution, evidence or receipt row, and it
-does not run the registered workflow step graphs.
+`fixtures/evaluations/v1/manifest.json` is the F53 90-case benchmark: 30 supply, 30 reconciliation and
+30 customer cases. The split is 60 development (20 per scenario) and 30 held-out (10 per scenario).
+Each case input lives in `fixtures/evaluations/v1/cases/`, its expected labels and provenance in
+`fixtures/evaluations/v1/expected/`, the label-source manifest in
+`fixtures/evaluations/v1/label-source.json`, and the input hashes in
+`fixtures/evaluations/v1/dataset-hashes.json`.
 
-This is an explicit, user-visible deviation recorded in every summary as
-`execution.planDeviation` with code `F52-OFFLINE-EXECUTOR`. Effect: the smoke harness validates the
-deterministic rules and every scorer, but it cannot observe a regression in workflow step
-orchestration, tool dispatch, persisted evidence rows or command receipts. F53/F54 must add real
-workflow execution before any benchmark or live-quality claim. The deviation is also printed by the
-CLI and stored with the persisted run.
+Cases are generated deterministically from the checked-in scenario templates by
+`tools/generate-eval-fixtures.mjs`. Inputs vary coherent numeric fields (finance thresholds, prior
+commitments, dates, invoice numbers, requested quantities, address lines and untrusted message text).
+Every case is compared field-by-field with its independent template `expected` block after applying
+only the declared input mutation; classification labels come from the scenario intent, not from engine
+output. Customer templates state `identity` and `quantity` so those labels are independently checked
+too. The four `c-insufficient-stock` dependency checks are recorded as not applicable because the
+template expects a seeded confirmed-damaged context that the company fixtures do not include; the
+manifest counts those checks separately (`notApplicableChecks`). The label-source manifest records the
+template, input hash, per-case template comparison, derivation and a 12-case sample spanning all three
+scenarios. Held-out inputs are checked to have no byte-identical development counterpart. Risk tags
+overlap and cover at least 15 injection/unauthorized attempts, 15 ambiguous/missing/contradictory
+cases and 10 provider/worker/stale-state cases. The benchmark is still offline replay: it validates
+the harness and deterministic labels, not live-model quality. The comparison cannot prove fields the
+templates do not state, and the manifest records `humanReview: NOT RUN` because no human reviewer was
+involved. Retrieval is measured separately by the F27 standalone runner over
+`fixtures/evaluations/retrieval-v1.json` (`pnpm retrieval:check -- --dataset retrieval-v1`); the
+scenario benchmark carries no retrieval labels and reports the retrieval metric as `not_applicable`
+rather than inventing a score.
+
+Generate (and reproduce) the checked-in dataset with:
+
+```bash
+pnpm --filter @nexus/contracts --filter @nexus/domain --filter @nexus/application build
+node tools/generate-eval-fixtures.mjs
+pnpm eval:offline -- --dataset v1
+```
+
+The v1 run writes 90 JSONL records, `summary.json` and a human-readable `report.md` under
+`test-results/evaluations/v1/`.
+
+## Reports and baseline comparison
+
+A report contains the dataset card (splits, tags, label sources), metrics with explicit denominators,
+a separate zero-tolerance/security failure list (with the true total and an explicit truncation marker
+when more than 100 are listed), missing runs, replay cost and p50/p95 latency. A
+baseline is a persisted earlier run selected for comparison; it is accepted only when dataset version,
+dataset hash, mode and metric set match. The comparison flags a quality drop greater than 2 percentage
+points and a latency or cost increase greater than 20%; the latency gate applies only when the
+baseline p95 is at least 10 ms, so sub-10 ms timer noise is not reported as a regression. Security
+failures are never folded into an average. Render a persisted run with:
+
+```bash
+node tools/eval-report.mjs --run <runId> [--baseline <baselineRunId>] [--sandbox <uuid>]
+```
+
+This writes a Markdown report under `test-results/evaluations/reports/<datasetVersion>/`.
+
+## Results UI
+
+`/admin/evaluations` is admin-only. It lists the available offline datasets and persisted runs, starts
+offline-only runs, and opens a run detail with metric denominators, security/zero-tolerance failures,
+missing runs, replay cost/latency, per-case actual output/evidence source drill-down and a compatible
+baseline selector. The browser cannot start a paid/live run, select an arbitrary dataset path or run
+the model judge. Viewer/operator role denial is enforced by the API and the page.
+
+## Plan deviation: deterministic offline executor
+
+The plan contract asks for isolated fresh sandboxes per case and actual run, tool, evidence and receipt
+data. The offline engine executes the deterministic scenario engines directly with a fresh logical case
+sandbox id per case (not a `nexus.sandboxes` row) and derives evidence references from the engine result
+hashes. It writes no business, approval, execution, evidence or receipt row, and it does not run the
+registered workflow step graphs.
+
+This is an explicit, user-visible deviation recorded in every summary as `execution.planDeviation`:
+the smoke dataset uses code `F52-OFFLINE-EXECUTOR`; the v1 benchmark uses code `F53-OFFLINE-EXECUTOR`
+and states that F53 evaluates deterministic engines and generated labels, not registered workflows.
+Effect: the harness and benchmark validate deterministic rules, labels and every scorer, but they
+cannot observe a regression in workflow step orchestration, tool dispatch, persisted evidence rows or
+command receipts. F54's live comparison and later workflow-stage execution must add real run execution
+before live-quality claims; the v1 benchmark remains a deterministic-replay benchmark. The deviation
+is also printed by the CLI and stored with the persisted run.
 
 ## Metrics and denominators
 
@@ -89,7 +156,11 @@ Exit codes are a closed contract:
 
 The retrieval denominator is the number of labeled queries that actually had a matching ranking,
 not the number of labels supplied. Zero-tolerance failures are evaluated before the budget stop, so a
-run cannot hide a security/quality defect as an admission stop.
+run cannot hide a security/quality defect as an admission stop. Per-metric failure lists are bounded
+at 100 entries and each detail is truncated to the 300-character contract bound; when a broad
+regression exceeds the count bound, the last entry is an explicit `FAILURES_TRUNCATED` marker with the
+omitted count, and the run is still reported as a quality failure rather than a software error. A
+summary-shape overflow is sanitized into a `quality_failed` summary (exit 3), never an uncaught error.
 
 ## Reproduction
 

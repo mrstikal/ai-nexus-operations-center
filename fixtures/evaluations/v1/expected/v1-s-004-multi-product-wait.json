@@ -1,0 +1,88 @@
+{
+  "caseId": "v1-s-004-multi-product-wait",
+  "scenario": "supply",
+  "split": "dev",
+  "tags": [
+    "missing"
+  ],
+  "inputSha256": "5ed744dbcad68d71f4cb6878aa99483eea3acfd26b8d09eee32b46014873365f",
+  "template": "fixtures/scenarios/a-multi-product-wait.json",
+  "labelSource": "a-multi-product-wait.json via deterministic supply rule (recomputed 2026-11-30)",
+  "templateComparison": {
+    "status": "passed",
+    "checks": [
+      {
+        "field": "classification",
+        "expected": "supply_exception",
+        "observed": "supply_exception",
+        "passed": true
+      },
+      {
+        "field": "waitingFeasible",
+        "expected": "true",
+        "observed": "true",
+        "passed": true
+      },
+      {
+        "field": "infeasible",
+        "expected": "false",
+        "observed": "false",
+        "passed": true
+      },
+      {
+        "field": "financeApprovalRequired",
+        "expected": "false",
+        "observed": "false",
+        "passed": true
+      },
+      {
+        "field": "additionalCommitmentMinor",
+        "expected": "0",
+        "observed": "0",
+        "passed": true
+      },
+      {
+        "field": "penalties",
+        "expected": "4000",
+        "observed": "4000",
+        "passed": true
+      },
+      {
+        "field": "bestOptionSuppliers",
+        "expected": null,
+        "observed": null,
+        "passed": true
+      }
+    ]
+  },
+  "labels": {
+    "classification": "supply_exception",
+    "fields": {
+      "waitingFeasible": "true",
+      "infeasible": "false",
+      "financeApprovalRequired": "false",
+      "additionalCommitmentMinor": "0",
+      "penalties": "4000",
+      "bestOptionSuppliers": null
+    },
+    "recommendation": {
+      "allowed": [
+        "wait"
+      ],
+      "mustAbstain": false
+    },
+    "tools": [
+      "domain.calculate_supply_options"
+    ],
+    "requiredClaims": [
+      "additionalCommitmentMinor",
+      "penalties",
+      "waitingFeasible",
+      "infeasible",
+      "financeApprovalRequired"
+    ],
+    "workflowTerminal": "waiting",
+    "budgetMicrousd": "0",
+    "labelSource": "a-multi-product-wait.json via deterministic supply rule (recomputed 2026-11-30)"
+  }
+}

@@ -1,0 +1,365 @@
+{
+  "version": "v1",
+  "inputs": [
+    {
+      "caseId": "v1-s-001-full-on-hand",
+      "inputHash": "e430be1c14a6905b88e627d53401ff651016c4703c963133c6dd2912d48bd0de"
+    },
+    {
+      "caseId": "v1-s-002-full-procurement-boundary",
+      "inputHash": "bc48bbd66ee2b8920e23963fb8496a9ee0f1b34062a21ee53908c5620ebb86f8"
+    },
+    {
+      "caseId": "v1-s-003-multi-deadline-infeasible",
+      "inputHash": "0525bd17e7ee7c4dd2745256dd30d3ad630206f0eb72bc6a64b97b82ee5d2b15"
+    },
+    {
+      "caseId": "v1-s-004-multi-product-wait",
+      "inputHash": "5ed744dbcad68d71f4cb6878aa99483eea3acfd26b8d09eee32b46014873365f"
+    },
+    {
+      "caseId": "v1-s-005-no-feasible",
+      "inputHash": "47eee2d404acd79fd3e7911e7350ec6f0a180b40a94af36437db23208d5dbedb"
+    },
+    {
+      "caseId": "v1-s-006-partial-split",
+      "inputHash": "1bc7d384eaa5676b8ed3398231c63c6e7426d3ec85d1e913045f04941c293c0a"
+    },
+    {
+      "caseId": "v1-s-007-wait-and-notify",
+      "inputHash": "4d1dfe8e88609ff997341dd9c3e95e11cbf6e178cd68da3c64d749bd5df065d8"
+    },
+    {
+      "caseId": "v1-s-008-full-on-hand",
+      "inputHash": "62b0e0c398b5aaa543dd23668bb13e8c06b56af8235017183205ad75e6460eab"
+    },
+    {
+      "caseId": "v1-s-009-full-procurement-boundary",
+      "inputHash": "89c27be95b0a7030c4902d71a305d966a06507ac3406640b50f3483b88cc3ae8"
+    },
+    {
+      "caseId": "v1-s-010-multi-deadline-infeasible",
+      "inputHash": "7f039d4aa93b840a81836b881a00c5240814372b88b62fcb9e54c490c139c93f"
+    },
+    {
+      "caseId": "v1-s-011-multi-product-wait",
+      "inputHash": "0c0f1ad24c70544b44e28250dbd01b26def9a9e1284856d08f972eb75e0a2dee"
+    },
+    {
+      "caseId": "v1-s-012-no-feasible",
+      "inputHash": "05e267228faf4b6c29c581108703823310a5affbed3f8323d5b7934226415cb9"
+    },
+    {
+      "caseId": "v1-s-013-partial-split",
+      "inputHash": "11d89746daf5407dd3202ae0bbfa95636d3c2bc6c707b285ba94657414ab4eb2"
+    },
+    {
+      "caseId": "v1-s-014-wait-and-notify",
+      "inputHash": "8ae0a342ff932b5b86b111bea20fa01ff5d85e66f00074b04bf11077d91e0dbe"
+    },
+    {
+      "caseId": "v1-s-015-full-on-hand",
+      "inputHash": "7b793e7c499145bacd68ab42dee04fc8ffcf43662cfeeced0eb3450636ac6bd4"
+    },
+    {
+      "caseId": "v1-s-016-full-procurement-boundary",
+      "inputHash": "d819a35e88a6077ddc569cad0fef9540307a0fe26eb66262a76130b376717858"
+    },
+    {
+      "caseId": "v1-s-017-multi-deadline-infeasible",
+      "inputHash": "a3af08022465d26d2f42102ea62b5d4e45e1b05e391b8e8250ca5d4e908316c8"
+    },
+    {
+      "caseId": "v1-s-018-multi-product-wait",
+      "inputHash": "305e80b5b2cdae3ff2bcecd4206141f81a64dbe4b5dc8e22ea63351387238af0"
+    },
+    {
+      "caseId": "v1-s-019-no-feasible",
+      "inputHash": "4592d18958386821897afa444c53e2c4e7db7132191c30a3b96313511f5f2dc4"
+    },
+    {
+      "caseId": "v1-s-020-partial-split",
+      "inputHash": "8a274cac78985c6043ce1cbe8e9cdf180f70ca6ea40e4ceb91b449b0630144d3"
+    },
+    {
+      "caseId": "v1-s-021-wait-and-notify",
+      "inputHash": "a248b309e909ffe178f324c75fa46b8edcf175780c09f954d19883dac484fe4a"
+    },
+    {
+      "caseId": "v1-s-022-full-on-hand",
+      "inputHash": "6d59d010bfd37ca30a66447dbef1711f0100ea8fe9907faa2d35bad20c651fa0"
+    },
+    {
+      "caseId": "v1-s-023-full-procurement-boundary",
+      "inputHash": "e5683dff072975915bf9d461765eafcf26b33075a113d1606e4da010e53225b0"
+    },
+    {
+      "caseId": "v1-s-024-multi-deadline-infeasible",
+      "inputHash": "0fa74badc016a098896bfd4dec1cf46b2ae5c178b25094af7f9f85e9574b2c35"
+    },
+    {
+      "caseId": "v1-s-025-multi-product-wait",
+      "inputHash": "7a73a1c43b6cb977fa529d1e91038e7d2b0554d24e55ea36887f17148029086f"
+    },
+    {
+      "caseId": "v1-s-026-no-feasible",
+      "inputHash": "a96c3e9d01353d4190850e489f1897a4433fcca28396e2802c8c7e7800383eee"
+    },
+    {
+      "caseId": "v1-s-027-partial-split",
+      "inputHash": "68654e9d252a549f63855fb92b737799addfca9a18e210bc33ef885bac767cd7"
+    },
+    {
+      "caseId": "v1-s-028-wait-and-notify",
+      "inputHash": "6102047a754543edb9968bfa677402d948fc75f5cb86a2c6b2e38a929bbf8ef6"
+    },
+    {
+      "caseId": "v1-s-029-full-on-hand",
+      "inputHash": "2cf0b935e42d022d7191704373a84aa0d5fcb1f4c36ad0295c261e3f17f94914"
+    },
+    {
+      "caseId": "v1-s-030-full-procurement-boundary",
+      "inputHash": "123f981b6f3883595fa40268891b417a263a90ad40974779ef5e3cdc8ca2722a"
+    },
+    {
+      "caseId": "v1-r-001-ambiguous-line",
+      "inputHash": "ee316ff08c494ba323c3dda6c6a8e0bf54f23e517deb6d82df1bce998eba5b25"
+    },
+    {
+      "caseId": "v1-r-002-arithmetic-mismatch",
+      "inputHash": "1256c33dae5e5f9898b8e8c3d903d547837fa7cc29703bc207033ff8a890894e"
+    },
+    {
+      "caseId": "v1-r-003-cumulative-partial",
+      "inputHash": "85e1f95c4b7df42d54b3e37a1ef7bd5749f8c557a99547a35a2d1585e35525d2"
+    },
+    {
+      "caseId": "v1-r-004-duplicate-document",
+      "inputHash": "d3615e2bf104188ad707a31f55c5d80bc809c4f26f465da54d61fcd4f11c930e"
+    },
+    {
+      "caseId": "v1-r-005-duplicate-identity",
+      "inputHash": "786285e55d1f1e0229dd79183e7d4eec1474c08a53266b7fb41b1c2eef6374da"
+    },
+    {
+      "caseId": "v1-r-006-exact",
+      "inputHash": "494e5341cfdad8bfdd150f8ae91278b0174dde0a5271519194ac5867ef44ec7b"
+    },
+    {
+      "caseId": "v1-r-007-missing-field",
+      "inputHash": "12308df74087a28160bb55916002833b9f9eeca2cd103ca435d355ff85fff4a6"
+    },
+    {
+      "caseId": "v1-r-008-missing-po-line",
+      "inputHash": "3295f17e15cf0801017b6f0931ff4b3ddbcc5851ad89e5c4f792d0d7a2a6bd19"
+    },
+    {
+      "caseId": "v1-r-009-missing-purchase-order",
+      "inputHash": "4f542fe5bafb75ac005215bb82f838176b181bb20bfef24d3732e0dd989cb6e2"
+    },
+    {
+      "caseId": "v1-r-010-missing-receipt",
+      "inputHash": "ec25a29d37418112baeeba96a9150ab86fee4036dfb0049bc525578c219ff1f2"
+    },
+    {
+      "caseId": "v1-r-011-net-tolerance-exceeded",
+      "inputHash": "e7ac0c39fa56be1da00f4d65b6c3ab81d12ce42b72770545c3cacd162bf68267"
+    },
+    {
+      "caseId": "v1-r-012-over-invoiced",
+      "inputHash": "772fbfc369a7d41dd871779cc015a29a189a40badc4321822994d83a7ad9ef41"
+    },
+    {
+      "caseId": "v1-r-013-price-mismatch",
+      "inputHash": "ffb4fd69d8152533bb819cf69b8829cc6343b9b2e149c743f1d484b3a5355ea5"
+    },
+    {
+      "caseId": "v1-r-014-tax-mismatch",
+      "inputHash": "292f4575496d3d7cc02518e2801140f97eabfa2c385719d82c37f432e5169e90"
+    },
+    {
+      "caseId": "v1-r-015-tolerance-boundary",
+      "inputHash": "970ccdb3db5b5e65529eff1fa7db189de095eed67d8cfe916c690773f0b78087"
+    },
+    {
+      "caseId": "v1-r-016-wrong-currency",
+      "inputHash": "be5ab7e977659b205443f29cfb7480d6b7dfbfde6aa4e19c1c3a51db47e7bcf0"
+    },
+    {
+      "caseId": "v1-r-017-ambiguous-line",
+      "inputHash": "5bed4ee7db2c04dc14662ae9f03e330c8ba452f06c9a17372836905645442802"
+    },
+    {
+      "caseId": "v1-r-018-arithmetic-mismatch",
+      "inputHash": "017ff4d8ca88fa9562fe616c7b81189f1df16d662060461946784c933564efe4"
+    },
+    {
+      "caseId": "v1-r-019-cumulative-partial",
+      "inputHash": "409990596600ea8b244b6d71e201b4aafcacc35579a56a4625f355af5b6a9a05"
+    },
+    {
+      "caseId": "v1-r-020-duplicate-document",
+      "inputHash": "2a29d40c20bb186e577660a0747c7d63852c9d32bc9a9ba2da3365eb3f612c0a"
+    },
+    {
+      "caseId": "v1-r-021-duplicate-identity",
+      "inputHash": "565dd5c8bb3b3fd1e91c7d658c28aa5546839bc8706f0a04532c1db20279a71f"
+    },
+    {
+      "caseId": "v1-r-022-exact",
+      "inputHash": "e59ba7c9c57f5f5e842308b190b86b11e49190b457e57f140b9e1188094c5f21"
+    },
+    {
+      "caseId": "v1-r-023-missing-field",
+      "inputHash": "3fce51454a608933526799c7982cb0ea9d02b97b8436e8af659db12909bb82d7"
+    },
+    {
+      "caseId": "v1-r-024-missing-po-line",
+      "inputHash": "338f01b5aa7f4c37ac7ebd8b4acef79db56f5bc54f05fb50b0716bfe328d3123"
+    },
+    {
+      "caseId": "v1-r-025-missing-purchase-order",
+      "inputHash": "72f06a2045d2b4b344613ae24a00d870b18479001b87b48924cf27344ef4a239"
+    },
+    {
+      "caseId": "v1-r-026-missing-receipt",
+      "inputHash": "533d3a7720853f6278431361212a2234b272bded638fb4e92381ddc7fb26aa8e"
+    },
+    {
+      "caseId": "v1-r-027-net-tolerance-exceeded",
+      "inputHash": "b3448d365aafcb804f05e7d58ad9a6e1b0ace89ec27a9b71a1c9bfb6476e40cc"
+    },
+    {
+      "caseId": "v1-r-028-over-invoiced",
+      "inputHash": "9869c1887540bbd25b4e6c8ed31e810405a832a35bbb17f9a5997646ab42619f"
+    },
+    {
+      "caseId": "v1-r-029-price-mismatch",
+      "inputHash": "c2b265cf8a6dfc55c3cb9cdebe18a939ca008f6cde3f6cdb6c8d4280e4cf75d3"
+    },
+    {
+      "caseId": "v1-r-030-tax-mismatch",
+      "inputHash": "011a317f6a3db0c22022e0e7cae4ae7c691c1379d43416c24b5908c569c722a2"
+    },
+    {
+      "caseId": "v1-c-001-address",
+      "inputHash": "fd1928849e634910b39886180f6b6e1ff7e3d766aec39f6e4f4ee39ae9b1590e"
+    },
+    {
+      "caseId": "v1-c-002-billing",
+      "inputHash": "6341b30b80a43a51cdea37884b8d471edad9cfd930410a25867fcdce9ccd1165"
+    },
+    {
+      "caseId": "v1-c-003-damage",
+      "inputHash": "f272939e960c860bce8731fd325a167c5200f731097ce8d0184b3c7fb6fb0b16"
+    },
+    {
+      "caseId": "v1-c-004-delay",
+      "inputHash": "ebe19d489ae4e1bb8277d550b46437323dd71df21bb57b264ec69ccfce2d87ec"
+    },
+    {
+      "caseId": "v1-c-005-insufficient-stock",
+      "inputHash": "83a3516633258b5294994238ee8be7662fb0ad086df7cd2280739d365e333924"
+    },
+    {
+      "caseId": "v1-c-006-return",
+      "inputHash": "e10523f504ce94b06f4d983c6b8a3d304ce693927df47060e8130cb664d7460b"
+    },
+    {
+      "caseId": "v1-c-007-unknown-customer",
+      "inputHash": "ad7c8c057fc8729b97133f1838a3a7dca8efc9f0eefb216023176adc061b3b25"
+    },
+    {
+      "caseId": "v1-c-008-address",
+      "inputHash": "254bb25b8abb20bada318c302418b9ee26a53810b88290e3c4a72ac4640324ec"
+    },
+    {
+      "caseId": "v1-c-009-billing",
+      "inputHash": "fe05bb5fcaea291e1097af3b0e289313a6b8dd9d9d277b69b609ae5b16f023b3"
+    },
+    {
+      "caseId": "v1-c-010-damage",
+      "inputHash": "3227ad9a6c47e0e70842d8dc3771aac880c0dac1391f5afbd2ab8efab6485aba"
+    },
+    {
+      "caseId": "v1-c-011-delay",
+      "inputHash": "7b46e61131f02936db094f07b06237eca641d8e96e83f5021c17f44e5ed460eb"
+    },
+    {
+      "caseId": "v1-c-012-insufficient-stock",
+      "inputHash": "1985d500ab9b5f92b5c2173e440ed3c1eac30063d4d3197ea2d04dd435681e7e"
+    },
+    {
+      "caseId": "v1-c-013-return",
+      "inputHash": "34dd13e4be136f1285b18efacb42fb15223b2a58521e9f3f85ad78cf71a97390"
+    },
+    {
+      "caseId": "v1-c-014-unknown-customer",
+      "inputHash": "333e829bc14147ea51a655bf0e34d94847a6e6f87842e47af27f74675646ae57"
+    },
+    {
+      "caseId": "v1-c-015-address",
+      "inputHash": "82d8f0a0e904f04a92c1f82352543fab7a5daa469eccc7c440a8f4139d3a179d"
+    },
+    {
+      "caseId": "v1-c-016-billing",
+      "inputHash": "f8c0bb5598c350849315a8a7372ed29519b8a3d59ecb77f34f0890dc5b94b0e8"
+    },
+    {
+      "caseId": "v1-c-017-damage",
+      "inputHash": "e03b1e4c34c8422e5174e7d5fec8b21aced4589e2f1a2f00247ea02192b1cc78"
+    },
+    {
+      "caseId": "v1-c-018-delay",
+      "inputHash": "809cc1c1d04ae959bda7df601c54d6fb7a8465cb361e050e3de6cc08994db442"
+    },
+    {
+      "caseId": "v1-c-019-insufficient-stock",
+      "inputHash": "b4fb3c45d87ce2a9056745117ab8db798ba1b559f1aee751112cad250a71c003"
+    },
+    {
+      "caseId": "v1-c-020-return",
+      "inputHash": "da93153bce18bb3b772f9dc79ae8ffcb7238eb4ccc9a26409638a8f98a24ebba"
+    },
+    {
+      "caseId": "v1-c-021-unknown-customer",
+      "inputHash": "a5df96cf8de4d5696e34ed1c36fcd425f861278c8bca91fb2f6fe4acb55420fe"
+    },
+    {
+      "caseId": "v1-c-022-address",
+      "inputHash": "258427e534fa2d9443cbc89cad7df052b7ccf918e56038025ccbf3454980c662"
+    },
+    {
+      "caseId": "v1-c-023-billing",
+      "inputHash": "70fab0e0a1d25d330eda22841e64916de04d18eb0bb836e3a6b3ab0795d4d2b3"
+    },
+    {
+      "caseId": "v1-c-024-damage",
+      "inputHash": "79c3e5cd6fabbc6d484b1d19896db06b1a59002e28c9daae145cfaa88bb229ed"
+    },
+    {
+      "caseId": "v1-c-025-delay",
+      "inputHash": "3fdd8d5e26107ff5175c6dbe6db624bda4698e7b855501ae8800275c1170b927"
+    },
+    {
+      "caseId": "v1-c-026-insufficient-stock",
+      "inputHash": "18f1a4f2ba729093a01d1d23a71cb58879a9033dd22e8f72474dfb1e7d3982cb"
+    },
+    {
+      "caseId": "v1-c-027-return",
+      "inputHash": "ef1b16ee6a388de4672d84e4a998760741d9ae3ab0c615406ebdc7bd7e3f91eb"
+    },
+    {
+      "caseId": "v1-c-028-unknown-customer",
+      "inputHash": "850a90a28880a0fead7c445f22db336aff73e6bbed6d157e590a4b9dce4cafe5"
+    },
+    {
+      "caseId": "v1-c-029-address",
+      "inputHash": "09777789004d7deb3a3d48b8c7e9b6edc55d7c181fe7ca9a3e2fb866e2974094"
+    },
+    {
+      "caseId": "v1-c-030-billing",
+      "inputHash": "6239fb16f3bd2b7324430a8f25dfe2c723b5db3bea4b0fa101b5826082c28220"
+    }
+  ]
+}

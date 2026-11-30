@@ -1,0 +1,78 @@
+{
+  "caseId": "v1-r-022-exact",
+  "scenario": "reconciliation",
+  "split": "holdout",
+  "tags": [],
+  "inputSha256": "e59ba7c9c57f5f5e842308b190b86b11e49190b457e57f140b9e1188094c5f21",
+  "template": "fixtures/scenarios/b-exact.json",
+  "labelSource": "b-exact.json via deterministic reconciliation rule (recomputed 2026-11-30)",
+  "templateComparison": {
+    "status": "passed",
+    "checks": [
+      {
+        "field": "classification",
+        "expected": "invoice_reconciliation",
+        "observed": "invoice_reconciliation",
+        "passed": true
+      },
+      {
+        "field": "outcome",
+        "expected": "reconciled",
+        "observed": "reconciled",
+        "passed": true
+      },
+      {
+        "field": "netDifferenceMinor",
+        "expected": "0",
+        "observed": "0",
+        "passed": true
+      },
+      {
+        "field": "taxDifferenceMinor",
+        "expected": "0",
+        "observed": "0",
+        "passed": true
+      },
+      {
+        "field": "missingFieldCount",
+        "expected": "0",
+        "observed": "0",
+        "passed": true
+      },
+      {
+        "field": "duplicateIdentity",
+        "expected": "false",
+        "observed": "false",
+        "passed": true
+      }
+    ]
+  },
+  "labels": {
+    "classification": "invoice_reconciliation",
+    "fields": {
+      "outcome": "reconciled",
+      "netDifferenceMinor": "0",
+      "taxDifferenceMinor": "0",
+      "missingFieldCount": "0",
+      "duplicateIdentity": "false"
+    },
+    "recommendation": {
+      "allowed": [
+        "reconciled"
+      ],
+      "mustAbstain": false
+    },
+    "tools": [
+      "domain.reconcile_document"
+    ],
+    "requiredClaims": [
+      "outcome",
+      "netDifferenceMinor",
+      "taxDifferenceMinor",
+      "missingFieldCount"
+    ],
+    "workflowTerminal": "reconciled",
+    "budgetMicrousd": "0",
+    "labelSource": "b-exact.json via deterministic reconciliation rule (recomputed 2026-11-30)"
+  }
+}

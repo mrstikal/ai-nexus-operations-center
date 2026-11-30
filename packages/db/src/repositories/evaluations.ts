@@ -43,6 +43,7 @@ export interface StoredEvaluationResult {
 }
 
 export interface EvaluationStore {
+  activeSandboxId(): Promise<string | null>;
   saveRun(input: {
     readonly sandboxId: string;
     readonly summary: EvaluationSummary;
@@ -67,6 +68,14 @@ export interface EvaluationStore {
  */
 export function createEvaluationStore(db: NexusDb): EvaluationStore {
   return {
+    async activeSandboxId() {
+      const rows = await db.execute(sql`
+        SELECT sandbox_id FROM nexus.active_sandbox WHERE singleton = true LIMIT 1
+      `);
+      const row = (rows.rows as Row[])[0];
+      return row ? String(row['sandbox_id']) : null;
+    },
+
     async saveRun(input) {
       const summary = EvaluationSummarySchema.parse(input.summary);
       const results = input.results.map((result) => EvaluationCaseResultSchema.parse(result));

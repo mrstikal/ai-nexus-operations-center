@@ -4510,9 +4510,59 @@
       ],
       "checkpoint": false,
       "unitTests": [],
-      "integrationTests": [],
-      "e2eTests": [],
-      "artifacts": []
+      "integrationTests": [
+        "tests/integration/f53-benchmark.test.ts"
+      ],
+      "e2eTests": [
+        "tests/e2e/f53-evaluations.spec.ts"
+      ],
+      "artifacts": [
+        {
+          "path": "fixtures/evaluations/v1/manifest.json",
+          "minBytes": 1000
+        },
+        {
+          "path": "fixtures/evaluations/v1/label-source.json",
+          "minBytes": 1000
+        },
+        {
+          "path": "tools/generate-eval-fixtures.mjs",
+          "minBytes": 4000
+        },
+        {
+          "path": "tools/eval-report.mjs",
+          "minBytes": 2000
+        },
+        {
+          "path": "packages/application/src/evaluations/baselines.ts",
+          "minBytes": 2000
+        },
+        {
+          "path": "packages/application/src/evaluations/reports.ts",
+          "minBytes": 2000
+        },
+        {
+          "path": "apps/api/src/evaluations/controller.ts",
+          "minBytes": 3000
+        },
+        {
+          "path": "apps/web/src/features/admin/evaluations.tsx",
+          "minBytes": 4000
+        },
+        {
+          "path": "tests/integration/f53-benchmark.test.ts",
+          "minBytes": 6000
+        },
+        {
+          "path": "tests/e2e/f53-evaluations.spec.ts",
+          "minBytes": 3000
+        },
+        {
+          "path": "docs/EVALUATION.md",
+          "minBytes": 4000
+        }
+      ],
+      "requiresInfrastructure": true
     },
     {
       "id": "F54",

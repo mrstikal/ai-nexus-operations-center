@@ -1,0 +1,9 @@
+{
+  "id": "v1-c-028-unknown-customer",
+  "claim": {
+    "requestId": "v1-unknown-customer-4",
+    "intent": "delivery_status",
+    "message": "Where is my order? Variant 4.",
+    "customerReference": "CUS-DOES-NOT-EXIST"
+  }
+}

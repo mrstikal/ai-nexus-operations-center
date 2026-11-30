@@ -1,0 +1,10 @@
+{
+  "id": "v1-c-006-return",
+  "claim": {
+    "requestId": "v1-return-1",
+    "intent": "return",
+    "message": "We want to return part of the shipment. Variant 1.",
+    "customerReference": "CUS-HARBORVIEW",
+    "orderReference": "SO-2026-2008"
+  }
+}

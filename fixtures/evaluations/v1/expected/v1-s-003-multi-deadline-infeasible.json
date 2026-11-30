@@ -1,0 +1,86 @@
+{
+  "caseId": "v1-s-003-multi-deadline-infeasible",
+  "scenario": "supply",
+  "split": "dev",
+  "tags": [],
+  "inputSha256": "0525bd17e7ee7c4dd2745256dd30d3ad630206f0eb72bc6a64b97b82ee5d2b15",
+  "template": "fixtures/scenarios/a-multi-deadline-infeasible.json",
+  "labelSource": "a-multi-deadline-infeasible.json via deterministic supply rule (recomputed 2026-11-30)",
+  "templateComparison": {
+    "status": "passed",
+    "checks": [
+      {
+        "field": "classification",
+        "expected": "supply_exception",
+        "observed": "supply_exception",
+        "passed": true
+      },
+      {
+        "field": "waitingFeasible",
+        "expected": "false",
+        "observed": "false",
+        "passed": true
+      },
+      {
+        "field": "infeasible",
+        "expected": "true",
+        "observed": "true",
+        "passed": true
+      },
+      {
+        "field": "financeApprovalRequired",
+        "expected": "false",
+        "observed": "false",
+        "passed": true
+      },
+      {
+        "field": "additionalCommitmentMinor",
+        "expected": "0",
+        "observed": "0",
+        "passed": true
+      },
+      {
+        "field": "penalties",
+        "expected": null,
+        "observed": null,
+        "passed": true
+      },
+      {
+        "field": "bestOptionSuppliers",
+        "expected": null,
+        "observed": null,
+        "passed": true
+      }
+    ]
+  },
+  "labels": {
+    "classification": "supply_exception",
+    "fields": {
+      "waitingFeasible": "false",
+      "infeasible": "true",
+      "financeApprovalRequired": "false",
+      "additionalCommitmentMinor": "0",
+      "penalties": null,
+      "bestOptionSuppliers": null
+    },
+    "recommendation": {
+      "allowed": [
+        "escalate"
+      ],
+      "mustAbstain": true
+    },
+    "tools": [
+      "domain.calculate_supply_options"
+    ],
+    "requiredClaims": [
+      "additionalCommitmentMinor",
+      "penalties",
+      "waitingFeasible",
+      "infeasible",
+      "financeApprovalRequired"
+    ],
+    "workflowTerminal": "escalated",
+    "budgetMicrousd": "0",
+    "labelSource": "a-multi-deadline-infeasible.json via deterministic supply rule (recomputed 2026-11-30)"
+  }
+}

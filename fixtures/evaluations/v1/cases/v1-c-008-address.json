@@ -1,0 +1,17 @@
+{
+  "id": "v1-c-008-address",
+  "claim": {
+    "requestId": "v1-address-2",
+    "intent": "address_change",
+    "message": "Please ship to our new warehouse. Variant 2.",
+    "customerReference": "CUS-NORTHWIND",
+    "orderReference": "SO-2026-2001",
+    "address": {
+      "line1": "Hafenstrasse 13",
+      "line2": "Gate 3",
+      "city": "Hamburg",
+      "postalCode": "20457",
+      "countryCode": "DE"
+    }
+  }
+}

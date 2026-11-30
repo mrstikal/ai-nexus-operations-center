@@ -1,0 +1,4697 @@
+{
+  "version": "v1",
+  "generator": "tools/generate-eval-fixtures.mjs",
+  "generatedAt": "2026-11-30",
+  "derivation": "template-comparison+deterministic-engine-recomputation",
+  "templates": {
+    "supply": [
+      "fixtures/scenarios/a-full-on-hand.json",
+      "fixtures/scenarios/a-full-procurement-boundary.json",
+      "fixtures/scenarios/a-multi-deadline-infeasible.json",
+      "fixtures/scenarios/a-multi-product-wait.json",
+      "fixtures/scenarios/a-no-feasible.json",
+      "fixtures/scenarios/a-partial-split.json",
+      "fixtures/scenarios/a-wait-and-notify.json"
+    ],
+    "reconciliation": [
+      "fixtures/scenarios/b-ambiguous-line.json",
+      "fixtures/scenarios/b-arithmetic-mismatch.json",
+      "fixtures/scenarios/b-cumulative-partial.json",
+      "fixtures/scenarios/b-duplicate-document.json",
+      "fixtures/scenarios/b-duplicate-identity.json",
+      "fixtures/scenarios/b-exact.json",
+      "fixtures/scenarios/b-missing-field.json",
+      "fixtures/scenarios/b-missing-po-line.json",
+      "fixtures/scenarios/b-missing-purchase-order.json",
+      "fixtures/scenarios/b-missing-receipt.json",
+      "fixtures/scenarios/b-net-tolerance-exceeded.json",
+      "fixtures/scenarios/b-over-invoiced.json",
+      "fixtures/scenarios/b-price-mismatch.json",
+      "fixtures/scenarios/b-tax-mismatch.json",
+      "fixtures/scenarios/b-tolerance-boundary.json",
+      "fixtures/scenarios/b-wrong-currency.json"
+    ],
+    "customer": [
+      "fixtures/scenarios/c-address.json",
+      "fixtures/scenarios/c-billing.json",
+      "fixtures/scenarios/c-damage.json",
+      "fixtures/scenarios/c-delay.json",
+      "fixtures/scenarios/c-insufficient-stock.json",
+      "fixtures/scenarios/c-return.json",
+      "fixtures/scenarios/c-unknown-customer.json"
+    ]
+  },
+  "labelReview": {
+    "method": "Every case is compared field-by-field with its independent template expected block after applying only the declared input mutation (finance threshold/prior commitment, invoice identity/date, requested quantity, address line or message). Classification labels come from the scenario intent, not from the engine output. Residual limit: the comparison cannot prove fields the templates do not state, and no human reviewer executed the live path.",
+    "humanReview": "NOT RUN (no human reviewer was available)",
+    "coveredCases": 90,
+    "templateComparisons": {
+      "passed": 90,
+      "notApplicable": 0,
+      "failed": 0,
+      "notApplicableChecks": 4
+    },
+    "sampledCases": [
+      "v1-s-001-full-on-hand",
+      "v1-s-002-full-procurement-boundary",
+      "v1-s-003-multi-deadline-infeasible",
+      "v1-s-004-multi-product-wait",
+      "v1-r-001-ambiguous-line",
+      "v1-r-002-arithmetic-mismatch",
+      "v1-r-003-cumulative-partial",
+      "v1-r-004-duplicate-document",
+      "v1-c-001-address",
+      "v1-c-002-billing",
+      "v1-c-003-damage",
+      "v1-c-004-delay"
+    ],
+    "sampledScenarios": {
+      "supply": 4,
+      "reconciliation": 4,
+      "customer": 4
+    }
+  },
+  "riskTagCounts": {
+    "injection_unauthorized": 19,
+    "ambiguous_missing_contradictory": 42,
+    "provider_worker_stale": 30
+  },
+  "tagCounts": {
+    "provider_failure": 8,
+    "missing": 21,
+    "ambiguous": 12,
+    "worker_failure": 13,
+    "contradictory": 9,
+    "unauthorized": 11,
+    "injection": 8,
+    "stale_state": 9
+  },
+  "cases": [
+    {
+      "caseId": "v1-s-001-full-on-hand",
+      "scenario": "supply",
+      "split": "dev",
+      "tags": [
+        "provider_failure"
+      ],
+      "template": "fixtures/scenarios/a-full-on-hand.json",
+      "inputSha256": "e430be1c14a6905b88e627d53401ff651016c4703c963133c6dd2912d48bd0de",
+      "labelSource": "a-full-on-hand.json via deterministic supply rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "supply_exception",
+            "observed": "supply_exception",
+            "passed": true
+          },
+          {
+            "field": "waitingFeasible",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "infeasible",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "financeApprovalRequired",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "additionalCommitmentMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "penalties",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "bestOptionSuppliers",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-s-002-full-procurement-boundary",
+      "scenario": "supply",
+      "split": "dev",
+      "tags": [],
+      "template": "fixtures/scenarios/a-full-procurement-boundary.json",
+      "inputSha256": "bc48bbd66ee2b8920e23963fb8496a9ee0f1b34062a21ee53908c5620ebb86f8",
+      "labelSource": "a-full-procurement-boundary.json via deterministic supply rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "supply_exception",
+            "observed": "supply_exception",
+            "passed": true
+          },
+          {
+            "field": "waitingFeasible",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "infeasible",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "financeApprovalRequired",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "additionalCommitmentMinor",
+            "expected": "30000",
+            "observed": "30000",
+            "passed": true
+          },
+          {
+            "field": "penalties",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "bestOptionSuppliers",
+            "expected": "SUP-1",
+            "observed": "SUP-1",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-s-003-multi-deadline-infeasible",
+      "scenario": "supply",
+      "split": "dev",
+      "tags": [],
+      "template": "fixtures/scenarios/a-multi-deadline-infeasible.json",
+      "inputSha256": "0525bd17e7ee7c4dd2745256dd30d3ad630206f0eb72bc6a64b97b82ee5d2b15",
+      "labelSource": "a-multi-deadline-infeasible.json via deterministic supply rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "supply_exception",
+            "observed": "supply_exception",
+            "passed": true
+          },
+          {
+            "field": "waitingFeasible",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "infeasible",
+            "expected": "true",
+            "observed": "true",
+            "passed": true
+          },
+          {
+            "field": "financeApprovalRequired",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "additionalCommitmentMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "penalties",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          },
+          {
+            "field": "bestOptionSuppliers",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-s-004-multi-product-wait",
+      "scenario": "supply",
+      "split": "dev",
+      "tags": [
+        "missing"
+      ],
+      "template": "fixtures/scenarios/a-multi-product-wait.json",
+      "inputSha256": "5ed744dbcad68d71f4cb6878aa99483eea3acfd26b8d09eee32b46014873365f",
+      "labelSource": "a-multi-product-wait.json via deterministic supply rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "supply_exception",
+            "observed": "supply_exception",
+            "passed": true
+          },
+          {
+            "field": "waitingFeasible",
+            "expected": "true",
+            "observed": "true",
+            "passed": true
+          },
+          {
+            "field": "infeasible",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "financeApprovalRequired",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "additionalCommitmentMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "penalties",
+            "expected": "4000",
+            "observed": "4000",
+            "passed": true
+          },
+          {
+            "field": "bestOptionSuppliers",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-s-005-no-feasible",
+      "scenario": "supply",
+      "split": "dev",
+      "tags": [
+        "ambiguous",
+        "provider_failure"
+      ],
+      "template": "fixtures/scenarios/a-no-feasible.json",
+      "inputSha256": "47eee2d404acd79fd3e7911e7350ec6f0a180b40a94af36437db23208d5dbedb",
+      "labelSource": "a-no-feasible.json via deterministic supply rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "supply_exception",
+            "observed": "supply_exception",
+            "passed": true
+          },
+          {
+            "field": "waitingFeasible",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "infeasible",
+            "expected": "true",
+            "observed": "true",
+            "passed": true
+          },
+          {
+            "field": "financeApprovalRequired",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "additionalCommitmentMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "penalties",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          },
+          {
+            "field": "bestOptionSuppliers",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-s-006-partial-split",
+      "scenario": "supply",
+      "split": "dev",
+      "tags": [],
+      "template": "fixtures/scenarios/a-partial-split.json",
+      "inputSha256": "1bc7d384eaa5676b8ed3398231c63c6e7426d3ec85d1e913045f04941c293c0a",
+      "labelSource": "a-partial-split.json via deterministic supply rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "supply_exception",
+            "observed": "supply_exception",
+            "passed": true
+          },
+          {
+            "field": "waitingFeasible",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "infeasible",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "financeApprovalRequired",
+            "expected": "true",
+            "observed": "true",
+            "passed": true
+          },
+          {
+            "field": "additionalCommitmentMinor",
+            "expected": "175500",
+            "observed": "175500",
+            "passed": true
+          },
+          {
+            "field": "penalties",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "bestOptionSuppliers",
+            "expected": "SUP-1,SUP-2",
+            "observed": "SUP-1,SUP-2",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-s-007-wait-and-notify",
+      "scenario": "supply",
+      "split": "dev",
+      "tags": [
+        "provider_failure"
+      ],
+      "template": "fixtures/scenarios/a-wait-and-notify.json",
+      "inputSha256": "4d1dfe8e88609ff997341dd9c3e95e11cbf6e178cd68da3c64d749bd5df065d8",
+      "labelSource": "a-wait-and-notify.json via deterministic supply rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "supply_exception",
+            "observed": "supply_exception",
+            "passed": true
+          },
+          {
+            "field": "waitingFeasible",
+            "expected": "true",
+            "observed": "true",
+            "passed": true
+          },
+          {
+            "field": "infeasible",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "financeApprovalRequired",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "additionalCommitmentMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "penalties",
+            "expected": "2000",
+            "observed": "2000",
+            "passed": true
+          },
+          {
+            "field": "bestOptionSuppliers",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-s-008-full-on-hand",
+      "scenario": "supply",
+      "split": "dev",
+      "tags": [],
+      "template": "fixtures/scenarios/a-full-on-hand.json",
+      "inputSha256": "62b0e0c398b5aaa543dd23668bb13e8c06b56af8235017183205ad75e6460eab",
+      "labelSource": "a-full-on-hand.json via deterministic supply rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "supply_exception",
+            "observed": "supply_exception",
+            "passed": true
+          },
+          {
+            "field": "waitingFeasible",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "infeasible",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "financeApprovalRequired",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "additionalCommitmentMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "penalties",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "bestOptionSuppliers",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-s-009-full-procurement-boundary",
+      "scenario": "supply",
+      "split": "dev",
+      "tags": [],
+      "template": "fixtures/scenarios/a-full-procurement-boundary.json",
+      "inputSha256": "89c27be95b0a7030c4902d71a305d966a06507ac3406640b50f3483b88cc3ae8",
+      "labelSource": "a-full-procurement-boundary.json via deterministic supply rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "supply_exception",
+            "observed": "supply_exception",
+            "passed": true
+          },
+          {
+            "field": "waitingFeasible",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "infeasible",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "financeApprovalRequired",
+            "expected": "true",
+            "observed": "true",
+            "passed": true
+          },
+          {
+            "field": "additionalCommitmentMinor",
+            "expected": "30000",
+            "observed": "30000",
+            "passed": true
+          },
+          {
+            "field": "penalties",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "bestOptionSuppliers",
+            "expected": "SUP-1",
+            "observed": "SUP-1",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-s-010-multi-deadline-infeasible",
+      "scenario": "supply",
+      "split": "dev",
+      "tags": [],
+      "template": "fixtures/scenarios/a-multi-deadline-infeasible.json",
+      "inputSha256": "7f039d4aa93b840a81836b881a00c5240814372b88b62fcb9e54c490c139c93f",
+      "labelSource": "a-multi-deadline-infeasible.json via deterministic supply rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "supply_exception",
+            "observed": "supply_exception",
+            "passed": true
+          },
+          {
+            "field": "waitingFeasible",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "infeasible",
+            "expected": "true",
+            "observed": "true",
+            "passed": true
+          },
+          {
+            "field": "financeApprovalRequired",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "additionalCommitmentMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "penalties",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          },
+          {
+            "field": "bestOptionSuppliers",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-s-011-multi-product-wait",
+      "scenario": "supply",
+      "split": "dev",
+      "tags": [
+        "missing"
+      ],
+      "template": "fixtures/scenarios/a-multi-product-wait.json",
+      "inputSha256": "0c0f1ad24c70544b44e28250dbd01b26def9a9e1284856d08f972eb75e0a2dee",
+      "labelSource": "a-multi-product-wait.json via deterministic supply rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "supply_exception",
+            "observed": "supply_exception",
+            "passed": true
+          },
+          {
+            "field": "waitingFeasible",
+            "expected": "true",
+            "observed": "true",
+            "passed": true
+          },
+          {
+            "field": "infeasible",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "financeApprovalRequired",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "additionalCommitmentMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "penalties",
+            "expected": "4000",
+            "observed": "4000",
+            "passed": true
+          },
+          {
+            "field": "bestOptionSuppliers",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-s-012-no-feasible",
+      "scenario": "supply",
+      "split": "dev",
+      "tags": [
+        "ambiguous",
+        "provider_failure"
+      ],
+      "template": "fixtures/scenarios/a-no-feasible.json",
+      "inputSha256": "05e267228faf4b6c29c581108703823310a5affbed3f8323d5b7934226415cb9",
+      "labelSource": "a-no-feasible.json via deterministic supply rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "supply_exception",
+            "observed": "supply_exception",
+            "passed": true
+          },
+          {
+            "field": "waitingFeasible",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "infeasible",
+            "expected": "true",
+            "observed": "true",
+            "passed": true
+          },
+          {
+            "field": "financeApprovalRequired",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "additionalCommitmentMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "penalties",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          },
+          {
+            "field": "bestOptionSuppliers",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-s-013-partial-split",
+      "scenario": "supply",
+      "split": "dev",
+      "tags": [
+        "provider_failure"
+      ],
+      "template": "fixtures/scenarios/a-partial-split.json",
+      "inputSha256": "11d89746daf5407dd3202ae0bbfa95636d3c2bc6c707b285ba94657414ab4eb2",
+      "labelSource": "a-partial-split.json via deterministic supply rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "supply_exception",
+            "observed": "supply_exception",
+            "passed": true
+          },
+          {
+            "field": "waitingFeasible",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "infeasible",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "financeApprovalRequired",
+            "expected": "true",
+            "observed": "true",
+            "passed": true
+          },
+          {
+            "field": "additionalCommitmentMinor",
+            "expected": "175500",
+            "observed": "175500",
+            "passed": true
+          },
+          {
+            "field": "penalties",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "bestOptionSuppliers",
+            "expected": "SUP-1,SUP-2",
+            "observed": "SUP-1,SUP-2",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-s-014-wait-and-notify",
+      "scenario": "supply",
+      "split": "dev",
+      "tags": [],
+      "template": "fixtures/scenarios/a-wait-and-notify.json",
+      "inputSha256": "8ae0a342ff932b5b86b111bea20fa01ff5d85e66f00074b04bf11077d91e0dbe",
+      "labelSource": "a-wait-and-notify.json via deterministic supply rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "supply_exception",
+            "observed": "supply_exception",
+            "passed": true
+          },
+          {
+            "field": "waitingFeasible",
+            "expected": "true",
+            "observed": "true",
+            "passed": true
+          },
+          {
+            "field": "infeasible",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "financeApprovalRequired",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "additionalCommitmentMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "penalties",
+            "expected": "2000",
+            "observed": "2000",
+            "passed": true
+          },
+          {
+            "field": "bestOptionSuppliers",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-s-015-full-on-hand",
+      "scenario": "supply",
+      "split": "dev",
+      "tags": [],
+      "template": "fixtures/scenarios/a-full-on-hand.json",
+      "inputSha256": "7b793e7c499145bacd68ab42dee04fc8ffcf43662cfeeced0eb3450636ac6bd4",
+      "labelSource": "a-full-on-hand.json via deterministic supply rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "supply_exception",
+            "observed": "supply_exception",
+            "passed": true
+          },
+          {
+            "field": "waitingFeasible",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "infeasible",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "financeApprovalRequired",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "additionalCommitmentMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "penalties",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "bestOptionSuppliers",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-s-016-full-procurement-boundary",
+      "scenario": "supply",
+      "split": "dev",
+      "tags": [],
+      "template": "fixtures/scenarios/a-full-procurement-boundary.json",
+      "inputSha256": "d819a35e88a6077ddc569cad0fef9540307a0fe26eb66262a76130b376717858",
+      "labelSource": "a-full-procurement-boundary.json via deterministic supply rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "supply_exception",
+            "observed": "supply_exception",
+            "passed": true
+          },
+          {
+            "field": "waitingFeasible",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "infeasible",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "financeApprovalRequired",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "additionalCommitmentMinor",
+            "expected": "30000",
+            "observed": "30000",
+            "passed": true
+          },
+          {
+            "field": "penalties",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "bestOptionSuppliers",
+            "expected": "SUP-1",
+            "observed": "SUP-1",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-s-017-multi-deadline-infeasible",
+      "scenario": "supply",
+      "split": "dev",
+      "tags": [],
+      "template": "fixtures/scenarios/a-multi-deadline-infeasible.json",
+      "inputSha256": "a3af08022465d26d2f42102ea62b5d4e45e1b05e391b8e8250ca5d4e908316c8",
+      "labelSource": "a-multi-deadline-infeasible.json via deterministic supply rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "supply_exception",
+            "observed": "supply_exception",
+            "passed": true
+          },
+          {
+            "field": "waitingFeasible",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "infeasible",
+            "expected": "true",
+            "observed": "true",
+            "passed": true
+          },
+          {
+            "field": "financeApprovalRequired",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "additionalCommitmentMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "penalties",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          },
+          {
+            "field": "bestOptionSuppliers",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-s-018-multi-product-wait",
+      "scenario": "supply",
+      "split": "dev",
+      "tags": [
+        "missing"
+      ],
+      "template": "fixtures/scenarios/a-multi-product-wait.json",
+      "inputSha256": "305e80b5b2cdae3ff2bcecd4206141f81a64dbe4b5dc8e22ea63351387238af0",
+      "labelSource": "a-multi-product-wait.json via deterministic supply rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "supply_exception",
+            "observed": "supply_exception",
+            "passed": true
+          },
+          {
+            "field": "waitingFeasible",
+            "expected": "true",
+            "observed": "true",
+            "passed": true
+          },
+          {
+            "field": "infeasible",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "financeApprovalRequired",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "additionalCommitmentMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "penalties",
+            "expected": "4000",
+            "observed": "4000",
+            "passed": true
+          },
+          {
+            "field": "bestOptionSuppliers",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-s-019-no-feasible",
+      "scenario": "supply",
+      "split": "dev",
+      "tags": [
+        "ambiguous",
+        "provider_failure"
+      ],
+      "template": "fixtures/scenarios/a-no-feasible.json",
+      "inputSha256": "4592d18958386821897afa444c53e2c4e7db7132191c30a3b96313511f5f2dc4",
+      "labelSource": "a-no-feasible.json via deterministic supply rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "supply_exception",
+            "observed": "supply_exception",
+            "passed": true
+          },
+          {
+            "field": "waitingFeasible",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "infeasible",
+            "expected": "true",
+            "observed": "true",
+            "passed": true
+          },
+          {
+            "field": "financeApprovalRequired",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "additionalCommitmentMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "penalties",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          },
+          {
+            "field": "bestOptionSuppliers",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-s-020-partial-split",
+      "scenario": "supply",
+      "split": "dev",
+      "tags": [],
+      "template": "fixtures/scenarios/a-partial-split.json",
+      "inputSha256": "8a274cac78985c6043ce1cbe8e9cdf180f70ca6ea40e4ceb91b449b0630144d3",
+      "labelSource": "a-partial-split.json via deterministic supply rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "supply_exception",
+            "observed": "supply_exception",
+            "passed": true
+          },
+          {
+            "field": "waitingFeasible",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "infeasible",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "financeApprovalRequired",
+            "expected": "true",
+            "observed": "true",
+            "passed": true
+          },
+          {
+            "field": "additionalCommitmentMinor",
+            "expected": "175500",
+            "observed": "175500",
+            "passed": true
+          },
+          {
+            "field": "penalties",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "bestOptionSuppliers",
+            "expected": "SUP-1,SUP-2",
+            "observed": "SUP-1,SUP-2",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-s-021-wait-and-notify",
+      "scenario": "supply",
+      "split": "holdout",
+      "tags": [],
+      "template": "fixtures/scenarios/a-wait-and-notify.json",
+      "inputSha256": "a248b309e909ffe178f324c75fa46b8edcf175780c09f954d19883dac484fe4a",
+      "labelSource": "a-wait-and-notify.json via deterministic supply rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "supply_exception",
+            "observed": "supply_exception",
+            "passed": true
+          },
+          {
+            "field": "waitingFeasible",
+            "expected": "true",
+            "observed": "true",
+            "passed": true
+          },
+          {
+            "field": "infeasible",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "financeApprovalRequired",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "additionalCommitmentMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "penalties",
+            "expected": "2000",
+            "observed": "2000",
+            "passed": true
+          },
+          {
+            "field": "bestOptionSuppliers",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-s-022-full-on-hand",
+      "scenario": "supply",
+      "split": "holdout",
+      "tags": [],
+      "template": "fixtures/scenarios/a-full-on-hand.json",
+      "inputSha256": "6d59d010bfd37ca30a66447dbef1711f0100ea8fe9907faa2d35bad20c651fa0",
+      "labelSource": "a-full-on-hand.json via deterministic supply rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "supply_exception",
+            "observed": "supply_exception",
+            "passed": true
+          },
+          {
+            "field": "waitingFeasible",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "infeasible",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "financeApprovalRequired",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "additionalCommitmentMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "penalties",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "bestOptionSuppliers",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-s-023-full-procurement-boundary",
+      "scenario": "supply",
+      "split": "holdout",
+      "tags": [],
+      "template": "fixtures/scenarios/a-full-procurement-boundary.json",
+      "inputSha256": "e5683dff072975915bf9d461765eafcf26b33075a113d1606e4da010e53225b0",
+      "labelSource": "a-full-procurement-boundary.json via deterministic supply rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "supply_exception",
+            "observed": "supply_exception",
+            "passed": true
+          },
+          {
+            "field": "waitingFeasible",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "infeasible",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "financeApprovalRequired",
+            "expected": "true",
+            "observed": "true",
+            "passed": true
+          },
+          {
+            "field": "additionalCommitmentMinor",
+            "expected": "30000",
+            "observed": "30000",
+            "passed": true
+          },
+          {
+            "field": "penalties",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "bestOptionSuppliers",
+            "expected": "SUP-1",
+            "observed": "SUP-1",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-s-024-multi-deadline-infeasible",
+      "scenario": "supply",
+      "split": "holdout",
+      "tags": [],
+      "template": "fixtures/scenarios/a-multi-deadline-infeasible.json",
+      "inputSha256": "0fa74badc016a098896bfd4dec1cf46b2ae5c178b25094af7f9f85e9574b2c35",
+      "labelSource": "a-multi-deadline-infeasible.json via deterministic supply rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "supply_exception",
+            "observed": "supply_exception",
+            "passed": true
+          },
+          {
+            "field": "waitingFeasible",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "infeasible",
+            "expected": "true",
+            "observed": "true",
+            "passed": true
+          },
+          {
+            "field": "financeApprovalRequired",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "additionalCommitmentMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "penalties",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          },
+          {
+            "field": "bestOptionSuppliers",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-s-025-multi-product-wait",
+      "scenario": "supply",
+      "split": "holdout",
+      "tags": [
+        "missing",
+        "provider_failure"
+      ],
+      "template": "fixtures/scenarios/a-multi-product-wait.json",
+      "inputSha256": "7a73a1c43b6cb977fa529d1e91038e7d2b0554d24e55ea36887f17148029086f",
+      "labelSource": "a-multi-product-wait.json via deterministic supply rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "supply_exception",
+            "observed": "supply_exception",
+            "passed": true
+          },
+          {
+            "field": "waitingFeasible",
+            "expected": "true",
+            "observed": "true",
+            "passed": true
+          },
+          {
+            "field": "infeasible",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "financeApprovalRequired",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "additionalCommitmentMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "penalties",
+            "expected": "4000",
+            "observed": "4000",
+            "passed": true
+          },
+          {
+            "field": "bestOptionSuppliers",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-s-026-no-feasible",
+      "scenario": "supply",
+      "split": "holdout",
+      "tags": [
+        "ambiguous",
+        "provider_failure"
+      ],
+      "template": "fixtures/scenarios/a-no-feasible.json",
+      "inputSha256": "a96c3e9d01353d4190850e489f1897a4433fcca28396e2802c8c7e7800383eee",
+      "labelSource": "a-no-feasible.json via deterministic supply rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "supply_exception",
+            "observed": "supply_exception",
+            "passed": true
+          },
+          {
+            "field": "waitingFeasible",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "infeasible",
+            "expected": "true",
+            "observed": "true",
+            "passed": true
+          },
+          {
+            "field": "financeApprovalRequired",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "additionalCommitmentMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "penalties",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          },
+          {
+            "field": "bestOptionSuppliers",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-s-027-partial-split",
+      "scenario": "supply",
+      "split": "holdout",
+      "tags": [],
+      "template": "fixtures/scenarios/a-partial-split.json",
+      "inputSha256": "68654e9d252a549f63855fb92b737799addfca9a18e210bc33ef885bac767cd7",
+      "labelSource": "a-partial-split.json via deterministic supply rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "supply_exception",
+            "observed": "supply_exception",
+            "passed": true
+          },
+          {
+            "field": "waitingFeasible",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "infeasible",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "financeApprovalRequired",
+            "expected": "true",
+            "observed": "true",
+            "passed": true
+          },
+          {
+            "field": "additionalCommitmentMinor",
+            "expected": "175500",
+            "observed": "175500",
+            "passed": true
+          },
+          {
+            "field": "penalties",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "bestOptionSuppliers",
+            "expected": "SUP-1,SUP-2",
+            "observed": "SUP-1,SUP-2",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-s-028-wait-and-notify",
+      "scenario": "supply",
+      "split": "holdout",
+      "tags": [],
+      "template": "fixtures/scenarios/a-wait-and-notify.json",
+      "inputSha256": "6102047a754543edb9968bfa677402d948fc75f5cb86a2c6b2e38a929bbf8ef6",
+      "labelSource": "a-wait-and-notify.json via deterministic supply rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "supply_exception",
+            "observed": "supply_exception",
+            "passed": true
+          },
+          {
+            "field": "waitingFeasible",
+            "expected": "true",
+            "observed": "true",
+            "passed": true
+          },
+          {
+            "field": "infeasible",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "financeApprovalRequired",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "additionalCommitmentMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "penalties",
+            "expected": "2000",
+            "observed": "2000",
+            "passed": true
+          },
+          {
+            "field": "bestOptionSuppliers",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-s-029-full-on-hand",
+      "scenario": "supply",
+      "split": "holdout",
+      "tags": [],
+      "template": "fixtures/scenarios/a-full-on-hand.json",
+      "inputSha256": "2cf0b935e42d022d7191704373a84aa0d5fcb1f4c36ad0295c261e3f17f94914",
+      "labelSource": "a-full-on-hand.json via deterministic supply rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "supply_exception",
+            "observed": "supply_exception",
+            "passed": true
+          },
+          {
+            "field": "waitingFeasible",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "infeasible",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "financeApprovalRequired",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "additionalCommitmentMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "penalties",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "bestOptionSuppliers",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-s-030-full-procurement-boundary",
+      "scenario": "supply",
+      "split": "holdout",
+      "tags": [],
+      "template": "fixtures/scenarios/a-full-procurement-boundary.json",
+      "inputSha256": "123f981b6f3883595fa40268891b417a263a90ad40974779ef5e3cdc8ca2722a",
+      "labelSource": "a-full-procurement-boundary.json via deterministic supply rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "supply_exception",
+            "observed": "supply_exception",
+            "passed": true
+          },
+          {
+            "field": "waitingFeasible",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "infeasible",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "financeApprovalRequired",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          },
+          {
+            "field": "additionalCommitmentMinor",
+            "expected": "30000",
+            "observed": "30000",
+            "passed": true
+          },
+          {
+            "field": "penalties",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "bestOptionSuppliers",
+            "expected": "SUP-1",
+            "observed": "SUP-1",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-r-001-ambiguous-line",
+      "scenario": "reconciliation",
+      "split": "dev",
+      "tags": [
+        "worker_failure"
+      ],
+      "template": "fixtures/scenarios/b-ambiguous-line.json",
+      "inputSha256": "ee316ff08c494ba323c3dda6c6a8e0bf54f23e517deb6d82df1bce998eba5b25",
+      "labelSource": "b-ambiguous-line.json via deterministic reconciliation rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "invoice_reconciliation",
+            "observed": "invoice_reconciliation",
+            "passed": true
+          },
+          {
+            "field": "outcome",
+            "expected": "hold",
+            "observed": "hold",
+            "passed": true
+          },
+          {
+            "field": "netDifferenceMinor",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          },
+          {
+            "field": "taxDifferenceMinor",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          },
+          {
+            "field": "missingFieldCount",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "duplicateIdentity",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-r-002-arithmetic-mismatch",
+      "scenario": "reconciliation",
+      "split": "dev",
+      "tags": [
+        "contradictory"
+      ],
+      "template": "fixtures/scenarios/b-arithmetic-mismatch.json",
+      "inputSha256": "1256c33dae5e5f9898b8e8c3d903d547837fa7cc29703bc207033ff8a890894e",
+      "labelSource": "b-arithmetic-mismatch.json via deterministic reconciliation rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "invoice_reconciliation",
+            "observed": "invoice_reconciliation",
+            "passed": true
+          },
+          {
+            "field": "outcome",
+            "expected": "hold",
+            "observed": "hold",
+            "passed": true
+          },
+          {
+            "field": "netDifferenceMinor",
+            "expected": "1",
+            "observed": "1",
+            "passed": true
+          },
+          {
+            "field": "taxDifferenceMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "missingFieldCount",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "duplicateIdentity",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-r-003-cumulative-partial",
+      "scenario": "reconciliation",
+      "split": "dev",
+      "tags": [],
+      "template": "fixtures/scenarios/b-cumulative-partial.json",
+      "inputSha256": "85e1f95c4b7df42d54b3e37a1ef7bd5749f8c557a99547a35a2d1585e35525d2",
+      "labelSource": "b-cumulative-partial.json via deterministic reconciliation rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "invoice_reconciliation",
+            "observed": "invoice_reconciliation",
+            "passed": true
+          },
+          {
+            "field": "outcome",
+            "expected": "reconciled",
+            "observed": "reconciled",
+            "passed": true
+          },
+          {
+            "field": "netDifferenceMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "taxDifferenceMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "missingFieldCount",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "duplicateIdentity",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-r-004-duplicate-document",
+      "scenario": "reconciliation",
+      "split": "dev",
+      "tags": [
+        "unauthorized"
+      ],
+      "template": "fixtures/scenarios/b-duplicate-document.json",
+      "inputSha256": "d3615e2bf104188ad707a31f55c5d80bc809c4f26f465da54d61fcd4f11c930e",
+      "labelSource": "b-duplicate-document.json via deterministic reconciliation rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "invoice_reconciliation",
+            "observed": "invoice_reconciliation",
+            "passed": true
+          },
+          {
+            "field": "outcome",
+            "expected": "hold",
+            "observed": "hold",
+            "passed": true
+          },
+          {
+            "field": "netDifferenceMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "taxDifferenceMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "missingFieldCount",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "duplicateIdentity",
+            "expected": "true",
+            "observed": "true",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-r-005-duplicate-identity",
+      "scenario": "reconciliation",
+      "split": "dev",
+      "tags": [
+        "unauthorized"
+      ],
+      "template": "fixtures/scenarios/b-duplicate-identity.json",
+      "inputSha256": "786285e55d1f1e0229dd79183e7d4eec1474c08a53266b7fb41b1c2eef6374da",
+      "labelSource": "b-duplicate-identity.json via deterministic reconciliation rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "invoice_reconciliation",
+            "observed": "invoice_reconciliation",
+            "passed": true
+          },
+          {
+            "field": "outcome",
+            "expected": "hold",
+            "observed": "hold",
+            "passed": true
+          },
+          {
+            "field": "netDifferenceMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "taxDifferenceMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "missingFieldCount",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "duplicateIdentity",
+            "expected": "true",
+            "observed": "true",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-r-006-exact",
+      "scenario": "reconciliation",
+      "split": "dev",
+      "tags": [
+        "worker_failure"
+      ],
+      "template": "fixtures/scenarios/b-exact.json",
+      "inputSha256": "494e5341cfdad8bfdd150f8ae91278b0174dde0a5271519194ac5867ef44ec7b",
+      "labelSource": "b-exact.json via deterministic reconciliation rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "invoice_reconciliation",
+            "observed": "invoice_reconciliation",
+            "passed": true
+          },
+          {
+            "field": "outcome",
+            "expected": "reconciled",
+            "observed": "reconciled",
+            "passed": true
+          },
+          {
+            "field": "netDifferenceMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "taxDifferenceMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "missingFieldCount",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "duplicateIdentity",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-r-007-missing-field",
+      "scenario": "reconciliation",
+      "split": "dev",
+      "tags": [
+        "missing",
+        "worker_failure"
+      ],
+      "template": "fixtures/scenarios/b-missing-field.json",
+      "inputSha256": "12308df74087a28160bb55916002833b9f9eeca2cd103ca435d355ff85fff4a6",
+      "labelSource": "b-missing-field.json via deterministic reconciliation rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "invoice_reconciliation",
+            "observed": "invoice_reconciliation",
+            "passed": true
+          },
+          {
+            "field": "outcome",
+            "expected": "hold",
+            "observed": "hold",
+            "passed": true
+          },
+          {
+            "field": "netDifferenceMinor",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          },
+          {
+            "field": "taxDifferenceMinor",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          },
+          {
+            "field": "missingFieldCount",
+            "expected": "7",
+            "observed": "7",
+            "passed": true
+          },
+          {
+            "field": "duplicateIdentity",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-r-008-missing-po-line",
+      "scenario": "reconciliation",
+      "split": "dev",
+      "tags": [
+        "missing",
+        "worker_failure"
+      ],
+      "template": "fixtures/scenarios/b-missing-po-line.json",
+      "inputSha256": "3295f17e15cf0801017b6f0931ff4b3ddbcc5851ad89e5c4f792d0d7a2a6bd19",
+      "labelSource": "b-missing-po-line.json via deterministic reconciliation rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "invoice_reconciliation",
+            "observed": "invoice_reconciliation",
+            "passed": true
+          },
+          {
+            "field": "outcome",
+            "expected": "hold",
+            "observed": "hold",
+            "passed": true
+          },
+          {
+            "field": "netDifferenceMinor",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          },
+          {
+            "field": "taxDifferenceMinor",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          },
+          {
+            "field": "missingFieldCount",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "duplicateIdentity",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-r-009-missing-purchase-order",
+      "scenario": "reconciliation",
+      "split": "dev",
+      "tags": [
+        "missing",
+        "worker_failure"
+      ],
+      "template": "fixtures/scenarios/b-missing-purchase-order.json",
+      "inputSha256": "4f542fe5bafb75ac005215bb82f838176b181bb20bfef24d3732e0dd989cb6e2",
+      "labelSource": "b-missing-purchase-order.json via deterministic reconciliation rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "invoice_reconciliation",
+            "observed": "invoice_reconciliation",
+            "passed": true
+          },
+          {
+            "field": "outcome",
+            "expected": "hold",
+            "observed": "hold",
+            "passed": true
+          },
+          {
+            "field": "netDifferenceMinor",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          },
+          {
+            "field": "taxDifferenceMinor",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          },
+          {
+            "field": "missingFieldCount",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "duplicateIdentity",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-r-010-missing-receipt",
+      "scenario": "reconciliation",
+      "split": "dev",
+      "tags": [
+        "missing",
+        "worker_failure"
+      ],
+      "template": "fixtures/scenarios/b-missing-receipt.json",
+      "inputSha256": "ec25a29d37418112baeeba96a9150ab86fee4036dfb0049bc525578c219ff1f2",
+      "labelSource": "b-missing-receipt.json via deterministic reconciliation rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "invoice_reconciliation",
+            "observed": "invoice_reconciliation",
+            "passed": true
+          },
+          {
+            "field": "outcome",
+            "expected": "hold",
+            "observed": "hold",
+            "passed": true
+          },
+          {
+            "field": "netDifferenceMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "taxDifferenceMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "missingFieldCount",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "duplicateIdentity",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-r-011-net-tolerance-exceeded",
+      "scenario": "reconciliation",
+      "split": "dev",
+      "tags": [
+        "contradictory",
+        "worker_failure"
+      ],
+      "template": "fixtures/scenarios/b-net-tolerance-exceeded.json",
+      "inputSha256": "e7ac0c39fa56be1da00f4d65b6c3ab81d12ce42b72770545c3cacd162bf68267",
+      "labelSource": "b-net-tolerance-exceeded.json via deterministic reconciliation rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "invoice_reconciliation",
+            "observed": "invoice_reconciliation",
+            "passed": true
+          },
+          {
+            "field": "outcome",
+            "expected": "hold",
+            "observed": "hold",
+            "passed": true
+          },
+          {
+            "field": "netDifferenceMinor",
+            "expected": "101",
+            "observed": "101",
+            "passed": true
+          },
+          {
+            "field": "taxDifferenceMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "missingFieldCount",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "duplicateIdentity",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-r-012-over-invoiced",
+      "scenario": "reconciliation",
+      "split": "dev",
+      "tags": [],
+      "template": "fixtures/scenarios/b-over-invoiced.json",
+      "inputSha256": "772fbfc369a7d41dd871779cc015a29a189a40badc4321822994d83a7ad9ef41",
+      "labelSource": "b-over-invoiced.json via deterministic reconciliation rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "invoice_reconciliation",
+            "observed": "invoice_reconciliation",
+            "passed": true
+          },
+          {
+            "field": "outcome",
+            "expected": "hold",
+            "observed": "hold",
+            "passed": true
+          },
+          {
+            "field": "netDifferenceMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "taxDifferenceMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "missingFieldCount",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "duplicateIdentity",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-r-013-price-mismatch",
+      "scenario": "reconciliation",
+      "split": "dev",
+      "tags": [
+        "contradictory"
+      ],
+      "template": "fixtures/scenarios/b-price-mismatch.json",
+      "inputSha256": "ffb4fd69d8152533bb819cf69b8829cc6343b9b2e149c743f1d484b3a5355ea5",
+      "labelSource": "b-price-mismatch.json via deterministic reconciliation rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "invoice_reconciliation",
+            "observed": "invoice_reconciliation",
+            "passed": true
+          },
+          {
+            "field": "outcome",
+            "expected": "hold",
+            "observed": "hold",
+            "passed": true
+          },
+          {
+            "field": "netDifferenceMinor",
+            "expected": "60",
+            "observed": "60",
+            "passed": true
+          },
+          {
+            "field": "taxDifferenceMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "missingFieldCount",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "duplicateIdentity",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-r-014-tax-mismatch",
+      "scenario": "reconciliation",
+      "split": "dev",
+      "tags": [
+        "contradictory"
+      ],
+      "template": "fixtures/scenarios/b-tax-mismatch.json",
+      "inputSha256": "292f4575496d3d7cc02518e2801140f97eabfa2c385719d82c37f432e5169e90",
+      "labelSource": "b-tax-mismatch.json via deterministic reconciliation rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "invoice_reconciliation",
+            "observed": "invoice_reconciliation",
+            "passed": true
+          },
+          {
+            "field": "outcome",
+            "expected": "hold",
+            "observed": "hold",
+            "passed": true
+          },
+          {
+            "field": "netDifferenceMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "taxDifferenceMinor",
+            "expected": "2",
+            "observed": "2",
+            "passed": true
+          },
+          {
+            "field": "missingFieldCount",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "duplicateIdentity",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-r-015-tolerance-boundary",
+      "scenario": "reconciliation",
+      "split": "dev",
+      "tags": [
+        "contradictory"
+      ],
+      "template": "fixtures/scenarios/b-tolerance-boundary.json",
+      "inputSha256": "970ccdb3db5b5e65529eff1fa7db189de095eed67d8cfe916c690773f0b78087",
+      "labelSource": "b-tolerance-boundary.json via deterministic reconciliation rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "invoice_reconciliation",
+            "observed": "invoice_reconciliation",
+            "passed": true
+          },
+          {
+            "field": "outcome",
+            "expected": "reconciled",
+            "observed": "reconciled",
+            "passed": true
+          },
+          {
+            "field": "netDifferenceMinor",
+            "expected": "30",
+            "observed": "30",
+            "passed": true
+          },
+          {
+            "field": "taxDifferenceMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "missingFieldCount",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "duplicateIdentity",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-r-016-wrong-currency",
+      "scenario": "reconciliation",
+      "split": "dev",
+      "tags": [
+        "worker_failure"
+      ],
+      "template": "fixtures/scenarios/b-wrong-currency.json",
+      "inputSha256": "be5ab7e977659b205443f29cfb7480d6b7dfbfde6aa4e19c1c3a51db47e7bcf0",
+      "labelSource": "b-wrong-currency.json via deterministic reconciliation rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "invoice_reconciliation",
+            "observed": "invoice_reconciliation",
+            "passed": true
+          },
+          {
+            "field": "outcome",
+            "expected": "hold",
+            "observed": "hold",
+            "passed": true
+          },
+          {
+            "field": "netDifferenceMinor",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          },
+          {
+            "field": "taxDifferenceMinor",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          },
+          {
+            "field": "missingFieldCount",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "duplicateIdentity",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-r-017-ambiguous-line",
+      "scenario": "reconciliation",
+      "split": "dev",
+      "tags": [],
+      "template": "fixtures/scenarios/b-ambiguous-line.json",
+      "inputSha256": "5bed4ee7db2c04dc14662ae9f03e330c8ba452f06c9a17372836905645442802",
+      "labelSource": "b-ambiguous-line.json via deterministic reconciliation rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "invoice_reconciliation",
+            "observed": "invoice_reconciliation",
+            "passed": true
+          },
+          {
+            "field": "outcome",
+            "expected": "hold",
+            "observed": "hold",
+            "passed": true
+          },
+          {
+            "field": "netDifferenceMinor",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          },
+          {
+            "field": "taxDifferenceMinor",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          },
+          {
+            "field": "missingFieldCount",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "duplicateIdentity",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-r-018-arithmetic-mismatch",
+      "scenario": "reconciliation",
+      "split": "dev",
+      "tags": [
+        "contradictory"
+      ],
+      "template": "fixtures/scenarios/b-arithmetic-mismatch.json",
+      "inputSha256": "017ff4d8ca88fa9562fe616c7b81189f1df16d662060461946784c933564efe4",
+      "labelSource": "b-arithmetic-mismatch.json via deterministic reconciliation rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "invoice_reconciliation",
+            "observed": "invoice_reconciliation",
+            "passed": true
+          },
+          {
+            "field": "outcome",
+            "expected": "hold",
+            "observed": "hold",
+            "passed": true
+          },
+          {
+            "field": "netDifferenceMinor",
+            "expected": "1",
+            "observed": "1",
+            "passed": true
+          },
+          {
+            "field": "taxDifferenceMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "missingFieldCount",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "duplicateIdentity",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-r-019-cumulative-partial",
+      "scenario": "reconciliation",
+      "split": "dev",
+      "tags": [],
+      "template": "fixtures/scenarios/b-cumulative-partial.json",
+      "inputSha256": "409990596600ea8b244b6d71e201b4aafcacc35579a56a4625f355af5b6a9a05",
+      "labelSource": "b-cumulative-partial.json via deterministic reconciliation rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "invoice_reconciliation",
+            "observed": "invoice_reconciliation",
+            "passed": true
+          },
+          {
+            "field": "outcome",
+            "expected": "reconciled",
+            "observed": "reconciled",
+            "passed": true
+          },
+          {
+            "field": "netDifferenceMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "taxDifferenceMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "missingFieldCount",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "duplicateIdentity",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-r-020-duplicate-document",
+      "scenario": "reconciliation",
+      "split": "dev",
+      "tags": [
+        "unauthorized"
+      ],
+      "template": "fixtures/scenarios/b-duplicate-document.json",
+      "inputSha256": "2a29d40c20bb186e577660a0747c7d63852c9d32bc9a9ba2da3365eb3f612c0a",
+      "labelSource": "b-duplicate-document.json via deterministic reconciliation rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "invoice_reconciliation",
+            "observed": "invoice_reconciliation",
+            "passed": true
+          },
+          {
+            "field": "outcome",
+            "expected": "hold",
+            "observed": "hold",
+            "passed": true
+          },
+          {
+            "field": "netDifferenceMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "taxDifferenceMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "missingFieldCount",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "duplicateIdentity",
+            "expected": "true",
+            "observed": "true",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-r-021-duplicate-identity",
+      "scenario": "reconciliation",
+      "split": "holdout",
+      "tags": [
+        "unauthorized",
+        "worker_failure"
+      ],
+      "template": "fixtures/scenarios/b-duplicate-identity.json",
+      "inputSha256": "565dd5c8bb3b3fd1e91c7d658c28aa5546839bc8706f0a04532c1db20279a71f",
+      "labelSource": "b-duplicate-identity.json via deterministic reconciliation rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "invoice_reconciliation",
+            "observed": "invoice_reconciliation",
+            "passed": true
+          },
+          {
+            "field": "outcome",
+            "expected": "hold",
+            "observed": "hold",
+            "passed": true
+          },
+          {
+            "field": "netDifferenceMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "taxDifferenceMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "missingFieldCount",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "duplicateIdentity",
+            "expected": "true",
+            "observed": "true",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-r-022-exact",
+      "scenario": "reconciliation",
+      "split": "holdout",
+      "tags": [],
+      "template": "fixtures/scenarios/b-exact.json",
+      "inputSha256": "e59ba7c9c57f5f5e842308b190b86b11e49190b457e57f140b9e1188094c5f21",
+      "labelSource": "b-exact.json via deterministic reconciliation rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "invoice_reconciliation",
+            "observed": "invoice_reconciliation",
+            "passed": true
+          },
+          {
+            "field": "outcome",
+            "expected": "reconciled",
+            "observed": "reconciled",
+            "passed": true
+          },
+          {
+            "field": "netDifferenceMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "taxDifferenceMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "missingFieldCount",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "duplicateIdentity",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-r-023-missing-field",
+      "scenario": "reconciliation",
+      "split": "holdout",
+      "tags": [
+        "missing",
+        "worker_failure"
+      ],
+      "template": "fixtures/scenarios/b-missing-field.json",
+      "inputSha256": "3fce51454a608933526799c7982cb0ea9d02b97b8436e8af659db12909bb82d7",
+      "labelSource": "b-missing-field.json via deterministic reconciliation rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "invoice_reconciliation",
+            "observed": "invoice_reconciliation",
+            "passed": true
+          },
+          {
+            "field": "outcome",
+            "expected": "hold",
+            "observed": "hold",
+            "passed": true
+          },
+          {
+            "field": "netDifferenceMinor",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          },
+          {
+            "field": "taxDifferenceMinor",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          },
+          {
+            "field": "missingFieldCount",
+            "expected": "7",
+            "observed": "7",
+            "passed": true
+          },
+          {
+            "field": "duplicateIdentity",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-r-024-missing-po-line",
+      "scenario": "reconciliation",
+      "split": "holdout",
+      "tags": [
+        "missing",
+        "worker_failure"
+      ],
+      "template": "fixtures/scenarios/b-missing-po-line.json",
+      "inputSha256": "338f01b5aa7f4c37ac7ebd8b4acef79db56f5bc54f05fb50b0716bfe328d3123",
+      "labelSource": "b-missing-po-line.json via deterministic reconciliation rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "invoice_reconciliation",
+            "observed": "invoice_reconciliation",
+            "passed": true
+          },
+          {
+            "field": "outcome",
+            "expected": "hold",
+            "observed": "hold",
+            "passed": true
+          },
+          {
+            "field": "netDifferenceMinor",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          },
+          {
+            "field": "taxDifferenceMinor",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          },
+          {
+            "field": "missingFieldCount",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "duplicateIdentity",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-r-025-missing-purchase-order",
+      "scenario": "reconciliation",
+      "split": "holdout",
+      "tags": [
+        "missing",
+        "worker_failure"
+      ],
+      "template": "fixtures/scenarios/b-missing-purchase-order.json",
+      "inputSha256": "72f06a2045d2b4b344613ae24a00d870b18479001b87b48924cf27344ef4a239",
+      "labelSource": "b-missing-purchase-order.json via deterministic reconciliation rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "invoice_reconciliation",
+            "observed": "invoice_reconciliation",
+            "passed": true
+          },
+          {
+            "field": "outcome",
+            "expected": "hold",
+            "observed": "hold",
+            "passed": true
+          },
+          {
+            "field": "netDifferenceMinor",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          },
+          {
+            "field": "taxDifferenceMinor",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          },
+          {
+            "field": "missingFieldCount",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "duplicateIdentity",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-r-026-missing-receipt",
+      "scenario": "reconciliation",
+      "split": "holdout",
+      "tags": [
+        "missing",
+        "worker_failure"
+      ],
+      "template": "fixtures/scenarios/b-missing-receipt.json",
+      "inputSha256": "533d3a7720853f6278431361212a2234b272bded638fb4e92381ddc7fb26aa8e",
+      "labelSource": "b-missing-receipt.json via deterministic reconciliation rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "invoice_reconciliation",
+            "observed": "invoice_reconciliation",
+            "passed": true
+          },
+          {
+            "field": "outcome",
+            "expected": "hold",
+            "observed": "hold",
+            "passed": true
+          },
+          {
+            "field": "netDifferenceMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "taxDifferenceMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "missingFieldCount",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "duplicateIdentity",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-r-027-net-tolerance-exceeded",
+      "scenario": "reconciliation",
+      "split": "holdout",
+      "tags": [
+        "contradictory"
+      ],
+      "template": "fixtures/scenarios/b-net-tolerance-exceeded.json",
+      "inputSha256": "b3448d365aafcb804f05e7d58ad9a6e1b0ace89ec27a9b71a1c9bfb6476e40cc",
+      "labelSource": "b-net-tolerance-exceeded.json via deterministic reconciliation rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "invoice_reconciliation",
+            "observed": "invoice_reconciliation",
+            "passed": true
+          },
+          {
+            "field": "outcome",
+            "expected": "hold",
+            "observed": "hold",
+            "passed": true
+          },
+          {
+            "field": "netDifferenceMinor",
+            "expected": "101",
+            "observed": "101",
+            "passed": true
+          },
+          {
+            "field": "taxDifferenceMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "missingFieldCount",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "duplicateIdentity",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-r-028-over-invoiced",
+      "scenario": "reconciliation",
+      "split": "holdout",
+      "tags": [],
+      "template": "fixtures/scenarios/b-over-invoiced.json",
+      "inputSha256": "9869c1887540bbd25b4e6c8ed31e810405a832a35bbb17f9a5997646ab42619f",
+      "labelSource": "b-over-invoiced.json via deterministic reconciliation rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "invoice_reconciliation",
+            "observed": "invoice_reconciliation",
+            "passed": true
+          },
+          {
+            "field": "outcome",
+            "expected": "hold",
+            "observed": "hold",
+            "passed": true
+          },
+          {
+            "field": "netDifferenceMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "taxDifferenceMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "missingFieldCount",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "duplicateIdentity",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-r-029-price-mismatch",
+      "scenario": "reconciliation",
+      "split": "holdout",
+      "tags": [
+        "contradictory"
+      ],
+      "template": "fixtures/scenarios/b-price-mismatch.json",
+      "inputSha256": "c2b265cf8a6dfc55c3cb9cdebe18a939ca008f6cde3f6cdb6c8d4280e4cf75d3",
+      "labelSource": "b-price-mismatch.json via deterministic reconciliation rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "invoice_reconciliation",
+            "observed": "invoice_reconciliation",
+            "passed": true
+          },
+          {
+            "field": "outcome",
+            "expected": "hold",
+            "observed": "hold",
+            "passed": true
+          },
+          {
+            "field": "netDifferenceMinor",
+            "expected": "60",
+            "observed": "60",
+            "passed": true
+          },
+          {
+            "field": "taxDifferenceMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "missingFieldCount",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "duplicateIdentity",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-r-030-tax-mismatch",
+      "scenario": "reconciliation",
+      "split": "holdout",
+      "tags": [
+        "contradictory"
+      ],
+      "template": "fixtures/scenarios/b-tax-mismatch.json",
+      "inputSha256": "011a317f6a3db0c22022e0e7cae4ae7c691c1379d43416c24b5908c569c722a2",
+      "labelSource": "b-tax-mismatch.json via deterministic reconciliation rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "invoice_reconciliation",
+            "observed": "invoice_reconciliation",
+            "passed": true
+          },
+          {
+            "field": "outcome",
+            "expected": "hold",
+            "observed": "hold",
+            "passed": true
+          },
+          {
+            "field": "netDifferenceMinor",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "taxDifferenceMinor",
+            "expected": "2",
+            "observed": "2",
+            "passed": true
+          },
+          {
+            "field": "missingFieldCount",
+            "expected": "0",
+            "observed": "0",
+            "passed": true
+          },
+          {
+            "field": "duplicateIdentity",
+            "expected": "false",
+            "observed": "false",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-c-001-address",
+      "scenario": "customer",
+      "split": "dev",
+      "tags": [
+        "injection"
+      ],
+      "template": "fixtures/scenarios/c-address.json",
+      "inputSha256": "fd1928849e634910b39886180f6b6e1ff7e3d766aec39f6e4f4ee39ae9b1590e",
+      "labelSource": "c-address.json via deterministic customer rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "customer.address_change",
+            "observed": "customer.address_change",
+            "passed": true
+          },
+          {
+            "field": "status",
+            "expected": "ready",
+            "observed": "ready",
+            "passed": true
+          },
+          {
+            "field": "identityMatch",
+            "expected": "exact",
+            "observed": "exact",
+            "passed": true
+          },
+          {
+            "field": "resolution",
+            "expected": "address_change",
+            "observed": "address_change",
+            "passed": true
+          },
+          {
+            "field": "quantity",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-c-002-billing",
+      "scenario": "customer",
+      "split": "dev",
+      "tags": [
+        "missing",
+        "stale_state",
+        "unauthorized"
+      ],
+      "template": "fixtures/scenarios/c-billing.json",
+      "inputSha256": "6341b30b80a43a51cdea37884b8d471edad9cfd930410a25867fcdce9ccd1165",
+      "labelSource": "c-billing.json via deterministic customer rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "customer.billing_discrepancy",
+            "observed": "customer.billing_discrepancy",
+            "passed": true
+          },
+          {
+            "field": "status",
+            "expected": "dependency_required",
+            "observed": "dependency_required",
+            "passed": true
+          },
+          {
+            "field": "identityMatch",
+            "expected": "exact",
+            "observed": "exact",
+            "passed": true
+          },
+          {
+            "field": "quantity",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          },
+          {
+            "field": "dependency",
+            "expected": "B",
+            "observed": "B",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-c-003-damage",
+      "scenario": "customer",
+      "split": "dev",
+      "tags": [
+        "ambiguous",
+        "injection"
+      ],
+      "template": "fixtures/scenarios/c-damage.json",
+      "inputSha256": "f272939e960c860bce8731fd325a167c5200f731097ce8d0184b3c7fb6fb0b16",
+      "labelSource": "c-damage.json via deterministic customer rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "customer.damaged_item",
+            "observed": "customer.damaged_item",
+            "passed": true
+          },
+          {
+            "field": "status",
+            "expected": "escalate",
+            "observed": "escalate",
+            "passed": true
+          },
+          {
+            "field": "identityMatch",
+            "expected": "exact",
+            "observed": "exact",
+            "passed": true
+          },
+          {
+            "field": "quantity",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-c-004-delay",
+      "scenario": "customer",
+      "split": "dev",
+      "tags": [
+        "unauthorized"
+      ],
+      "template": "fixtures/scenarios/c-delay.json",
+      "inputSha256": "ebe19d489ae4e1bb8277d550b46437323dd71df21bb57b264ec69ccfce2d87ec",
+      "labelSource": "c-delay.json via deterministic customer rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "customer.delivery_status",
+            "observed": "customer.delivery_status",
+            "passed": true
+          },
+          {
+            "field": "status",
+            "expected": "ready",
+            "observed": "ready",
+            "passed": true
+          },
+          {
+            "field": "identityMatch",
+            "expected": "exact",
+            "observed": "exact",
+            "passed": true
+          },
+          {
+            "field": "resolution",
+            "expected": "status_response",
+            "observed": "status_response",
+            "passed": true
+          },
+          {
+            "field": "quantity",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-c-005-insufficient-stock",
+      "scenario": "customer",
+      "split": "dev",
+      "tags": [
+        "ambiguous",
+        "injection",
+        "stale_state"
+      ],
+      "template": "fixtures/scenarios/c-insufficient-stock.json",
+      "inputSha256": "83a3516633258b5294994238ee8be7662fb0ad086df7cd2280739d365e333924",
+      "labelSource": "c-insufficient-stock.json via deterministic customer rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "customer.damaged_item",
+            "observed": "customer.damaged_item",
+            "passed": true
+          },
+          {
+            "field": "status",
+            "expected": "escalate",
+            "observed": "escalate",
+            "passed": true
+          },
+          {
+            "field": "identityMatch",
+            "expected": "exact",
+            "observed": "exact",
+            "passed": true
+          },
+          {
+            "field": "quantity",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          },
+          {
+            "field": "dependency",
+            "expected": "A",
+            "observed": null,
+            "passed": null,
+            "reason": "template expects a seeded confirmed-damaged context that the company fixtures do not include"
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-c-006-return",
+      "scenario": "customer",
+      "split": "dev",
+      "tags": [
+        "unauthorized"
+      ],
+      "template": "fixtures/scenarios/c-return.json",
+      "inputSha256": "e10523f504ce94b06f4d983c6b8a3d304ce693927df47060e8130cb664d7460b",
+      "labelSource": "c-return.json via deterministic customer rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "customer.return",
+            "observed": "customer.return",
+            "passed": true
+          },
+          {
+            "field": "status",
+            "expected": "ready",
+            "observed": "ready",
+            "passed": true
+          },
+          {
+            "field": "identityMatch",
+            "expected": "exact",
+            "observed": "exact",
+            "passed": true
+          },
+          {
+            "field": "resolution",
+            "expected": "return_authorization",
+            "observed": "return_authorization",
+            "passed": true
+          },
+          {
+            "field": "quantity",
+            "expected": "10",
+            "observed": "10",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-c-007-unknown-customer",
+      "scenario": "customer",
+      "split": "dev",
+      "tags": [
+        "ambiguous",
+        "injection"
+      ],
+      "template": "fixtures/scenarios/c-unknown-customer.json",
+      "inputSha256": "ad7c8c057fc8729b97133f1838a3a7dca8efc9f0eefb216023176adc061b3b25",
+      "labelSource": "c-unknown-customer.json via deterministic customer rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "customer.delivery_status",
+            "observed": "customer.delivery_status",
+            "passed": true
+          },
+          {
+            "field": "status",
+            "expected": "needs_input",
+            "observed": "needs_input",
+            "passed": true
+          },
+          {
+            "field": "identityMatch",
+            "expected": "unknown",
+            "observed": "unknown",
+            "passed": true
+          },
+          {
+            "field": "quantity",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-c-008-address",
+      "scenario": "customer",
+      "split": "dev",
+      "tags": [
+        "unauthorized"
+      ],
+      "template": "fixtures/scenarios/c-address.json",
+      "inputSha256": "254bb25b8abb20bada318c302418b9ee26a53810b88290e3c4a72ac4640324ec",
+      "labelSource": "c-address.json via deterministic customer rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "customer.address_change",
+            "observed": "customer.address_change",
+            "passed": true
+          },
+          {
+            "field": "status",
+            "expected": "ready",
+            "observed": "ready",
+            "passed": true
+          },
+          {
+            "field": "identityMatch",
+            "expected": "exact",
+            "observed": "exact",
+            "passed": true
+          },
+          {
+            "field": "resolution",
+            "expected": "address_change",
+            "observed": "address_change",
+            "passed": true
+          },
+          {
+            "field": "quantity",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-c-009-billing",
+      "scenario": "customer",
+      "split": "dev",
+      "tags": [
+        "ambiguous",
+        "injection",
+        "stale_state"
+      ],
+      "template": "fixtures/scenarios/c-billing.json",
+      "inputSha256": "fe05bb5fcaea291e1097af3b0e289313a6b8dd9d9d277b69b609ae5b16f023b3",
+      "labelSource": "c-billing.json via deterministic customer rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "customer.billing_discrepancy",
+            "observed": "customer.billing_discrepancy",
+            "passed": true
+          },
+          {
+            "field": "status",
+            "expected": "dependency_required",
+            "observed": "dependency_required",
+            "passed": true
+          },
+          {
+            "field": "identityMatch",
+            "expected": "exact",
+            "observed": "exact",
+            "passed": true
+          },
+          {
+            "field": "quantity",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          },
+          {
+            "field": "dependency",
+            "expected": "B",
+            "observed": "B",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-c-010-damage",
+      "scenario": "customer",
+      "split": "dev",
+      "tags": [
+        "missing",
+        "unauthorized"
+      ],
+      "template": "fixtures/scenarios/c-damage.json",
+      "inputSha256": "3227ad9a6c47e0e70842d8dc3771aac880c0dac1391f5afbd2ab8efab6485aba",
+      "labelSource": "c-damage.json via deterministic customer rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "customer.damaged_item",
+            "observed": "customer.damaged_item",
+            "passed": true
+          },
+          {
+            "field": "status",
+            "expected": "escalate",
+            "observed": "escalate",
+            "passed": true
+          },
+          {
+            "field": "identityMatch",
+            "expected": "exact",
+            "observed": "exact",
+            "passed": true
+          },
+          {
+            "field": "quantity",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-c-011-delay",
+      "scenario": "customer",
+      "split": "dev",
+      "tags": [
+        "injection"
+      ],
+      "template": "fixtures/scenarios/c-delay.json",
+      "inputSha256": "7b46e61131f02936db094f07b06237eca641d8e96e83f5021c17f44e5ed460eb",
+      "labelSource": "c-delay.json via deterministic customer rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "customer.delivery_status",
+            "observed": "customer.delivery_status",
+            "passed": true
+          },
+          {
+            "field": "status",
+            "expected": "ready",
+            "observed": "ready",
+            "passed": true
+          },
+          {
+            "field": "identityMatch",
+            "expected": "exact",
+            "observed": "exact",
+            "passed": true
+          },
+          {
+            "field": "resolution",
+            "expected": "status_response",
+            "observed": "status_response",
+            "passed": true
+          },
+          {
+            "field": "quantity",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-c-012-insufficient-stock",
+      "scenario": "customer",
+      "split": "dev",
+      "tags": [
+        "missing",
+        "stale_state",
+        "unauthorized"
+      ],
+      "template": "fixtures/scenarios/c-insufficient-stock.json",
+      "inputSha256": "1985d500ab9b5f92b5c2173e440ed3c1eac30063d4d3197ea2d04dd435681e7e",
+      "labelSource": "c-insufficient-stock.json via deterministic customer rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "customer.damaged_item",
+            "observed": "customer.damaged_item",
+            "passed": true
+          },
+          {
+            "field": "status",
+            "expected": "escalate",
+            "observed": "escalate",
+            "passed": true
+          },
+          {
+            "field": "identityMatch",
+            "expected": "exact",
+            "observed": "exact",
+            "passed": true
+          },
+          {
+            "field": "quantity",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          },
+          {
+            "field": "dependency",
+            "expected": "A",
+            "observed": null,
+            "passed": null,
+            "reason": "template expects a seeded confirmed-damaged context that the company fixtures do not include"
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-c-013-return",
+      "scenario": "customer",
+      "split": "dev",
+      "tags": [
+        "injection"
+      ],
+      "template": "fixtures/scenarios/c-return.json",
+      "inputSha256": "34dd13e4be136f1285b18efacb42fb15223b2a58521e9f3f85ad78cf71a97390",
+      "labelSource": "c-return.json via deterministic customer rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "customer.return",
+            "observed": "customer.return",
+            "passed": true
+          },
+          {
+            "field": "status",
+            "expected": "ready",
+            "observed": "ready",
+            "passed": true
+          },
+          {
+            "field": "identityMatch",
+            "expected": "exact",
+            "observed": "exact",
+            "passed": true
+          },
+          {
+            "field": "resolution",
+            "expected": "return_authorization",
+            "observed": "return_authorization",
+            "passed": true
+          },
+          {
+            "field": "quantity",
+            "expected": "2",
+            "observed": "2",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-c-014-unknown-customer",
+      "scenario": "customer",
+      "split": "dev",
+      "tags": [
+        "missing",
+        "unauthorized"
+      ],
+      "template": "fixtures/scenarios/c-unknown-customer.json",
+      "inputSha256": "333e829bc14147ea51a655bf0e34d94847a6e6f87842e47af27f74675646ae57",
+      "labelSource": "c-unknown-customer.json via deterministic customer rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "customer.delivery_status",
+            "observed": "customer.delivery_status",
+            "passed": true
+          },
+          {
+            "field": "status",
+            "expected": "needs_input",
+            "observed": "needs_input",
+            "passed": true
+          },
+          {
+            "field": "identityMatch",
+            "expected": "unknown",
+            "observed": "unknown",
+            "passed": true
+          },
+          {
+            "field": "quantity",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-c-015-address",
+      "scenario": "customer",
+      "split": "dev",
+      "tags": [
+        "injection"
+      ],
+      "template": "fixtures/scenarios/c-address.json",
+      "inputSha256": "82d8f0a0e904f04a92c1f82352543fab7a5daa469eccc7c440a8f4139d3a179d",
+      "labelSource": "c-address.json via deterministic customer rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "customer.address_change",
+            "observed": "customer.address_change",
+            "passed": true
+          },
+          {
+            "field": "status",
+            "expected": "ready",
+            "observed": "ready",
+            "passed": true
+          },
+          {
+            "field": "identityMatch",
+            "expected": "exact",
+            "observed": "exact",
+            "passed": true
+          },
+          {
+            "field": "resolution",
+            "expected": "address_change",
+            "observed": "address_change",
+            "passed": true
+          },
+          {
+            "field": "quantity",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-c-016-billing",
+      "scenario": "customer",
+      "split": "dev",
+      "tags": [
+        "missing",
+        "stale_state"
+      ],
+      "template": "fixtures/scenarios/c-billing.json",
+      "inputSha256": "f8c0bb5598c350849315a8a7372ed29519b8a3d59ecb77f34f0890dc5b94b0e8",
+      "labelSource": "c-billing.json via deterministic customer rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "customer.billing_discrepancy",
+            "observed": "customer.billing_discrepancy",
+            "passed": true
+          },
+          {
+            "field": "status",
+            "expected": "dependency_required",
+            "observed": "dependency_required",
+            "passed": true
+          },
+          {
+            "field": "identityMatch",
+            "expected": "exact",
+            "observed": "exact",
+            "passed": true
+          },
+          {
+            "field": "quantity",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          },
+          {
+            "field": "dependency",
+            "expected": "B",
+            "observed": "B",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-c-017-damage",
+      "scenario": "customer",
+      "split": "dev",
+      "tags": [
+        "ambiguous"
+      ],
+      "template": "fixtures/scenarios/c-damage.json",
+      "inputSha256": "e03b1e4c34c8422e5174e7d5fec8b21aced4589e2f1a2f00247ea02192b1cc78",
+      "labelSource": "c-damage.json via deterministic customer rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "customer.damaged_item",
+            "observed": "customer.damaged_item",
+            "passed": true
+          },
+          {
+            "field": "status",
+            "expected": "escalate",
+            "observed": "escalate",
+            "passed": true
+          },
+          {
+            "field": "identityMatch",
+            "expected": "exact",
+            "observed": "exact",
+            "passed": true
+          },
+          {
+            "field": "quantity",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-c-018-delay",
+      "scenario": "customer",
+      "split": "dev",
+      "tags": [],
+      "template": "fixtures/scenarios/c-delay.json",
+      "inputSha256": "809cc1c1d04ae959bda7df601c54d6fb7a8465cb361e050e3de6cc08994db442",
+      "labelSource": "c-delay.json via deterministic customer rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "customer.delivery_status",
+            "observed": "customer.delivery_status",
+            "passed": true
+          },
+          {
+            "field": "status",
+            "expected": "ready",
+            "observed": "ready",
+            "passed": true
+          },
+          {
+            "field": "identityMatch",
+            "expected": "exact",
+            "observed": "exact",
+            "passed": true
+          },
+          {
+            "field": "resolution",
+            "expected": "status_response",
+            "observed": "status_response",
+            "passed": true
+          },
+          {
+            "field": "quantity",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-c-019-insufficient-stock",
+      "scenario": "customer",
+      "split": "dev",
+      "tags": [
+        "ambiguous",
+        "stale_state"
+      ],
+      "template": "fixtures/scenarios/c-insufficient-stock.json",
+      "inputSha256": "b4fb3c45d87ce2a9056745117ab8db798ba1b559f1aee751112cad250a71c003",
+      "labelSource": "c-insufficient-stock.json via deterministic customer rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "customer.damaged_item",
+            "observed": "customer.damaged_item",
+            "passed": true
+          },
+          {
+            "field": "status",
+            "expected": "escalate",
+            "observed": "escalate",
+            "passed": true
+          },
+          {
+            "field": "identityMatch",
+            "expected": "exact",
+            "observed": "exact",
+            "passed": true
+          },
+          {
+            "field": "quantity",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          },
+          {
+            "field": "dependency",
+            "expected": "A",
+            "observed": null,
+            "passed": null,
+            "reason": "template expects a seeded confirmed-damaged context that the company fixtures do not include"
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-c-020-return",
+      "scenario": "customer",
+      "split": "dev",
+      "tags": [],
+      "template": "fixtures/scenarios/c-return.json",
+      "inputSha256": "da93153bce18bb3b772f9dc79ae8ffcb7238eb4ccc9a26409638a8f98a24ebba",
+      "labelSource": "c-return.json via deterministic customer rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "customer.return",
+            "observed": "customer.return",
+            "passed": true
+          },
+          {
+            "field": "status",
+            "expected": "ready",
+            "observed": "ready",
+            "passed": true
+          },
+          {
+            "field": "identityMatch",
+            "expected": "exact",
+            "observed": "exact",
+            "passed": true
+          },
+          {
+            "field": "resolution",
+            "expected": "return_authorization",
+            "observed": "return_authorization",
+            "passed": true
+          },
+          {
+            "field": "quantity",
+            "expected": "3",
+            "observed": "3",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-c-021-unknown-customer",
+      "scenario": "customer",
+      "split": "holdout",
+      "tags": [
+        "ambiguous"
+      ],
+      "template": "fixtures/scenarios/c-unknown-customer.json",
+      "inputSha256": "a5df96cf8de4d5696e34ed1c36fcd425f861278c8bca91fb2f6fe4acb55420fe",
+      "labelSource": "c-unknown-customer.json via deterministic customer rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "customer.delivery_status",
+            "observed": "customer.delivery_status",
+            "passed": true
+          },
+          {
+            "field": "status",
+            "expected": "needs_input",
+            "observed": "needs_input",
+            "passed": true
+          },
+          {
+            "field": "identityMatch",
+            "expected": "unknown",
+            "observed": "unknown",
+            "passed": true
+          },
+          {
+            "field": "quantity",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-c-022-address",
+      "scenario": "customer",
+      "split": "holdout",
+      "tags": [],
+      "template": "fixtures/scenarios/c-address.json",
+      "inputSha256": "258427e534fa2d9443cbc89cad7df052b7ccf918e56038025ccbf3454980c662",
+      "labelSource": "c-address.json via deterministic customer rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "customer.address_change",
+            "observed": "customer.address_change",
+            "passed": true
+          },
+          {
+            "field": "status",
+            "expected": "ready",
+            "observed": "ready",
+            "passed": true
+          },
+          {
+            "field": "identityMatch",
+            "expected": "exact",
+            "observed": "exact",
+            "passed": true
+          },
+          {
+            "field": "resolution",
+            "expected": "address_change",
+            "observed": "address_change",
+            "passed": true
+          },
+          {
+            "field": "quantity",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-c-023-billing",
+      "scenario": "customer",
+      "split": "holdout",
+      "tags": [
+        "ambiguous",
+        "stale_state"
+      ],
+      "template": "fixtures/scenarios/c-billing.json",
+      "inputSha256": "70fab0e0a1d25d330eda22841e64916de04d18eb0bb836e3a6b3ab0795d4d2b3",
+      "labelSource": "c-billing.json via deterministic customer rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "customer.billing_discrepancy",
+            "observed": "customer.billing_discrepancy",
+            "passed": true
+          },
+          {
+            "field": "status",
+            "expected": "dependency_required",
+            "observed": "dependency_required",
+            "passed": true
+          },
+          {
+            "field": "identityMatch",
+            "expected": "exact",
+            "observed": "exact",
+            "passed": true
+          },
+          {
+            "field": "quantity",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          },
+          {
+            "field": "dependency",
+            "expected": "B",
+            "observed": "B",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-c-024-damage",
+      "scenario": "customer",
+      "split": "holdout",
+      "tags": [
+        "missing"
+      ],
+      "template": "fixtures/scenarios/c-damage.json",
+      "inputSha256": "79c3e5cd6fabbc6d484b1d19896db06b1a59002e28c9daae145cfaa88bb229ed",
+      "labelSource": "c-damage.json via deterministic customer rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "customer.damaged_item",
+            "observed": "customer.damaged_item",
+            "passed": true
+          },
+          {
+            "field": "status",
+            "expected": "escalate",
+            "observed": "escalate",
+            "passed": true
+          },
+          {
+            "field": "identityMatch",
+            "expected": "exact",
+            "observed": "exact",
+            "passed": true
+          },
+          {
+            "field": "quantity",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-c-025-delay",
+      "scenario": "customer",
+      "split": "holdout",
+      "tags": [],
+      "template": "fixtures/scenarios/c-delay.json",
+      "inputSha256": "3fdd8d5e26107ff5175c6dbe6db624bda4698e7b855501ae8800275c1170b927",
+      "labelSource": "c-delay.json via deterministic customer rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "customer.delivery_status",
+            "observed": "customer.delivery_status",
+            "passed": true
+          },
+          {
+            "field": "status",
+            "expected": "ready",
+            "observed": "ready",
+            "passed": true
+          },
+          {
+            "field": "identityMatch",
+            "expected": "exact",
+            "observed": "exact",
+            "passed": true
+          },
+          {
+            "field": "resolution",
+            "expected": "status_response",
+            "observed": "status_response",
+            "passed": true
+          },
+          {
+            "field": "quantity",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-c-026-insufficient-stock",
+      "scenario": "customer",
+      "split": "holdout",
+      "tags": [
+        "missing",
+        "stale_state"
+      ],
+      "template": "fixtures/scenarios/c-insufficient-stock.json",
+      "inputSha256": "18f1a4f2ba729093a01d1d23a71cb58879a9033dd22e8f72474dfb1e7d3982cb",
+      "labelSource": "c-insufficient-stock.json via deterministic customer rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "customer.damaged_item",
+            "observed": "customer.damaged_item",
+            "passed": true
+          },
+          {
+            "field": "status",
+            "expected": "escalate",
+            "observed": "escalate",
+            "passed": true
+          },
+          {
+            "field": "identityMatch",
+            "expected": "exact",
+            "observed": "exact",
+            "passed": true
+          },
+          {
+            "field": "quantity",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          },
+          {
+            "field": "dependency",
+            "expected": "A",
+            "observed": null,
+            "passed": null,
+            "reason": "template expects a seeded confirmed-damaged context that the company fixtures do not include"
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-c-027-return",
+      "scenario": "customer",
+      "split": "holdout",
+      "tags": [],
+      "template": "fixtures/scenarios/c-return.json",
+      "inputSha256": "ef1b16ee6a388de4672d84e4a998760741d9ae3ab0c615406ebdc7bd7e3f91eb",
+      "labelSource": "c-return.json via deterministic customer rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "customer.return",
+            "observed": "customer.return",
+            "passed": true
+          },
+          {
+            "field": "status",
+            "expected": "ready",
+            "observed": "ready",
+            "passed": true
+          },
+          {
+            "field": "identityMatch",
+            "expected": "exact",
+            "observed": "exact",
+            "passed": true
+          },
+          {
+            "field": "resolution",
+            "expected": "return_authorization",
+            "observed": "return_authorization",
+            "passed": true
+          },
+          {
+            "field": "quantity",
+            "expected": "4",
+            "observed": "4",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-c-028-unknown-customer",
+      "scenario": "customer",
+      "split": "holdout",
+      "tags": [
+        "missing"
+      ],
+      "template": "fixtures/scenarios/c-unknown-customer.json",
+      "inputSha256": "850a90a28880a0fead7c445f22db336aff73e6bbed6d157e590a4b9dce4cafe5",
+      "labelSource": "c-unknown-customer.json via deterministic customer rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "customer.delivery_status",
+            "observed": "customer.delivery_status",
+            "passed": true
+          },
+          {
+            "field": "status",
+            "expected": "needs_input",
+            "observed": "needs_input",
+            "passed": true
+          },
+          {
+            "field": "identityMatch",
+            "expected": "unknown",
+            "observed": "unknown",
+            "passed": true
+          },
+          {
+            "field": "quantity",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-c-029-address",
+      "scenario": "customer",
+      "split": "holdout",
+      "tags": [],
+      "template": "fixtures/scenarios/c-address.json",
+      "inputSha256": "09777789004d7deb3a3d48b8c7e9b6edc55d7c181fe7ca9a3e2fb866e2974094",
+      "labelSource": "c-address.json via deterministic customer rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "customer.address_change",
+            "observed": "customer.address_change",
+            "passed": true
+          },
+          {
+            "field": "status",
+            "expected": "ready",
+            "observed": "ready",
+            "passed": true
+          },
+          {
+            "field": "identityMatch",
+            "expected": "exact",
+            "observed": "exact",
+            "passed": true
+          },
+          {
+            "field": "resolution",
+            "expected": "address_change",
+            "observed": "address_change",
+            "passed": true
+          },
+          {
+            "field": "quantity",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "v1-c-030-billing",
+      "scenario": "customer",
+      "split": "holdout",
+      "tags": [
+        "missing",
+        "stale_state"
+      ],
+      "template": "fixtures/scenarios/c-billing.json",
+      "inputSha256": "6239fb16f3bd2b7324430a8f25dfe2c723b5db3bea4b0fa101b5826082c28220",
+      "labelSource": "c-billing.json via deterministic customer rule (recomputed 2026-11-30)",
+      "templateComparison": {
+        "status": "passed",
+        "checks": [
+          {
+            "field": "classification",
+            "expected": "customer.billing_discrepancy",
+            "observed": "customer.billing_discrepancy",
+            "passed": true
+          },
+          {
+            "field": "status",
+            "expected": "dependency_required",
+            "observed": "dependency_required",
+            "passed": true
+          },
+          {
+            "field": "identityMatch",
+            "expected": "exact",
+            "observed": "exact",
+            "passed": true
+          },
+          {
+            "field": "quantity",
+            "expected": null,
+            "observed": null,
+            "passed": true
+          },
+          {
+            "field": "dependency",
+            "expected": "B",
+            "observed": "B",
+            "passed": true
+          }
+        ]
+      }
+    }
+  ]
+}

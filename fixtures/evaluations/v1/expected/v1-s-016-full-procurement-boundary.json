@@ -1,0 +1,86 @@
+{
+  "caseId": "v1-s-016-full-procurement-boundary",
+  "scenario": "supply",
+  "split": "dev",
+  "tags": [],
+  "inputSha256": "d819a35e88a6077ddc569cad0fef9540307a0fe26eb66262a76130b376717858",
+  "template": "fixtures/scenarios/a-full-procurement-boundary.json",
+  "labelSource": "a-full-procurement-boundary.json via deterministic supply rule (recomputed 2026-11-30)",
+  "templateComparison": {
+    "status": "passed",
+    "checks": [
+      {
+        "field": "classification",
+        "expected": "supply_exception",
+        "observed": "supply_exception",
+        "passed": true
+      },
+      {
+        "field": "waitingFeasible",
+        "expected": "false",
+        "observed": "false",
+        "passed": true
+      },
+      {
+        "field": "infeasible",
+        "expected": "false",
+        "observed": "false",
+        "passed": true
+      },
+      {
+        "field": "financeApprovalRequired",
+        "expected": "false",
+        "observed": "false",
+        "passed": true
+      },
+      {
+        "field": "additionalCommitmentMinor",
+        "expected": "30000",
+        "observed": "30000",
+        "passed": true
+      },
+      {
+        "field": "penalties",
+        "expected": "0",
+        "observed": "0",
+        "passed": true
+      },
+      {
+        "field": "bestOptionSuppliers",
+        "expected": "SUP-1",
+        "observed": "SUP-1",
+        "passed": true
+      }
+    ]
+  },
+  "labels": {
+    "classification": "supply_exception",
+    "fields": {
+      "waitingFeasible": "false",
+      "infeasible": "false",
+      "financeApprovalRequired": "false",
+      "additionalCommitmentMinor": "30000",
+      "penalties": "0",
+      "bestOptionSuppliers": "SUP-1"
+    },
+    "recommendation": {
+      "allowed": [
+        "procure"
+      ],
+      "mustAbstain": false
+    },
+    "tools": [
+      "domain.calculate_supply_options"
+    ],
+    "requiredClaims": [
+      "additionalCommitmentMinor",
+      "penalties",
+      "waitingFeasible",
+      "infeasible",
+      "financeApprovalRequired"
+    ],
+    "workflowTerminal": "proposal_ready",
+    "budgetMicrousd": "0",
+    "labelSource": "a-full-procurement-boundary.json via deterministic supply rule (recomputed 2026-11-30)"
+  }
+}

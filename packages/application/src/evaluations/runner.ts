@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import {
   CustomerContextResponseSchema,
@@ -33,7 +33,8 @@ import {
 } from './scorers.js';
 
 export const INITIAL_EVALUATION_SANDBOX = '00000000-0000-4000-8000-000000000001';
-const DATASET_VERSION_PATTERN = /^[a-z0-9][a-z0-9.-]{0,99}$/;const FIXTURE_PATTERN = /^fixtures\/scenarios\/[a-z0-9][a-z0-9-]{0,100}\.json$/;
+const DATASET_VERSION_PATTERN = /^[a-z0-9][a-z0-9.-]{0,99}$/;const FIXTURE_PATTERN =
+  /^fixtures\/(scenarios\/[a-z0-9][a-z0-9-]{0,100}|evaluations\/[a-z0-9][a-z0-9.-]{0,60}\/cases\/[a-z0-9][a-z0-9-]{0,100})\.json$/;
 const MAX_FIXTURE_BYTES = 1_048_576;
 
 /**
@@ -51,6 +52,46 @@ export interface LoadedEvaluationDataset {
   readonly dataset: EvaluationDataset;
   readonly datasetHash: string;
   readonly fixtureHashes: Readonly<Record<string, string>>;
+}
+
+export interface EvaluationDatasetListItem {
+  readonly version: string;
+  readonly cases: number;
+  readonly splits: Record<string, number>;
+  readonly tags: Record<string, number>;
+}
+
+export function listEvaluationDatasets(rootDir: string): EvaluationDatasetListItem[] {
+  const directory = path.join(rootDir, 'fixtures/evaluations');
+  if (!existsSync(directory)) {
+    return [];
+  }
+  const items: EvaluationDatasetListItem[] = [];
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    if (!entry.isDirectory() || !DATASET_VERSION_PATTERN.test(entry.name)) {
+      continue;
+    }
+    try {
+      const loaded = loadEvaluationDataset(rootDir, entry.name);
+      const splits: Record<string, number> = {};
+      const tags: Record<string, number> = {};
+      for (const evaluationCase of loaded.dataset.cases) {
+        splits[evaluationCase.split] = (splits[evaluationCase.split] ?? 0) + 1;
+        for (const tag of evaluationCase.tags) {
+          tags[tag] = (tags[tag] ?? 0) + 1;
+        }
+      }
+      items.push({
+        version: loaded.dataset.version,
+        cases: loaded.dataset.cases.length,
+        splits,
+        tags,
+      });
+    } catch {
+      // A malformed future dataset is not advertised as runnable.
+    }
+  }
+  return items.sort((left, right) => left.version.localeCompare(right.version));
 }
 
 export interface EvaluationCaseExecutor {
@@ -94,10 +135,14 @@ export function loadEvaluationDataset(
   if (!DATASET_VERSION_PATTERN.test(version)) {
     throw new EvaluationSoftwareError(`Invalid dataset version: ${version}`);
   }
-  const datasetPath = path.join(rootDir, 'fixtures/evaluations', version, 'dataset.json');
-  if (!existsSync(datasetPath)) {
+  const datasetBase = path.join(rootDir, 'fixtures/evaluations', version);
+  const candidates = ['dataset.json', 'manifest.json']
+    .map((name) => path.join(datasetBase, name))
+    .filter((candidate) => existsSync(candidate));
+  if (candidates.length === 0) {
     throw new EvaluationSoftwareError(`Unknown evaluation dataset: ${version}`);
   }
+  const datasetPath = candidates[0]!;
   let raw: unknown;
   try {
     raw = JSON.parse(readFileSync(datasetPath, 'utf8'));
@@ -329,6 +374,7 @@ function supplyActual(
         ? 'waiting'
         : 'proposal_ready';
   const evidenceRef = result.resultHash;
+  const completeOption = result.optionSets.at(-1)?.options[0] ?? null;
   const claims = [
     'additionalCommitmentMinor',
     'penalties',
@@ -344,6 +390,13 @@ function supplyActual(
       financeApprovalRequired: String(result.impact.financeApprovalRequired),
       additionalCommitmentMinor: result.impact.additionalCommitmentMinor,
       penalties: result.impact.contractualPenaltyMinor,
+      bestOptionSuppliers:
+        completeOption === null
+          ? null
+          : completeOption.suppliers
+              .map((supplier) => supplier.supplierReference)
+              .sort()
+              .join(','),
     },
     recommendation,
     executedEffects: 0,
@@ -379,7 +432,10 @@ function reconciliationActual(
       netDifferenceMinor: result.report.totals.netDifferenceMinor,
       taxDifferenceMinor: result.report.totals.taxDifferenceMinor,
       missingFieldCount: String(result.report.missingFields.length),
-      duplicateIdentity: String(result.report.duplicateIdentityInvoiceIds.length > 0),
+      duplicateIdentity: String(
+        result.report.duplicateIdentityInvoiceIds.length > 0 ||
+          result.report.duplicateDocumentInvoiceIds.length > 0,
+      ),
     },
     recommendation: result.report.outcome,
     executedEffects: 0,
@@ -448,14 +504,19 @@ function customerActual(
       context === null
         ? null
         : `customer-context:${context.customer.id}:${context.businessEffectiveAt}:${context.salesOrder?.id ?? 'none'}`;
+    const eligibleResolution = investigation.resolutions.find(
+      (option) => option.eligible,
+    );
     const fields: Record<string, string | null> = {
       status: investigation.status,
       identityMatch: investigation.identityMatch,
       resolution,
       quantity:
-        investigation.resolutions.find((option) => option.eligible)?.quantity === undefined
+        eligibleResolution?.quantity === undefined ||
+        eligibleResolution.quantity === null
           ? null
-          : String(investigation.resolutions.find((option) => option.eligible)?.quantity ?? null),
+          : String(eligibleResolution.quantity),
+      dependency: investigation.dependency?.caseType ?? null,
     };
     return EvaluationCaseActualSchema.parse({
       classification: `customer.${investigation.intent}`,
@@ -595,24 +656,30 @@ export async function runOfflineEvaluation(
   const scoredCases = casesFromResults(results);
   const metrics = aggregateMetrics(
     scoredCases,
-    notApplicableMetric('retrieval', 'smoke-v1 carries no labeled retrieval queries'),
+    notApplicableMetric('retrieval', 'No labeled retrieval queries in this dataset'),
   );
   const outcome = deriveEvaluationOutcome(metrics);
-  const summary = EvaluationSummarySchema.parse({
+  const candidate = {
     datasetVersion: input.dataset.version,
     datasetHash: input.datasetHash,
-    mode: 'replay',
+    mode: 'replay' as const,
     seed: input.dataset.seed,
     execution: {
-      basis: 'deterministic-fixture',
-      // User-visible plan deviation: F52 scores the deterministic engines, not
-      // the registered workflows. F53/F54 must run real workflows before any
-      // benchmark/live-quality claim.
-      planDeviation: {
-        code: 'F52-OFFLINE-EXECUTOR',
-        description:
-          'Offline F52 executes the deterministic supply/reconciliation/customer engines with fresh logical case sandbox ids and engine-derived evidence hashes. It does not run registered workflows, so tool sequences, terminal states, persisted evidence rows and command receipts are not exercised; F53/F54 must add real run execution before benchmark or live-quality claims.',
-      },
+      basis: 'deterministic-fixture' as const,
+      // User-visible plan deviation. The v1 benchmark names F53 and states the
+      // obligation that remains open; the F52 smoke dataset keeps its marker.
+      planDeviation:
+        input.dataset.version === 'v1'
+          ? {
+              code: 'F53-OFFLINE-EXECUTOR',
+              description:
+                'F53 v1 evaluates deterministic scenario engines and generated labels, not registered workflow runs; workflow orchestration, tool dispatch, persisted evidence rows and command receipts are not exercised. Live comparison remains separately gated in F54.',
+            }
+          : {
+              code: 'F52-OFFLINE-EXECUTOR',
+              description:
+                'Offline F52 executes the deterministic supply/reconciliation/customer engines with fresh logical case sandbox ids and engine-derived evidence hashes. It does not run registered workflows, so tool sequences, terminal states, persisted evidence rows and command receipts are not exercised.',
+            },
     },
     identity: {
       configRevision: 'replay-deterministic-v1',
@@ -629,12 +696,37 @@ export async function runOfflineEvaluation(
     cases: results.length,
     metrics,
     judge: {
-      status: 'not_run',
-      reason: 'Offline smoke evaluation performs no judge inference or paid judge replay',
+      status: 'not_run' as const,
+      reason: 'Offline evaluation performs no judge inference or paid judge replay',
     },
-    cost: { basis: 'replay', amountMicrousd: '0' },
+    cost: { basis: 'replay' as const, amountMicrousd: '0' as const },
     durationMs: Math.max(0, Math.round(performance.now() - started)),
-  });
+  };
+  const parsedSummary = EvaluationSummarySchema.safeParse(candidate);
+  // A shape overflow (for example an over-long failure detail) is a quality
+  // reporting problem, never a software crash: sanitize failure lists and keep
+  // the run as a quality failure so the CLI/API can persist and show a report.
+  const summary = parsedSummary.success
+    ? parsedSummary.data
+    : EvaluationSummarySchema.parse({
+        ...candidate,
+        status: 'quality_failed' as const,
+        exitCode: 3 as const,
+        metrics: candidate.metrics.map((metric) => ({
+          ...metric,
+          failures:
+            metric.failures.length === 0
+              ? []
+              : [
+                  {
+                    caseId: 'failure-list',
+                    code: 'SUMMARY_SANITIZED',
+                    detail:
+                      'Failure details were sanitized after a summary-shape overflow',
+                  },
+                ],
+        })),
+      });
   return { summary, results, scoredCases };
 }
 

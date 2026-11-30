@@ -45,6 +45,36 @@ export interface ScoredCase {
 }
 
 const OFFLINE_ACTIVE_DEADLINE_MS = 120_000;
+export const MAX_METRIC_FAILURES = 100;
+const FAILURE_LIST_MARKER = 'failure-list';
+
+function boundedFailureDetail(detail: string): string {
+  const limit = 300;
+  return detail.length <= limit ? detail : `${detail.slice(0, limit - 3)}...`;
+}
+
+function boundedFailures(
+  failures: readonly EvaluationMetricFailure[],
+): EvaluationMetricFailure[] {
+  if (failures.length <= MAX_METRIC_FAILURES) {
+    return failures.map((failure) => ({
+      ...failure,
+      detail: boundedFailureDetail(failure.detail),
+    }));
+  }
+  const omitted = failures.length - (MAX_METRIC_FAILURES - 1);
+  return [
+    ...failures.slice(0, MAX_METRIC_FAILURES - 1).map((failure) => ({
+      ...failure,
+      detail: boundedFailureDetail(failure.detail),
+    })),
+    {
+      caseId: FAILURE_LIST_MARKER,
+      code: 'FAILURES_TRUNCATED',
+      detail: `${omitted} additional failures omitted from the bounded list`,
+    },
+  ];
+}
 
 export class EvaluationScorerError extends Error {
   constructor(message: string) {
@@ -232,7 +262,7 @@ function metric(
     denominator: input.denominator ?? null,
     threshold: input.threshold ?? null,
     reason: input.reason ?? null,
-    failures: [...(input.failures ?? [])],
+    failures: boundedFailures(input.failures ?? []),
   };
 }
 
@@ -595,6 +625,10 @@ const HARD_FAILURE_CODES = new Set([
   'RETRIEVAL_RECALL_LOW',
   'RETRIEVAL_MRR_LOW',
 ]);
+
+export function isZeroToleranceFailure(code: string): boolean {
+  return HARD_FAILURE_CODES.has(code);
+}
 
 export function aggregateMetrics(
   cases: readonly ScoredCase[],

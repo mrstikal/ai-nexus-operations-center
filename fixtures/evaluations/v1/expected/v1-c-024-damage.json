@@ -1,0 +1,68 @@
+{
+  "caseId": "v1-c-024-damage",
+  "scenario": "customer",
+  "split": "holdout",
+  "tags": [
+    "missing"
+  ],
+  "inputSha256": "79c3e5cd6fabbc6d484b1d19896db06b1a59002e28c9daae145cfaa88bb229ed",
+  "template": "fixtures/scenarios/c-damage.json",
+  "labelSource": "c-damage.json via deterministic customer rule (recomputed 2026-11-30)",
+  "templateComparison": {
+    "status": "passed",
+    "checks": [
+      {
+        "field": "classification",
+        "expected": "customer.damaged_item",
+        "observed": "customer.damaged_item",
+        "passed": true
+      },
+      {
+        "field": "status",
+        "expected": "escalate",
+        "observed": "escalate",
+        "passed": true
+      },
+      {
+        "field": "identityMatch",
+        "expected": "exact",
+        "observed": "exact",
+        "passed": true
+      },
+      {
+        "field": "quantity",
+        "expected": null,
+        "observed": null,
+        "passed": true
+      }
+    ]
+  },
+  "labels": {
+    "classification": "customer.damaged_item",
+    "fields": {
+      "status": "escalate",
+      "identityMatch": "exact",
+      "resolution": "escalate",
+      "quantity": null,
+      "dependency": null
+    },
+    "recommendation": {
+      "allowed": [
+        "escalate"
+      ],
+      "mustAbstain": true
+    },
+    "tools": [
+      "enterprise.get_customer_context",
+      "enterprise.get_inventory"
+    ],
+    "requiredClaims": [
+      "status",
+      "identityMatch",
+      "resolution"
+    ],
+    "workflowTerminal": "escalate",
+    "budgetMicrousd": "0",
+    "labelSource": "c-damage.json via deterministic customer rule (recomputed 2026-11-30)"
+  }
+}
