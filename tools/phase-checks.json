@@ -4285,9 +4285,79 @@
       ],
       "checkpoint": false,
       "unitTests": [],
-      "integrationTests": [],
-      "e2eTests": [],
-      "artifacts": []
+      "integrationTests": [
+        "tests/integration/f50-config.test.ts"
+      ],
+      "e2eTests": [
+        "tests/e2e/f50-admin.spec.ts"
+      ],
+      "artifacts": [
+        {
+          "path": "packages/db/migrations/0024_runtime_limits.sql",
+          "minBytes": 1200
+        },
+        {
+          "path": "packages/db/migrations/0025_model_call_cost_basis.sql",
+          "minBytes": 200
+        },
+        {
+          "path": "packages/db/migrations/0026_model_revision_admin_grants.sql",
+          "minBytes": 100
+        },
+        {
+          "path": "packages/contracts/src/admin.ts",
+          "minBytes": 4000
+        },
+        {
+          "path": "packages/application/src/admin/limits.ts",
+          "minBytes": 3000
+        },
+        {
+          "path": "packages/application/src/admin/model-config.ts",
+          "minBytes": 8000
+        },
+        {
+          "path": "packages/db/src/schema/runtime-limits.ts",
+          "minBytes": 800
+        },
+        {
+          "path": "packages/db/src/repositories/runtime-limits.ts",
+          "minBytes": 3000
+        },
+        {
+          "path": "packages/db/src/repositories/admin-usage.ts",
+          "minBytes": 4000
+        },
+        {
+          "path": "apps/api/src/admin/limits-controller.ts",
+          "minBytes": 3000
+        },
+        {
+          "path": "apps/api/src/admin/models-controller.ts",
+          "minBytes": 6000
+        },
+        {
+          "path": "apps/web/src/features/admin/model-config.tsx",
+          "minBytes": 6000
+        },
+        {
+          "path": "apps/web/src/features/admin/usage.tsx",
+          "minBytes": 5000
+        },
+        {
+          "path": "apps/web/src/features/admin/limits.tsx",
+          "minBytes": 5000
+        },
+        {
+          "path": "tests/integration/f50-config.test.ts",
+          "minBytes": 8000
+        },
+        {
+          "path": "tests/e2e/f50-admin.spec.ts",
+          "minBytes": 8000
+        }
+      ],
+      "requiresInfrastructure": true
     },
     {
       "id": "F51",

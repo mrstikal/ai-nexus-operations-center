@@ -39,6 +39,7 @@ import {
   workflowStepAttempts,
 } from '../schema/workflows.js';
 import { workflowDependencies } from '../schema/workflow-dependencies.js';
+import { runtimeLimitRevisions } from '../schema/runtime-limits.js';
 import { appendTraceEventInTransaction } from './trace.js';
 import { applyCaseTransition } from './workflow-case.js';
 import type { DbTransaction } from './types.js';
@@ -203,6 +204,7 @@ async function updateStepsForDefinition(
   runId: string,
   sandboxId: string,
   definition: WorkflowDefinition,
+  maxStepAttempts?: number,
 ): Promise<void> {
   const now = sql`clock_timestamp()`;
   for (const step of definition.steps) {
@@ -221,7 +223,10 @@ async function updateStepsForDefinition(
       maxAttempts:
         step.kind === 'external'
           ? 1
-          : (step.maxAttempts ?? STEP_KEY_DEFAULT_ATTEMPTS),
+          : Math.min(
+              step.maxAttempts ?? STEP_KEY_DEFAULT_ATTEMPTS,
+              maxStepAttempts ?? HARD_STEP_ATTEMPTS,
+            ),
       errorClass: null,
       startedAt: null,
       finishedAt: null,
@@ -230,6 +235,51 @@ async function updateStepsForDefinition(
       updatedAt: now,
     });
   }
+}
+
+const HARD_STEP_ATTEMPTS = 3;
+
+interface ActiveRuntimeLimits {
+  readonly revision: string;
+  readonly maxActiveMs: number;
+  readonly maxStepAttempts: number;
+}
+
+async function resolveActiveRuntimeLimits(
+  tx: DbTransaction,
+  sandboxId: string,
+): Promise<ActiveRuntimeLimits | null> {
+  const rows = await tx
+    .select({
+      revision: runtimeLimitRevisions.revision,
+      config: runtimeLimitRevisions.config,
+    })
+    .from(runtimeLimitRevisions)
+    .where(
+      and(
+        eq(runtimeLimitRevisions.sandboxId, sandboxId),
+        eq(runtimeLimitRevisions.status, 'active'),
+      ),
+    )
+    .limit(1);
+  const row = rows[0];
+  if (!row) {
+    return null;
+  }
+  const config = row.config as { maxActiveMs?: unknown; maxStepAttempts?: unknown };
+  const maxActiveMs = Number(config.maxActiveMs);
+  const maxStepAttempts = Number(config.maxStepAttempts);
+  if (
+    !Number.isInteger(maxActiveMs) ||
+    maxActiveMs < 1000 ||
+    maxActiveMs > 300_000 ||
+    !Number.isInteger(maxStepAttempts) ||
+    maxStepAttempts < 1 ||
+    maxStepAttempts > HARD_STEP_ATTEMPTS
+  ) {
+    return null;
+  }
+  return { revision: row.revision, maxActiveMs, maxStepAttempts };
 }
 
 function jobStateForAction(action: CommitStepInput['jobAction']): WorkflowJobState {
@@ -433,6 +483,11 @@ export function createWorkflowJournal(db: NexusDb): WorkflowJournal {
             } satisfies ScheduleOutcome;
           }
           const definition = input.registry.get(trigger.name, trigger.version);
+          const runtimeLimits = await resolveActiveRuntimeLimits(tx, inbox.sandboxId);
+          const configuredActiveMs = definition?.activeMsLimit ?? DEFAULT_ACTIVE_MS_LIMIT;
+          const effectiveActiveMs = runtimeLimits
+            ? Math.min(configuredActiveMs, runtimeLimits.maxActiveMs)
+            : configuredActiveMs;
           const runId = randomUUID();
           const ingressHash = canonicalJsonSha256(inbox.envelope);
           const caseId =
@@ -533,9 +588,10 @@ export function createWorkflowJournal(db: NexusDb): WorkflowJournal {
             waitReason: null,
             policyRevision: definition.policyRevision ?? 'f11-v1',
             modelRevision: definition.modelRevision ?? 'none',
-            configRevision: definition.configRevision ?? 'f11-v1',
+            configRevision:
+              runtimeLimits?.revision ?? definition.configRevision ?? 'f11-v1',
             promptRevision: definition.promptRevision ?? null,
-            activeMsLimit: definition.activeMsLimit ?? DEFAULT_ACTIVE_MS_LIMIT,
+            activeMsLimit: effectiveActiveMs,
             activeMsUsed: 0,
             deadlineAt: new Date(Date.now() + (definition.deadlineMs ?? DEFAULT_DEADLINE_MS)),
             cancelRequested: false,
@@ -547,7 +603,13 @@ export function createWorkflowJournal(db: NexusDb): WorkflowJournal {
             createdAt: sql`clock_timestamp()`,
             updatedAt: sql`clock_timestamp()`,
           });
-          await updateStepsForDefinition(tx, runId, inbox.sandboxId, definition);
+          await updateStepsForDefinition(
+            tx,
+            runId,
+            inbox.sandboxId,
+            definition,
+            runtimeLimits?.maxStepAttempts,
+          );
           await tx.insert(workflowJobs).values({
             id: randomUUID(),
             sandboxId: inbox.sandboxId,

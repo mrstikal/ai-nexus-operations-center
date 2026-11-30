@@ -45,6 +45,8 @@ export const modelCalls = nexusSchema.table(
     state: text('state').notNull(),
     reservedMicrousd: bigint('reserved_microusd', { mode: 'bigint' }).notNull(),
     settledMicrousd: bigint('settled_microusd', { mode: 'bigint' }),
+    /** Settlement basis: provider-reported, tariff estimate or replay zero. */
+    settledBasis: text('settled_basis'),
     reservations: jsonb('reservations').$type<ModelCallReservationRow[]>().notNull(),
     usage: jsonb('usage').$type<ModelUsage | null>(),
     failureCode: text('failure_code').$type<ModelFailureCode>(),

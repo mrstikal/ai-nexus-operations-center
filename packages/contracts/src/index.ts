@@ -22,6 +22,7 @@ export * from './knowledge.js';
 export * from './memory.js';
 export * from './assistant.js';
 export * from './dashboard.js';
+export * from './admin.js';
 export * from './verification.js';
 export * from './demo.js';
 export * from './ai-outputs.js';

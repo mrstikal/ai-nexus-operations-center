@@ -9,15 +9,28 @@ import {
 } from '@nestjs/common';
 import { z } from 'zod';
 import {
+  AdminModelsViewSchema,
+  MODEL_ROLES,
+  ModelRevisionRequestSchema,
+  UuidSchema,
+  type AdminModelsView,
+  type ModelRevisionResponse,
+  type ModelRole,
+} from '@nexus/contracts';
+import {
+  availableModels,
+  buildModelRevision,
   ModelConfigAdminError,
   type ModelConfigAdminService,
   type ModelConfigValidationRecord,
 } from '@nexus/application/admin/model-config';
+import type { RuntimeLimitService } from '@nexus/application/admin/limits';
 import {
   RuntimeCapabilitiesError,
   type RuntimeCapabilities,
   type RuntimeCapabilitiesService,
 } from '@nexus/application/admin/runtime-capabilities';
+import type { AdminUsageRoleRow, AdminConfigPin, AdminUsageView } from '@nexus/contracts';
 import { ProblemException } from '../errors.js';
 import {
   Roles,
@@ -28,9 +41,18 @@ import {
 } from '../auth/guards.js';
 import { NEXUS_MODEL_ADMIN } from './tokens.js';
 
+export interface AdminUsageStore {
+  summary(sandboxId: string): Promise<AdminUsageView>;
+  usageByRole(sandboxId: string): Promise<readonly AdminUsageRoleRow[]>;
+  recentPins(sandboxId: string, limit: number): Promise<readonly AdminConfigPin[]>;
+}
+
 export interface ModelAdminBundle {
   readonly capabilities: RuntimeCapabilitiesService;
   readonly admin: ModelConfigAdminService;
+  readonly limits: RuntimeLimitService;
+  readonly usage: AdminUsageStore;
+  readonly pricingSnapshot: unknown;
 }
 
 const AttestSchema = z
@@ -52,6 +74,21 @@ function requireBundle(bundle: ModelAdminBundle | null): ModelAdminBundle {
   return bundle;
 }
 
+function headerValue(request: RequestLike, name: string): string | undefined {
+  const value = request.headers[name] ?? request.headers[name.toLowerCase()];
+  return Array.isArray(value) ? value[0] : value;
+}
+
+function requireIdempotencyKey(request: RequestLike): void {
+  const idempotency = headerValue(request, 'idempotency-key');
+  if (idempotency === undefined || !UuidSchema.safeParse(idempotency).success) {
+    throw new ProblemException(
+      'VALIDATION_FAILED',
+      'A UUID Idempotency-Key header is required',
+    );
+  }
+}
+
 function summary(record: ModelConfigValidationRecord) {
   return {
     id: record.id,
@@ -68,6 +105,52 @@ function summary(record: ModelConfigValidationRecord) {
     version: record.version,
     routeChecks: record.routeChecks,
   };
+}
+
+interface ConfiguredRoute {
+  readonly provider: string;
+  readonly model: string;
+  readonly promptVersion: string;
+}
+
+function configuredRoute(content: unknown, role: ModelRole): ConfiguredRoute | null {
+  if (typeof content !== 'object' || content === null) {
+    return null;
+  }
+  const roles = (content as { roles?: unknown }).roles;
+  if (typeof roles !== 'object' || roles === null) {
+    return null;
+  }
+  const route = (roles as Record<string, unknown>)[role];
+  if (typeof route !== 'object' || route === null) {
+    return null;
+  }
+  const record = route as Record<string, unknown>;
+  if (
+    typeof record['provider'] !== 'string' ||
+    typeof record['model'] !== 'string' ||
+    typeof record['promptVersion'] !== 'string'
+  ) {
+    return null;
+  }
+  return {
+    provider: record['provider'],
+    model: record['model'],
+    promptVersion: record['promptVersion'],
+  };
+}
+
+function modelError(error: unknown): never {
+  if (error instanceof ModelConfigAdminError) {
+    if (error.code === 'INVALID_TRANSITION') {
+      throw new ProblemException('STALE_STATE', error.message);
+    }
+    throw new ProblemException('VALIDATION_FAILED', error.message);
+  }
+  throw new ProblemException(
+    'DEPENDENCY_UNAVAILABLE',
+    'The model configuration admin is unavailable',
+  );
 }
 
 @Controller('api/v1/admin')
@@ -91,15 +174,122 @@ export class ModelsController {
   @Get('models')
   @UseGuards(SessionAuthGuard, RolesGuard)
   @Roles('admin')
-  async modelConfig(): Promise<{ validation: ReturnType<typeof summary> | null }> {
-    const service = requireBundle(this.bundle).admin;
-    const capabilities = await requireBundle(this.bundle).capabilities.get();
+  async modelConfig(): Promise<AdminModelsView> {
+    try {
+      return await this.buildModelsView();
+    } catch (error) {
+      if (error instanceof ProblemException) {
+        throw error;
+      }
+      throw new ProblemException(
+        'DEPENDENCY_UNAVAILABLE',
+        error instanceof Error
+          ? `Model configuration storage is unavailable: ${error.message}`
+          : 'Model configuration storage is unavailable',
+      );
+    }
+  }
+
+  private async buildModelsView(): Promise<AdminModelsView> {
+    const bundle = requireBundle(this.bundle);
+    const capabilities = await bundle.capabilities.get();
     const sandboxId = capabilities.sandboxId;
     if (!sandboxId) {
-      return { validation: null };
+      return AdminModelsViewSchema.parse({
+        validation: null,
+        activeRevision: null,
+        roles: MODEL_ROLES.map((role) => ({
+          role,
+          configuredProvider: 'unconfigured',
+          configuredModel: 'unconfigured',
+          configuredPromptVersion: 'none',
+          usedRoutes: [],
+        })),
+        revisionPins: [],
+        availableModels: safeAvailableModels(bundle.pricingSnapshot),
+        liveStatus: {
+          mode: capabilities.mode,
+          liveReady: capabilities.liveReady,
+          disabledReason: capabilities.disabledReason ?? 'No active sandbox is available',
+        },
+      });
     }
-    const latest = await service.latest(sandboxId);
-    return { validation: latest ? summary(latest) : null };
+    const latest = await bundle.admin.latest(sandboxId);
+    const active = await bundle.admin.active(sandboxId);
+    const used = await bundle.usage.usageByRole(sandboxId);
+    const pins = await bundle.usage.recentPins(sandboxId, 10);
+    const content = active?.configContent ?? latest?.configContent ?? null;
+    const roles = MODEL_ROLES.map((role) => {
+      const route = configuredRoute(content, role);
+      return {
+        role,
+        configuredProvider: route?.provider ?? 'unconfigured',
+        configuredModel: route?.model ?? 'unconfigured',
+        configuredPromptVersion: route?.promptVersion ?? 'none',
+        usedRoutes: used
+          .filter((row) => row.role === role)
+          .slice(0, 10)
+          .map((row) => ({
+            provider: row.provider,
+            model: row.model,
+            mode: row.mode,
+            calls: row.calls,
+            settledMicrousd: row.settledMicrousd,
+          })),
+      };
+    });
+    return AdminModelsViewSchema.parse({
+      validation: latest ? summary(latest) : null,
+      activeRevision: active?.configRevision ?? capabilities.validation?.configRevision ?? null,
+      roles,
+      revisionPins: [...pins],
+      availableModels: safeAvailableModels(bundle.pricingSnapshot),
+      liveStatus: {
+        mode: capabilities.mode,
+        liveReady: capabilities.liveReady,
+        disabledReason: capabilities.disabledReason,
+      },
+    });
+  }
+
+  @Post('models/revisions')
+  @UseGuards(SessionAuthGuard, SessionCsrfGuard, RolesGuard)
+  @Roles('admin')
+  async createModelRevision(
+    @Body() body: unknown,
+    @Req() request: RequestLike,
+  ): Promise<ModelRevisionResponse> {
+    if (!request.auth) {
+      throw new ProblemException('UNAUTHENTICATED', 'Authentication is required');
+    }
+    requireIdempotencyKey(request);
+    const parsed = ModelRevisionRequestSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new ProblemException(
+        'VALIDATION_FAILED',
+        `Invalid model revision selection: ${parsed.error.issues
+          .slice(0, 5)
+          .map((issue) => `${issue.path.join('.') || '<root>'}: ${issue.message}`)
+          .join('; ')}`,
+      );
+    }
+    const bundle = requireBundle(this.bundle);
+    const capabilities = await bundle.capabilities.get();
+    if (!capabilities.sandboxId) {
+      throw new ProblemException('DEPENDENCY_UNAVAILABLE', 'No active sandbox is available');
+    }
+    try {
+      const content = buildModelRevision(parsed.data, bundle.pricingSnapshot);
+      const record = await bundle.admin.queueCandidate({
+        sandboxId: capabilities.sandboxId,
+        configRevision: parsed.data.configRevision,
+        mode: parsed.data.mode,
+        configContent: content,
+      });
+      return { validation: summary(record) };
+    } catch (error) {
+      modelError(error);
+    }
   }
 
   @Post('models/attest')
@@ -141,5 +331,13 @@ export class ModelsController {
       }
       throw error;
     }
+  }
+}
+
+function safeAvailableModels(snapshot: unknown) {
+  try {
+    return availableModels(snapshot);
+  } catch {
+    return [];
   }
 }

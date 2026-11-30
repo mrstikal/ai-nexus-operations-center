@@ -109,3 +109,46 @@ the real PostgreSQL schema in `tests/integration/f14-gateway.test.ts`. No paid c
   briefing code, never a fabricated result.
 - No ordinary dashboard refresh calls a model or a paid service; the 30-second snapshot cache and
   database fallback are ordinary reads.
+
+## F50 Administration Reports
+
+`GET /api/v1/admin/usage` is a read-only aggregate of `nexus.model_calls` for the active sandbox.
+Settlement now records `settled_basis`, so the report can separate:
+
+| Column | Source |
+|---|---|
+| Replay actual | `settled_microusd` where `mode = 'replay'`; always zero |
+| Provider-reported | `settled_microusd` where `mode = 'live' AND settled_basis = 'reported'` |
+| Tariff-estimated | `settled_microusd` where live and basis is `estimated` or legacy NULL |
+| Open reservations | `reserved_microusd` where `state = 'reserved'`; not spend |
+| Uncertain | `reserved_microusd` where `state = 'uncertain'`; retained until finalized |
+
+Counts include retries, fallbacks, repairs, embeddings and judge calls under the same ledger.
+Because each fallback/repair is its own ledger row, its calls and cost are counted once per row and
+never recharged to a second owner.
+
+Worked example from the F50 synthetic ledger (five seeded rows, no paid call):
+
+```text
+calls 5 (replay 1, live 4); states reserved 1, settled 3, failed 0, uncertain 1
+replay actual        $0.000000
+provider-reported    $0.000120   (one live success with reported cost)
+tariff-estimated     $0.000030   (live fallback/repair attempt settled from tokens)
+open reservations    $0.000050   (not spend)
+uncertain retained   $0.000070   (timeout/unaccounted response)
+```
+
+The replay row records demo token metadata but contributes zero spend. A reservation is never shown
+as a settled charge, and the UI does not subtract it from any cap or present it as savings.
+
+## F50 Model and Workflow-Limit Administration
+
+An admin can select only models present in the checked-in pricing snapshot; unknown ids and models
+missing a required capability are rejected before a candidate revision is written. The candidate is
+immutable and inert until the worker preflight and a ZDR-only attestation activate it. No admin
+action performs a model call, so saving configuration never spends money.
+
+Runtime limit revisions may only lower `maxActiveMs` (1,000-300,000 ms) and `maxStepAttempts` (1-3)
+for newly scheduled runs. Hard ceilings, approval requirements, independent review and security
+behavior are code constants and cannot be raised or disabled. A run keeps the limits and config
+revision pinned at its own scheduling time.

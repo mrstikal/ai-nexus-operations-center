@@ -20,9 +20,14 @@ describe('F03 OpenAPI fixture parity', () => {
       'x-nexus-implementation-status': Record<string, unknown>;
     };
     expect(Object.keys(document.paths).sort()).toEqual([
+      '/api/v1/admin/limits',
+      '/api/v1/admin/limits/revisions',
+      '/api/v1/admin/limits/revisions/{revisionId}/activate',
       '/api/v1/admin/models',
       '/api/v1/admin/models/attest',
+      '/api/v1/admin/models/revisions',
       '/api/v1/admin/runtime-capabilities',
+      '/api/v1/admin/usage',
       '/api/v1/approvals',
       '/api/v1/auth/csrf',
       '/api/v1/auth/login',
@@ -67,9 +72,9 @@ describe('F03 OpenAPI fixture parity', () => {
       '/api/v1/sandbox',
     ]);
     expect(document['x-nexus-implementation-status']).toMatchObject({
-      stage: 'F28',
+      stage: 'F50',
       httpControllers:
-        'auth, case reads, durable case intake, proposal create/edit/read, human decisions/clarification/reanalysis, no-action control, run control and run read/SSE, document upload/list/detail/content, extraction read/pages and extraction corrections, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, verification review read and disagreement, runtime capabilities and model configuration admin',
+        'auth, case reads, durable case intake, proposal create/edit/read, human decisions/clarification/reanalysis, no-action control, run control and run read/SSE, document upload/list/detail/content, extraction read/pages and extraction corrections, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, verification review read and disagreement, runtime capabilities and model configuration admin, and bounded model-revision, usage and runtime-limit administration',
     });
     const upload = document.paths['/api/v1/documents'] as {
       post: {

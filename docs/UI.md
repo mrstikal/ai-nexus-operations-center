@@ -251,6 +251,43 @@ persisted `GET /api/v1/briefings/:id`. Replay briefings are deterministic and co
 use the shared worker gateway with a USD 0.05 briefing budget. A viewer sees a read-only explanation,
 not a model call. No page refresh triggers a briefing.
 
+## Model, workflow-limit and cost administration (F50)
+
+Administration lives under `/admin` and is restricted to the `admin` role; viewer and operator
+accounts receive an explicit denial without any configuration or cost data. The three pages share a
+section navigation and remain usable at 360px.
+
+- `/admin/models` shows the latest preflighted validation (revision, status, hash, key-present
+  boolean, ZDR attestation, expiry), the configured versus actually used provider/model per role, the
+  configuration revision pinned to recent runs, and a closed selection form over the checked-in
+  preflight allowlist (chat, reviewer, embedding and optional fallback model). No API key, provider
+  URL, arbitrary model id or prompt text is editable. A new selection is stored as an immutable
+  `candidate`; activation still requires the worker preflight and a ZDR-only attestation.
+- `/admin/usage` is a read-only ledger report: total/replay/live calls, reserved/settled/failed/
+  uncertain calls, replay actual cost (always zero), provider-reported live cost, tariff-estimated
+  live cost, open reservations and retained uncertain reservations, plus per-role/per-provider rows
+  and the bounded uncertain-call list. Reservations are never labeled spend.
+- `/admin/workflows` shows the active runtime limit revision or compiled defaults, the hard schema
+  bounds, the revision history and a create form. Creating a revision stores a `candidate`; an
+  explicit Activate (If-Match version) retires the previous revision. Only run time and non-external
+  step attempts can be lowered; approvals, independent review and security behavior have no toggle.
+
+A live-unavailable explanation (missing key, candidate/expired validation, missing privacy
+attestation) is displayed without disabling replay. The mode badge and replay paths are unchanged.
+
+### Administrative field and limit dictionary
+
+| Field | Meaning | Bound / rule |
+|---|---|---|
+| `configRevision` | New immutable model configuration name | 1-100 chars, unique per sandbox/content |
+| `chatModel` / `verifyModel` / `embedModel` | Preflighted model ids | Must exist in `config/pricing.snapshot.json` |
+| `fallbackModel` | Optional global fallback | Must cover every routed role; usually None with embeddings |
+| `revision` (runtime limit) | Immutable workflow-limit revision name | 1-100 chars, unique per sandbox |
+| `maxActiveMs` | New-run active-time ceiling | 1,000-300,000 ms; clamped, never raised |
+| `maxStepAttempts` | New-run non-external step retry cap | 1-3; external steps always stay at 1 |
+| `If-Match` | Activation revision version | Required integer; stale version returns 409 |
+| `Idempotency-Key` | Mutation request identity | Required UUID |
+
 ## Verification
 
 ```bash

@@ -116,6 +116,8 @@ export interface SettleModelCallInput {
   readonly traceEvent: string;
   readonly traceLevel: 'debug' | 'info' | 'warn' | 'error';
   readonly traceData: Readonly<Record<string, unknown>>;
+  /** Settlement basis; replay is derived from the ledger row and always zero. */
+  readonly costBasis?: 'estimated' | 'reported' | 'replay' | null;
 }
 
 export interface MarkUncertainInput {

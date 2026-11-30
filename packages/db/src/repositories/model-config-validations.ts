@@ -280,6 +280,46 @@ export function createModelConfigValidationStore(
   };
 }
 
+/**
+ * F50 admin candidate creation. The API role has no direct INSERT and no UPDATE
+ * of the lifecycle/key/route/expiry columns on the validation table (it keeps
+ * only the migration-0019 privacy-attestation column UPDATE); this store calls
+ * the narrow SECURITY DEFINER function that fixes the status to `candidate`,
+ * clears key/privacy/route/expiry metadata and ignores an identical identity.
+ */
+export function createAdminModelCandidateStore(
+  db: NexusDb,
+): Pick<ModelConfigValidationStore, 'saveCandidate'> {
+  return {
+    async saveCandidate(input) {
+      const configHash = canonicalJsonSha256(input.configContent);
+      await db.execute(sql`
+        SELECT nexus.f50_store_model_candidate(
+          ${randomUUID()}::uuid,
+          ${input.sandboxId}::uuid,
+          ${input.configRevision}::text,
+          ${configHash}::text,
+          ${input.mode}::text,
+          ${JSON.stringify(input.configContent)}::jsonb,
+          '[]'::jsonb
+        )
+      `);
+      const result = await db.execute(sql`
+        SELECT * FROM nexus.model_config_validations
+        WHERE sandbox_id = ${input.sandboxId}
+          AND config_revision = ${input.configRevision}
+          AND config_hash = ${configHash}
+        LIMIT 1
+      `);
+      const row = (result.rows as Row[])[0];
+      if (!row) {
+        throw new Error('The model candidate was not stored');
+      }
+      return toRecord(row);
+    },
+  };
+}
+
 export interface RuntimeCapabilitiesSource {
   activeSandbox(): Promise<{ readonly id: string; readonly businessDate: string } | null>;
   latestValidation(sandboxId: string): Promise<ModelConfigValidationRecord | null>;

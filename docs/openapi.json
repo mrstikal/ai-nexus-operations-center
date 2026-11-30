@@ -20039,6 +20039,1033 @@
           "streaming"
         ]
       },
+      "ModelRevisionRequest": {
+        "type": "object",
+        "properties": {
+          "configRevision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "replay",
+              "live"
+            ]
+          },
+          "chatModel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "verifyModel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "embedModel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "fallbackModel": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "configRevision",
+          "mode",
+          "chatModel",
+          "verifyModel",
+          "embedModel",
+          "fallbackModel"
+        ],
+        "additionalProperties": false
+      },
+      "ModelRevisionResponse": {
+        "type": "object",
+        "properties": {
+          "validation": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "configRevision": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "configHash": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "replay",
+                  "live"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "candidate",
+                  "validating",
+                  "ready",
+                  "rejected",
+                  "active",
+                  "retired"
+                ]
+              },
+              "keyConfigured": {
+                "type": "boolean"
+              },
+              "privacyZdrOnly": {
+                "type": "boolean"
+              },
+              "privacyAttestedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "privacyAttestationSource": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "expiresAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "validatedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "routeChecks": {}
+            },
+            "required": [
+              "id",
+              "configRevision",
+              "configHash",
+              "mode",
+              "status",
+              "keyConfigured",
+              "privacyZdrOnly",
+              "privacyAttestedAt",
+              "privacyAttestationSource",
+              "expiresAt",
+              "validatedAt",
+              "version"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "validation"
+        ],
+        "additionalProperties": false
+      },
+      "AdminModelsView": {
+        "type": "object",
+        "properties": {
+          "validation": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "configRevision": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "configHash": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "replay",
+                  "live"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "candidate",
+                  "validating",
+                  "ready",
+                  "rejected",
+                  "active",
+                  "retired"
+                ]
+              },
+              "keyConfigured": {
+                "type": "boolean"
+              },
+              "privacyZdrOnly": {
+                "type": "boolean"
+              },
+              "privacyAttestedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "privacyAttestationSource": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "expiresAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "validatedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "routeChecks": {}
+            },
+            "required": [
+              "id",
+              "configRevision",
+              "configHash",
+              "mode",
+              "status",
+              "keyConfigured",
+              "privacyZdrOnly",
+              "privacyAttestedAt",
+              "privacyAttestationSource",
+              "expiresAt",
+              "validatedAt",
+              "version"
+            ],
+            "additionalProperties": false
+          },
+          "activeRevision": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "classify",
+                    "extract",
+                    "vision",
+                    "embed",
+                    "analyse",
+                    "verify",
+                    "write"
+                  ]
+                },
+                "configuredProvider": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "configuredModel": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "configuredPromptVersion": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "usedRoutes": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "provider": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "model": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "mode": {
+                        "type": "string",
+                        "enum": [
+                          "replay",
+                          "live"
+                        ]
+                      },
+                      "calls": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "settledMicrousd": {
+                        "type": "string",
+                        "pattern": "^(?:0|[1-9]\\d{0,15})$"
+                      }
+                    },
+                    "required": [
+                      "provider",
+                      "model",
+                      "mode",
+                      "calls",
+                      "settledMicrousd"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 10
+                }
+              },
+              "required": [
+                "role",
+                "configuredProvider",
+                "configuredModel",
+                "configuredPromptVersion",
+                "usedRoutes"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 7
+          },
+          "revisionPins": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "runId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "definitionName": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "status": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 50
+                },
+                "modelRevision": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "configRevision": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "createdAt": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "runId",
+                "definitionName",
+                "status",
+                "modelRevision",
+                "configRevision",
+                "createdAt"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 10
+          },
+          "availableModels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "modelId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "provider": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "capabilities": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "structured_json",
+                      "tool",
+                      "vision",
+                      "embedding",
+                      "streaming"
+                    ]
+                  },
+                  "maxItems": 5
+                },
+                "inputMicrousdPerToken": {
+                  "type": "string",
+                  "pattern": "^(?:0|[1-9]\\d{0,8})$"
+                },
+                "outputMicrousdPerToken": {
+                  "type": "string",
+                  "pattern": "^(?:0|[1-9]\\d{0,8})$"
+                },
+                "roles": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "classify",
+                      "extract",
+                      "vision",
+                      "embed",
+                      "analyse",
+                      "verify",
+                      "write"
+                    ]
+                  },
+                  "maxItems": 7
+                }
+              },
+              "required": [
+                "modelId",
+                "provider",
+                "capabilities",
+                "inputMicrousdPerToken",
+                "outputMicrousdPerToken",
+                "roles"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 10
+          },
+          "liveStatus": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "replay",
+                  "live"
+                ]
+              },
+              "liveReady": {
+                "type": "boolean"
+              },
+              "disabledReason": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1,
+                "maxLength": 500
+              }
+            },
+            "required": [
+              "mode",
+              "liveReady",
+              "disabledReason"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "validation",
+          "activeRevision",
+          "roles",
+          "revisionPins",
+          "availableModels",
+          "liveStatus"
+        ],
+        "additionalProperties": false
+      },
+      "AdminUsageView": {
+        "type": "object",
+        "properties": {
+          "sandboxId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asOf": {
+            "type": "string"
+          },
+          "totals": {
+            "type": "object",
+            "properties": {
+              "calls": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "replayCalls": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "liveCalls": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "reservedCalls": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "settledCalls": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "failedCalls": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "uncertainCalls": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "replayActualMicrousd": {
+                "type": "string",
+                "pattern": "^(?:0|[1-9]\\d{0,15})$"
+              },
+              "reportedMicrousd": {
+                "type": "string",
+                "pattern": "^(?:0|[1-9]\\d{0,15})$"
+              },
+              "estimatedMicrousd": {
+                "type": "string",
+                "pattern": "^(?:0|[1-9]\\d{0,15})$"
+              },
+              "reservedMicrousd": {
+                "type": "string",
+                "pattern": "^(?:0|[1-9]\\d{0,15})$"
+              },
+              "uncertainMicrousd": {
+                "type": "string",
+                "pattern": "^(?:0|[1-9]\\d{0,15})$"
+              }
+            },
+            "required": [
+              "calls",
+              "replayCalls",
+              "liveCalls",
+              "reservedCalls",
+              "settledCalls",
+              "failedCalls",
+              "uncertainCalls",
+              "replayActualMicrousd",
+              "reportedMicrousd",
+              "estimatedMicrousd",
+              "reservedMicrousd",
+              "uncertainMicrousd"
+            ],
+            "additionalProperties": false
+          },
+          "byRole": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "classify",
+                    "extract",
+                    "vision",
+                    "embed",
+                    "analyse",
+                    "verify",
+                    "write"
+                  ]
+                },
+                "mode": {
+                  "type": "string",
+                  "enum": [
+                    "replay",
+                    "live"
+                  ]
+                },
+                "provider": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "model": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "calls": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "settledMicrousd": {
+                  "type": "string",
+                  "pattern": "^(?:0|[1-9]\\d{0,15})$"
+                }
+              },
+              "required": [
+                "role",
+                "mode",
+                "provider",
+                "model",
+                "calls",
+                "settledMicrousd"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 50
+          },
+          "byProvider": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "model": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "calls": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "reportedMicrousd": {
+                  "type": "string",
+                  "pattern": "^(?:0|[1-9]\\d{0,15})$"
+                },
+                "estimatedMicrousd": {
+                  "type": "string",
+                  "pattern": "^(?:0|[1-9]\\d{0,15})$"
+                }
+              },
+              "required": [
+                "provider",
+                "model",
+                "calls",
+                "reportedMicrousd",
+                "estimatedMicrousd"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 50
+          },
+          "uncertain": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "callId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "classify",
+                    "extract",
+                    "vision",
+                    "embed",
+                    "analyse",
+                    "verify",
+                    "write"
+                  ]
+                },
+                "provider": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "model": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "reservedMicrousd": {
+                  "type": "string",
+                  "pattern": "^(?:0|[1-9]\\d{0,15})$"
+                },
+                "startedAt": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "callId",
+                "role",
+                "provider",
+                "model",
+                "reservedMicrousd",
+                "startedAt"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 10
+          }
+        },
+        "required": [
+          "sandboxId",
+          "asOf",
+          "totals",
+          "byRole",
+          "byProvider",
+          "uncertain"
+        ],
+        "additionalProperties": false
+      },
+      "AdminLimitsView": {
+        "type": "object",
+        "properties": {
+          "sandboxId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "hardBounds": {
+            "type": "object",
+            "properties": {
+              "maxActiveMs": {
+                "type": "integer",
+                "minimum": 1000,
+                "maximum": 300000
+              },
+              "maxStepAttempts": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 3
+              }
+            },
+            "required": [
+              "maxActiveMs",
+              "maxStepAttempts"
+            ],
+            "additionalProperties": false
+          },
+          "active": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "revision": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "candidate",
+                  "active",
+                  "retired"
+                ]
+              },
+              "config": {
+                "type": "object",
+                "properties": {
+                  "maxActiveMs": {
+                    "type": "integer",
+                    "minimum": 1000,
+                    "maximum": 300000
+                  },
+                  "maxStepAttempts": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3
+                  }
+                },
+                "required": [
+                  "maxActiveMs",
+                  "maxStepAttempts"
+                ],
+                "additionalProperties": false
+              },
+              "createdBy": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "createdAt": {
+                "type": "string"
+              },
+              "activatedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "retiredAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "id",
+              "revision",
+              "status",
+              "config",
+              "createdBy",
+              "createdAt",
+              "activatedAt",
+              "retiredAt",
+              "version"
+            ],
+            "additionalProperties": false
+          },
+          "revisions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "revision": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "candidate",
+                    "active",
+                    "retired"
+                  ]
+                },
+                "config": {
+                  "type": "object",
+                  "properties": {
+                    "maxActiveMs": {
+                      "type": "integer",
+                      "minimum": 1000,
+                      "maximum": 300000
+                    },
+                    "maxStepAttempts": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 3
+                    }
+                  },
+                  "required": [
+                    "maxActiveMs",
+                    "maxStepAttempts"
+                  ],
+                  "additionalProperties": false
+                },
+                "createdBy": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "activatedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "retiredAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "version": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "id",
+                "revision",
+                "status",
+                "config",
+                "createdBy",
+                "createdAt",
+                "activatedAt",
+                "retiredAt",
+                "version"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 20
+          }
+        },
+        "required": [
+          "sandboxId",
+          "hardBounds",
+          "active",
+          "revisions"
+        ],
+        "additionalProperties": false
+      },
+      "RuntimeLimitRevisionRequest": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "config": {
+            "type": "object",
+            "properties": {
+              "maxActiveMs": {
+                "type": "integer",
+                "minimum": 1000,
+                "maximum": 300000
+              },
+              "maxStepAttempts": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 3
+              }
+            },
+            "required": [
+              "maxActiveMs",
+              "maxStepAttempts"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "revision",
+          "config"
+        ],
+        "additionalProperties": false
+      },
+      "RuntimeLimitRevision": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "candidate",
+              "active",
+              "retired"
+            ]
+          },
+          "config": {
+            "type": "object",
+            "properties": {
+              "maxActiveMs": {
+                "type": "integer",
+                "minimum": 1000,
+                "maximum": 300000
+              },
+              "maxStepAttempts": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 3
+              }
+            },
+            "required": [
+              "maxActiveMs",
+              "maxStepAttempts"
+            ],
+            "additionalProperties": false
+          },
+          "createdBy": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "activatedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "retiredAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "status",
+          "config",
+          "createdBy",
+          "createdAt",
+          "activatedAt",
+          "retiredAt",
+          "version"
+        ],
+        "additionalProperties": false
+      },
       "ToolName": {
         "type": "string",
         "enum": [
@@ -53854,13 +54881,1825 @@
           }
         }
       }
+    },
+    "/api/v1/admin/models/revisions": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Store an immutable model revision from the preflighted allowlist",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+            },
+            "required": true,
+            "name": "idempotency-key",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "configRevision": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "replay",
+                      "live"
+                    ]
+                  },
+                  "chatModel": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "verifyModel": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "embedModel": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "fallbackModel": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "configRevision",
+                  "mode",
+                  "chatModel",
+                  "verifyModel",
+                  "embedModel",
+                  "fallbackModel"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Candidate revision stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "validation": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "configRevision": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "configHash": {
+                          "type": "string",
+                          "pattern": "^[a-f0-9]{64}$"
+                        },
+                        "mode": {
+                          "type": "string",
+                          "enum": [
+                            "replay",
+                            "live"
+                          ]
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "candidate",
+                            "validating",
+                            "ready",
+                            "rejected",
+                            "active",
+                            "retired"
+                          ]
+                        },
+                        "keyConfigured": {
+                          "type": "boolean"
+                        },
+                        "privacyZdrOnly": {
+                          "type": "boolean"
+                        },
+                        "privacyAttestedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "privacyAttestationSource": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "expiresAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "validatedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "version": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "routeChecks": {}
+                      },
+                      "required": [
+                        "id",
+                        "configRevision",
+                        "configHash",
+                        "mode",
+                        "status",
+                        "keyConfigured",
+                        "privacyZdrOnly",
+                        "privacyAttestedAt",
+                        "privacyAttestationSource",
+                        "expiresAt",
+                        "validatedAt",
+                        "version"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "validation"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown or incompatible model selection, or invalid request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[A-Z][A-Z0-9_]*$"
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {},
+                      "maxItems": 50
+                    },
+                    "retryAfterMs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 86400000
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session missing or expired",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[A-Z][A-Z0-9_]*$"
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {},
+                      "maxItems": 50
+                    },
+                    "retryAfterMs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 86400000
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin role, origin or CSRF check failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[A-Z][A-Z0-9_]*$"
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {},
+                      "maxItems": 50
+                    },
+                    "retryAfterMs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 86400000
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Model configuration admin or active sandbox unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[A-Z][A-Z0-9_]*$"
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {},
+                      "maxItems": 50
+                    },
+                    "retryAfterMs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 86400000
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/usage": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Read ledger usage totals split by replay, reported, estimated and reserved cost",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sandbox-scoped usage report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sandboxId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "asOf": {
+                      "type": "string"
+                    },
+                    "totals": {
+                      "type": "object",
+                      "properties": {
+                        "calls": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "replayCalls": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "liveCalls": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "reservedCalls": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "settledCalls": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "failedCalls": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "uncertainCalls": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "replayActualMicrousd": {
+                          "type": "string",
+                          "pattern": "^(?:0|[1-9]\\d{0,15})$"
+                        },
+                        "reportedMicrousd": {
+                          "type": "string",
+                          "pattern": "^(?:0|[1-9]\\d{0,15})$"
+                        },
+                        "estimatedMicrousd": {
+                          "type": "string",
+                          "pattern": "^(?:0|[1-9]\\d{0,15})$"
+                        },
+                        "reservedMicrousd": {
+                          "type": "string",
+                          "pattern": "^(?:0|[1-9]\\d{0,15})$"
+                        },
+                        "uncertainMicrousd": {
+                          "type": "string",
+                          "pattern": "^(?:0|[1-9]\\d{0,15})$"
+                        }
+                      },
+                      "required": [
+                        "calls",
+                        "replayCalls",
+                        "liveCalls",
+                        "reservedCalls",
+                        "settledCalls",
+                        "failedCalls",
+                        "uncertainCalls",
+                        "replayActualMicrousd",
+                        "reportedMicrousd",
+                        "estimatedMicrousd",
+                        "reservedMicrousd",
+                        "uncertainMicrousd"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "byRole": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "classify",
+                              "extract",
+                              "vision",
+                              "embed",
+                              "analyse",
+                              "verify",
+                              "write"
+                            ]
+                          },
+                          "mode": {
+                            "type": "string",
+                            "enum": [
+                              "replay",
+                              "live"
+                            ]
+                          },
+                          "provider": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "model": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "calls": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "settledMicrousd": {
+                            "type": "string",
+                            "pattern": "^(?:0|[1-9]\\d{0,15})$"
+                          }
+                        },
+                        "required": [
+                          "role",
+                          "mode",
+                          "provider",
+                          "model",
+                          "calls",
+                          "settledMicrousd"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 50
+                    },
+                    "byProvider": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "provider": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "model": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "calls": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "reportedMicrousd": {
+                            "type": "string",
+                            "pattern": "^(?:0|[1-9]\\d{0,15})$"
+                          },
+                          "estimatedMicrousd": {
+                            "type": "string",
+                            "pattern": "^(?:0|[1-9]\\d{0,15})$"
+                          }
+                        },
+                        "required": [
+                          "provider",
+                          "model",
+                          "calls",
+                          "reportedMicrousd",
+                          "estimatedMicrousd"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 50
+                    },
+                    "uncertain": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "callId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "classify",
+                              "extract",
+                              "vision",
+                              "embed",
+                              "analyse",
+                              "verify",
+                              "write"
+                            ]
+                          },
+                          "provider": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "model": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "reservedMicrousd": {
+                            "type": "string",
+                            "pattern": "^(?:0|[1-9]\\d{0,15})$"
+                          },
+                          "startedAt": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "callId",
+                          "role",
+                          "provider",
+                          "model",
+                          "reservedMicrousd",
+                          "startedAt"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 10
+                    }
+                  },
+                  "required": [
+                    "sandboxId",
+                    "asOf",
+                    "totals",
+                    "byRole",
+                    "byProvider",
+                    "uncertain"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session missing or expired",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[A-Z][A-Z0-9_]*$"
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {},
+                      "maxItems": 50
+                    },
+                    "retryAfterMs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 86400000
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin role denied",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[A-Z][A-Z0-9_]*$"
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {},
+                      "maxItems": 50
+                    },
+                    "retryAfterMs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 86400000
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Usage storage or active sandbox unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[A-Z][A-Z0-9_]*$"
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {},
+                      "maxItems": 50
+                    },
+                    "retryAfterMs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 86400000
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/limits": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Read hard bounds, the active runtime limit revision and recent revisions",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Runtime limit administration view",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sandboxId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "hardBounds": {
+                      "type": "object",
+                      "properties": {
+                        "maxActiveMs": {
+                          "type": "integer",
+                          "minimum": 1000,
+                          "maximum": 300000
+                        },
+                        "maxStepAttempts": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 3
+                        }
+                      },
+                      "required": [
+                        "maxActiveMs",
+                        "maxStepAttempts"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "active": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "revision": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "candidate",
+                            "active",
+                            "retired"
+                          ]
+                        },
+                        "config": {
+                          "type": "object",
+                          "properties": {
+                            "maxActiveMs": {
+                              "type": "integer",
+                              "minimum": 1000,
+                              "maximum": 300000
+                            },
+                            "maxStepAttempts": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 3
+                            }
+                          },
+                          "required": [
+                            "maxActiveMs",
+                            "maxStepAttempts"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "createdBy": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "activatedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "retiredAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "version": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "revision",
+                        "status",
+                        "config",
+                        "createdBy",
+                        "createdAt",
+                        "activatedAt",
+                        "retiredAt",
+                        "version"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "revisions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "revision": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "candidate",
+                              "active",
+                              "retired"
+                            ]
+                          },
+                          "config": {
+                            "type": "object",
+                            "properties": {
+                              "maxActiveMs": {
+                                "type": "integer",
+                                "minimum": 1000,
+                                "maximum": 300000
+                              },
+                              "maxStepAttempts": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 3
+                              }
+                            },
+                            "required": [
+                              "maxActiveMs",
+                              "maxStepAttempts"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "createdBy": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          },
+                          "activatedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "retiredAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "version": {
+                            "type": "integer",
+                            "minimum": 0
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "revision",
+                          "status",
+                          "config",
+                          "createdBy",
+                          "createdAt",
+                          "activatedAt",
+                          "retiredAt",
+                          "version"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 20
+                    }
+                  },
+                  "required": [
+                    "sandboxId",
+                    "hardBounds",
+                    "active",
+                    "revisions"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session missing or expired",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[A-Z][A-Z0-9_]*$"
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {},
+                      "maxItems": 50
+                    },
+                    "retryAfterMs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 86400000
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin role denied",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[A-Z][A-Z0-9_]*$"
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {},
+                      "maxItems": 50
+                    },
+                    "retryAfterMs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 86400000
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Limits storage or active sandbox unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[A-Z][A-Z0-9_]*$"
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {},
+                      "maxItems": 50
+                    },
+                    "retryAfterMs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 86400000
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/limits/revisions": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Store a candidate runtime limit revision within the hard schema bounds",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+            },
+            "required": true,
+            "name": "idempotency-key",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "revision": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "config": {
+                    "type": "object",
+                    "properties": {
+                      "maxActiveMs": {
+                        "type": "integer",
+                        "minimum": 1000,
+                        "maximum": 300000
+                      },
+                      "maxStepAttempts": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 3
+                      }
+                    },
+                    "required": [
+                      "maxActiveMs",
+                      "maxStepAttempts"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "revision",
+                  "config"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Candidate runtime limit revision stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "revision": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "candidate",
+                        "active",
+                        "retired"
+                      ]
+                    },
+                    "config": {
+                      "type": "object",
+                      "properties": {
+                        "maxActiveMs": {
+                          "type": "integer",
+                          "minimum": 1000,
+                          "maximum": 300000
+                        },
+                        "maxStepAttempts": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 3
+                        }
+                      },
+                      "required": [
+                        "maxActiveMs",
+                        "maxStepAttempts"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "createdBy": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "activatedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "retiredAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "revision",
+                    "status",
+                    "config",
+                    "createdBy",
+                    "createdAt",
+                    "activatedAt",
+                    "retiredAt",
+                    "version"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Limit above a hard ceiling, below a floor or unknown field",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[A-Z][A-Z0-9_]*$"
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {},
+                      "maxItems": 50
+                    },
+                    "retryAfterMs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 86400000
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session missing or expired",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[A-Z][A-Z0-9_]*$"
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {},
+                      "maxItems": 50
+                    },
+                    "retryAfterMs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 86400000
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin role, origin or CSRF check failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[A-Z][A-Z0-9_]*$"
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {},
+                      "maxItems": 50
+                    },
+                    "retryAfterMs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 86400000
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Different content already exists under the same revision name",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[A-Z][A-Z0-9_]*$"
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {},
+                      "maxItems": 50
+                    },
+                    "retryAfterMs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 86400000
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Limits storage or active sandbox unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[A-Z][A-Z0-9_]*$"
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {},
+                      "maxItems": 50
+                    },
+                    "retryAfterMs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 86400000
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/limits/revisions/{revisionId}/activate": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Activate a candidate runtime limit revision for newly scheduled runs",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "revisionId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:0|[1-9]\\d{0,8})$"
+            },
+            "required": true,
+            "name": "If-Match",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Revision activated; the previous active revision is retired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "revision": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "candidate",
+                        "active",
+                        "retired"
+                      ]
+                    },
+                    "config": {
+                      "type": "object",
+                      "properties": {
+                        "maxActiveMs": {
+                          "type": "integer",
+                          "minimum": 1000,
+                          "maximum": 300000
+                        },
+                        "maxStepAttempts": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 3
+                        }
+                      },
+                      "required": [
+                        "maxActiveMs",
+                        "maxStepAttempts"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "createdBy": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "activatedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "retiredAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "revision",
+                    "status",
+                    "config",
+                    "createdBy",
+                    "createdAt",
+                    "activatedAt",
+                    "retiredAt",
+                    "version"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid If-Match revision version",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[A-Z][A-Z0-9_]*$"
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {},
+                      "maxItems": 50
+                    },
+                    "retryAfterMs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 86400000
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session missing or expired",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[A-Z][A-Z0-9_]*$"
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {},
+                      "maxItems": 50
+                    },
+                    "retryAfterMs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 86400000
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin role, origin or CSRF check failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[A-Z][A-Z0-9_]*$"
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {},
+                      "maxItems": 50
+                    },
+                    "retryAfterMs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 86400000
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale revision version or invalid transition",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[A-Z][A-Z0-9_]*$"
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {},
+                      "maxItems": 50
+                    },
+                    "retryAfterMs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 86400000
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Limits storage or active sandbox unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[A-Z][A-Z0-9_]*$"
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {},
+                      "maxItems": 50
+                    },
+                    "retryAfterMs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 86400000
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "webhooks": {},
   "x-nexus-implementation-status": {
-    "stage": "F28",
+    "stage": "F50",
     "contracts": "declared-and-frozen",
-    "httpControllers": "auth, case reads, durable case intake, proposal create/edit/read, human decisions/clarification/reanalysis, no-action control, run control and run read/SSE, document upload/list/detail/content, extraction read/pages and extraction corrections, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, verification review read and disagreement, runtime capabilities and model configuration admin",
-    "openapiPaths": "auth, sandbox, case/evidence reads, case intake, proposal create/edit/read, human decision/clarification/reanalysis/no-action control, run control, run detail/event pages and persisted SSE, document upload/list/detail/content, extraction read/pages and extraction correction, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, verification review read and disagreement, runtime capabilities and model configuration admin; later controllers are declared in their owner stages"
+    "httpControllers": "auth, case reads, durable case intake, proposal create/edit/read, human decisions/clarification/reanalysis, no-action control, run control and run read/SSE, document upload/list/detail/content, extraction read/pages and extraction corrections, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, verification review read and disagreement, runtime capabilities and model configuration admin, and bounded model-revision, usage and runtime-limit administration",
+    "openapiPaths": "auth, sandbox, case/evidence reads, case intake, proposal create/edit/read, human decision/clarification/reanalysis/no-action control, run control, run detail/event pages and persisted SSE, document upload/list/detail/content, extraction read/pages and extraction correction, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, verification review read and disagreement, runtime capabilities and model configuration admin, and bounded model-revision, usage and runtime-limit administration; later controllers are declared in their owner stages"
   }
 }

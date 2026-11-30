@@ -459,11 +459,18 @@ export function createModelCallLedger(db: NexusDb): ModelCallLedger {
           }
         }
         const state = input.outcome === 'succeeded' ? 'settled' : 'failed';
+        const settledBasis =
+          call.mode === 'replay'
+            ? 'replay'
+            : actual === 0n && input.outcome === 'failed'
+              ? null
+              : input.costBasis ?? 'estimated';
         await tx
           .update(modelCalls)
           .set({
             state,
             settledMicrousd: actual,
+            settledBasis,
             usage,
             failureCode,
             diagnostics: [...input.diagnostics],
@@ -577,6 +584,7 @@ export function createModelCallLedger(db: NexusDb): ModelCallLedger {
           .set({
             state: 'settled',
             settledMicrousd: actual,
+            settledBasis: call.mode === 'replay' ? 'replay' : 'estimated',
             settledAt: sql`clock_timestamp()`,
           })
           .where(

@@ -554,6 +554,7 @@ export class SharedModelGateway implements ModelGateway {
               actualMicrousd: chargedMicrousd.toString(),
               usage: reportedUsage,
               failureCode,
+              costBasis: chargeBasis,
               diagnostics: hadReportedAccounting
                 ? ['reported_failure_charge']
                 : ['release_unspent_reservation'],
@@ -959,6 +960,7 @@ export class SharedModelGateway implements ModelGateway {
         actualMicrousd: cost.toString(),
         usage: response.usage,
         failureCode: 'SCHEMA_INVALID',
+        costBasis,
         diagnostics: ['provider_output_schema_invalid'],
         latencyMs: latencyMs(),
         traceEvent: 'model.call.failed',
@@ -990,6 +992,7 @@ export class SharedModelGateway implements ModelGateway {
       actualMicrousd: cost.toString(),
       usage: response.usage,
       failureCode: null,
+      costBasis,
       diagnostics: response.providerRequestId
         ? [`provider_request:${response.providerRequestId}`.slice(0, 1000)]
         : [],

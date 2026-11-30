@@ -230,8 +230,9 @@ Prices are not binding quotes; live quality and billed spend are unverified.
 The validation lifecycle is `candidate -> validating -> ready|rejected -> active|retired`, stored in
 `nexus.model_config_validations` with the immutable config content/hash and mutable lifecycle,
 route-check, expiry and privacy-attestation metadata. The worker owns validation and activation; the
-API may read the latest validation and record an explicit privacy attestation, but it never receives
-a model key and never performs inference. Key presence is recorded by the worker as
+API may read the latest validation, store an F50 candidate through the constrained function and
+record an explicit privacy attestation, but it never receives a model key and never performs
+inference. Key presence is recorded by the worker as
 `key_configured` in the validation metadata after a preflight; the API reads that flag and never
 reads `OPENROUTER_API_KEY`, so a deployment can keep the key out of the API process entirely.
 Activation requires every route check, a current snapshot and a `privacy_zdr_only = true`
@@ -291,3 +292,29 @@ Deterministic verification remains authoritative: a failed `verify` step ends th
 reviewer is consulted, so no reviewer verdict or human acknowledgement can overrule it. F28 proves
 the gate structurally and in replay; live A is enabled but not empirically quality-validated, and
 the specialized verification panel is F29.
+
+## Model Administration and Runtime Limits (F50)
+
+`GET /api/v1/admin/models` returns the latest preflighted validation, the configured versus actually
+used provider/model per role, recent runs with their pinned `model_revision`/`config_revision`, and
+the models available from the checked-in pricing snapshot. `POST /api/v1/admin/models/revisions`
+builds an immutable candidate configuration from that closed allowlist: chat/structured roles share
+`chatModel`, `verify` uses `verifyModel`, `embed` uses `embedModel`, and an optional global fallback
+must cover every routed role. Prompt versions are fixed to the checked-in `v1` prompts; an admin
+cannot supply a key, base URL, prompt text or arbitrary model id. Unknown models and models missing a
+required capability are rejected. Since F50 the API role may store such a candidate only through a
+narrow `SECURITY DEFINER` function that fixes the status to `candidate` and clears key, privacy,
+route-check and expiry metadata; it has no direct INSERT and no UPDATE of the lifecycle, key,
+route-check or expiry columns (it retains only the migration-0019 column-scoped UPDATE for the
+explicit privacy attestation) and cannot mark a revision `ready`. A stored candidate is inert until
+the worker preflight moves it to `ready`, an admin records a ZDR-only attestation and activation
+retires the previous active revision.
+
+`GET /api/v1/admin/usage` aggregates the model-call ledger and labels replay zero, provider-reported
+live cost, tariff-estimated live cost, open reservations and uncertain reservations separately; see
+[COSTS.md](COSTS.md). `GET/POST /api/v1/admin/limits...` manages immutable runtime workflow-limit
+revisions. Only `maxActiveMs` and `maxStepAttempts` may be lowered within hard code bounds; the
+strict schema and service reject any higher value or unknown security field. The workflow scheduler
+resolves the active revision when it schedules a run, clamps the new run's time/attempt limits and
+pins the revision as its `config_revision`. Already-scheduled runs are never rewritten. A live
+readiness failure (key, validation, attestation) is displayed as a reason and never disables replay.

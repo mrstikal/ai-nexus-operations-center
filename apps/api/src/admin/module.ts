@@ -6,13 +6,19 @@ import {
   loadFeatures,
   RuntimeCapabilitiesService,
 } from '@nexus/application/admin/runtime-capabilities';
+import { RuntimeLimitService } from '@nexus/application/admin/limits';
 import { createNexusDb, createNexusPool } from '@nexus/db/connection';
+import { createAdminUsageStore } from '@nexus/db/repositories/admin-usage';
 import {
+  createAdminModelCandidateStore,
   createModelConfigValidationStore,
   createRuntimeCapabilitiesStore,
 } from '@nexus/db/repositories/model-config-validations';
+import { createRuntimeLimitStore } from '@nexus/db/repositories/runtime-limits';
+import { readFileSync } from 'node:fs';
 import { AuthModule } from '../auth/module.js';
 import { ModelsController, type ModelAdminBundle } from './models-controller.js';
+import { LimitsController } from './limits-controller.js';
 import { NEXUS_MODEL_ADMIN } from './tokens.js';
 
 function resolveConfigPath(filename: string): string {
@@ -35,9 +41,17 @@ function resolveConfigPath(filename: string): string {
   return path.resolve('config', filename);
 }
 
+function loadPricingSnapshot(): unknown {
+  try {
+    return JSON.parse(readFileSync(resolveConfigPath('pricing.snapshot.json'), 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
 @Module({
   imports: [AuthModule],
-  controllers: [ModelsController],
+  controllers: [ModelsController, LimitsController],
   providers: [
     {
       provide: NEXUS_MODEL_ADMIN,
@@ -45,6 +59,8 @@ function resolveConfigPath(filename: string): string {
         try {
           const db = createNexusDb(createNexusPool('api'));
           const features = loadFeatures(resolveConfigPath('features.json'));
+          const validations = createModelConfigValidationStore(db);
+          const candidates = createAdminModelCandidateStore(db);
           return {
             capabilities: new RuntimeCapabilitiesService(
               createRuntimeCapabilitiesStore(db),
@@ -53,7 +69,17 @@ function resolveConfigPath(filename: string): string {
                 adapterInstalled: true,
               },
             ),
-            admin: new ModelConfigAdminService(createModelConfigValidationStore(db)),
+            admin: new ModelConfigAdminService({
+              saveCandidate: candidates.saveCandidate,
+              latestForSandbox: validations.latestForSandbox,
+              activeForSandbox: validations.activeForSandbox,
+              attestPrivacy: validations.attestPrivacy,
+              activate: validations.activate,
+              retire: validations.retire,
+            }),
+            limits: new RuntimeLimitService(createRuntimeLimitStore(db)),
+            usage: createAdminUsageStore(db),
+            pricingSnapshot: loadPricingSnapshot(),
           };
         } catch {
           return null;

@@ -26,6 +26,9 @@ const {
   ActionRevisionRequestResponseSchema,
   ActionRevisionRequestSchema,
   ActionRevisionSchema,
+  AdminLimitsViewSchema,
+  AdminModelsViewSchema,
+  AdminUsageViewSchema,
   ApprovalDecisionRequestSchema,
   ApprovalDecisionResultSchema,
   ApprovalPreflightSchema,
@@ -101,6 +104,10 @@ const {
   MessagePartSchema,
   ModelCapabilitySchema,
   ModelRoleSchema,
+  ModelRevisionRequestSchema,
+  ModelRevisionResponseSchema,
+  RuntimeLimitRevisionRequestSchema,
+  RuntimeLimitRevisionSchema,
   MoneySchema,
   PostalAddressSchema,
   PolicyBundleSchema,
@@ -242,6 +249,13 @@ const COMPONENTS = [
   ['SandboxSummary', SandboxSummarySchema],
   ['ModelRole', ModelRoleSchema],
   ['ModelCapability', ModelCapabilitySchema],
+  ['ModelRevisionRequest', ModelRevisionRequestSchema],
+  ['ModelRevisionResponse', ModelRevisionResponseSchema],
+  ['AdminModelsView', AdminModelsViewSchema],
+  ['AdminUsageView', AdminUsageViewSchema],
+  ['AdminLimitsView', AdminLimitsViewSchema],
+  ['RuntimeLimitRevisionRequest', RuntimeLimitRevisionRequestSchema],
+  ['RuntimeLimitRevision', RuntimeLimitRevisionSchema],
   ['ToolName', ToolNameSchema],
   ['ToolDefinition', ToolDefinitionSchema],
   ['GatewayRequest', GatewayRequestSchema],
@@ -2173,6 +2187,167 @@ function registerAdminPaths(registry) {
       },
     },
   });
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/admin/models/revisions',
+    tags: ['admin'],
+    summary: 'Store an immutable model revision from the preflighted allowlist',
+    security: [{ sessionCookie: [] }],
+    request: {
+      headers: z.object({ 'idempotency-key': UuidSchema }),
+      body: {
+        content: { 'application/json': { schema: ModelRevisionRequestSchema } },
+      },
+    },
+    responses: {
+      201: {
+        description: 'Candidate revision stored',
+        content: { 'application/json': { schema: ModelRevisionResponseSchema } },
+      },
+      400: {
+        description: 'Unknown or incompatible model selection, or invalid request',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      403: {
+        description: 'Admin role, origin or CSRF check failed',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      503: {
+        description: 'Model configuration admin or active sandbox unavailable',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/admin/usage',
+    tags: ['admin'],
+    summary: 'Read ledger usage totals split by replay, reported, estimated and reserved cost',
+    security: [{ sessionCookie: [] }],
+    responses: {
+      200: {
+        description: 'Sandbox-scoped usage report',
+        content: { 'application/json': { schema: AdminUsageViewSchema } },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      403: {
+        description: 'Admin role denied',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      503: {
+        description: 'Usage storage or active sandbox unavailable',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/admin/limits',
+    tags: ['admin'],
+    summary: 'Read hard bounds, the active runtime limit revision and recent revisions',
+    security: [{ sessionCookie: [] }],
+    responses: {
+      200: {
+        description: 'Runtime limit administration view',
+        content: { 'application/json': { schema: AdminLimitsViewSchema } },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      403: {
+        description: 'Admin role denied',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      503: {
+        description: 'Limits storage or active sandbox unavailable',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/admin/limits/revisions',
+    tags: ['admin'],
+    summary: 'Store a candidate runtime limit revision within the hard schema bounds',
+    security: [{ sessionCookie: [] }],
+    request: {
+      headers: z.object({ 'idempotency-key': UuidSchema }),
+      body: {
+        content: { 'application/json': { schema: RuntimeLimitRevisionRequestSchema } },
+      },
+    },
+    responses: {
+      201: {
+        description: 'Candidate runtime limit revision stored',
+        content: { 'application/json': { schema: RuntimeLimitRevisionSchema } },
+      },
+      400: {
+        description: 'Limit above a hard ceiling, below a floor or unknown field',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      403: {
+        description: 'Admin role, origin or CSRF check failed',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      409: {
+        description: 'Different content already exists under the same revision name',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      503: {
+        description: 'Limits storage or active sandbox unavailable',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/admin/limits/revisions/{revisionId}/activate',
+    tags: ['admin'],
+    summary: 'Activate a candidate runtime limit revision for newly scheduled runs',
+    security: [{ sessionCookie: [] }],
+    request: {
+      params: z.object({ revisionId: z.uuid() }),
+      headers: z.object({ 'If-Match': z.string().regex(/^(?:0|[1-9]\d{0,8})$/) }),
+    },
+    responses: {
+      200: {
+        description: 'Revision activated; the previous active revision is retired',
+        content: { 'application/json': { schema: RuntimeLimitRevisionSchema } },
+      },
+      400: {
+        description: 'Missing or invalid If-Match revision version',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      403: {
+        description: 'Admin role, origin or CSRF check failed',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      409: {
+        description: 'Stale revision version or invalid transition',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      503: {
+        description: 'Limits storage or active sandbox unavailable',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
 }
 
 export function generateOpenApiDocument() {
@@ -2224,10 +2399,10 @@ export function generateOpenApiDocument() {
   }
 
   document['x-nexus-implementation-status'] = {
-    stage: 'F28',
+    stage: 'F50',
     contracts: 'declared-and-frozen',
-    httpControllers: 'auth, case reads, durable case intake, proposal create/edit/read, human decisions/clarification/reanalysis, no-action control, run control and run read/SSE, document upload/list/detail/content, extraction read/pages and extraction corrections, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, verification review read and disagreement, runtime capabilities and model configuration admin',
-    openapiPaths: 'auth, sandbox, case/evidence reads, case intake, proposal create/edit/read, human decision/clarification/reanalysis/no-action control, run control, run detail/event pages and persisted SSE, document upload/list/detail/content, extraction read/pages and extraction correction, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, verification review read and disagreement, runtime capabilities and model configuration admin; later controllers are declared in their owner stages',
+    httpControllers: 'auth, case reads, durable case intake, proposal create/edit/read, human decisions/clarification/reanalysis, no-action control, run control and run read/SSE, document upload/list/detail/content, extraction read/pages and extraction corrections, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, verification review read and disagreement, runtime capabilities and model configuration admin, and bounded model-revision, usage and runtime-limit administration',
+    openapiPaths: 'auth, sandbox, case/evidence reads, case intake, proposal create/edit/read, human decision/clarification/reanalysis/no-action control, run control, run detail/event pages and persisted SSE, document upload/list/detail/content, extraction read/pages and extraction correction, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, verification review read and disagreement, runtime capabilities and model configuration admin, and bounded model-revision, usage and runtime-limit administration; later controllers are declared in their owner stages',
   };
 
   return document;

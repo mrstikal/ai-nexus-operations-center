@@ -489,3 +489,33 @@ after five minutes. The API also receives read-only SELECT on `dead_letters` for
 Dashboard counts are SQL aggregates over existing case/workflow/execution/model-call/dead-letter
 rows; no denormalized dashboard metric table exists. The 30-second snapshot cache is process-local
 and ephemeral; a cache failure falls back to these reads.
+
+## Runtime limit revisions and cost basis (F50)
+
+Migration `packages/db/migrations/0024_runtime_limits.sql` adds
+`nexus.runtime_limit_revisions`: id, sandbox_id, a unique revision name, the immutable strict
+`config` JSON (`maxActiveMs`, `maxStepAttempts`), its canonical SHA-256, status
+(`candidate`/`active`/`retired`), creator, lifecycle timestamps and version. A partial unique index
+allows at most one active row per sandbox. The API role may insert a candidate and update only the
+lifecycle columns; the worker role may select the active row. The workflow scheduler reads that row
+inside the scheduling transaction: it clamps `active_ms_limit` to the lower revision value, caps
+non-external step `max_attempts`, and pins the revision name as the run's `config_revision`. An
+already-scheduled run is never rewritten, so a later revision affects new runs only. The strict
+schema cannot express approvals, review or security toggles, and any value above the hard code
+ceiling is rejected before insert.
+
+Migration `packages/db/migrations/0025_model_call_cost_basis.sql` adds nullable
+`model_calls.settled_basis` (`estimated`/`reported`/`replay`, check-constrained) and the matching
+worker column grant. Settlement derives `replay` from the row mode, leaves zero failed charges
+without a basis, and records the provider-reported or tariff-estimated basis otherwise. Legacy rows
+with NULL basis are reported as conservative estimates. No table, prompt or raw document is added;
+the admin reads only existing ledger and configuration rows.
+
+Migration `packages/db/migrations/0026_model_revision_admin_grants.sql` adds a narrow
+`SECURITY DEFINER` function that lets the API role store an immutable model candidate built from the
+checked-in allowlist. The function fixes the status to `candidate`, clears key/privacy/route/expiry
+metadata and validates the mode, hash, revision and JSON shapes. The API role receives no direct
+INSERT and no UPDATE of the lifecycle, key, route-check or expiry columns on
+`model_config_validations`; it retains only the column-scoped UPDATE for the explicit privacy
+attestation granted in migration `0019`. The F25 worker-owned preflight, key presence, route checks,
+expiry and lifecycle remain enforced at the table privilege level.

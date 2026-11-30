@@ -207,6 +207,18 @@
     "./repositories/dashboard": {
       "types": "./dist/repositories/dashboard.d.ts",
       "default": "./dist/repositories/dashboard.js"
+    },
+    "./schema/runtime-limits": {
+      "types": "./dist/schema/runtime-limits.d.ts",
+      "default": "./dist/schema/runtime-limits.js"
+    },
+    "./repositories/runtime-limits": {
+      "types": "./dist/repositories/runtime-limits.d.ts",
+      "default": "./dist/repositories/runtime-limits.js"
+    },
+    "./repositories/admin-usage": {
+      "types": "./dist/repositories/admin-usage.d.ts",
+      "default": "./dist/repositories/admin-usage.js"
     }
   },
   "scripts": {
