@@ -65,6 +65,14 @@ export const EvidenceSchema = z
   .strict();
 export type Evidence = z.infer<typeof EvidenceSchema>;
 
+/** Bounded case-scoped evidence list used by the workbench. */
+export const EvidenceListResponseSchema = z
+  .object({
+    items: z.array(EvidenceSchema).max(50),
+  })
+  .strict();
+export type EvidenceListResponse = z.infer<typeof EvidenceListResponseSchema>;
+
 export const EvidenceCreateInputSchema = z
   .object({
     caseId: EntityIdSchema.nullable(),

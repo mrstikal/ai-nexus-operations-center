@@ -3904,8 +3904,40 @@
       "checkpoint": true,
       "unitTests": [],
       "integrationTests": [],
-      "e2eTests": [],
-      "artifacts": []
+      "e2eTests": [
+        "tests/e2e/f44-three-scenarios.spec.ts"
+      ],
+      "artifacts": [
+        {
+          "path": "apps/web/src/features/customer/request-intake.tsx",
+          "minBytes": 6000
+        },
+        {
+          "path": "apps/web/src/features/customer/customer-context.tsx",
+          "minBytes": 3000
+        },
+        {
+          "path": "apps/web/src/features/customer/resolution.tsx",
+          "minBytes": 3000
+        },
+        {
+          "path": "apps/web/src/features/customer/response-draft.tsx",
+          "minBytes": 3000
+        },
+        {
+          "path": "apps/web/src/features/customer/linked-cases.tsx",
+          "minBytes": 3000
+        },
+        {
+          "path": "tests/e2e/f44-three-scenarios.spec.ts",
+          "minBytes": 10000
+        },
+        {
+          "path": "docs/checkpoints/F44.md",
+          "minBytes": 2000
+        }
+      ],
+      "requiresInfrastructure": true
     },
     {
       "id": "F45",

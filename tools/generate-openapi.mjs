@@ -742,6 +742,39 @@ function registerCasePaths(registry) {
   });
   registry.registerPath({
     method: 'get',
+    path: '/api/v1/cases/{caseId}/evidence',
+    tags: ['cases'],
+    summary: 'Read bounded case-scoped evidence in the active sandbox',
+    security: [{ sessionCookie: [] }],
+    request: {
+      params: z.object({ caseId: z.string() }),
+      query: z.object({ limit: z.string().optional() }),
+    },
+    responses: {
+      200: {
+        description: 'Newest-first bounded evidence for the case (items: Evidence[])',
+        content: { 'application/json': { schema: z.unknown() } },
+      },
+      400: {
+        description: 'Malformed identifier or limit',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      403: {
+        description: 'Viewer role denied',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      404: {
+        description: 'Case not found in the active sandbox',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
+  registry.registerPath({
+    method: 'get',
     path: '/api/v1/evidence/{evidenceId}',
     tags: ['cases'],
     summary: 'Read immutable evidence in the active sandbox',

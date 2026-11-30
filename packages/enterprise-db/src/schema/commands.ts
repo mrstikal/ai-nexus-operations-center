@@ -114,7 +114,7 @@ export const commandReceiptBaseVersions = enterpriseSchema.table(
     ),
     check(
       'command_receipt_base_versions_entity_type_check',
-      sql`${table.entityType} IN ('sandbox', 'supplier', 'product', 'customer', 'agreement', 'purchase_order', 'inventory', 'invoice', 'sales_order', 'return_authorization', 'replacement_shipment', 'credit_note_draft', 'delivery_address')`,
+      sql`${table.entityType} IN ('sandbox', 'supplier', 'product', 'customer', 'agreement', 'purchase_order', 'inventory', 'invoice', 'sales_order', 'delivery', 'return_authorization', 'replacement_shipment', 'credit_note_draft', 'delivery_address')`,
     ),
     check(
       'command_receipt_base_versions_reference_check',

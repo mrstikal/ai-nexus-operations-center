@@ -12,6 +12,7 @@ import type {
   CaseHistoryResponse,
   CaseListResponse,
   Evidence,
+  EvidenceListResponse,
   SandboxSummary,
 } from '@nexus/contracts';
 import type { CaseService } from '@nexus/application/cases/service';
@@ -129,6 +130,22 @@ export class CasesController {
         ...(cursor === undefined ? {} : { cursor }),
         ...(parsedLimit === undefined ? {} : { limit: parsedLimit }),
       });
+    } catch (error) {
+      problemFor(error);
+    }
+  }
+
+  @Get('cases/:caseId/evidence')
+  @Header('Cache-Control', 'no-store')
+  @UseGuards(SessionAuthGuard, RolesGuard)
+  @Roles('viewer')
+  async caseEvidence(
+    @Param('caseId') caseId: string,
+    @Query('limit') limit: string | undefined,
+  ): Promise<EvidenceListResponse> {
+    try {
+      const parsedLimit = limit === undefined ? undefined : Number(limit);
+      return await requireService(this.service).listCaseEvidence(caseId, parsedLimit);
     } catch (error) {
       problemFor(error);
     }

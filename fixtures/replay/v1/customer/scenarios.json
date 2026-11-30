@@ -561,6 +561,284 @@
         "uncertainties": [],
         "missingFields": []
       }
+    },
+    {
+      "scenarioId": "f44-delivery",
+      "artifact": {
+        "artifact": "customer_investigation",
+        "claim": {
+          "requestId": "f44-delivery",
+          "intent": "delivery_status",
+          "message": "Where is our order SO-2026-2008? Please confirm the current delivery status.",
+          "customerReference": "CUS-HARBORVIEW",
+          "orderReference": "SO-2026-2008"
+        },
+        "investigation": {
+          "requestId": "f44-delivery",
+          "intent": "delivery_status",
+          "status": "ready",
+          "identityMatch": "exact",
+          "customerId": "30000000-0000-4000-8000-000000000008",
+          "salesOrderId": "60000000-0000-4000-8000-000000000008",
+          "candidateCustomerIds": [],
+          "candidateOrderIds": [],
+          "resolutions": [
+            {
+              "kind": "status_response",
+              "eligible": true,
+              "reason": null,
+              "allowedActionKind": null,
+              "quantity": null,
+              "amountMinor": null,
+              "detail": "Order delivered; promised delivery date is recorded."
+            }
+          ],
+          "impacts": {
+            "lateCalendarDays": 0,
+            "delayPenaltyMinor": null,
+            "returnQuantity": null,
+            "replacementQuantity": null,
+            "availableStock": 15,
+            "billingDiscrepancyMinor": null,
+            "deliveryAddressConfirmed": false
+          },
+          "missingFields": [],
+          "dependency": null,
+          "linkedEvidenceIds": [],
+          "contextCapturedAt": "2026-11-02T09:00:00.000Z",
+          "reason": null
+        },
+        "customer": {
+          "id": "30000000-0000-4000-8000-000000000008",
+          "reference": "CUS-HARBORVIEW",
+          "name": "Harborview Hotels",
+          "status": "active",
+          "version": 3
+        },
+        "order": {
+          "id": "60000000-0000-4000-8000-000000000008",
+          "reference": "SO-2026-2008",
+          "status": "delivered",
+          "version": 4,
+          "promisedDeliveryAt": "2026-11-03T17:00:00.000Z",
+          "shippedAt": "2026-11-01T10:00:00.000Z",
+          "deliveredAt": "2026-11-02T09:00:00.000Z",
+          "contractualPenaltyDailyMinor": null,
+          "contractualPenaltyCapMinor": null,
+          "lines": [
+            {
+              "lineId": "61000000-0000-4000-8000-000000000009",
+              "lineNumber": 1,
+              "productId": "20000000-0000-4000-8000-000000000002",
+              "productSku": "SKU-MON-24",
+              "quantity": 10,
+              "returnedQuantity": 0,
+              "damagedQuantity": 0,
+              "replacedQuantity": 0
+            }
+          ]
+        },
+        "deliveryAddress": {
+          "id": "63000000-0000-4000-8000-000000000009",
+          "version": 1
+        },
+        "billing": null,
+        "linkedEvidenceIds": []
+      },
+      "draft": {
+        "subject": "Delivery status update",
+        "intro": "Thank you for asking about your delivery. We checked the current enterprise record for the order.",
+        "closing": "The verified details are listed below; please reply if anything else is needed.",
+        "uncertainties": [],
+        "missingFields": []
+      }
+    },
+    {
+      "scenarioId": "f44-return",
+      "artifact": {
+        "artifact": "customer_investigation",
+        "claim": {
+          "requestId": "f44-return",
+          "intent": "return",
+          "message": "We would like to return six units from SO-2026-2008.",
+          "customerReference": "CUS-HARBORVIEW",
+          "orderReference": "SO-2026-2008",
+          "requestedQuantity": 6
+        },
+        "investigation": {
+          "requestId": "f44-return",
+          "intent": "return",
+          "status": "ready",
+          "identityMatch": "exact",
+          "customerId": "30000000-0000-4000-8000-000000000008",
+          "salesOrderId": "60000000-0000-4000-8000-000000000008",
+          "candidateCustomerIds": [],
+          "candidateOrderIds": [],
+          "resolutions": [
+            {
+              "kind": "return_authorization",
+              "eligible": true,
+              "reason": null,
+              "allowedActionKind": "enterprise.create_return_authorization",
+              "quantity": 6,
+              "amountMinor": null,
+              "detail": "Eligible delivered quantity remains."
+            }
+          ],
+          "impacts": {
+            "lateCalendarDays": 0,
+            "delayPenaltyMinor": null,
+            "returnQuantity": 6,
+            "replacementQuantity": null,
+            "availableStock": 15,
+            "billingDiscrepancyMinor": null,
+            "deliveryAddressConfirmed": false
+          },
+          "missingFields": [],
+          "dependency": null,
+          "linkedEvidenceIds": [],
+          "contextCapturedAt": "2026-11-02T09:00:00.000Z",
+          "reason": null
+        },
+        "customer": {
+          "id": "30000000-0000-4000-8000-000000000008",
+          "reference": "CUS-HARBORVIEW",
+          "name": "Harborview Hotels",
+          "status": "active",
+          "version": 3
+        },
+        "order": {
+          "id": "60000000-0000-4000-8000-000000000008",
+          "reference": "SO-2026-2008",
+          "status": "delivered",
+          "version": 4,
+          "promisedDeliveryAt": "2026-11-03T17:00:00.000Z",
+          "shippedAt": "2026-11-01T10:00:00.000Z",
+          "deliveredAt": "2026-11-02T09:00:00.000Z",
+          "contractualPenaltyDailyMinor": null,
+          "contractualPenaltyCapMinor": null,
+          "lines": [
+            {
+              "lineId": "61000000-0000-4000-8000-000000000009",
+              "lineNumber": 1,
+              "productId": "20000000-0000-4000-8000-000000000002",
+              "productSku": "SKU-MON-24",
+              "quantity": 10,
+              "returnedQuantity": 0,
+              "damagedQuantity": 0,
+              "replacedQuantity": 0
+            }
+          ]
+        },
+        "deliveryAddress": {
+          "id": "63000000-0000-4000-8000-000000000009",
+          "version": 1
+        },
+        "billing": null,
+        "linkedEvidenceIds": []
+      },
+      "draft": {
+        "subject": "Return request update",
+        "intro": "Thank you for your return request. We reviewed it against the delivered order and the applicable terms.",
+        "closing": "We will contact you with the next steps for sending the items back.",
+        "uncertainties": [],
+        "missingFields": []
+      }
+    },
+    {
+      "scenarioId": "f44-address",
+      "artifact": {
+        "artifact": "customer_investigation",
+        "claim": {
+          "requestId": "f44-address",
+          "intent": "address_change",
+          "message": "Please ship SO-2026-2001 to our new warehouse address.",
+          "customerReference": "CUS-NORTHWIND",
+          "orderReference": "SO-2026-2001",
+          "address": {
+            "line1": "Harbor Road 12",
+            "line2": null,
+            "city": "Rotterdam",
+            "postalCode": "3011 AB",
+            "countryCode": "NL"
+          }
+        },
+        "investigation": {
+          "requestId": "f44-address",
+          "intent": "address_change",
+          "status": "ready",
+          "identityMatch": "exact",
+          "customerId": "30000000-0000-4000-8000-000000000001",
+          "salesOrderId": "60000000-0000-4000-8000-000000000001",
+          "candidateCustomerIds": [],
+          "candidateOrderIds": [],
+          "resolutions": [
+            {
+              "kind": "address_change",
+              "eligible": true,
+              "reason": null,
+              "allowedActionKind": "enterprise.change_delivery_address",
+              "quantity": null,
+              "amountMinor": null,
+              "detail": "The order can receive one pre-dispatch address."
+            }
+          ],
+          "impacts": {
+            "lateCalendarDays": 0,
+            "delayPenaltyMinor": null,
+            "returnQuantity": null,
+            "replacementQuantity": null,
+            "availableStock": 15,
+            "billingDiscrepancyMinor": null,
+            "deliveryAddressConfirmed": false
+          },
+          "missingFields": [],
+          "dependency": null,
+          "linkedEvidenceIds": [],
+          "contextCapturedAt": "2026-11-02T09:00:00.000Z",
+          "reason": null
+        },
+        "customer": {
+          "id": "30000000-0000-4000-8000-000000000001",
+          "reference": "CUS-NORTHWIND",
+          "name": "Northwind Retail GmbH",
+          "status": "active",
+          "version": 3
+        },
+        "order": {
+          "id": "60000000-0000-4000-8000-000000000001",
+          "reference": "SO-2026-2001",
+          "status": "confirmed",
+          "version": 2,
+          "promisedDeliveryAt": "2026-11-05T17:00:00.000Z",
+          "shippedAt": null,
+          "deliveredAt": null,
+          "contractualPenaltyDailyMinor": "15000",
+          "contractualPenaltyCapMinor": "120000",
+          "lines": [
+            {
+              "lineId": "61000000-0000-4000-8000-000000000001",
+              "lineNumber": 1,
+              "productId": "20000000-0000-4000-8000-000000000001",
+              "productSku": "NS-DOCK-8",
+              "quantity": 40,
+              "returnedQuantity": 0,
+              "damagedQuantity": 0,
+              "replacedQuantity": 0
+            }
+          ]
+        },
+        "deliveryAddress": null,
+        "billing": null,
+        "linkedEvidenceIds": []
+      },
+      "draft": {
+        "subject": "Address change review",
+        "intro": "Thank you for the updated delivery address. We verified that the order is still eligible for one pre-dispatch change.",
+        "closing": "The verified address is applied only after the required approval.",
+        "uncertainties": [],
+        "missingFields": []
+      }
     }
   ]
 }

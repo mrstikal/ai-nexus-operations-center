@@ -10,11 +10,18 @@ export const dynamic = 'force-dynamic';
 
 export default async function CaseDetailPage({
   params,
+  searchParams,
 }: {
   readonly params: Promise<{ readonly id: string }>;
+  readonly searchParams: Promise<{ readonly customerTemplate?: string | string[] }>;
 }) {
   const state = await readSessionState();
   const { id } = await params;
+  const query = await searchParams;
+  const customerTemplateId =
+    typeof query.customerTemplate === 'string' && query.customerTemplate.length <= 80
+      ? query.customerTemplate
+      : null;
 
   if (state.kind === 'anonymous') {
     redirect('/login');
@@ -68,7 +75,11 @@ export default async function CaseDetailPage({
       sandbox={state.sandbox}
       footer={<SignOutButton />}
     >
-      <CaseWorkbench caseId={id} canOperate={canOperate} />
+      <CaseWorkbench
+        caseId={id}
+        canOperate={canOperate}
+        customerTemplateId={customerTemplateId}
+      />
     </RuntimeShell>
   );
 }

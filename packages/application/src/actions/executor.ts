@@ -123,7 +123,11 @@ function commandKind(kind: string): EnterpriseCommandKind {
     kind !== 'enterprise.send_message' &&
     kind !== 'enterprise.post_goods_receipt' &&
     kind !== 'enterprise.mark_invoice_reconciled' &&
-    kind !== 'enterprise.hold_invoice'
+    kind !== 'enterprise.hold_invoice' &&
+    kind !== 'enterprise.create_return_authorization' &&
+    kind !== 'enterprise.create_replacement_shipment' &&
+    kind !== 'enterprise.create_credit_note_draft' &&
+    kind !== 'enterprise.change_delivery_address'
   ) {
     throw new Error(`Unsupported enterprise execution kind ${kind}`);
   }

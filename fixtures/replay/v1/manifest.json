@@ -324,11 +324,17 @@
     "customer/response-billing.json",
     "customer/response-address.json",
     "customer/response-late-delivery.json",
+    "customer/response-f44-delivery.json",
+    "customer/response-f44-return.json",
+    "customer/response-f44-address.json",
     "customer/review-delivery-status.json",
     "customer/review-return.json",
     "customer/review-replacement.json",
     "customer/review-billing.json",
     "customer/review-address.json",
-    "customer/review-late-delivery.json"
+    "customer/review-late-delivery.json",
+    "customer/review-f44-delivery.json",
+    "customer/review-f44-return.json",
+    "customer/review-f44-address.json"
   ]
 }

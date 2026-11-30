@@ -9,6 +9,7 @@ import {
   CaseUpdateInputSchema,
   EntityIdSchema,
   EvidenceCreateInputSchema,
+  EvidenceListResponseSchema,
   EvidenceSchema,
   HashSchema,
   IsoUtcTimestampSchema,
@@ -20,6 +21,7 @@ import {
   type CaseStatus,
   type CaseSummary,
   type Evidence,
+  type EvidenceListResponse,
   type SandboxSummary,
 } from '@nexus/contracts';
 import { canonicalJsonSha256 } from '@nexus/domain/canonical-json';
@@ -117,6 +119,11 @@ export interface CaseStore extends SandboxResolver {
     lastSequence: number | null;
   }>;
   getEvidence(sandboxId: string, evidenceId: string): Promise<Evidence | null>;
+  listEvidence(input: {
+    readonly sandboxId: string;
+    readonly caseId: string;
+    readonly limit: number;
+  }): Promise<Evidence[]>;
   createCase(input: CreateCaseStoreInput): Promise<CaseDetail>;
   updateCase(input: UpdateCaseStoreInput): Promise<CaseDetail | null>;
   insertEvidence(input: InsertEvidenceStoreInput): Promise<Evidence>;
@@ -311,6 +318,28 @@ export class CaseService {
       throw new CaseNotFoundError('Evidence was not found');
     }
     return EvidenceSchema.parse(found);
+  }
+
+  /**
+   * Bounded case-scoped evidence for the workbench. Rejects a case that is not
+   * visible in the active sandbox, so the read cannot cross sandboxes.
+   */
+  async listCaseEvidence(caseId: string, limit?: number): Promise<EvidenceListResponse> {
+    const id = parseEntityId(caseId);
+    const sandbox = await this.getActiveSandbox();
+    const found = await this.store.getCase(sandbox.id, id);
+    if (!found) {
+      throw new CaseNotFoundError('Case was not found');
+    }
+    const parsedLimit = Math.min(parseLimit(limit), 50);
+    const items = await this.store.listEvidence({
+      sandboxId: sandbox.id,
+      caseId: id,
+      limit: parsedLimit,
+    });
+    return EvidenceListResponseSchema.parse({
+      items: items.map((item) => EvidenceSchema.parse(item)),
+    });
   }
 
   async createCase(

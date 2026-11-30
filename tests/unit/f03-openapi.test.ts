@@ -30,6 +30,7 @@ describe('F03 OpenAPI fixture parity', () => {
       '/api/v1/auth/me',
       '/api/v1/cases',
       '/api/v1/cases/{caseId}',
+      '/api/v1/cases/{caseId}/evidence',
       '/api/v1/cases/{caseId}/history',
       '/api/v1/cases/{caseId}/proposals',
       '/api/v1/cases/{caseId}/resolve-no-action',

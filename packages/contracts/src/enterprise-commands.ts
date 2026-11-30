@@ -41,6 +41,7 @@ export const ENTERPRISE_COMMAND_ENTITY_TYPES = [
   'inventory',
   'invoice',
   'sales_order',
+  'delivery',
   'return_authorization',
   'replacement_shipment',
   'credit_note_draft',

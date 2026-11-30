@@ -462,3 +462,28 @@ closed without sufficient evidence, a depth-two request, an expired 48-hour dead
 cancelled/failed child escalates the parent explicitly and never fabricates a result. Parent
 cancellation cancels the dependency wait but never the shared child case. A reviewer can inspect the
 `customer_linked_dependency` evidence artifact for the child case/trigger IDs; replay spend is zero.
+
+## C browser walkthrough (F44)
+
+`/demo` publishes bounded C variants: delivery status, late delivery, return, damaged item, billing
+discrepancy, address change, unsupported request and unknown identity. A variant creates an ordinary
+`customer-v1` case; it does not pre-approve or invent a claim. The reviewer then:
+
+1. Opens the case workbench, which shows Request, Resolution, Communication and Links tabs in addition
+   to Evidence, History, Run trace and Actions.
+2. Fills or reviews the operator-authored claim (intent, message, exact customer/order reference,
+   requested quantity and, for address changes, the structured postal address) and records it; the
+   waiting workflow revalidates exact identity and deterministic eligibility.
+3. Inspects the exact customer/order versions, allowed resolutions, impacts and any typed A/B
+   dependency. A billing gap creates or reuses one child B case and shows the exact link on both the
+   parent and child Links tabs; the operator still attaches the child source document.
+4. Reviews the Communication tab: model-written subject/introduction/closing is labeled interpretation;
+   every status/date/quantity/money statement is a server-formatted verified claim. The panel has no
+   approve control. Approval happens on the typed whole-plan revision in `/approvals`; only the
+   persisted simulator receipt proves a send or business effect.
+5. Confirms escalations (damaged without confirmed damage, unsupported request, unknown customer) stay
+   a human-input wait with the deterministic reason and no proposal or execution.
+
+The F44 browser suite proves this path with a real PostgreSQL sandbox, worker, simulator and replay
+gateway for delivery, return, address, three escalations, the billing B link and viewer/mobile/
+keyboard behavior.

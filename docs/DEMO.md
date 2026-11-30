@@ -40,6 +40,28 @@ the fixture IDs, document hashes and mutable fixture keys. The rejection-only se
 (`forged-approval`, `cross-sandbox`, `malformed-tool`) are listed in the catalog and bound to the
 existing server-side rejection paths; they are not launchable and never reach a simulator command.
 
+## Customer request replay in the browser (F44)
+
+The same `/demo` page lists bounded C variants below the A/B catalog. Choose a variant (delivery
+status, late delivery, return, damaged item, billing discrepancy, address change, unsupported or
+unknown identity) and press **Create customer case**. The launcher creates an ordinary customer case
+through `POST /api/v1/cases` with `scenario: customer`; it does not upload the claim as authority.
+
+On the case workbench:
+
+1. Open **Actions** as an operator and review the prefilled request intake. The customer message is
+   the synthetic inbound text; the exact customer reference, order reference, requested quantity and
+   structured address are typed fields and become human-input evidence.
+2. Record the request. The workflow revalidates the exact customer/order, deterministic eligibility
+   and stock/terms context and reaches either a whole-plan proposal or an explicit human-input
+   escalation.
+3. Inspect the **Request**, **Resolution**, **Communication** and **Links** tabs. The communication
+   panel never approves generated text; use `/approvals` with the operations role for the typed
+   whole-plan revision, and confirm effects only through case history and the simulator receipt.
+4. A billing gap creates or reuses one ordinary B child case. The parent and child **Links** tabs show
+   the exact causal relationship; attach the matching invoice to the child before the A/B workflow can
+   report and wake the parent.
+
 ## Role-separated approval walkthrough (F22)
 
 Use the seeded local accounts in `fixtures/users/roles.json`:

@@ -251,7 +251,7 @@ function problemError(
   const code = parsedCode.data;
   return new EnterpriseClientError(
     code,
-    `Enterprise simulator rejected the request with ${code}`,
+    `Enterprise simulator rejected the request with ${code}: ${parsed.data.message}`.slice(0, 500),
     {
       status,
       requestId: parsed.data.requestId,

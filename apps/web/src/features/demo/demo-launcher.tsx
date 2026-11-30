@@ -13,6 +13,7 @@ import { Feedback, StatusBadge } from '@nexus/ui';
 import { readProblem } from '../../lib/browser';
 import { idempotencyKey, loadCsrfToken, parseCommandResponse, sendCommand } from '../../lib/commands';
 import { formatUtcTimestamp } from '../cases/format';
+import { CustomerRequestLauncher } from '../customer/request-intake';
 
 function launchTone(
   status: DemoLaunchStatus | null,
@@ -176,11 +177,12 @@ export function DemoLauncher({ canLaunch }: DemoLauncherProps) {
     <section className="nexus-stack" data-testid="demo-launcher" aria-labelledby="demo-heading">
       <div className="nexus-page-heading">
         <p className="nexus-eyebrow">Replay launcher</p>
-        <h1 id="demo-heading">Start the first supply replay</h1>
+        <h1 id="demo-heading">Launch a replay scenario</h1>
         <p className="nexus-lede">
-          Launch a complete A scenario without a CLI or API key. Every launch creates a new case and
-          attaches the checked-in fixture document through the ordinary document and case intake
-          services. Replay is the only enabled mode and its inference cost is zero.
+          Start a supply, reconciliation or customer request without a CLI or API key. A launch
+          creates a new case through the ordinary intake and document services; A and B attach their
+          checked-in source document, while C creates a case whose exact claim is operator intake.
+          Replay is the only enabled mode and its inference cost is zero.
         </p>
       </div>
 
@@ -290,6 +292,8 @@ export function DemoLauncher({ canLaunch }: DemoLauncherProps) {
           </article>
         ))}
       </div>
+
+      <CustomerRequestLauncher canLaunch={canLaunch} />
 
       <div className="nexus-panel" data-testid="demo-security">
         <div className="nexus-panel__header">

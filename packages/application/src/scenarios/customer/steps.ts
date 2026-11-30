@@ -405,8 +405,54 @@ export function createCustomerWorkflowDefinition(
             ? String((error as { code?: unknown }).code ?? '')
             : '';
         if (code === 'NOT_FOUND' || code === 'CONFLICT') {
+          const reason = code === 'CONFLICT' ? 'identity_conflict' : 'customer_not_found';
+          await store.saveArtifact({
+            sandboxId: context.sandboxId,
+            caseId: context.caseId,
+            runId: context.runId,
+            kind: 'calculation',
+            capturedFacts: {
+              artifact: 'customer_investigation',
+              claim: parsed.data,
+              investigation: {
+                requestId: parsed.data.requestId,
+                intent: parsed.data.intent,
+                status: 'needs_input',
+                identityMatch: 'unknown',
+                customerId: null,
+                salesOrderId: null,
+                candidateCustomerIds: [],
+                candidateOrderIds: [],
+                resolutions: [],
+                impacts: {
+                  lateCalendarDays: 0,
+                  delayPenaltyMinor: null,
+                  returnQuantity: null,
+                  replacementQuantity: null,
+                  availableStock: null,
+                  billingDiscrepancyMinor: null,
+                  deliveryAddressConfirmed: false,
+                },
+                missingFields: ['customerReference'],
+                dependency: null,
+                linkedEvidenceIds: [],
+                contextCapturedAt: null,
+                reason,
+              },
+              customer: null,
+              order: null,
+              deliveryAddress: null,
+              billing: null,
+              linkedEvidenceIds: [],
+              requestId: context.runId,
+            },
+            sourceRef: null,
+            requestId: context.runId,
+            correlationId: context.runId,
+            actor: { kind: 'workflow', id: CUSTOMER_WORKFLOW_NAME, roles: [] },
+          });
           return wait(
-            claimIntentPrompt(parsed.data.intent, code === 'CONFLICT' ? 'identity_conflict' : 'customer_not_found'),
+            claimIntentPrompt(parsed.data.intent, reason),
             { status: 'needs_input', reason: code },
           );
         }
@@ -439,6 +485,58 @@ export function createCustomerWorkflowDefinition(
                 type: 'sales_order',
                 id: investigation.salesOrderId,
               };
+        const saveDisplayArtifact = async (): Promise<void> => {
+          const orderView =
+            investigation.salesOrderId === null || customerContext.salesOrder === null
+              ? null
+              : {
+                  id: customerContext.salesOrder.id,
+                  reference: customerContext.salesOrder.reference,
+                  status: customerContext.salesOrder.status,
+                  version: customerContext.salesOrder.version,
+                  promisedDeliveryAt: customerContext.salesOrder.promisedDeliveryAt,
+                  shippedAt: customerContext.salesOrder.shippedAt,
+                  deliveredAt: customerContext.salesOrder.deliveredAt,
+                  contractualPenaltyDailyMinor:
+                    customerContext.salesOrder.contractualPenaltyDailyMinor,
+                  contractualPenaltyCapMinor:
+                    customerContext.salesOrder.contractualPenaltyCapMinor,
+                  lines: lineFacts(customerContext),
+                };
+          await store.saveArtifact({
+            sandboxId: context.sandboxId,
+            caseId: context.caseId,
+            runId: context.runId,
+            kind: 'calculation',
+            capturedFacts: {
+              artifact: 'customer_investigation',
+              claim: parsed.data,
+              investigation,
+              customer: {
+                id: customerContext.customer.id,
+                reference: customerContext.customer.reference,
+                name: customerContext.customer.name,
+                status: customerContext.customer.status,
+                version: customerContext.customer.version,
+              },
+              order: orderView,
+              deliveryAddress:
+                customerContext.deliveryAddress === null
+                  ? null
+                  : {
+                      id: customerContext.deliveryAddress.id,
+                      version: customerContext.deliveryAddress.version,
+                    },
+              billing: null,
+              linkedEvidenceIds: [...investigation.linkedEvidenceIds],
+              requestId: context.runId,
+            },
+            sourceRef: null,
+            requestId: context.runId,
+            correlationId: context.runId,
+            actor: { kind: 'workflow', id: CUSTOMER_WORKFLOW_NAME, roles: [] },
+          });
+        };
         if (
           investigation.status === 'dependency_required' &&
           dependency !== null &&
@@ -458,6 +556,7 @@ export function createCustomerWorkflowDefinition(
           if (ensured.kind === 'pending') {
             return retry('LINKED_CASE_RUN_PENDING');
           }
+          await saveDisplayArtifact();
           if (ensured.kind === 'depth_exceeded') {
             return wait(
               `Linked-case depth limit reached; a further child case would exceed depth one. No child was created. Resolve the request explicitly.`.slice(
@@ -513,6 +612,7 @@ export function createCustomerWorkflowDefinition(
             evidenceRefs: [],
           };
         }
+        await saveDisplayArtifact();
         return wait(
           customerEscalationPrompt({
             status: investigation.status,
@@ -556,9 +656,65 @@ export function createCustomerWorkflowDefinition(
         correlationId: context.runId,
         actor: { kind: 'workflow', id: CUSTOMER_WORKFLOW_NAME, roles: [] },
       });
+      // A customer message targets the customer entity. The proposal service
+      // requires an evidence row that binds that exact enterprise entity
+      // version; the sales-order investigation evidence does not cover it.
+      const customerEvidenceId = await store.saveArtifact({
+        sandboxId: context.sandboxId,
+        caseId: context.caseId,
+        runId: context.runId,
+        kind: 'enterprise_snapshot',
+        capturedFacts: {
+          artifact: 'customer_identity_snapshot',
+          customer: artifact.customer,
+          requestId: context.runId,
+        },
+        sourceRef: {
+          system: 'enterprise',
+          type: 'customer',
+          id: artifact.customer.id,
+          version: artifact.customer.version,
+        },
+        requestId: context.runId,
+        correlationId: context.runId,
+        actor: { kind: 'workflow', id: CUSTOMER_WORKFLOW_NAME, roles: [] },
+      });
+      // The shared simulator models a customer delivery as the delivered sales
+      // order, but the return/replacement payload names it explicitly. Bind
+      // that exact entity/version so plan validation and dispatch agree.
+      const deliveryEvidenceId =
+        artifact.order.deliveredAt === null
+          ? null
+          : await store.saveArtifact({
+              sandboxId: context.sandboxId,
+              caseId: context.caseId,
+              runId: context.runId,
+              kind: 'enterprise_snapshot',
+              capturedFacts: {
+                artifact: 'customer_delivery_snapshot',
+                delivery: {
+                  orderId: artifact.order.id,
+                  status: artifact.order.status,
+                  deliveredAt: artifact.order.deliveredAt,
+                  version: artifact.order.version,
+                },
+                requestId: context.runId,
+              },
+              sourceRef: {
+                system: 'enterprise',
+                type: 'delivery',
+                id: artifact.order.id,
+                version: artifact.order.version,
+              },
+              requestId: context.runId,
+              correlationId: context.runId,
+              actor: { kind: 'workflow', id: CUSTOMER_WORKFLOW_NAME, roles: [] },
+            });
       return output(
         {
           investigationEvidenceId: evidenceId,
+          customerEvidenceId,
+          deliveryEvidenceId,
           resolutionKind: resolutionKind(investigation),
           actionKind: actionKind(investigation) ?? '',
           quantity: investigation.resolutions.find((option) => option.eligible)?.quantity ?? null,
@@ -568,7 +724,7 @@ export function createCustomerWorkflowDefinition(
           salesOrderId: investigation.salesOrderId,
           status: investigation.status,
         },
-        [evidenceId],
+        [evidenceId, customerEvidenceId, ...(deliveryEvidenceId === null ? [] : [deliveryEvidenceId])],
       );
     },
   };
@@ -858,6 +1014,12 @@ export function createCustomerWorkflowDefinition(
       const draftEvidenceId = String(
         context.dependencies['compose_response']?.['draftEvidenceId'] ?? '',
       );
+      const customerEvidenceId = String(
+        context.dependencies['investigate']?.['customerEvidenceId'] ?? '',
+      );
+      const deliveryEvidenceId = String(
+        context.dependencies['investigate']?.['deliveryEvidenceId'] ?? '',
+      );
       const investigationRecord = await store.loadArtifact(
         context.sandboxId,
         investigationEvidenceId,
@@ -893,6 +1055,8 @@ export function createCustomerWorkflowDefinition(
           claimEvidenceId,
           investigationEvidenceId,
           draftEvidenceId,
+          customerEvidenceId,
+          deliveryEvidenceId,
           ...policyIds,
           ...artifact.linkedEvidenceIds,
         ]),

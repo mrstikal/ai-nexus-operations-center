@@ -29,7 +29,7 @@ import {
   sandboxes,
 } from '../schema/cases.js';
 import { appendAuditInTransaction } from './audit.js';
-import { getEvidenceRow, insertEvidenceInTransaction } from './evidence.js';
+import { getEvidenceRow, insertEvidenceInTransaction, listEvidenceRows } from './evidence.js';
 import type { DbTransaction } from './types.js';
 
 function iso(value: Date): string {
@@ -199,6 +199,10 @@ export function createCaseStore(db: NexusDb): CaseStore {
 
     async getEvidence(sandboxId, evidenceId): Promise<Evidence | null> {
       return getEvidenceRow(db, sandboxId, evidenceId);
+    },
+
+    async listEvidence(input): Promise<Evidence[]> {
+      return listEvidenceRows(db, input.sandboxId, input.caseId, input.limit);
     },
 
     async createCase(input: CreateCaseStoreInput): Promise<CaseDetail> {

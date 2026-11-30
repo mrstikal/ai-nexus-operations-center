@@ -1,0 +1,45 @@
+{
+  "recordId": "customer-review-f44-return",
+  "request": {
+    "role": "verify",
+    "capabilities": [
+      "structured_json"
+    ],
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "kind": "text",
+            "text": "Independently review the scenario-C customer response against the supplied verified facts. Return supported, disputed or insufficient with exact evidence ids. Do not approve, execute, send or change any business value.\n{\"customerReference\":\"CUS-HARBORVIEW\",\"draft\":{\"closing\":\"We will contact you with the next steps for sending the items back.\",\"intro\":\"Thank you for your return request. We reviewed it against the delivered order and the applicable terms.\",\"subject\":\"Return request update\"},\"impacts\":{\"availableStock\":15,\"billingDiscrepancyMinor\":null,\"delayPenaltyMinor\":null,\"lateCalendarDays\":0,\"replacementQuantity\":null,\"returnQuantity\":6},\"intent\":\"return\",\"orderReference\":\"SO-2026-2008\",\"orderStatus\":\"delivered\",\"resolution\":{\"amountMinor\":null,\"eligible\":true,\"kind\":\"return_authorization\",\"quantity\":6}}"
+          }
+        ]
+      }
+    ],
+    "outputSchemaId": "verification.review.v1",
+    "allowedToolNames": [],
+    "workflowRunId": null,
+    "budgetAccountId": null,
+    "maxOutputTokens": 600,
+    "stream": false
+  },
+  "promptVersion": "1e8355bb4a888dd48f0901af065a5be7e6c59a871578fbd138a2deb86b18fa28",
+  "configRevision": "models-default-2026-11-26",
+  "schemaVersion": 1,
+  "route": {
+    "provider": "replay",
+    "model": "replay-v1"
+  },
+  "outcome": {
+    "kind": "success",
+    "output": {
+      "verdict": "supported",
+      "findings": [],
+      "missingFields": []
+    },
+    "recordedUsage": {
+      "inputTokens": 320,
+      "outputTokens": 48
+    }
+  }
+}

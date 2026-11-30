@@ -7,6 +7,7 @@ import {
   CaseDetailSchema,
   CaseHistoryResponseSchema,
   DocumentListResponseSchema,
+  EvidenceListResponseSchema,
   EvidenceSchema,
   RunDetailSchema,
   RunEventsPageSchema,
@@ -33,6 +34,12 @@ import { Overview } from './overview';
 import { RunTrace, type ModelCostSummary } from './run-trace';
 import { VerificationPanel } from './verification-panel';
 import { NoActionControl, ProposalEditor } from '../actions/proposal-editor';
+import { CustomerContext } from '../customer/customer-context';
+import { LinkedCases } from '../customer/linked-cases';
+import { customerModelFrom, isCustomerArtifactEvidence } from '../customer/model';
+import { CustomerRequestIntake } from '../customer/request-intake';
+import { Resolution } from '../customer/resolution';
+import { ResponseDraft } from '../customer/response-draft';
 import {
   Discrepancies,
   reconciliationReportFrom,
@@ -164,9 +171,10 @@ async function fetchEvidence(ids: readonly string[]): Promise<Evidence[]> {
 export interface CaseWorkbenchProps {
   readonly caseId: string;
   readonly canOperate: boolean;
+  readonly customerTemplateId?: string | null;
 }
 
-export function CaseWorkbench({ caseId, canOperate }: CaseWorkbenchProps) {
+export function CaseWorkbench({ caseId, canOperate, customerTemplateId = null }: CaseWorkbenchProps) {
   const [data, setData] = useState<LoadedData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -199,7 +207,7 @@ export function CaseWorkbench({ caseId, canOperate }: CaseWorkbenchProps) {
     setLoading(true);
     setError(null);
     try {
-      const [caseResponse, proposalResponse, historyResponse, documentResponse, runResponse, verificationResponse] =
+      const [caseResponse, proposalResponse, historyResponse, documentResponse, runResponse, verificationResponse, caseEvidenceResponse] =
         await Promise.all([
           fetch(`/api/v1/cases/${caseId}`, { cache: 'no-store', credentials: 'same-origin', signal }),
           fetch(`/api/v1/cases/${caseId}/proposals?limit=25`, { cache: 'no-store', credentials: 'same-origin', signal }),
@@ -207,6 +215,11 @@ export function CaseWorkbench({ caseId, canOperate }: CaseWorkbenchProps) {
           fetch('/api/v1/documents?limit=100', { cache: 'no-store', credentials: 'same-origin', signal }),
           fetch(`/api/v1/cases/${caseId}/run`, { cache: 'no-store', credentials: 'same-origin', signal }),
           fetch(`/api/v1/cases/${caseId}/verification`, {
+            cache: 'no-store',
+            credentials: 'same-origin',
+            signal,
+          }),
+          fetch(`/api/v1/cases/${caseId}/evidence?limit=50`, {
             cache: 'no-store',
             credentials: 'same-origin',
             signal,
@@ -237,13 +250,30 @@ export function CaseWorkbench({ caseId, canOperate }: CaseWorkbenchProps) {
         verificationResponse.ok
           ? VerificationViewSchema.safeParse(await verificationResponse.json())
           : null;
+      const caseEvidenceParsed =
+        caseEvidenceResponse.ok
+          ? EvidenceListResponseSchema.safeParse(await caseEvidenceResponse.json())
+          : null;
       const verification = verificationParsed?.success ? verificationParsed.data : null;
       const proposals = proposalsParsed?.success ? proposalsParsed.data.items : [];
       const latest = proposals[0] ?? null;
       const evidenceIds = latest
         ? [...new Set(latest.revision.items.flatMap((item) => item.evidenceIds))]
         : [];
-      const evidence = await fetchEvidence(evidenceIds);
+      const persistedEvidence = caseEvidenceParsed?.success ? caseEvidenceParsed.data.items : [];
+      // Keep the proposal/action item evidence order stable for the workbench
+      // previews, then append case-scoped evidence that no plan references yet
+      // (for example an escalation investigation).
+      const proposalEvidence = await fetchEvidence(evidenceIds);
+      const proposalIds = new Set(proposalEvidence.map((entry) => entry.id));
+      const evidenceById = new Map<string, Evidence>();
+      for (const entry of [
+        ...proposalEvidence,
+        ...persistedEvidence.filter((entry) => !proposalIds.has(entry.id)),
+      ]) {
+        evidenceById.set(entry.id, entry);
+      }
+      const evidence = [...evidenceById.values()].slice(0, MAX_EVIDENCE * 3);
       const verificationEvidenceIds = verification
         ? [
             ...new Set([
@@ -258,7 +288,7 @@ export function CaseWorkbench({ caseId, canOperate }: CaseWorkbenchProps) {
         proposals,
         history: historyParsed?.success ? historyParsed.data.items : [],
         evidence,
-        evidenceLinkedCount: evidenceIds.length,
+        evidenceLinkedCount: evidenceById.size,
         documents: documentsParsed?.success
           ? documentsParsed.data.items.filter((document) => document.caseId === caseId)
           : [],
@@ -478,49 +508,109 @@ export function CaseWorkbench({ caseId, canOperate }: CaseWorkbenchProps) {
   const waitPrompt =
     data.run?.waitReason?.kind === 'human_input' ? data.run.waitReason.prompt : null;
   const verification = data.verification;
+  const customerModel = customerModelFrom(data.evidence);
+  const isCustomer =
+    data.run?.definitionName === 'customer-v1' ||
+    customerModel.investigation !== null ||
+    customerModel.claim !== null ||
+    isCustomerArtifactEvidence(data.evidence);
+  const hasDependencyLinks = data.caseDetail.entityRefs.some(
+    (ref) => ref.system === 'nexus' && ref.type.startsWith('dependency_'),
+  );
   const tabs = [
-    {
-      key: 'overview',
-      label: 'Overview',
-      panel: (
-        <Overview
-          caseDetail={data.caseDetail}
-          proposal={latest}
-          calculation={calculation}
-          recommendation={recommendation}
-          recommendedOptionId={recommendedOptionId}
-          run={data.run}
-          documents={data.documents}
-          evidenceCount={data.evidence.length}
-          evidenceLinkedCount={data.evidenceLinkedCount}
-        />
-      ),
-    },
-    {
-      key: 'alternatives',
-      label: 'Alternatives',
-      panel: (
-        <Alternatives
-          calculation={calculation}
-          recommendedOptionId={recommendedOptionId}
-        />
-      ),
-    },
-    ...(reconciliation
+    ...(isCustomer
       ? [
           {
-            key: 'reconciliation',
-            label: 'Reconciliation',
+            key: 'overview',
+            label: 'Request',
             panel: (
-              <Discrepancies
-                evidence={data.evidence}
-                documents={data.documents}
-                proposalId={latest?.proposal.id ?? null}
+              <CustomerContext
+                caseDetail={data.caseDetail}
+                model={customerModel}
+                run={data.run}
+                prompt={waitPrompt}
               />
             ),
           },
+          {
+            key: 'resolution',
+            label: 'Resolution',
+            panel: <Resolution investigation={customerModel.investigation} />,
+          },
+          {
+            key: 'communication',
+            label: 'Communication',
+            panel: (
+              <ResponseDraft model={customerModel} proposal={latest} run={data.run} />
+            ),
+          },
+          {
+            key: 'links',
+            label: 'Links',
+            panel: (
+              <LinkedCases caseDetail={data.caseDetail} model={customerModel} run={data.run} />
+            ),
+          },
         ]
-      : []),
+      : [
+          {
+            key: 'overview',
+            label: 'Overview',
+            panel: (
+              <Overview
+                caseDetail={data.caseDetail}
+                proposal={latest}
+                calculation={calculation}
+                recommendation={recommendation}
+                recommendedOptionId={recommendedOptionId}
+                run={data.run}
+                documents={data.documents}
+                evidenceCount={data.evidence.length}
+                evidenceLinkedCount={data.evidenceLinkedCount}
+              />
+            ),
+          },
+          {
+            key: 'alternatives',
+            label: 'Alternatives',
+            panel: (
+              <Alternatives
+                calculation={calculation}
+                recommendedOptionId={recommendedOptionId}
+              />
+            ),
+          },
+          ...(reconciliation
+            ? [
+                {
+                  key: 'reconciliation',
+                  label: 'Reconciliation',
+                  panel: (
+                    <Discrepancies
+                      evidence={data.evidence}
+                      documents={data.documents}
+                      proposalId={latest?.proposal.id ?? null}
+                    />
+                  ),
+                },
+              ]
+            : []),
+          ...(hasDependencyLinks
+            ? [
+                {
+                  key: 'links',
+                  label: 'Links',
+                  panel: (
+                    <LinkedCases
+                      caseDetail={data.caseDetail}
+                      model={customerModel}
+                      run={data.run}
+                    />
+                  ),
+                },
+              ]
+            : []),
+        ]),
     {
       key: 'evidence',
       label: 'Evidence',
@@ -594,11 +684,20 @@ export function CaseWorkbench({ caseId, canOperate }: CaseWorkbenchProps) {
                   </Feedback>
                 ) : null}
                 {waitPrompt ? (
-                  <InputForm
-                    caseId={caseId}
-                    prompt={waitPrompt}
-                    onSubmitted={refreshAfterAction}
-                  />
+                  isCustomer ? (
+                    <CustomerRequestIntake
+                      caseId={caseId}
+                      prompt={waitPrompt}
+                      templateId={customerTemplateId}
+                      onSubmitted={refreshAfterAction}
+                    />
+                  ) : (
+                    <InputForm
+                      caseId={caseId}
+                      prompt={waitPrompt}
+                      onSubmitted={refreshAfterAction}
+                    />
+                  )
                 ) : null}
                 {latest ? (
                   <ProposalEditor

@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import { EvidenceSchema, type Evidence } from '@nexus/contracts';
 import type { InsertEvidenceStoreInput } from '@nexus/application/cases/service';
 import type { NexusDb } from '../connection.js';
@@ -63,6 +63,10 @@ export async function getEvidenceRow(
   if (!row) {
     return null;
   }
+  return mapEvidenceRow(row);
+}
+
+function mapEvidenceRow(row: typeof evidence.$inferSelect): Evidence {
   return EvidenceSchema.parse({
     id: row.id,
     sandboxId: row.sandboxId,
@@ -84,4 +88,20 @@ export async function getEvidenceRow(
     capturedFacts: row.capturedFacts,
     capturedAt: row.capturedAt.toISOString(),
   });
+}
+
+/** Newest-first bounded evidence for one case in one sandbox. */
+export async function listEvidenceRows(
+  db: NexusDb,
+  sandboxId: string,
+  caseId: string,
+  limit: number,
+): Promise<Evidence[]> {
+  const rows = await db
+    .select()
+    .from(evidence)
+    .where(and(eq(evidence.sandboxId, sandboxId), eq(evidence.caseId, caseId)))
+    .orderBy(desc(evidence.capturedAt), desc(evidence.id))
+    .limit(limit);
+  return rows.map((row) => mapEvidenceRow(row));
 }
