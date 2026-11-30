@@ -2,6 +2,11 @@ import { connect } from 'amqplib';
 import type { ChannelModel, ConfirmChannel } from 'amqplib';
 import { parseEventEnvelope, type EventEnvelope } from '@nexus/contracts';
 import {
+  contextForEvent,
+  formatTraceparent,
+  randomSpanId,
+} from '@nexus/observability/propagation';
+import {
   ENTERPRISE_EVENT_EXCHANGE,
   NEXUS_EVENT_EXCHANGE,
   assertExchangeForEnvelope,
@@ -75,6 +80,10 @@ export class EventPublisher {
     assertExchangeForEnvelope(exchange, envelope);
     const channel = await this.#ensureChannel();
     const body = Buffer.from(JSON.stringify(envelope), 'utf8');
+    // W3C trace context is derived deterministically from the event id so the
+    // consumer can link its span to the publisher span. The header is
+    // diagnostic only and never authorization.
+    const traceContext = contextForEvent(envelope.eventId, randomSpanId());
     const accepted = channel.publish(exchange, envelope.eventType, body, {
       persistent: true,
       contentType: 'application/json',
@@ -84,6 +93,7 @@ export class EventPublisher {
       type: envelope.eventType,
       appId: envelope.producer,
       timestamp: Math.floor(Date.now() / 1000),
+      ...(traceContext ? { headers: { traceparent: formatTraceparent(traceContext) } } : {}),
     });
     if (!accepted) {
       await new Promise<void>((resolve) => {

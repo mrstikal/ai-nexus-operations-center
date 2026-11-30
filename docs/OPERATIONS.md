@@ -234,3 +234,33 @@ See [WORKFLOWS.md](WORKFLOWS.md) for claim/fence, retry, hash and runbook detail
    delivery beyond the tested reconciliation cases.
 
 Source: [ACTIONS.md](ACTIONS.md), [DATA_MODEL.md](DATA_MODEL.md), F13B integration tests.
+
+## F51 optional telemetry profile and failure runbook
+
+The core stack never starts telemetry services. To inspect linked local spans:
+
+```bash
+docker compose -f infra/telemetry/compose.yaml --profile telemetry up -d
+NEXUS_OTEL_ENDPOINT=http://127.0.0.1:4318 pnpm --filter @nexus/api dev
+```
+
+Collector OTLP/HTTP is `127.0.0.1:4318` (override `NEXUS_OTEL_HTTP_PORT`), Jaeger UI is
+`127.0.0.1:16686` (override `NEXUS_JAEGER_UI_PORT`). The collector bounds memory/batches and deletes
+user/case/document attributes; Jaeger stores traces in memory only. `NEXUS_OTEL_DISABLED=true` forces
+a no-op. Breaking or stopping the exporter must not be treated as an application incident: commands,
+replay and tests continue, and the PostgreSQL trace remains authoritative. See
+[OBSERVABILITY.md](OBSERVABILITY.md) and [ADR 008](adr/008-db-trace-and-otel.md).
+
+Failure runbook:
+
+1. `GET /api/v1/admin/failures` lists sandbox-scoped dead letters and unknown executions; the UI is
+   `/admin/failures` (admin only).
+2. A retryable dead letter keeps the original durable inbox identity. `POST
+   /api/v1/admin/failures/:id/retry` resets that consumer/event row to `pending` with attempt zero and
+   appends an audit event. Normal consumer validation, workflow dedupe, approvals, authorization and
+   revalidation still apply; a repeated poison message returns to the dead state.
+3. A dead letter without an inbox row (broker-level or unknown producer) is inspect-only. Do not
+   fabricate an event or edit the envelope.
+4. An unknown execution is never retried from this page. Use the F13B receipt reconciliation path;
+   the API returns 409 and cannot force success. The execution row is not rewritten.
+5. Never delete dead letters, executions or audit rows to clear the board. Retention is F57.

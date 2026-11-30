@@ -20,6 +20,8 @@ describe('F03 OpenAPI fixture parity', () => {
       'x-nexus-implementation-status': Record<string, unknown>;
     };
     expect(Object.keys(document.paths).sort()).toEqual([
+      '/api/v1/admin/failures',
+      '/api/v1/admin/failures/{failureId}/retry',
       '/api/v1/admin/limits',
       '/api/v1/admin/limits/revisions',
       '/api/v1/admin/limits/revisions/{revisionId}/activate',
@@ -72,9 +74,9 @@ describe('F03 OpenAPI fixture parity', () => {
       '/api/v1/sandbox',
     ]);
     expect(document['x-nexus-implementation-status']).toMatchObject({
-      stage: 'F50',
+      stage: 'F51',
       httpControllers:
-        'auth, case reads, durable case intake, proposal create/edit/read, human decisions/clarification/reanalysis, no-action control, run control and run read/SSE, document upload/list/detail/content, extraction read/pages and extraction corrections, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, verification review read and disagreement, runtime capabilities and model configuration admin, and bounded model-revision, usage and runtime-limit administration',
+        'auth, case reads, durable case intake, proposal create/edit/read, human decisions/clarification/reanalysis, no-action control, run control and run read/SSE, document upload/list/detail/content, extraction read/pages and extraction corrections, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, verification review read and disagreement, runtime capabilities and model configuration admin, bounded model-revision, usage and runtime-limit administration, and admin failure inspection with safe dead-letter retry',
     });
     const upload = document.paths['/api/v1/documents'] as {
       post: {

@@ -4377,9 +4377,69 @@
       ],
       "checkpoint": false,
       "unitTests": [],
-      "integrationTests": [],
+      "integrationTests": [
+        "tests/integration/f51-observability.test.ts"
+      ],
       "e2eTests": [],
-      "artifacts": []
+      "artifacts": [
+        {
+          "path": "packages/observability/src/propagation.ts",
+          "minBytes": 2000
+        },
+        {
+          "path": "packages/observability/src/metrics.ts",
+          "minBytes": 4000
+        },
+        {
+          "path": "packages/observability/src/otel.ts",
+          "minBytes": 8000
+        },
+        {
+          "path": "packages/contracts/src/failures.ts",
+          "minBytes": 2000
+        },
+        {
+          "path": "packages/db/migrations/0027_admin_failure_retry.sql",
+          "minBytes": 200
+        },
+        {
+          "path": "packages/db/src/repositories/admin-failures.ts",
+          "minBytes": 4000
+        },
+        {
+          "path": "apps/api/src/admin/failures-controller.ts",
+          "minBytes": 4000
+        },
+        {
+          "path": "apps/web/src/features/admin/failures.tsx",
+          "minBytes": 4000
+        },
+        {
+          "path": "infra/telemetry/collector.yaml",
+          "minBytes": 500
+        },
+        {
+          "path": "infra/telemetry/jaeger.yaml",
+          "minBytes": 500
+        },
+        {
+          "path": "infra/telemetry/compose.yaml",
+          "minBytes": 500
+        },
+        {
+          "path": "tests/integration/f51-observability.test.ts",
+          "minBytes": 8000
+        },
+        {
+          "path": "docs/OBSERVABILITY.md",
+          "minBytes": 2500
+        },
+        {
+          "path": "docs/adr/008-db-trace-and-otel.md",
+          "minBytes": 1000
+        }
+      ],
+      "requiresInfrastructure": true
     },
     {
       "id": "F52",

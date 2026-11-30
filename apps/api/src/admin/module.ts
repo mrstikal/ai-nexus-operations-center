@@ -8,7 +8,9 @@ import {
 } from '@nexus/application/admin/runtime-capabilities';
 import { RuntimeLimitService } from '@nexus/application/admin/limits';
 import { createNexusDb, createNexusPool } from '@nexus/db/connection';
+import { createAdminFailureStore } from '@nexus/db/repositories/admin-failures';
 import { createAdminUsageStore } from '@nexus/db/repositories/admin-usage';
+import { processMetrics } from '@nexus/observability/metrics';
 import {
   createAdminModelCandidateStore,
   createModelConfigValidationStore,
@@ -17,6 +19,7 @@ import {
 import { createRuntimeLimitStore } from '@nexus/db/repositories/runtime-limits';
 import { readFileSync } from 'node:fs';
 import { AuthModule } from '../auth/module.js';
+import { FailuresController } from './failures-controller.js';
 import { ModelsController, type ModelAdminBundle } from './models-controller.js';
 import { LimitsController } from './limits-controller.js';
 import { NEXUS_MODEL_ADMIN } from './tokens.js';
@@ -51,7 +54,7 @@ function loadPricingSnapshot(): unknown {
 
 @Module({
   imports: [AuthModule],
-  controllers: [ModelsController, LimitsController],
+  controllers: [ModelsController, LimitsController, FailuresController],
   providers: [
     {
       provide: NEXUS_MODEL_ADMIN,
@@ -79,6 +82,8 @@ function loadPricingSnapshot(): unknown {
             }),
             limits: new RuntimeLimitService(createRuntimeLimitStore(db)),
             usage: createAdminUsageStore(db),
+            failures: createAdminFailureStore(db),
+            metrics: processMetrics,
             pricingSnapshot: loadPricingSnapshot(),
           };
         } catch {

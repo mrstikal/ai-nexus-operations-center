@@ -30,7 +30,9 @@ import {
   type RuntimeCapabilities,
   type RuntimeCapabilitiesService,
 } from '@nexus/application/admin/runtime-capabilities';
-import type { AdminUsageRoleRow, AdminConfigPin, AdminUsageView } from '@nexus/contracts';
+import type { AdminUsageRoleRow, AdminConfigPin, AdminUsageView, AdminFailure } from '@nexus/contracts';
+import type { MetricsRegistry } from '@nexus/observability/metrics';
+import type { AdminFailureRetryOutcome } from '@nexus/db/repositories/admin-failures';
 import { ProblemException } from '../errors.js';
 import {
   Roles,
@@ -47,11 +49,24 @@ export interface AdminUsageStore {
   recentPins(sandboxId: string, limit: number): Promise<readonly AdminConfigPin[]>;
 }
 
+export interface AdminFailureStore {
+  list(sandboxId: string): Promise<readonly AdminFailure[]>;
+  retryDeadLetter(input: {
+    readonly sandboxId: string;
+    readonly failureId: string;
+    readonly actor: { readonly kind: 'human'; readonly id: string; readonly roles: string[] };
+    readonly requestId: string;
+    readonly correlationId: string;
+  }): Promise<AdminFailureRetryOutcome>;
+}
+
 export interface ModelAdminBundle {
   readonly capabilities: RuntimeCapabilitiesService;
   readonly admin: ModelConfigAdminService;
   readonly limits: RuntimeLimitService;
   readonly usage: AdminUsageStore;
+  readonly failures: AdminFailureStore;
+  readonly metrics: MetricsRegistry;
   readonly pricingSnapshot: unknown;
 }
 

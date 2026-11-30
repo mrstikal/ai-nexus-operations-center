@@ -1,6 +1,12 @@
 import { Controller, Get, Inject, Module } from '@nestjs/common';
 import type { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import {
+  createHttpTelemetryMiddleware,
+  TelemetryRuntime,
+  telemetryConfigFromEnv,
+} from '@nexus/observability/otel';
+import { processMetrics } from '@nexus/observability/metrics';
 import { AuthModule } from './auth/module.js';
 import { CasesModule } from './cases/module.js';
 import { DashboardModule } from './dashboard/module.js';
@@ -46,6 +52,26 @@ export class HealthController {
       injected: true,
     };
   }
+
+  @Get('live')
+  live(): { status: 'ok'; service: 'api' } {
+    return { status: 'ok', service: 'api' };
+  }
+
+  @Get('ready')
+  ready(): {
+    status: 'ok' | 'degraded';
+    service: 'api';
+    provider: string;
+    ready: boolean;
+  } {
+    return {
+      status: this.provider.ready ? 'ok' : 'degraded',
+      service: 'api',
+      provider: this.provider.name,
+      ready: this.provider.ready,
+    };
+  }
 }
 
 @Module({
@@ -77,6 +103,17 @@ export class ApiModule {}
 
 export async function createApiApp(): Promise<INestApplication> {
   const app = await NestFactory.create(ApiModule, { logger: false });
+  const telemetry = new TelemetryRuntime(
+    telemetryConfigFromEnv(process.env, { serviceName: 'nexus-api' }),
+    { registry: processMetrics },
+  );
+  app.use(
+    createHttpTelemetryMiddleware(telemetry) as unknown as (
+      request: unknown,
+      response: unknown,
+      next: () => void,
+    ) => void,
+  );
   app.useGlobalFilters(new ProblemFilter());
   return app;
 }

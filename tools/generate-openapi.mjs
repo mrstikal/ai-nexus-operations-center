@@ -29,6 +29,8 @@ const {
   AdminLimitsViewSchema,
   AdminModelsViewSchema,
   AdminUsageViewSchema,
+  AdminFailuresViewSchema,
+  AdminFailureRetryResultSchema,
   ApprovalDecisionRequestSchema,
   ApprovalDecisionResultSchema,
   ApprovalPreflightSchema,
@@ -254,6 +256,8 @@ const COMPONENTS = [
   ['AdminModelsView', AdminModelsViewSchema],
   ['AdminUsageView', AdminUsageViewSchema],
   ['AdminLimitsView', AdminLimitsViewSchema],
+  ['AdminFailuresView', AdminFailuresViewSchema],
+  ['AdminFailureRetryResult', AdminFailureRetryResultSchema],
   ['RuntimeLimitRevisionRequest', RuntimeLimitRevisionRequestSchema],
   ['RuntimeLimitRevision', RuntimeLimitRevisionSchema],
   ['ToolName', ToolNameSchema],
@@ -2348,6 +2352,73 @@ function registerAdminPaths(registry) {
       },
     },
   });
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/admin/failures',
+    tags: ['admin'],
+    summary: 'Read dead letters and unknown executions with their safe next action',
+    security: [{ sessionCookie: [] }],
+    responses: {
+      200: {
+        description: 'Sandbox-scoped failure view',
+        content: { 'application/json': { schema: AdminFailuresViewSchema } },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      403: {
+        description: 'Admin role denied',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      503: {
+        description: 'Failure storage or active sandbox unavailable',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/admin/failures/{failureId}/retry',
+    tags: ['admin'],
+    summary: 'Retry the original durable inbox event of a dead letter',
+    security: [{ sessionCookie: [] }],
+    request: {
+      params: z.object({ failureId: z.uuid() }),
+      headers: z.object({ 'idempotency-key': UuidSchema }),
+    },
+    responses: {
+      200: {
+        description: 'Retry outcome for a durable dead letter',
+        content: { 'application/json': { schema: AdminFailureRetryResultSchema } },
+      },
+      400: {
+        description: 'Invalid failure id or missing idempotency key',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      403: {
+        description: 'Admin role, origin or CSRF check failed',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      404: {
+        description: 'Failure not found in the active sandbox',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      409: {
+        description:
+          'Not retryable, already retried, or an unknown execution requiring receipt reconciliation',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      503: {
+        description: 'Failure storage or active sandbox unavailable',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
 }
 
 export function generateOpenApiDocument() {
@@ -2399,10 +2470,10 @@ export function generateOpenApiDocument() {
   }
 
   document['x-nexus-implementation-status'] = {
-    stage: 'F50',
+    stage: 'F51',
     contracts: 'declared-and-frozen',
-    httpControllers: 'auth, case reads, durable case intake, proposal create/edit/read, human decisions/clarification/reanalysis, no-action control, run control and run read/SSE, document upload/list/detail/content, extraction read/pages and extraction corrections, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, verification review read and disagreement, runtime capabilities and model configuration admin, and bounded model-revision, usage and runtime-limit administration',
-    openapiPaths: 'auth, sandbox, case/evidence reads, case intake, proposal create/edit/read, human decision/clarification/reanalysis/no-action control, run control, run detail/event pages and persisted SSE, document upload/list/detail/content, extraction read/pages and extraction correction, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, verification review read and disagreement, runtime capabilities and model configuration admin, and bounded model-revision, usage and runtime-limit administration; later controllers are declared in their owner stages',
+    httpControllers: 'auth, case reads, durable case intake, proposal create/edit/read, human decisions/clarification/reanalysis, no-action control, run control and run read/SSE, document upload/list/detail/content, extraction read/pages and extraction corrections, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, verification review read and disagreement, runtime capabilities and model configuration admin, bounded model-revision, usage and runtime-limit administration, and admin failure inspection with safe dead-letter retry',
+    openapiPaths: 'auth, sandbox, case/evidence reads, case intake, proposal create/edit/read, human decision/clarification/reanalysis/no-action control, run control, run detail/event pages and persisted SSE, document upload/list/detail/content, extraction read/pages and extraction correction, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, verification review read and disagreement, runtime capabilities and model configuration admin, bounded model-revision, usage and runtime-limit administration, and admin failure inspection/retry; later controllers are declared in their owner stages',
   };
 
   return document;

@@ -1,9 +1,13 @@
 import {
+  AdminFailuresViewSchema,
+  AdminFailureRetryResultSchema,
   AdminLimitsViewSchema,
   AdminModelsViewSchema,
   AdminUsageViewSchema,
   ModelRevisionResponseSchema,
   RuntimeLimitRevisionSchema,
+  type AdminFailureRetryResult,
+  type AdminFailuresView,
   type AdminLimitsView,
   type AdminModelsView,
   type AdminUsageView,
@@ -88,6 +92,28 @@ export function fetchAdminLimits(): Promise<AdminLimitsView> {
       return parsed.success ? parsed.data : null;
     },
     'runtime limits',
+  );
+}
+
+export function fetchAdminFailures(): Promise<AdminFailuresView> {
+  return readJson(
+    '/api/v1/admin/failures',
+    (value) => {
+      const parsed = AdminFailuresViewSchema.safeParse(value);
+      return parsed.success ? parsed.data : null;
+    },
+    'failure report',
+  );
+}
+
+export function retryFailure(failureId: string): Promise<AdminFailureRetryResult> {
+  return mutation(
+    `/api/v1/admin/failures/${failureId}/retry`,
+    {},
+    (value) => {
+      const parsed = AdminFailureRetryResultSchema.safeParse(value);
+      return parsed.success ? parsed.data : null;
+    },
   );
 }
 

@@ -219,6 +219,10 @@
     "./repositories/admin-usage": {
       "types": "./dist/repositories/admin-usage.d.ts",
       "default": "./dist/repositories/admin-usage.js"
+    },
+    "./repositories/admin-failures": {
+      "types": "./dist/repositories/admin-failures.d.ts",
+      "default": "./dist/repositories/admin-failures.js"
     }
   },
   "scripts": {

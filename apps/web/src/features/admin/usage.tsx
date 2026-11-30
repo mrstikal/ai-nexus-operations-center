@@ -65,6 +65,9 @@ export function AdminUsageReport() {
         <Link className="nexus-button nexus-button--quiet" href="/admin/workflows">
           Workflow limits
         </Link>
+        <Link className="nexus-button nexus-button--quiet" href="/admin/failures">
+          Failures
+        </Link>
       </nav>
 
       {error !== null ? (
