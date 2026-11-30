@@ -21,6 +21,11 @@ import {
   type CustomerBillingEvidence,
   type CustomerLinkedEvidencePort,
 } from './investigation.js';
+import type { CustomerLinkedCasePort } from './linked-case-coordinator.js';
+import {
+  linkedChildEscalationReason,
+  type LinkedEntityRef,
+} from '../../cases/links.js';
 import type {
   StepExecution,
   WorkflowDefinition,
@@ -134,6 +139,7 @@ export interface CustomerWorkflowDependencies {
   readonly retriever?: KnowledgeRetriever;
   readonly reviewer?: CustomerReviewPort;
   readonly executor?: Pick<ActionExecutor, 'processOnce' | 'preflight'>;
+  readonly linkedCases?: CustomerLinkedCasePort;
 }
 
 export {
@@ -355,7 +361,7 @@ export function createCustomerWorkflowDefinition(
     key: 'investigate',
     kind: 'read',
     dependsOn: ['classify_request'],
-    maxAttempts: 2,
+    maxAttempts: 3,
     timeoutMs: 20_000,
     execute: async (context) => {
       const claimEvidenceId = String(
@@ -423,6 +429,90 @@ export function createCustomerWorkflowDefinition(
         investigation.customerId === null ||
         investigation.salesOrderId === null
       ) {
+        const dependency = investigation.dependency;
+        const linkedCases = dependencies.linkedCases;
+        const entityRef: LinkedEntityRef | null =
+          investigation.salesOrderId === null
+            ? null
+            : {
+                system: 'enterprise',
+                type: 'sales_order',
+                id: investigation.salesOrderId,
+              };
+        if (
+          investigation.status === 'dependency_required' &&
+          dependency !== null &&
+          linkedCases !== undefined &&
+          entityRef !== null
+        ) {
+          const ensured = await linkedCases.ensureChild({
+            sandboxId: context.sandboxId,
+            rootCaseId: context.caseId,
+            parentRunId: context.runId,
+            childType: dependency.caseType,
+            entityRef,
+            dependency,
+            correlationId: context.runId,
+            requestId: context.runId,
+          });
+          if (ensured.kind === 'pending') {
+            return retry('LINKED_CASE_RUN_PENDING');
+          }
+          if (ensured.kind === 'depth_exceeded') {
+            return wait(
+              `Linked-case depth limit reached; a further child case would exceed depth one. No child was created. Resolve the request explicitly.`.slice(
+                0,
+                2000,
+              ),
+              { status: 'escalate', reason: 'dependency_depth_exceeded' },
+            );
+          }
+          if (ensured.kind === 'closed') {
+            return wait(
+              linkedChildEscalationReason(ensured.status, ensured.childCaseId),
+              {
+                status: 'escalate',
+                reason: 'linked_case_closed_without_support',
+                childCaseId: ensured.childCaseId,
+              },
+            );
+          }
+          await store.saveArtifact({
+            sandboxId: context.sandboxId,
+            caseId: context.caseId,
+            runId: context.runId,
+            kind: 'calculation',
+            capturedFacts: {
+              artifact: 'customer_linked_dependency',
+              requestId: context.runId,
+              childType: dependency.caseType,
+              childCaseId: ensured.childCaseId,
+              childTriggerEventId: ensured.childTriggerEventId,
+              reused: ensured.reused,
+              entityRef,
+              reason: dependency.reason,
+            },
+            sourceRef: null,
+            requestId: context.runId,
+            correlationId: context.runId,
+            actor: { kind: 'workflow', id: CUSTOMER_WORKFLOW_NAME, roles: [] },
+          });
+          return {
+            status: 'waiting',
+            wait: {
+              kind: 'dependency',
+              childCaseId: ensured.childCaseId,
+              childTriggerEventId: ensured.childTriggerEventId,
+            },
+            output: {
+              status: 'waiting_dependency',
+              reason: dependency.reason,
+              childType: dependency.caseType,
+              childCaseId: ensured.childCaseId,
+            },
+            evidenceRefs: [],
+          };
+        }
         return wait(
           customerEscalationPrompt({
             status: investigation.status,

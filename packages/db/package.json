@@ -172,6 +172,10 @@
       "types": "./dist/repositories/customer-workflow.d.ts",
       "default": "./dist/repositories/customer-workflow.js"
     },
+    "./repositories/linked-cases": {
+      "types": "./dist/repositories/linked-cases.d.ts",
+      "default": "./dist/repositories/linked-cases.js"
+    },
     "./repositories/demo": {
       "types": "./dist/repositories/demo.d.ts",
       "default": "./dist/repositories/demo.js"

@@ -3868,9 +3868,29 @@
       ],
       "checkpoint": false,
       "unitTests": [],
-      "integrationTests": [],
+      "integrationTests": [
+        "tests/integration/f43-linked-cases.test.ts"
+      ],
       "e2eTests": [],
-      "artifacts": []
+      "artifacts": [
+        {
+          "path": "packages/application/src/cases/links.ts",
+          "minBytes": 1200
+        },
+        {
+          "path": "packages/application/src/scenarios/customer/linked-case-coordinator.ts",
+          "minBytes": 2500
+        },
+        {
+          "path": "packages/db/src/repositories/linked-cases.ts",
+          "minBytes": 3000
+        },
+        {
+          "path": "tests/integration/f43-linked-cases.test.ts",
+          "minBytes": 10000
+        }
+      ],
+      "requiresInfrastructure": true
     },
     {
       "id": "F44",

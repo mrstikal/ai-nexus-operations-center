@@ -428,7 +428,8 @@ Ordered steps and wait conditions:
    reruns the F41 predicates. A correction supplied through the shared human-input fields after a
    clarification wait is therefore used on resume, even though `classify_request` already succeeded.
    `needs_input`, `escalate` and `dependency_required` are human-input waits with the exact reason and
-   no proposal; F42 does not create child cases (F43 adds durable linked-case coordination).
+   no proposal unless linked-case coordination is composed (F43): then a `dependency_required` result
+   creates/reuses one ordinary child and waits on its exact terminal event.
 3. `retrieve_policy` reads the current published policy chunks with a short two-term query
    (`customer approval`) that matches the communications/business-write section under the lexical
    port's all-terms rule; the retrieved policy evidence is attached to the plan. Missing retrieval does
@@ -448,7 +449,16 @@ Ordered steps and wait conditions:
 8. `summarize` records the execution outcome and resolution kind. No step sends money, refunds, or
    contacts the customer outside an approved simulator message.
 
-Operator runbook for a linked-case gap: the run waits with "Dependency required" and no effect. An
-operator inspects the linked case/evidence; until F43 exists, they must create or link the required A/B
-case manually and then resume with corrected input. A reviewer can trace the response claims and the
-action DAG in the case evidence and execution trace; replay spend is zero.
+Operator runbook for a linked-case gap: a `dependency_required` result creates or reuses exactly one
+ordinary A/B child keyed by `(root_case_id, child_type, entity_ref)` and the parent enters the shared
+`waiting_dependency` state. The child is a normal case with an ordinary `nexus.case.created.v1` event,
+three root/type/entity links, an intake-evidence row naming the proposed reference and an audit record;
+an existing compatible active child is linked instead of duplicated. The child's first A/B step waits
+for its source document, so the operator must attach the matching invoice/purchase-order or supplier
+notice to the child case before the A/B workflow can produce a report. Only the exact child terminal
+event/version wakes the parent; the resumed investigation re-reads the child's report evidence and
+current enterprise versions. A child that finishes with usable evidence wakes the parent; a child
+closed without sufficient evidence, a depth-two request, an expired 48-hour deadline or a
+cancelled/failed child escalates the parent explicitly and never fabricates a result. Parent
+cancellation cancels the dependency wait but never the shared child case. A reviewer can inspect the
+`customer_linked_dependency` evidence artifact for the child case/trigger IDs; replay spend is zero.

@@ -24,6 +24,10 @@
       "types": "./dist/cases/context.d.ts",
       "default": "./dist/cases/context.js"
     },
+    "./cases/links": {
+      "types": "./dist/cases/links.d.ts",
+      "default": "./dist/cases/links.js"
+    },
     "./ports/enterprise": {
       "types": "./dist/ports/enterprise.d.ts",
       "default": "./dist/ports/enterprise.js"
@@ -251,6 +255,10 @@
     "./scenarios/customer/steps": {
       "types": "./dist/scenarios/customer/steps.d.ts",
       "default": "./dist/scenarios/customer/steps.js"
+    },
+    "./scenarios/customer/linked-case-coordinator": {
+      "types": "./dist/scenarios/customer/linked-case-coordinator.d.ts",
+      "default": "./dist/scenarios/customer/linked-case-coordinator.js"
     },
     "./scenarios/customer/definition": {
       "types": "./dist/scenarios/customer/definition.d.ts",

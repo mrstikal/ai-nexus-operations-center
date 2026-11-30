@@ -66,9 +66,14 @@ describe('F03 stable contracts and examples', () => {
     expect(() =>
       parseEventEnvelope({ ...base, eventType: 'nexus.unknown.v1' }),
     ).toThrow(/Unknown event type/);
-    expect(() => parseEventEnvelope({ ...base, producer: 'worker' })).toThrow(
-      /not allowed/,
-    );
+    expect(() => parseEventEnvelope({ ...base, producer: 'worker' })).not.toThrow();
+    expect(() =>
+      parseEventEnvelope({
+        ...base,
+        eventType: 'nexus.case.completed.v1',
+        producer: 'api',
+      }),
+    ).toThrow(/not allowed/);
   });
 
   it('rejects inherited object names as event types with a typed unknown-event error', () => {

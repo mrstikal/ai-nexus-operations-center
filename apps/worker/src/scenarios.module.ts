@@ -39,6 +39,8 @@ import type {
 import { createNexusDb, createNexusPool } from '@nexus/db/connection';
 import { createActionProposalStore } from '@nexus/db/repositories/actions';
 import { createCustomerWorkflowStore } from '@nexus/db/repositories/customer-workflow';
+import { createLinkedCaseStore } from '@nexus/db/repositories/linked-cases';
+import { LinkedCaseCoordinator } from '@nexus/application/scenarios/customer/linked-case-coordinator';
 import { createDocumentExtractionStore } from '@nexus/db/repositories/document-extraction';
 import { createExecutionStore } from '@nexus/db/repositories/executions';
 import { createKnowledgeStore } from '@nexus/db/repositories/knowledge';
@@ -153,6 +155,9 @@ export function createSupplyScenarioRuntime(
       // Consequential customer resolutions are reviewed by the independent
       // verifier role; an unavailable reviewer becomes a visible wait.
       reviewer: new CustomerReviewService(gateway),
+      // A dependency_required result creates or reuses exactly one ordinary
+      // A/B child and enters the shared F11A dependency wait.
+      linkedCases: new LinkedCaseCoordinator(createLinkedCaseStore(db)),
     };
     return {
       definition: createSupplyWorkflowDefinition(dependencies),

@@ -36,7 +36,7 @@ interface EventRegistration {
 }
 
 export const EVENT_REGISTRY: Record<EventType, EventRegistration> = {
-  'nexus.case.created.v1': { payload: CaseCreatedPayloadSchema, producers: ['api'] },
+  'nexus.case.created.v1': { payload: CaseCreatedPayloadSchema, producers: ['api', 'worker'] },
   'nexus.case.completed.v1': { payload: CaseCompletedPayloadSchema, producers: ['worker'] },
   'nexus.document.ready.v1': { payload: DocumentReadyPayloadSchema, producers: ['worker'] },
   'nexus.workflow.resume.v1': {

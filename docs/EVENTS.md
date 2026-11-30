@@ -97,6 +97,15 @@ canonical request hash includes the normalized source. Within one transaction an
 The response is `202` with the case detail, event ID, event type, `queued: true` and
 `deduplicated`. A duplicate never creates a second case, outbox row, inbox row or job.
 
+`nexus.case.created.v1` accepts both `api` and `worker` as producers since F43. The customer
+linked-case coordinator creates one ordinary A/B child in the worker with the same case/outbox/link
+pattern: a `new` case, three `case_entity_links` rows (root case, child type, exact enterprise
+entity), an audit event and one `nexus.case.created.v1` outbox row whose payload carries the child
+`caseId`, title and scenario. Creation is serialized by the same per-sandbox advisory lock as the
+dependency commit and deduplicated by the stable `(root_case_id, child_type, entity_ref)` links, so a
+retry or concurrent parent produces one child; the influx is attributed to the workflow actor, not a
+human session.
+
 ## Inbox and dead letters
 
 The consumer validates the envelope and inserts `nexus.event_inbox` with
