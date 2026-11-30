@@ -367,6 +367,18 @@
     "./assistant/errors": {
       "types": "./dist/assistant/errors.d.ts",
       "default": "./dist/assistant/errors.js"
+    },
+    "./dashboard/queries": {
+      "types": "./dist/dashboard/queries.d.ts",
+      "default": "./dist/dashboard/queries.js"
+    },
+    "./dashboard/alerts": {
+      "types": "./dist/dashboard/alerts.d.ts",
+      "default": "./dist/dashboard/alerts.js"
+    },
+    "./dashboard/briefing": {
+      "types": "./dist/dashboard/briefing.d.ts",
+      "default": "./dist/dashboard/briefing.js"
     }
   },
   "scripts": {

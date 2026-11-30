@@ -28,6 +28,8 @@ describe('F03 OpenAPI fixture parity', () => {
       '/api/v1/auth/login',
       '/api/v1/auth/logout',
       '/api/v1/auth/me',
+      '/api/v1/briefings',
+      '/api/v1/briefings/{briefingId}',
       '/api/v1/cases',
       '/api/v1/cases/{caseId}',
       '/api/v1/cases/{caseId}/evidence',
@@ -37,6 +39,7 @@ describe('F03 OpenAPI fixture parity', () => {
       '/api/v1/cases/{caseId}/run',
       '/api/v1/cases/{caseId}/verification',
       '/api/v1/cases/{caseId}/verification/disagreement',
+      '/api/v1/dashboard',
       '/api/v1/demo/scenarios',
       '/api/v1/demo/scenarios/{scenarioId}/launch',
       '/api/v1/documents',
@@ -66,7 +69,7 @@ describe('F03 OpenAPI fixture parity', () => {
     expect(document['x-nexus-implementation-status']).toMatchObject({
       stage: 'F28',
       httpControllers:
-        'auth, case reads, durable case intake, proposal create/edit/read, human decisions/clarification/reanalysis, no-action control, run control and run read/SSE, document upload/list/detail/content, extraction read/pages and extraction corrections, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, replay demo catalog and launch, verification review read and disagreement, runtime capabilities and model configuration admin',
+        'auth, case reads, durable case intake, proposal create/edit/read, human decisions/clarification/reanalysis, no-action control, run control and run read/SSE, document upload/list/detail/content, extraction read/pages and extraction corrections, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, verification review read and disagreement, runtime capabilities and model configuration admin',
     });
     const upload = document.paths['/api/v1/documents'] as {
       post: {

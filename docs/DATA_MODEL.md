@@ -475,3 +475,17 @@ zero. The API role creates/reads/cancels runs and appends its own status events;
 queued runs, appends progress/final events, writes the assistant message and mutates run cost/status.
 No runtime role deletes assistant history, and neither role can approve or execute from the assistant
 tool set.
+
+## Operations dashboard and briefings (F49)
+
+`nexus.dashboard_briefings` stores the API-created queued request and the worker result: id,
+sandbox_id, snapshot_id, the bounded immutable snapshot JSON and its canonical SHA-256, status
+(`queued`/`running`/`completed`/`failed`), sections JSON, cost amount/basis, error_code, the UUID
+idempotency key, requester, version and timestamps. A unique `(sandbox_id, idempotency_key)` makes
+creation idempotent; the queue index is `(status, created_at)` and the UI read index is
+`(sandbox_id, created_at DESC, id)`. The API role may SELECT/INSERT but not update; the worker role
+claims with `FOR UPDATE SKIP LOCKED`, updates status/result/cost and may reclaim a stale running row
+after five minutes. The API also receives read-only SELECT on `dead_letters` for dashboard counts.
+Dashboard counts are SQL aggregates over existing case/workflow/execution/model-call/dead-letter
+rows; no denormalized dashboard metric table exists. The 30-second snapshot cache is process-local
+and ephemeral; a cache failure falls back to these reads.

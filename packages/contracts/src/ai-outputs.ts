@@ -12,6 +12,7 @@ import {
   ExtractionFieldNameSchema,
 } from './documents.js';
 import { AssistantReplyV1Schema } from './assistant.js';
+import { DashboardBriefingV1Schema } from './dashboard.js';
 
 /**
  * Versioned, closed registry of AI output schemas.
@@ -278,6 +279,12 @@ export const AI_OUTPUT_REGISTRY: readonly AiOutputRegistration[] = Object.freeze
     1,
     'write',
     AssistantReplyV1Schema as z.ZodType<JsonValue>,
+  ),
+  registration(
+    'dashboard.briefing.v1',
+    1,
+    'write',
+    DashboardBriefingV1Schema as z.ZodType<JsonValue>,
   ),
 ]);
 

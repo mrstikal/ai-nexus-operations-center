@@ -3,6 +3,7 @@ import type { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AuthModule } from './auth/module.js';
 import { CasesModule } from './cases/module.js';
+import { DashboardModule } from './dashboard/module.js';
 import { DemoModule } from './demo/module.js';
 import { AdminModule } from './admin/module.js';
 import { AssistantModule } from './assistant/module.js';
@@ -54,6 +55,7 @@ export class HealthController {
     AdminModule,
     AssistantModule,
     CasesModule,
+    DashboardModule,
     DemoModule,
     DocumentsModule,
     IngressModule,

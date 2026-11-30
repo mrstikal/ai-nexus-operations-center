@@ -96,3 +96,16 @@ the real PostgreSQL schema in `tests/integration/f14-gateway.test.ts`. No paid c
   two-physical-attempt invocation cap and the per-run attempt counters.
 - Live quality and actual billed spend remain unverified until a separately authorized paid smoke or
   evaluation; F25 acceptance uses fake endpoints only.
+
+## F49 Dashboard and Briefing Costs
+
+- Dashboard counts and AI activity are read-only SQL aggregates over the active sandbox. Replay
+  model calls are labelled zero actual spend; settled live micro-USD and reserved/uncertain
+  micro-USD are displayed separately, never as savings.
+- A briefing is an explicit operator request. The replay generator is deterministic and records
+  cost basis `replay` at zero. The live worker path reserves against a `briefing` budget account
+  with a hard USD 0.05 cap and the shared gateway attempt/ledger rules. The worker processor also
+  enforces a bounded wall-clock deadline; a budget or timeout outcome is persisted as a failed
+  briefing code, never a fabricated result.
+- No ordinary dashboard refresh calls a model or a paid service; the 30-second snapshot cache and
+  database fallback are ordinary reads.

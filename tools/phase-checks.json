@@ -4205,9 +4205,75 @@
       ],
       "checkpoint": false,
       "unitTests": [],
-      "integrationTests": [],
-      "e2eTests": [],
-      "artifacts": []
+      "integrationTests": [
+        "tests/integration/f49-dashboard.test.ts"
+      ],
+      "e2eTests": [
+        "tests/e2e/f49-dashboard.spec.ts"
+      ],
+      "artifacts": [
+        {
+          "path": "packages/db/migrations/0023_dashboard_briefings.sql",
+          "minBytes": 1500
+        },
+        {
+          "path": "packages/contracts/src/dashboard.ts",
+          "minBytes": 4000
+        },
+        {
+          "path": "packages/application/src/dashboard/queries.ts",
+          "minBytes": 2500
+        },
+        {
+          "path": "packages/application/src/dashboard/alerts.ts",
+          "minBytes": 2000
+        },
+        {
+          "path": "packages/application/src/dashboard/briefing.ts",
+          "minBytes": 5000
+        },
+        {
+          "path": "packages/db/src/repositories/dashboard.ts",
+          "minBytes": 8000
+        },
+        {
+          "path": "apps/api/src/dashboard/controller.ts",
+          "minBytes": 2000
+        },
+        {
+          "path": "apps/worker/src/dashboard.module.ts",
+          "minBytes": 3000
+        },
+        {
+          "path": "apps/web/src/features/dashboard/dashboard.tsx",
+          "minBytes": 2000
+        },
+        {
+          "path": "apps/web/src/features/dashboard/briefing.tsx",
+          "minBytes": 3000
+        },
+        {
+          "path": "tests/integration/f49-dashboard.test.ts",
+          "minBytes": 5000
+        },
+        {
+          "path": "tests/e2e/f49-dashboard.spec.ts",
+          "minBytes": 10000
+        },
+        {
+          "path": "docs/UI.md",
+          "minBytes": 10000
+        },
+        {
+          "path": "docs/COSTS.md",
+          "minBytes": 1000
+        },
+        {
+          "path": "docs/DATA_MODEL.md",
+          "minBytes": 8000
+        }
+      ],
+      "requiresInfrastructure": true
     },
     {
       "id": "F50",

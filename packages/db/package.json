@@ -203,6 +203,10 @@
     "./repositories/assistant": {
       "types": "./dist/repositories/assistant.d.ts",
       "default": "./dist/repositories/assistant.js"
+    },
+    "./repositories/dashboard": {
+      "types": "./dist/repositories/dashboard.d.ts",
+      "default": "./dist/repositories/dashboard.js"
     }
   },
   "scripts": {

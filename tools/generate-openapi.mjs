@@ -52,6 +52,9 @@ const {
   DemoDocumentMediaTypeSchema,
   DemoLaunchResponseSchema,
   DemoLaunchStatusSchema,
+  DashboardBriefingRequestSchema,
+  DashboardBriefingSchema,
+  DashboardSnapshotSchema,
   DemoScenarioIdSchema,
   DemoScenarioSchema,
   DemoSecurityVariantSchema,
@@ -194,6 +197,9 @@ const COMPONENTS = [
   ['KnowledgePublicationResponse', KnowledgePublicationResponseSchema],
   ['KnowledgeRevokeRequest', KnowledgeRevokeRequestSchema],
   ['KnowledgeListResponse', KnowledgeListResponseSchema],
+  ['DashboardSnapshot', DashboardSnapshotSchema],
+  ['DashboardBriefing', DashboardBriefingSchema],
+  ['DashboardBriefingRequest', DashboardBriefingRequestSchema],
   ['DemoScenarioId', DemoScenarioIdSchema],
   ['DemoDocumentMediaType', DemoDocumentMediaTypeSchema],
   ['DemoCostLabel', DemoCostLabelSchema],
@@ -1745,6 +1751,109 @@ function registerAuthPaths(registry) {
   });
 }
 
+function registerDashboardPaths(registry) {
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/dashboard',
+    tags: ['dashboard'],
+    summary: 'Deterministic operations snapshot with attention items and metric sources',
+    security: [{ sessionCookie: [] }],
+    responses: {
+      200: {
+        description: 'Dashboard snapshot with as-of timestamp and bounded metrics',
+        content: { 'application/json': { schema: DashboardSnapshotSchema } },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      503: {
+        description: 'Dashboard storage unavailable',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/briefings',
+    tags: ['dashboard'],
+    summary: 'Queue an explicit worker briefing over the current immutable snapshot',
+    security: [{ sessionCookie: [] }],
+    request: {
+      headers: z.object({
+        Origin: z.string(),
+        'X-CSRF-Token': z.string(),
+        'Idempotency-Key': z.string().uuid(),
+      }),
+      body: {
+        content: { 'application/json': { schema: DashboardBriefingRequestSchema } },
+      },
+    },
+    responses: {
+      202: {
+        description: 'Queued briefing for the background worker',
+        content: { 'application/json': { schema: DashboardBriefingSchema } },
+      },
+      400: {
+        description: 'Invalid briefing request or missing idempotency key',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      403: {
+        description: 'Operator role, origin or CSRF check failed',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      409: {
+        description: 'Idempotency key reused with a different request',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      503: {
+        description: 'Dashboard or briefing storage unavailable',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/briefings/{briefingId}',
+    tags: ['dashboard'],
+    summary: 'Read the persisted briefing status and source-backed sections',
+    security: [{ sessionCookie: [] }],
+    request: {
+      params: z.object({ briefingId: UuidSchema }),
+    },
+    responses: {
+      200: {
+        description: 'Persisted briefing',
+        content: { 'application/json': { schema: DashboardBriefingSchema } },
+      },
+      400: {
+        description: 'Invalid briefing identifier',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      403: {
+        description: 'Operator role is required',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      404: {
+        description: 'Briefing not found in the active sandbox',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      503: {
+        description: 'Briefing storage unavailable',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
+}
+
 function registerDemoPaths(registry) {
   registry.registerPath({
     method: 'get',
@@ -2086,6 +2195,7 @@ export function generateOpenApiDocument() {
   registerDecisionPaths(registry);
   registerDocumentPaths(registry);
   registerKnowledgePaths(registry);
+  registerDashboardPaths(registry);
   registerDemoPaths(registry);
   registerVerificationPaths(registry);
   registerAdminPaths(registry);
@@ -2116,8 +2226,8 @@ export function generateOpenApiDocument() {
   document['x-nexus-implementation-status'] = {
     stage: 'F28',
     contracts: 'declared-and-frozen',
-    httpControllers: 'auth, case reads, durable case intake, proposal create/edit/read, human decisions/clarification/reanalysis, no-action control, run control and run read/SSE, document upload/list/detail/content, extraction read/pages and extraction corrections, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, replay demo catalog and launch, verification review read and disagreement, runtime capabilities and model configuration admin',
-    openapiPaths: 'auth, sandbox, case/evidence reads, case intake, proposal create/edit/read, human decision/clarification/reanalysis/no-action control, run control, run detail/event pages and persisted SSE, document upload/list/detail/content, extraction read/pages and extraction correction, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, replay demo catalog and launch, verification review read and disagreement, runtime capabilities and model configuration admin; later controllers are declared in their owner stages',
+    httpControllers: 'auth, case reads, durable case intake, proposal create/edit/read, human decisions/clarification/reanalysis, no-action control, run control and run read/SSE, document upload/list/detail/content, extraction read/pages and extraction corrections, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, verification review read and disagreement, runtime capabilities and model configuration admin',
+    openapiPaths: 'auth, sandbox, case/evidence reads, case intake, proposal create/edit/read, human decision/clarification/reanalysis/no-action control, run control, run detail/event pages and persisted SSE, document upload/list/detail/content, extraction read/pages and extraction correction, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, verification review read and disagreement, runtime capabilities and model configuration admin; later controllers are declared in their owner stages',
   };
 
   return document;

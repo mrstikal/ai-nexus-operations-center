@@ -227,6 +227,30 @@ At 360px the catalog table scrolls inside its own bounded wrapper, detail cards 
 from the catalog to a source detail remains keyboard-accessible. `docs/KNOWLEDGE.md` contains the
 publication/rebuild runbook.
 
+## Operations dashboard and source-backed briefing (F49)
+
+The root overview is the operations dashboard. `GET /api/v1/dashboard` returns a deterministic
+snapshot with an as-of timestamp, case/run/action counts, pending approvals, dead letters, AI activity
+and an attention queue. Open cases are `new + investigating + needs_input + needs_approval +
+executing`; resolved, escalated and cancelled stay separate. Attention is ordered danger-first
+(unknown executions, dead letters, blocked/budget-exhausted runs) before review items (needs
+approval/input, escalated cases); each case item links to its case. AI calls split replay from live,
+show settled micro-USD and reserved/uncertain micro-USD, and never present replay cost as actual
+spend or a business saving.
+
+The snapshot is cached in-process for 30 seconds keyed by sandbox plus a material version derived
+from relevant row counts/max-updated timestamps; a cache failure or outage falls back to PostgreSQL
+and does not fail the page. A refresh shows the snapshot as-of; a snapshot older than 60 seconds gets
+a visible stale badge. Ordinary refresh never calls a model.
+
+The **Source-backed briefing** is an explicit operator action. It persists a queued
+`dashboard_briefings` row over the current snapshot; the worker claims it, produces one to eight
+sections with metric keys and case IDs, validates every cited metric/case and rejects any number not
+present in the snapshot, then records the result and replay/live cost basis. The panel polls the
+persisted `GET /api/v1/briefings/:id`. Replay briefings are deterministic and cost zero; live briefings
+use the shared worker gateway with a USD 0.05 briefing budget. A viewer sees a read-only explanation,
+not a model call. No page refresh triggers a briefing.
+
 ## Verification
 
 ```bash

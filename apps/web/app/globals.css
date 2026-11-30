@@ -1524,3 +1524,10 @@ details > summary {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* F49 operations dashboard. */
+.nexus-dashboard-metric {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin: 6px 0;
+}

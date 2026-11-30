@@ -3,6 +3,7 @@ import type { INestApplicationContext } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { ActionModule } from './action.module.js';
 import { AssistantModule } from './assistant.module.js';
+import { DashboardBriefingModule } from './dashboard.module.js';
 import { DocumentModule } from './document.module.js';
 import { MessagingModule } from './messaging.module.js';
 import { ProposalEventsModule } from './proposal-events.module.js';
@@ -24,6 +25,7 @@ export class WorkerStatus {
   imports: [
     ActionModule,
     AssistantModule,
+    DashboardBriefingModule,
     DocumentModule,
     MessagingModule,
     WorkflowModule,
