@@ -19,6 +19,7 @@ export * from './reconciliation.js';
 export * from './models.js';
 export * from './documents.js';
 export * from './knowledge.js';
+export * from './memory.js';
 export * from './verification.js';
 export * from './demo.js';
 export * from './ai-outputs.js';

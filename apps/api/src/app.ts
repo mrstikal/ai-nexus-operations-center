@@ -9,6 +9,7 @@ import { DocumentsModule } from './documents/module.js';
 import { ActionsModule } from './actions.module.js';
 import { IngressModule } from './ingress/module.js';
 import { KnowledgeModule } from './knowledge/module.js';
+import { MemoryModule } from './memory/module.js';
 import { ProposalsModule } from './proposals/module.js';
 import { RunsModule } from './runs/module.js';
 import { VerificationModule } from './verification/module.js';
@@ -55,6 +56,7 @@ export class HealthController {
     DocumentsModule,
     IngressModule,
     KnowledgeModule,
+    MemoryModule,
     RunsModule,
     ProposalsModule,
     VerificationModule,

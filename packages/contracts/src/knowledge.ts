@@ -11,11 +11,19 @@ import {
 export const KNOWLEDGE_SOURCE_PATH_PATTERN =
   /^fixtures\/(?:knowledge\/[a-z0-9][a-z0-9._-]{0,99}\.md|security\/inject-policy\.md)$/;
 
+export const MEMORY_PROJECTION_SOURCE_PATH_PATTERN =
+  /^memory\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
 export const KnowledgeDocumentKindSchema = z.enum([
   'policy',
   'informational',
+  'memory',
 ]);
 export type KnowledgeDocumentKind = z.infer<typeof KnowledgeDocumentKindSchema>;
+
+/** Only reviewed repository sources may be ingested; memory is derived. */
+export const KnowledgeIngestKindSchema = z.enum(['policy', 'informational']);
+export type KnowledgeIngestKind = z.infer<typeof KnowledgeIngestKindSchema>;
 
 export const KnowledgeVersionStateSchema = z.enum([
   'draft',
@@ -34,9 +42,11 @@ export const KnowledgePolicyIdSchema = z
 export const KnowledgeSourcePathSchema = z
   .string()
   .max(120)
-  .regex(
-    KNOWLEDGE_SOURCE_PATH_PATTERN,
-    'Expected a registered knowledge markdown path',
+  .refine(
+    (value) =>
+      KNOWLEDGE_SOURCE_PATH_PATTERN.test(value) ||
+      MEMORY_PROJECTION_SOURCE_PATH_PATTERN.test(value),
+    'Expected a registered knowledge markdown or memory projection path',
   );
 
 function hasControlCharacters(value: string): boolean {
@@ -142,7 +152,7 @@ export type KnowledgeDocument = z.infer<typeof KnowledgeDocumentSchema>;
 
 export const KnowledgeIngestRequestSchema = z
   .object({
-    kind: KnowledgeDocumentKindSchema,
+    kind: KnowledgeIngestKindSchema,
     policyId: KnowledgePolicyIdSchema.optional(),
     path: KnowledgeSourcePathSchema,
     effectiveFrom: IsoUtcTimestampSchema.optional(),

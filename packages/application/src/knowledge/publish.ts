@@ -121,6 +121,12 @@ export class KnowledgePublishService {
     if (!snapshot) {
       throw new KnowledgeNotFoundError();
     }
+    if (snapshot.kind === 'memory') {
+      throw new KnowledgeConflictError(
+        'MEMORY_PROJECTION_READ_ONLY',
+        'Operational memory projections are managed by the memory review lifecycle',
+      );
+    }
     const draft = latestVersion(snapshot.versions, 'draft');
     if (draft !== null && snapshot.kind === 'policy') {
       const loaded = await this.policySource.load();
@@ -171,6 +177,12 @@ export class KnowledgePublishService {
     const snapshot = await this.store.loadDocument(sandboxId, input.documentId);
     if (!snapshot) {
       throw new KnowledgeNotFoundError();
+    }
+    if (snapshot.kind === 'memory') {
+      throw new KnowledgeConflictError(
+        'MEMORY_PROJECTION_READ_ONLY',
+        'Operational memory projections are managed by the memory review lifecycle',
+      );
     }
     const target =
       input.versionId === null

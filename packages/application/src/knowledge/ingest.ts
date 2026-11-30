@@ -9,7 +9,7 @@ import {
   KnowledgeIngestResponseSchema,
   KnowledgeListResponseSchema,
   type KnowledgeDocument,
-  type KnowledgeDocumentKind,
+  type KnowledgeIngestKind,
   type KnowledgeIngestResponse,
   type KnowledgeListResponse,
 } from '@nexus/contracts';
@@ -27,7 +27,7 @@ import {
 
 export interface SaveKnowledgeVersionInput {
   readonly sandboxId: string;
-  readonly kind: KnowledgeDocumentKind;
+  readonly kind: KnowledgeIngestKind;
   readonly policyId: string | null;
   readonly sourcePath: string;
   readonly contentSha256: string;
@@ -113,7 +113,7 @@ export class KnowledgeIngestService {
 
   async ingest(input: {
     readonly sandboxId: string | null;
-    readonly kind: KnowledgeDocumentKind;
+    readonly kind: KnowledgeIngestKind;
     readonly policyId: string | null;
     readonly sourcePath: string;
     readonly effectiveFrom: string | null;

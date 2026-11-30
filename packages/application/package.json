@@ -311,6 +311,34 @@
     "./verification/customer-review": {
       "types": "./dist/verification/customer-review.d.ts",
       "default": "./dist/verification/customer-review.js"
+    },
+    "./memory/candidate": {
+      "types": "./dist/memory/candidate.d.ts",
+      "default": "./dist/memory/candidate.js"
+    },
+    "./memory/types": {
+      "types": "./dist/memory/types.d.ts",
+      "default": "./dist/memory/types.js"
+    },
+    "./memory/review": {
+      "types": "./dist/memory/review.d.ts",
+      "default": "./dist/memory/review.js"
+    },
+    "./memory/lifecycle": {
+      "types": "./dist/memory/lifecycle.d.ts",
+      "default": "./dist/memory/lifecycle.js"
+    },
+    "./memory/retrieve": {
+      "types": "./dist/memory/retrieve.d.ts",
+      "default": "./dist/memory/retrieve.js"
+    },
+    "./memory/historical": {
+      "types": "./dist/memory/historical.d.ts",
+      "default": "./dist/memory/historical.js"
+    },
+    "./memory/errors": {
+      "types": "./dist/memory/errors.d.ts",
+      "default": "./dist/memory/errors.js"
     }
   },
   "scripts": {

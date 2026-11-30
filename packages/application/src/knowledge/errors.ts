@@ -22,7 +22,8 @@ export class KnowledgeSourceError extends Error {
 export type KnowledgeConflictCode =
   | 'NO_DRAFT'
   | 'NO_PUBLISHED_VERSION'
-  | 'POLICY_MISMATCH';
+  | 'POLICY_MISMATCH'
+  | 'MEMORY_PROJECTION_READ_ONLY';
 
 export class KnowledgeConflictError extends Error {
   constructor(

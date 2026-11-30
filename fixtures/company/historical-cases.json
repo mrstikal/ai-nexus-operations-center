@@ -1,0 +1,310 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "70000000-0000-4000-8000-000000000001",
+      "title": "Baltic Components monitor delivery slipped",
+      "summary": "A delayed monitor shipment was covered by a smaller approved order from Rhine Technical Supply. The customer deadline was met for 30 of 40 units and the remaining units were confirmed for the following week.",
+      "outcome": "resolved",
+      "terminalReason": "alternative_procurement_completed",
+      "closedAt": "2026-03-18T15:40:00Z",
+      "entityRefs": [
+        { "system": "enterprise", "type": "purchase_order", "id": "50000000-0000-4000-8000-000000000001", "version": 3 },
+        { "system": "enterprise", "type": "product", "id": "20000000-0000-4000-8000-000000000001", "version": 3 },
+        { "system": "enterprise", "type": "supplier", "id": "10000000-0000-4000-8000-000000000001", "version": 4 }
+      ],
+      "sourceSnapshots": [
+        {
+          "sourceType": "purchase_order",
+          "sourceId": "50000000-0000-4000-8000-000000000001",
+          "sourceVersion": 3,
+          "capturedFacts": {
+            "reference": "PO-2026-1001",
+            "supplierReference": "BC-4417",
+            "status": "delayed",
+            "orderedQuantity": 120,
+            "receivedQuantity": 0,
+            "expectedAt": "2026-03-10T17:00:00Z"
+          }
+        }
+      ]
+    },
+    {
+      "id": "70000000-0000-4000-8000-000000000002",
+      "title": "Rhine invoice total mismatch on docks",
+      "summary": "The staged invoice net total exceeded the purchase order by EUR 46.00 on the dock line. Finance kept the invoice on hold and requested a corrected supplier document before any reconciliation.",
+      "outcome": "resolved",
+      "terminalReason": "invoice_hold_confirmed",
+      "closedAt": "2026-04-02T11:20:00Z",
+      "entityRefs": [
+        { "system": "enterprise", "type": "purchase_order", "id": "50000000-0000-4000-8000-000000000002", "version": 2 },
+        { "system": "enterprise", "type": "product", "id": "20000000-0000-4000-8000-000000000003", "version": 4 },
+        { "system": "enterprise", "type": "supplier", "id": "10000000-0000-4000-8000-000000000002", "version": 3 }
+      ],
+      "sourceSnapshots": [
+        {
+          "sourceType": "invoice",
+          "sourceId": "62000000-0000-4000-8000-000000000002",
+          "sourceVersion": 1,
+          "capturedFacts": {
+            "reference": "INV-2026-3002",
+            "status": "staged",
+            "netMinor": "184600",
+            "taxMinor": "36920",
+            "purchaseOrderReference": "PO-2026-1002"
+          }
+        }
+      ]
+    },
+    {
+      "id": "70000000-0000-4000-8000-000000000003",
+      "title": "Damaged keyboard units replaced from stock",
+      "summary": "Harborview reported six damaged keyboard units after delivery. Eligibility was confirmed inside the return window and a replacement shipment was reserved from available stock after finance approval.",
+      "outcome": "resolved",
+      "terminalReason": "replacement_shipment_executed",
+      "closedAt": "2026-04-21T09:05:00Z",
+      "entityRefs": [
+        { "system": "enterprise", "type": "product", "id": "20000000-0000-4000-8000-000000000005", "version": 3 },
+        { "system": "enterprise", "type": "supplier", "id": "10000000-0000-4000-8000-000000000004", "version": 2 }
+      ],
+      "sourceSnapshots": [
+        {
+          "sourceType": "sales_order",
+          "sourceId": "60000000-0000-4000-8000-000000000005",
+          "sourceVersion": 2,
+          "capturedFacts": {
+            "reference": "SO-2026-2005",
+            "status": "delivered",
+            "deliveredUnits": 25,
+            "damagedUnits": 6,
+            "deliveredAt": "2026-04-12T14:00:00Z"
+          }
+        }
+      ]
+    },
+    {
+      "id": "70000000-0000-4000-8000-000000000004",
+      "title": "Duplicate Nordic invoice identified",
+      "summary": "A second copy of an already invoiced Nordic order was uploaded with identical bytes. The duplicate key matched the earlier normalized invoice and no second reconciliation was performed.",
+      "outcome": "resolved",
+      "terminalReason": "duplicate_invoice_rejected",
+      "closedAt": "2026-05-06T16:30:00Z",
+      "entityRefs": [
+        { "system": "enterprise", "type": "supplier", "id": "10000000-0000-4000-8000-000000000004", "version": 2 },
+        { "system": "enterprise", "type": "purchase_order", "id": "50000000-0000-4000-8000-000000000004", "version": 2 }
+      ],
+      "sourceSnapshots": [
+        {
+          "sourceType": "invoice",
+          "sourceId": "62000000-0000-4000-8000-000000000004",
+          "sourceVersion": 1,
+          "capturedFacts": {
+            "reference": "INV-2026-3004",
+            "status": "staged",
+            "duplicateOf": "INV-2026-3003",
+            "netMinor": "72000"
+          }
+        }
+      ]
+    },
+    {
+      "id": "70000000-0000-4000-8000-000000000005",
+      "title": "Address correction for unshipped order",
+      "summary": "A customer requested a new delivery address before dispatch. The order was still confirmed with no allocation or shipment, so one validated address change was recorded without changing quantity, price or payment.",
+      "outcome": "resolved",
+      "terminalReason": "delivery_address_updated",
+      "closedAt": "2026-05-19T10:45:00Z",
+      "entityRefs": [
+        { "system": "enterprise", "type": "product", "id": "20000000-0000-4000-8000-000000000007", "version": 2 }
+      ],
+      "sourceSnapshots": [
+        {
+          "sourceType": "sales_order",
+          "sourceId": "60000000-0000-4000-8000-000000000007",
+          "sourceVersion": 1,
+          "capturedFacts": {
+            "reference": "SO-2026-2007",
+            "status": "confirmed",
+            "promisedDeliveryAt": "2026-05-28T17:00:00Z",
+            "allocated": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "70000000-0000-4000-8000-000000000006",
+      "title": "Iberia partial delivery accepted with note",
+      "summary": "An Iberia shipment arrived short by four docks. The receipt was posted for the delivered quantities and the outstanding units stayed open on the original purchase order.",
+      "outcome": "resolved",
+      "terminalReason": "partial_receipt_posted",
+      "closedAt": "2026-06-03T13:10:00Z",
+      "entityRefs": [
+        { "system": "enterprise", "type": "purchase_order", "id": "50000000-0000-4000-8000-000000000006", "version": 2 },
+        { "system": "enterprise", "type": "product", "id": "20000000-0000-4000-8000-000000000004", "version": 2 },
+        { "system": "enterprise", "type": "supplier", "id": "10000000-0000-4000-8000-000000000003", "version": 2 }
+      ],
+      "sourceSnapshots": [
+        {
+          "sourceType": "purchase_order",
+          "sourceId": "50000000-0000-4000-8000-000000000006",
+          "sourceVersion": 2,
+          "capturedFacts": {
+            "reference": "PO-2026-1006",
+            "status": "partially_received",
+            "orderedQuantity": 80,
+            "receivedQuantity": 76
+          }
+        }
+      ]
+    },
+    {
+      "id": "70000000-0000-4000-8000-000000000007",
+      "title": "Missing receipt blocked invoice matching",
+      "summary": "The invoice referenced a purchase order with no posted goods receipt. Finance could not compare cumulative invoiced and received quantities and escalated the request to procurement instead of accepting the document.",
+      "outcome": "escalated",
+      "terminalReason": "missing_goods_receipt",
+      "closedAt": "2026-06-24T08:30:00Z",
+      "entityRefs": [
+        { "system": "enterprise", "type": "supplier", "id": "10000000-0000-4000-8000-000000000005", "version": 4 },
+        { "system": "enterprise", "type": "purchase_order", "id": "50000000-0000-4000-8000-000000000007", "version": 2 }
+      ],
+      "sourceSnapshots": [
+        {
+          "sourceType": "invoice",
+          "sourceId": "62000000-0000-4000-8000-000000000007",
+          "sourceVersion": 1,
+          "capturedFacts": {
+            "reference": "INV-2026-3007",
+            "status": "staged",
+            "purchaseOrderReference": "PO-2026-1007",
+            "receiptCount": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "70000000-0000-4000-8000-000000000008",
+      "title": "Return window closed for older delivery",
+      "summary": "The customer asked to return a monitor delivery recorded 44 calendar days earlier. The return window had closed and the request was escalated with the exact delivery date as evidence.",
+      "outcome": "escalated",
+      "terminalReason": "return_window_expired",
+      "closedAt": "2026-07-09T12:00:00Z",
+      "entityRefs": [
+        { "system": "enterprise", "type": "product", "id": "20000000-0000-4000-8000-000000000002", "version": 3 }
+      ],
+      "sourceSnapshots": [
+        {
+          "sourceType": "sales_order",
+          "sourceId": "60000000-0000-4000-8000-000000000009",
+          "sourceVersion": 3,
+          "capturedFacts": {
+            "reference": "SO-2026-2009",
+            "status": "delivered",
+            "deliveredAt": "2026-05-26T16:20:00Z",
+            "daysSinceDelivery": 44
+          }
+        }
+      ]
+    },
+    {
+      "id": "70000000-0000-4000-8000-000000000009",
+      "title": "Expired approval blocked a procurement retry",
+      "summary": "A previously approved alternative procurement was retried after its approval expired. The executor refused the stale revision and a new whole-plan proposal was required.",
+      "outcome": "cancelled",
+      "terminalReason": "stale_approval_not_executed",
+      "closedAt": "2026-07-28T09:50:00Z",
+      "entityRefs": [
+        { "system": "enterprise", "type": "supplier", "id": "10000000-0000-4000-8000-000000000002", "version": 3 },
+        { "system": "enterprise", "type": "product", "id": "20000000-0000-4000-8000-000000000009", "version": 2 }
+      ],
+      "sourceSnapshots": [
+        {
+          "sourceType": "purchase_order",
+          "sourceId": "50000000-0000-4000-8000-000000000009",
+          "sourceVersion": 2,
+          "capturedFacts": {
+            "reference": "PO-2026-1009",
+            "status": "delayed",
+            "supplierReference": "SUP-RHINE",
+            "approvedCapacity": 30
+          }
+        }
+      ]
+    },
+    {
+      "id": "70000000-0000-4000-8000-000000000010",
+      "title": "Ambiguous purchase order reference in email",
+      "summary": "A supplier email named two open purchase orders without enough detail to select one. The request asked for a clarification instead of guessing which order was delayed.",
+      "outcome": "escalated",
+      "terminalReason": "ambiguous_purchase_order",
+      "closedAt": "2026-08-11T15:25:00Z",
+      "entityRefs": [
+        { "system": "enterprise", "type": "purchase_order", "id": "50000000-0000-4000-8000-000000000010", "version": 1 }
+      ],
+      "sourceSnapshots": [
+        {
+          "sourceType": "communication",
+          "sourceId": "7b000000-0000-4000-8000-000000000001",
+          "sourceVersion": 1,
+          "capturedFacts": {
+            "channel": "email",
+            "subject": "Open order follow-up",
+            "candidatePurchaseOrders": ["PO-2026-1010", "PO-2026-1011"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "70000000-0000-4000-8000-000000000011",
+      "title": "Low stock replacement linked to supply case",
+      "summary": "No replacement stock was available for a damaged peripheral order. The customer case was linked to an open supply investigation rather than creating a negative stock reservation.",
+      "outcome": "escalated",
+      "terminalReason": "insufficient_replacement_stock",
+      "closedAt": "2026-09-02T11:35:00Z",
+      "entityRefs": [
+        { "system": "enterprise", "type": "product", "id": "20000000-0000-4000-8000-000000000006", "version": 2 }
+      ],
+      "sourceSnapshots": [
+        {
+          "sourceType": "inventory",
+          "sourceId": "70000000-0000-4000-8000-000000000006",
+          "sourceVersion": 3,
+          "capturedFacts": {
+            "sku": "NS-MSE-12",
+            "onHand": 2,
+            "activeReservations": 2,
+            "availableForAllocation": 0,
+            "requestedReplacementUnits": 4
+          }
+        }
+      ]
+    },
+    {
+      "id": "70000000-0000-4000-8000-000000000012",
+      "title": "Clean invoice reconciled within tolerance",
+      "summary": "An invoice matched its purchase order and goods receipt within the one-cent tolerance. Finance marked it reconciled and no money transfer was performed by the application.",
+      "outcome": "resolved",
+      "terminalReason": "invoice_reconciled",
+      "closedAt": "2026-10-14T14:15:00Z",
+      "entityRefs": [
+        { "system": "enterprise", "type": "purchase_order", "id": "50000000-0000-4000-8000-000000000012", "version": 2 },
+        { "system": "enterprise", "type": "supplier", "id": "10000000-0000-4000-8000-000000000003", "version": 2 }
+      ],
+      "sourceSnapshots": [
+        {
+          "sourceType": "invoice",
+          "sourceId": "62000000-0000-4000-8000-000000000010",
+          "sourceVersion": 1,
+          "capturedFacts": {
+            "reference": "INV-2026-3010",
+            "status": "staged",
+            "netMinor": "128400",
+            "taxMinor": "25680",
+            "purchaseOrderReference": "PO-2026-1012",
+            "receivedCumulativeQuantity": 60
+          }
+        }
+      ]
+    }
+  ]
+}

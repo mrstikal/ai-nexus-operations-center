@@ -15,8 +15,9 @@ are not created here.
 | Enterprise supply/sales | `sandboxes`, `suppliers`, `products`, `customers`, `agreements`, `purchase_orders`, `purchase_order_lines`, `sales_orders`, `sales_order_lines`, `inventory`, `inventory_reservations` | F07 |
 | Enterprise commands | `command_receipts`, `command_receipt_base_versions`, `command_receipt_entity_changes`, `communications`, `communication_parts`, `event_outbox` | F08 |
 | Knowledge | `knowledge_documents`, `knowledge_versions`, `knowledge_chunks`, `knowledge_retrieval_state` | F18 |
+| Operational memory | `memory_entries`, `memory_revisions`, `memory_evidence`, `memory_feedback`; knowledge projection columns | F45 |
 | Demo launcher | `demo_launches`, `demo_launch_claims` | F23 |
-| Events/workflows/actions/documents/memory/assistant/evaluation | their own migrations | later stages |
+| Events/workflows/actions/documents/assistant/evaluation | their own migrations | later stages |
 
 Migrations are monotonically numbered SQL files under `packages/db/migrations/` and
 `packages/enterprise-db/migrations/`, applied with the checksummed ledger runner. Destructive
@@ -419,8 +420,8 @@ reconciles before any reissue or cancellation.
 
 Migration `packages/db/migrations/0016_knowledge.sql` adds:
 
-- `knowledge_documents`: sandbox-scoped source identity with kind `policy` or `informational`,
-  an optional policy ID and a registered fixture path.
+- `knowledge_documents`: sandbox-scoped source identity with kind `policy`, `informational` or the
+  read-only derived `memory`, an optional policy ID and a registered fixture or memory path.
 - `knowledge_versions`: immutable content hash, optional policy bundle revision/content hash,
   effective-from/until dates, publication timestamps and the `draft`, `published`, `superseded`
   or `withdrawn` state. A version can be superseded only by publishing a newer version, and its
@@ -434,3 +435,22 @@ Migration `packages/db/migrations/0016_knowledge.sql` adds:
 and chunk evidence link, and read/insert/update the retrieval generation. It may also update the
 workflow-run wait columns because a policy publication expires waiting approvals. No runtime
 role deletes knowledge history.
+
+## Operational memory (F45)
+
+Migration `packages/db/migrations/0021_memory.sql` adds:
+
+- `memory_entries`: one sandbox-scoped reviewed-experience aggregate per closed case, with the
+  `candidate`, `approved`, `expired` or `revoked` state, current revision, review/approval/revocation
+  fields and the candidate idempotency key.
+- `memory_revisions`: immutable edited summary, applicability product/supplier IDs, outcome, source
+  case version and source hash. Every edit inserts a new revision.
+- `memory_evidence`: scoped relations from a revision to the persisted case evidence used as
+  provenance and to the derived `historical_memory` evidence rows.
+- `memory_feedback`: bounded helpful/not-helpful feedback, unique per revision and actor.
+
+The migration also adds `knowledge_versions.source_kind` (`canonical` or `memory_revision`) and
+`memory_revision_id`. Memory projection rows are inserted only by the memory approval transaction,
+with a source-revision foreign key and a `memory/<entry-id>` path; knowledge publication rejects the
+derived kind. `memory_entries` does not reference enterprise tables directly; case evidence and
+entity links carry those validated references. Runtime roles delete no memory or knowledge history.

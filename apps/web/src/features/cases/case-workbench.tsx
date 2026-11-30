@@ -30,6 +30,7 @@ import { caseTone } from './case-table';
 import { EvidencePanel } from './evidence-panel';
 import { History } from './history';
 import { InputForm } from './input-form';
+import { MemoryReview } from './memory-review';
 import { Overview } from './overview';
 import { RunTrace, type ModelCostSummary } from './run-trace';
 import { VerificationPanel } from './verification-panel';
@@ -66,6 +67,7 @@ type Tap =
   | 'reconciliation'
   | 'evidence'
   | 'verification'
+  | 'memory'
   | 'history'
   | 'trace'
   | 'actions';
@@ -171,10 +173,16 @@ async function fetchEvidence(ids: readonly string[]): Promise<Evidence[]> {
 export interface CaseWorkbenchProps {
   readonly caseId: string;
   readonly canOperate: boolean;
+  readonly canReviewMemory?: boolean;
   readonly customerTemplateId?: string | null;
 }
 
-export function CaseWorkbench({ caseId, canOperate, customerTemplateId = null }: CaseWorkbenchProps) {
+export function CaseWorkbench({
+  caseId,
+  canOperate,
+  canReviewMemory = false,
+  customerTemplateId = null,
+}: CaseWorkbenchProps) {
   const [data, setData] = useState<LoadedData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -648,6 +656,23 @@ export function CaseWorkbench({ caseId, canOperate, customerTemplateId = null }:
                   onSubmitted={refreshAfterVerification}
                 />
               </div>
+            ),
+          },
+        ]
+      : []),
+    ...(data.caseDetail.status === 'resolved' ||
+    data.caseDetail.status === 'escalated' ||
+    data.caseDetail.status === 'cancelled'
+      ? [
+          {
+            key: 'memory',
+            label: 'Memory',
+            panel: (
+              <MemoryReview
+                caseId={caseId}
+                caseStatus={data.caseDetail.status}
+                canReview={canReviewMemory}
+              />
             ),
           },
         ]

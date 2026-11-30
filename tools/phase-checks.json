@@ -3949,9 +3949,57 @@
       ],
       "checkpoint": false,
       "unitTests": [],
-      "integrationTests": [],
+      "integrationTests": [
+        "tests/integration/f45-memory.test.ts"
+      ],
       "e2eTests": [],
-      "artifacts": []
+      "artifacts": [
+        {
+          "path": "packages/db/migrations/0021_memory.sql",
+          "minBytes": 4000
+        },
+        {
+          "path": "packages/db/src/repositories/memory.ts",
+          "minBytes": 20000
+        },
+        {
+          "path": "packages/application/src/memory/candidate.ts",
+          "minBytes": 2000
+        },
+        {
+          "path": "packages/application/src/memory/review.ts",
+          "minBytes": 2000
+        },
+        {
+          "path": "packages/application/src/memory/retrieve.ts",
+          "minBytes": 1000
+        },
+        {
+          "path": "packages/application/src/memory/lifecycle.ts",
+          "minBytes": 2000
+        },
+        {
+          "path": "apps/api/src/memory/controller.ts",
+          "minBytes": 3000
+        },
+        {
+          "path": "apps/web/src/features/cases/memory-review.tsx",
+          "minBytes": 4000
+        },
+        {
+          "path": "fixtures/company/historical-cases.json",
+          "minBytes": 2000
+        },
+        {
+          "path": "tests/integration/f45-memory.test.ts",
+          "minBytes": 10000
+        },
+        {
+          "path": "docs/MEMORY.md",
+          "minBytes": 1000
+        }
+      ],
+      "requiresInfrastructure": true
     },
     {
       "id": "F46",

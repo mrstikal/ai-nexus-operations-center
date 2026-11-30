@@ -3230,8 +3230,7 @@
         "properties": {
           "sourcePath": {
             "type": "string",
-            "maxLength": 120,
-            "pattern": "^fixtures\\/(?:knowledge\\/[a-z0-9][a-z0-9._-]{0,99}\\.md|security\\/inject-policy\\.md)$"
+            "maxLength": 120
           },
           "headingPath": {
             "type": "array",
@@ -3290,8 +3289,7 @@
             "properties": {
               "sourcePath": {
                 "type": "string",
-                "maxLength": 120,
-                "pattern": "^fixtures\\/(?:knowledge\\/[a-z0-9][a-z0-9._-]{0,99}\\.md|security\\/inject-policy\\.md)$"
+                "maxLength": 120
               },
               "headingPath": {
                 "type": "array",
@@ -3412,8 +3410,7 @@
           },
           "sourcePath": {
             "type": "string",
-            "maxLength": 120,
-            "pattern": "^fixtures\\/(?:knowledge\\/[a-z0-9][a-z0-9._-]{0,99}\\.md|security\\/inject-policy\\.md)$"
+            "maxLength": 120
           },
           "charCount": {
             "type": "integer",
@@ -3464,7 +3461,8 @@
             "type": "string",
             "enum": [
               "policy",
-              "informational"
+              "informational",
+              "memory"
             ]
           },
           "policyId": {
@@ -3478,8 +3476,7 @@
           },
           "sourcePath": {
             "type": "string",
-            "maxLength": 120,
-            "pattern": "^fixtures\\/(?:knowledge\\/[a-z0-9][a-z0-9._-]{0,99}\\.md|security\\/inject-policy\\.md)$"
+            "maxLength": 120
           },
           "createdAt": {
             "type": "string",
@@ -3559,8 +3556,7 @@
               },
               "sourcePath": {
                 "type": "string",
-                "maxLength": 120,
-                "pattern": "^fixtures\\/(?:knowledge\\/[a-z0-9][a-z0-9._-]{0,99}\\.md|security\\/inject-policy\\.md)$"
+                "maxLength": 120
               },
               "charCount": {
                 "type": "integer",
@@ -3626,8 +3622,7 @@
           },
           "path": {
             "type": "string",
-            "maxLength": 120,
-            "pattern": "^fixtures\\/(?:knowledge\\/[a-z0-9][a-z0-9._-]{0,99}\\.md|security\\/inject-policy\\.md)$"
+            "maxLength": 120
           },
           "effectiveFrom": {
             "type": "string",
@@ -3658,7 +3653,8 @@
                 "type": "string",
                 "enum": [
                   "policy",
-                  "informational"
+                  "informational",
+                  "memory"
                 ]
               },
               "policyId": {
@@ -3672,8 +3668,7 @@
               },
               "sourcePath": {
                 "type": "string",
-                "maxLength": 120,
-                "pattern": "^fixtures\\/(?:knowledge\\/[a-z0-9][a-z0-9._-]{0,99}\\.md|security\\/inject-policy\\.md)$"
+                "maxLength": 120
               },
               "createdAt": {
                 "type": "string",
@@ -3753,8 +3748,7 @@
                   },
                   "sourcePath": {
                     "type": "string",
-                    "maxLength": 120,
-                    "pattern": "^fixtures\\/(?:knowledge\\/[a-z0-9][a-z0-9._-]{0,99}\\.md|security\\/inject-policy\\.md)$"
+                    "maxLength": 120
                   },
                   "charCount": {
                     "type": "integer",
@@ -3835,7 +3829,8 @@
             "type": "string",
             "enum": [
               "policy",
-              "informational"
+              "informational",
+              "memory"
             ]
           },
           "effectiveAt": {
@@ -3896,8 +3891,7 @@
                   "properties": {
                     "sourcePath": {
                       "type": "string",
-                      "maxLength": 120,
-                      "pattern": "^fixtures\\/(?:knowledge\\/[a-z0-9][a-z0-9._-]{0,99}\\.md|security\\/inject-policy\\.md)$"
+                      "maxLength": 120
                     },
                     "headingPath": {
                       "type": "array",
@@ -3976,7 +3970,8 @@
                 "type": "string",
                 "enum": [
                   "policy",
-                  "informational"
+                  "informational",
+                  "memory"
                 ]
               },
               "policyId": {
@@ -3990,8 +3985,7 @@
               },
               "sourcePath": {
                 "type": "string",
-                "maxLength": 120,
-                "pattern": "^fixtures\\/(?:knowledge\\/[a-z0-9][a-z0-9._-]{0,99}\\.md|security\\/inject-policy\\.md)$"
+                "maxLength": 120
               },
               "createdAt": {
                 "type": "string",
@@ -4071,8 +4065,7 @@
                   },
                   "sourcePath": {
                     "type": "string",
-                    "maxLength": 120,
-                    "pattern": "^fixtures\\/(?:knowledge\\/[a-z0-9][a-z0-9._-]{0,99}\\.md|security\\/inject-policy\\.md)$"
+                    "maxLength": 120
                   },
                   "charCount": {
                     "type": "integer",
@@ -4191,8 +4184,7 @@
               },
               "sourcePath": {
                 "type": "string",
-                "maxLength": 120,
-                "pattern": "^fixtures\\/(?:knowledge\\/[a-z0-9][a-z0-9._-]{0,99}\\.md|security\\/inject-policy\\.md)$"
+                "maxLength": 120
               },
               "charCount": {
                 "type": "integer",
@@ -4292,7 +4284,8 @@
                   "type": "string",
                   "enum": [
                     "policy",
-                    "informational"
+                    "informational",
+                    "memory"
                   ]
                 },
                 "policyId": {
@@ -4306,8 +4299,7 @@
                 },
                 "sourcePath": {
                   "type": "string",
-                  "maxLength": 120,
-                  "pattern": "^fixtures\\/(?:knowledge\\/[a-z0-9][a-z0-9._-]{0,99}\\.md|security\\/inject-policy\\.md)$"
+                  "maxLength": 120
                 },
                 "createdAt": {
                   "type": "string",
@@ -4387,8 +4379,7 @@
                     },
                     "sourcePath": {
                       "type": "string",
-                      "maxLength": 120,
-                      "pattern": "^fixtures\\/(?:knowledge\\/[a-z0-9][a-z0-9._-]{0,99}\\.md|security\\/inject-policy\\.md)$"
+                      "maxLength": 120
                     },
                     "charCount": {
                       "type": "integer",
@@ -45495,7 +45486,8 @@
                             "type": "string",
                             "enum": [
                               "policy",
-                              "informational"
+                              "informational",
+                              "memory"
                             ]
                           },
                           "policyId": {
@@ -45509,8 +45501,7 @@
                           },
                           "sourcePath": {
                             "type": "string",
-                            "maxLength": 120,
-                            "pattern": "^fixtures\\/(?:knowledge\\/[a-z0-9][a-z0-9._-]{0,99}\\.md|security\\/inject-policy\\.md)$"
+                            "maxLength": 120
                           },
                           "createdAt": {
                             "type": "string",
@@ -45590,8 +45581,7 @@
                               },
                               "sourcePath": {
                                 "type": "string",
-                                "maxLength": 120,
-                                "pattern": "^fixtures\\/(?:knowledge\\/[a-z0-9][a-z0-9._-]{0,99}\\.md|security\\/inject-policy\\.md)$"
+                                "maxLength": 120
                               },
                               "charCount": {
                                 "type": "integer",
@@ -45841,8 +45831,7 @@
                   },
                   "path": {
                     "type": "string",
-                    "maxLength": 120,
-                    "pattern": "^fixtures\\/(?:knowledge\\/[a-z0-9][a-z0-9._-]{0,99}\\.md|security\\/inject-policy\\.md)$"
+                    "maxLength": 120
                   },
                   "effectiveFrom": {
                     "type": "string",
@@ -45881,7 +45870,8 @@
                           "type": "string",
                           "enum": [
                             "policy",
-                            "informational"
+                            "informational",
+                            "memory"
                           ]
                         },
                         "policyId": {
@@ -45895,8 +45885,7 @@
                         },
                         "sourcePath": {
                           "type": "string",
-                          "maxLength": 120,
-                          "pattern": "^fixtures\\/(?:knowledge\\/[a-z0-9][a-z0-9._-]{0,99}\\.md|security\\/inject-policy\\.md)$"
+                          "maxLength": 120
                         },
                         "createdAt": {
                           "type": "string",
@@ -45976,8 +45965,7 @@
                             },
                             "sourcePath": {
                               "type": "string",
-                              "maxLength": 120,
-                              "pattern": "^fixtures\\/(?:knowledge\\/[a-z0-9][a-z0-9._-]{0,99}\\.md|security\\/inject-policy\\.md)$"
+                              "maxLength": 120
                             },
                             "charCount": {
                               "type": "integer",
@@ -46254,7 +46242,8 @@
                     "type": "string",
                     "enum": [
                       "policy",
-                      "informational"
+                      "informational",
+                      "memory"
                     ]
                   },
                   "effectiveAt": {
@@ -46323,8 +46312,7 @@
                             "properties": {
                               "sourcePath": {
                                 "type": "string",
-                                "maxLength": 120,
-                                "pattern": "^fixtures\\/(?:knowledge\\/[a-z0-9][a-z0-9._-]{0,99}\\.md|security\\/inject-policy\\.md)$"
+                                "maxLength": 120
                               },
                               "headingPath": {
                                 "type": "array",
@@ -46628,7 +46616,8 @@
                           "type": "string",
                           "enum": [
                             "policy",
-                            "informational"
+                            "informational",
+                            "memory"
                           ]
                         },
                         "policyId": {
@@ -46642,8 +46631,7 @@
                         },
                         "sourcePath": {
                           "type": "string",
-                          "maxLength": 120,
-                          "pattern": "^fixtures\\/(?:knowledge\\/[a-z0-9][a-z0-9._-]{0,99}\\.md|security\\/inject-policy\\.md)$"
+                          "maxLength": 120
                         },
                         "createdAt": {
                           "type": "string",
@@ -46723,8 +46711,7 @@
                             },
                             "sourcePath": {
                               "type": "string",
-                              "maxLength": 120,
-                              "pattern": "^fixtures\\/(?:knowledge\\/[a-z0-9][a-z0-9._-]{0,99}\\.md|security\\/inject-policy\\.md)$"
+                              "maxLength": 120
                             },
                             "charCount": {
                               "type": "integer",
@@ -46843,8 +46830,7 @@
                         },
                         "sourcePath": {
                           "type": "string",
-                          "maxLength": 120,
-                          "pattern": "^fixtures\\/(?:knowledge\\/[a-z0-9][a-z0-9._-]{0,99}\\.md|security\\/inject-policy\\.md)$"
+                          "maxLength": 120
                         },
                         "charCount": {
                           "type": "integer",
@@ -47217,7 +47203,8 @@
                           "type": "string",
                           "enum": [
                             "policy",
-                            "informational"
+                            "informational",
+                            "memory"
                           ]
                         },
                         "policyId": {
@@ -47231,8 +47218,7 @@
                         },
                         "sourcePath": {
                           "type": "string",
-                          "maxLength": 120,
-                          "pattern": "^fixtures\\/(?:knowledge\\/[a-z0-9][a-z0-9._-]{0,99}\\.md|security\\/inject-policy\\.md)$"
+                          "maxLength": 120
                         },
                         "createdAt": {
                           "type": "string",
@@ -47312,8 +47298,7 @@
                             },
                             "sourcePath": {
                               "type": "string",
-                              "maxLength": 120,
-                              "pattern": "^fixtures\\/(?:knowledge\\/[a-z0-9][a-z0-9._-]{0,99}\\.md|security\\/inject-policy\\.md)$"
+                              "maxLength": 120
                             },
                             "charCount": {
                               "type": "integer",
@@ -47432,8 +47417,7 @@
                         },
                         "sourcePath": {
                           "type": "string",
-                          "maxLength": 120,
-                          "pattern": "^fixtures\\/(?:knowledge\\/[a-z0-9][a-z0-9._-]{0,99}\\.md|security\\/inject-policy\\.md)$"
+                          "maxLength": 120
                         },
                         "charCount": {
                           "type": "integer",

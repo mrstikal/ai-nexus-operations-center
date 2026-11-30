@@ -66,6 +66,8 @@ export default async function CaseDetailPage({
   }
 
   const canOperate = state.user.roles.includes('operator');
+  const canReviewMemory =
+    state.user.roles.includes('operator') || state.user.roles.includes('admin');
 
   return (
     <RuntimeShell
@@ -78,6 +80,7 @@ export default async function CaseDetailPage({
       <CaseWorkbench
         caseId={id}
         canOperate={canOperate}
+        canReviewMemory={canReviewMemory}
         customerTemplateId={customerTemplateId}
       />
     </RuntimeShell>

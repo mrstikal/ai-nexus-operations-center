@@ -157,6 +157,44 @@ async function seedEnterpriseSupply({ port, env }) {
   }
 }
 
+async function seedHistoricalCases({ port, env }) {
+  let dbModule;
+  let memoryModule;
+  let historicalModule;
+  try {
+    dbModule = await import('@nexus/db/connection');
+    memoryModule = await import('@nexus/db/repositories/memory');
+    historicalModule = await import('@nexus/application/memory/historical');
+  } catch (error) {
+    throw new Error(
+      `Compiled operational memory seed modules are missing. Run pnpm build first.\n${
+        error instanceof Error ? error.message : String(error)
+      }`,
+      { cause: error },
+    );
+  }
+  const fixturePath = path.join(REPO_ROOT, 'fixtures/company/historical-cases.json');
+  const raw = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
+  const pool = dbModule.createNexusPool('api', {
+    NEXUS_DB_HOST: '127.0.0.1',
+    NEXUS_DB_PORT: String(port),
+    NEXUS_DB_NAME: 'nexus',
+    NEXUS_API_DB_USER: 'nexus_api',
+    NEXUS_API_DB_PASSWORD: env.NEXUS_API_PASSWORD,
+  });
+  try {
+    const store = memoryModule.createMemoryStore(dbModule.createNexusDb(pool));
+    const importer = new historicalModule.HistoricalCaseImportService(store);
+    const result = await importer.import(raw);
+    console.log(
+      `Historical legacy case seed complete: inserted=${result.inserted} existing=${result.existing} ` +
+        '(explicitly synthetic closed cases, no workflow/approval/model receipts).',
+    );
+  } finally {
+    await pool.end();
+  }
+}
+
 async function main() {
   const args = process.argv.slice(2);
   let migrateOnly = false;
@@ -209,6 +247,7 @@ async function main() {
           `${enterpriseSeed.inserted.purchaseOrders ?? 0} new purchase orders, ` +
           `${enterpriseSeed.inserted.salesOrders ?? 0} new sales orders.`,
       );
+      await seedHistoricalCases({ port, env: infrastructure.env });
       console.log('Initial demo initialization is complete. Local identity accounts, the F07 enterprise supply seed and the F08 command schema are ready.');
       console.log('Scenario records and replay asset validation start with later fixture phases; they are NOT RUN in F08.');
     }

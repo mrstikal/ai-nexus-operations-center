@@ -186,4 +186,6 @@ missing published version returns `CONFLICT`; malformed bodies, paths or bounds 
 - No reranker, external search service or network dependency in retrieval.
 - No knowledge management UI (F48).
 - No second executable policy source or model-generated policy.
-- No operational-memory ingestion into the knowledge index (later stages).
+- Reviewed operational memory is not ingested as independently editable knowledge. F45 derives a
+  read-only `memory` projection from an approved memory revision and excludes it from ordinary
+  knowledge search; see [MEMORY.md](MEMORY.md).

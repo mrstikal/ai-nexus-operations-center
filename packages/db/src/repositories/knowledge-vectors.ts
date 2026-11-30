@@ -295,7 +295,23 @@ export function createKnowledgeVectorStore(db: NexusDb): KnowledgeVectorStore {
             AND v.effective_from <= ${effectiveAt}
             AND (v.effective_until IS NULL OR v.effective_until > ${effectiveAt})
             AND c.evidence_id IS NOT NULL
-            ${input.kind === undefined ? sql`` : sql`AND d.kind = ${input.kind}`}
+            AND (
+              v.source_kind = 'canonical'
+              OR EXISTS (
+                SELECT 1
+                FROM nexus.memory_revisions mr
+                JOIN nexus.memory_entries me
+                  ON me.sandbox_id = mr.sandbox_id
+                 AND me.id = mr.entry_id
+                WHERE mr.sandbox_id = v.sandbox_id
+                  AND mr.id = v.memory_revision_id
+                  AND me.state = 'approved'
+                  AND me.current_revision_id = mr.id
+                  AND me.review_due_at IS NOT NULL
+                  AND me.review_due_at > clock_timestamp()
+              )
+            )
+            ${input.kind === undefined ? sql`AND d.kind <> 'memory'` : sql`AND d.kind = ${input.kind}`}
             ${input.policyId === undefined ? sql`` : sql`AND d.policy_id = ${input.policyId}`}
           ORDER BY e.embedding <=> ${vectorLiteral(input.vector)}::vector ASC,
                    c.id ASC
