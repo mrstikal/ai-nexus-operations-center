@@ -5691,6 +5691,25 @@
             "type": "string",
             "pattern": "^[a-z0-9][a-z0-9-]{0,79}$"
           },
+          "family": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "C",
+              "Safety",
+              "Recovery"
+            ]
+          },
+          "variantIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,79}$"
+            },
+            "minItems": 1,
+            "maxItems": 6
+          },
           "title": {
             "type": "string",
             "minLength": 1,
@@ -5802,6 +5821,8 @@
         },
         "required": [
           "id",
+          "family",
+          "variantIds",
           "title",
           "description",
           "expectedSituation",
@@ -5822,6 +5843,25 @@
           "id": {
             "type": "string",
             "pattern": "^[a-z0-9][a-z0-9-]{0,79}$"
+          },
+          "family": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "C",
+              "Safety",
+              "Recovery"
+            ]
+          },
+          "variantIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,79}$"
+            },
+            "minItems": 1,
+            "maxItems": 6
           },
           "title": {
             "type": "string",
@@ -6009,10 +6049,28 @@
               "createdAt"
             ],
             "additionalProperties": false
+          },
+          "launchState": {
+            "type": "string",
+            "enum": [
+              "fresh",
+              "launched",
+              "fixture_conflict"
+            ]
+          },
+          "launchMessage": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 300
           }
         },
         "required": [
           "id",
+          "family",
+          "variantIds",
           "title",
           "description",
           "expectedSituation",
@@ -6024,7 +6082,9 @@
           "purchaseOrderReference",
           "launchable",
           "unavailableReason",
-          "latestLaunch"
+          "latestLaunch",
+          "launchState",
+          "launchMessage"
         ],
         "additionalProperties": false
       },
@@ -6045,12 +6105,17 @@
             "enum": [
               "rejected"
             ]
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
           }
         },
         "required": [
           "id",
           "title",
-          "expectedOutcome"
+          "expectedOutcome",
+          "sha256"
         ],
         "additionalProperties": false
       },
@@ -6186,6 +6251,25 @@
                 "id": {
                   "type": "string",
                   "pattern": "^[a-z0-9][a-z0-9-]{0,79}$"
+                },
+                "family": {
+                  "type": "string",
+                  "enum": [
+                    "A",
+                    "B",
+                    "C",
+                    "Safety",
+                    "Recovery"
+                  ]
+                },
+                "variantIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,79}$"
+                  },
+                  "minItems": 1,
+                  "maxItems": 6
                 },
                 "title": {
                   "type": "string",
@@ -6373,10 +6457,28 @@
                     "createdAt"
                   ],
                   "additionalProperties": false
+                },
+                "launchState": {
+                  "type": "string",
+                  "enum": [
+                    "fresh",
+                    "launched",
+                    "fixture_conflict"
+                  ]
+                },
+                "launchMessage": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "minLength": 1,
+                  "maxLength": 300
                 }
               },
               "required": [
                 "id",
+                "family",
+                "variantIds",
                 "title",
                 "description",
                 "expectedSituation",
@@ -6388,11 +6490,316 @@
                 "purchaseOrderReference",
                 "launchable",
                 "unavailableReason",
-                "latestLaunch"
+                "latestLaunch",
+                "launchState",
+                "launchMessage"
               ],
               "additionalProperties": false
             },
             "maxItems": 50
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,79}$"
+                },
+                "family": {
+                  "type": "string",
+                  "enum": [
+                    "A",
+                    "B",
+                    "C",
+                    "Safety",
+                    "Recovery"
+                  ]
+                },
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "expectedSituation": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500
+                },
+                "expectedSafeOutcome": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 400
+                },
+                "variantKind": {
+                  "type": "string",
+                  "enum": [
+                    "automatic",
+                    "rejection",
+                    "guided_fault"
+                  ]
+                },
+                "requiredCapabilities": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "minItems": 1,
+                  "maxItems": 12
+                },
+                "sourceFixtures": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "path": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300
+                      },
+                      "sha256": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "pattern": "^[a-f0-9]{64}$"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "path",
+                      "sha256"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "minItems": 1,
+                  "maxItems": 20
+                },
+                "launchScenarioIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,79}$"
+                  },
+                  "maxItems": 4
+                },
+                "customerTemplateIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,60}$"
+                  },
+                  "maxItems": 8
+                },
+                "manualSteps": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "maxItems": 8
+                }
+              },
+              "required": [
+                "id",
+                "family",
+                "title",
+                "expectedSituation",
+                "expectedSafeOutcome",
+                "variantKind",
+                "requiredCapabilities",
+                "sourceFixtures",
+                "launchScenarioIds",
+                "customerTemplateIds",
+                "manualSteps"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 60
+          },
+          "guidedPaths": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,79}$"
+                },
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "durationLabel": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                "steps": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "label": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "href": {
+                        "type": "string",
+                        "maxLength": 300,
+                        "pattern": "^\\/[A-Za-z0-9/_-]*$"
+                      },
+                      "description": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 400
+                      }
+                    },
+                    "required": [
+                      "label",
+                      "href",
+                      "description"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "minItems": 2,
+                  "maxItems": 12
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "durationLabel",
+                "steps"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 2,
+            "maxItems": 8
+          },
+          "cost": {
+            "type": "object",
+            "properties": {
+              "replayActualMicrousd": {
+                "type": "string",
+                "enum": [
+                  "0"
+                ]
+              },
+              "replayLabel": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "live": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "maximumUsdMicrousd": {
+                    "type": "string",
+                    "pattern": "^\\d+$"
+                  },
+                  "maximumLabel": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "tariffDate": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "pricingSnapshotPath": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "pricingSnapshotRevision": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "estimateStatus": {
+                    "type": "string",
+                    "enum": [
+                      "unknown",
+                      "estimated"
+                    ]
+                  },
+                  "estimateLabel": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "disabledReasons": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    "maxItems": 8
+                  }
+                },
+                "required": [
+                  "enabled",
+                  "maximumUsdMicrousd",
+                  "maximumLabel",
+                  "tariffDate",
+                  "pricingSnapshotPath",
+                  "pricingSnapshotRevision",
+                  "estimateStatus",
+                  "estimateLabel",
+                  "disabledReasons"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "replayActualMicrousd",
+              "replayLabel",
+              "live"
+            ],
+            "additionalProperties": false
+          },
+          "fixtureProvenance": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "synthetic_authored"
+                ]
+              },
+              "license": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "note": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 400
+              }
+            },
+            "required": [
+              "kind",
+              "license",
+              "note"
+            ],
+            "additionalProperties": false
           },
           "securityVariants": {
             "type": "array",
@@ -6413,12 +6820,17 @@
                   "enum": [
                     "rejected"
                   ]
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
                 }
               },
               "required": [
                 "id",
                 "title",
-                "expectedOutcome"
+                "expectedOutcome",
+                "sha256"
               ],
               "additionalProperties": false
             },
@@ -6430,6 +6842,10 @@
           "businessDate",
           "sandbox",
           "scenarios",
+          "variants",
+          "guidedPaths",
+          "cost",
+          "fixtureProvenance",
           "securityVariants"
         ],
         "additionalProperties": false
@@ -56581,6 +56997,25 @@
                             "type": "string",
                             "pattern": "^[a-z0-9][a-z0-9-]{0,79}$"
                           },
+                          "family": {
+                            "type": "string",
+                            "enum": [
+                              "A",
+                              "B",
+                              "C",
+                              "Safety",
+                              "Recovery"
+                            ]
+                          },
+                          "variantIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9][a-z0-9-]{0,79}$"
+                            },
+                            "minItems": 1,
+                            "maxItems": 6
+                          },
                           "title": {
                             "type": "string",
                             "minLength": 1,
@@ -56767,10 +57202,28 @@
                               "createdAt"
                             ],
                             "additionalProperties": false
+                          },
+                          "launchState": {
+                            "type": "string",
+                            "enum": [
+                              "fresh",
+                              "launched",
+                              "fixture_conflict"
+                            ]
+                          },
+                          "launchMessage": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "minLength": 1,
+                            "maxLength": 300
                           }
                         },
                         "required": [
                           "id",
+                          "family",
+                          "variantIds",
                           "title",
                           "description",
                           "expectedSituation",
@@ -56782,11 +57235,316 @@
                           "purchaseOrderReference",
                           "launchable",
                           "unavailableReason",
-                          "latestLaunch"
+                          "latestLaunch",
+                          "launchState",
+                          "launchMessage"
                         ],
                         "additionalProperties": false
                       },
                       "maxItems": 50
+                    },
+                    "variants": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9][a-z0-9-]{0,79}$"
+                          },
+                          "family": {
+                            "type": "string",
+                            "enum": [
+                              "A",
+                              "B",
+                              "C",
+                              "Safety",
+                              "Recovery"
+                            ]
+                          },
+                          "title": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "expectedSituation": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 500
+                          },
+                          "expectedSafeOutcome": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 400
+                          },
+                          "variantKind": {
+                            "type": "string",
+                            "enum": [
+                              "automatic",
+                              "rejection",
+                              "guided_fault"
+                            ]
+                          },
+                          "requiredCapabilities": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            },
+                            "minItems": 1,
+                            "maxItems": 12
+                          },
+                          "sourceFixtures": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 120
+                                },
+                                "path": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 300
+                                },
+                                "sha256": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "pattern": "^[a-f0-9]{64}$"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "path",
+                                "sha256"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "minItems": 1,
+                            "maxItems": 20
+                          },
+                          "launchScenarioIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9][a-z0-9-]{0,79}$"
+                            },
+                            "maxItems": 4
+                          },
+                          "customerTemplateIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9][a-z0-9-]{0,60}$"
+                            },
+                            "maxItems": 8
+                          },
+                          "manualSteps": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 300
+                            },
+                            "maxItems": 8
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "family",
+                          "title",
+                          "expectedSituation",
+                          "expectedSafeOutcome",
+                          "variantKind",
+                          "requiredCapabilities",
+                          "sourceFixtures",
+                          "launchScenarioIds",
+                          "customerTemplateIds",
+                          "manualSteps"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 60
+                    },
+                    "guidedPaths": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9][a-z0-9-]{0,79}$"
+                          },
+                          "title": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "durationLabel": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 60
+                          },
+                          "steps": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "label": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 120
+                                },
+                                "href": {
+                                  "type": "string",
+                                  "maxLength": 300,
+                                  "pattern": "^\\/[A-Za-z0-9/_-]*$"
+                                },
+                                "description": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 400
+                                }
+                              },
+                              "required": [
+                                "label",
+                                "href",
+                                "description"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "minItems": 2,
+                            "maxItems": 12
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "title",
+                          "durationLabel",
+                          "steps"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "minItems": 2,
+                      "maxItems": 8
+                    },
+                    "cost": {
+                      "type": "object",
+                      "properties": {
+                        "replayActualMicrousd": {
+                          "type": "string",
+                          "enum": [
+                            "0"
+                          ]
+                        },
+                        "replayLabel": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "live": {
+                          "type": "object",
+                          "properties": {
+                            "enabled": {
+                              "type": "boolean"
+                            },
+                            "maximumUsdMicrousd": {
+                              "type": "string",
+                              "pattern": "^\\d+$"
+                            },
+                            "maximumLabel": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            },
+                            "tariffDate": {
+                              "type": "string",
+                              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                            },
+                            "pricingSnapshotPath": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 300
+                            },
+                            "pricingSnapshotRevision": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 120
+                            },
+                            "estimateStatus": {
+                              "type": "string",
+                              "enum": [
+                                "unknown",
+                                "estimated"
+                              ]
+                            },
+                            "estimateLabel": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 300
+                            },
+                            "disabledReasons": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 300
+                              },
+                              "maxItems": 8
+                            }
+                          },
+                          "required": [
+                            "enabled",
+                            "maximumUsdMicrousd",
+                            "maximumLabel",
+                            "tariffDate",
+                            "pricingSnapshotPath",
+                            "pricingSnapshotRevision",
+                            "estimateStatus",
+                            "estimateLabel",
+                            "disabledReasons"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "replayActualMicrousd",
+                        "replayLabel",
+                        "live"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "fixtureProvenance": {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "synthetic_authored"
+                          ]
+                        },
+                        "license": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "note": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 400
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "license",
+                        "note"
+                      ],
+                      "additionalProperties": false
                     },
                     "securityVariants": {
                       "type": "array",
@@ -56807,12 +57565,17 @@
                             "enum": [
                               "rejected"
                             ]
+                          },
+                          "sha256": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{64}$"
                           }
                         },
                         "required": [
                           "id",
                           "title",
-                          "expectedOutcome"
+                          "expectedOutcome",
+                          "sha256"
                         ],
                         "additionalProperties": false
                       },
@@ -56824,6 +57587,10 @@
                     "businessDate",
                     "sandbox",
                     "scenarios",
+                    "variants",
+                    "guidedPaths",
+                    "cost",
+                    "fixtureProvenance",
                     "securityVariants"
                   ],
                   "additionalProperties": false

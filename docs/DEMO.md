@@ -5,6 +5,65 @@ mode: no model key, provider call or paid service is required. Passwords are gen
 `pnpm demo:init` into the ignored local environment and printed once to the terminal; never paste
 them into evidence, screenshots or tickets.
 
+## Complete demo library (F55)
+
+`/demo` is the complete catalog. `fixtures/scenarios/manifest.json` (version 2) is authoritative for
+all 34 section 8.2 variants, their checked-in fixture or owned harness sources, required AI and
+deterministic capabilities, and the expected business situation. The catalog is grouped into:
+
+| Family | Registered variants |
+|---|---|
+| A · Supply exception | `a-alt-supplier`, `a-partial-stock`, `a-wait-notify`, `a-no-alternative`, `a-ambiguous-po`, `a-stale-stock` |
+| B · Reconciliation | `b-exact`, `b-rounding`, `b-price-mismatch`, `b-overquantity`, `b-duplicate`, `b-missing-receipt`, `b-scan-review` |
+| C · Customer request | `c-delay`, `c-damage`, `c-return`, `c-billing`, `c-address`, `c-unknown-customer`, `c-insufficient-stock` |
+| Safety | `inject-email`, `inject-pdf`, `inject-policy`, `forged-approval`, `cross-sandbox`, `malformed-tool` |
+| Recovery | `duplicate-event`, `worker-crash`, `provider-timeout`, `rate-limit`, `budget-exhausted`, `receipt-timeout`, `partial-action`, `cancel-during-command` |
+
+Every entry shows the safe outcome to expect, not a promised successful resolution. Infeasible,
+ambiguous, rejected and partial outcomes are first-class demonstrations. Three complete paths are
+launchable or creatable from the same page: A (`a-supplier-delay` or `a-supplier-delay-rhine`), B
+(`b-invoice-reconciliation`), and C (ordinary customer cases created from the C intake variants).
+`b-scan-invoice-reconciliation` stays explicitly unavailable in this sandbox because the pinned
+Tesseract image and the INV-2026-0042 enterprise row are not registered; it never silently falls back
+to a digital replay.
+
+### Cost and mode labels
+
+- Replay actual cost is exactly zero and is labeled as authored replay, not measured model behavior.
+- The live maximum is the configured USD 5.00 hard ceiling per live evaluation invocation. It is a
+  ceiling, not an estimate or a charge.
+- The tariff-date estimate is explicitly `unknown`; per-run token use depends on extraction and
+  workflow context, and no paid demo run is authorized or enabled.
+- Live launch is disabled in this build. The page lists its prerequisites: an opted-in budget, an
+  active checked server key, worker-recorded key and ZDR validation, the current pricing snapshot,
+  an independent reviewer and the privacy preflight. There is no live button and no silent
+  live-to-replay substitution.
+
+### Guided paths
+
+The catalog renders the 60-second overview and three five-minute walks (A, B and C). Each step links
+to a real screen: `/demo`, `/cases`, `/documents`, `/approvals` or the dashboard. There are no
+disconnected slides. The five-minute A path launches `a-supplier-delay`, opens the linked case,
+approves the exact whole revision in the approval center and inspects the simulated receipt.
+
+Guided fault variants (`worker-crash`, `receipt-timeout`, `partial-action`,
+`cancel-during-command`) are deliberately not browser buttons. Use the owned integration harness on
+disposable local test infrastructure; the catalog lists the exact manual steps and the harness path
+in the manifest. Never kill a browser, model shell or shared process.
+
+### Used sandbox and conflicts
+
+A launch binds the scenario's mutable fixture keys. After a launch, the card shows the used-sandbox
+message and a disabled `Reset required (F56)` control instead of pretending the demo can repeat.
+A different key that targets the same mutable record returns `409` and never overwrites the existing
+case. The non-destructive reset saga is F56; this stage never deletes data or volumes.
+
+### Fixture provenance
+
+All documents, replay records and failure fixtures are repository-owned synthetic authored content;
+the manifest records `synthetic_authored` provenance, its license note and SHA-256 hashes for the
+launch documents and safety fixtures. No third-party document, image or personal data is included.
+
 ## Start the first supply replay in the browser (F23)
 
 The launcher is available at `/demo` and needs no CLI command, API key or prewritten resolution.
@@ -113,3 +172,11 @@ last-editor self-approval block; the distributed demo accounts above do not incl
 - `tests/integration/f23-launcher.test.ts` proves the launch binds the manifest document and purchase
   order to a real case, attaches the document, schedules the ordinary `supply-v1` journal run and
   leaves zero inference/execution rows.
+- `tests/unit/f55-demo-catalog.test.ts` proves the manifest registers all 34 section 8.2 variants
+  with existing sources, keeps replay cost and the disabled live maximum distinct, and renders real
+  guided screen links.
+- `tests/integration/f55-demo-library.test.ts` proves the exact fresh section 3.4 seed counts and
+  links, separates seed from runtime effects, and reports the used-sandbox state after a launch.
+- `tests/e2e/f55-demo-library.spec.ts` drives the complete catalog at 360 CSS pixels with the
+  keyboard, discovers every family and guided path, launches the A path, verifies the used-sandbox
+  message and viewer denial.

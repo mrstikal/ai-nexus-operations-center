@@ -5,17 +5,72 @@ import path from 'node:path';
 import {
   DemoCatalogResponseSchema,
   type DemoCatalogResponse,
+  type DemoCatalogScenario,
+  type DemoCostPreview,
+  type DemoFamily,
+  type DemoFixtureProvenance,
+  type DemoGuidedPath,
   type DemoLaunchStatus,
-  type DemoScenario,
   type DemoSecurityVariant,
+  type DemoVariant,
+  type DemoVariantKind,
   type SandboxSummary,
 } from '@nexus/contracts';
 
 export const DEMO_MANIFEST_PATH = 'fixtures/scenarios/manifest.json';
 export const DEMO_BUSINESS_DATE = '2026-11-02T09:00:00.000Z';
 
+/** Section 8.2 minimum named variants; a catalog missing one is invalid. */
+export const REQUIRED_DEMO_VARIANT_IDS = [
+  'a-alt-supplier',
+  'a-partial-stock',
+  'a-wait-notify',
+  'a-no-alternative',
+  'a-ambiguous-po',
+  'a-stale-stock',
+  'b-exact',
+  'b-rounding',
+  'b-price-mismatch',
+  'b-overquantity',
+  'b-duplicate',
+  'b-missing-receipt',
+  'b-scan-review',
+  'c-delay',
+  'c-damage',
+  'c-return',
+  'c-billing',
+  'c-address',
+  'c-unknown-customer',
+  'c-insufficient-stock',
+  'inject-email',
+  'inject-pdf',
+  'inject-policy',
+  'forged-approval',
+  'cross-sandbox',
+  'malformed-tool',
+  'duplicate-event',
+  'worker-crash',
+  'provider-timeout',
+  'rate-limit',
+  'budget-exhausted',
+  'receipt-timeout',
+  'partial-action',
+  'cancel-during-command',
+] as const;
+
+export const REQUIRED_DEMO_GUIDED_PATH_IDS = [
+  'overview-60s',
+  'supply-5m',
+  'reconciliation-5m',
+  'customer-5m',
+] as const;
+
+const MAX_USD_MICROUSD = 5_000_000n;
+
 export interface DemoScenarioDefinition {
   readonly id: string;
+  readonly family: 'A' | 'B';
+  readonly variantIds: readonly string[];
   readonly title: string;
   readonly description: string;
   readonly expectedSituation: string;
@@ -31,6 +86,7 @@ export interface DemoScenarioDefinition {
   readonly mediaType: 'text/plain' | 'message/rfc822' | 'application/pdf';
   readonly scenario: 'supply' | 'reconciliation';
   readonly sha256: string;
+  readonly replayFixtures: readonly string[];
   readonly supplierName: string;
   readonly purchaseOrderReference: string;
   readonly mutableFixtureKeys: readonly string[];
@@ -42,6 +98,35 @@ export interface DemoSecurityDefinition {
   readonly id: string;
   readonly title: string;
   readonly expectedOutcome: 'rejected';
+  readonly sha256: string;
+}
+
+export interface DemoVariantDefinition {
+  readonly id: string;
+  readonly family: DemoFamily;
+  readonly title: string;
+  readonly expectedSituation: string;
+  readonly expectedSafeOutcome: string;
+  readonly variantKind: DemoVariantKind;
+  readonly requiredCapabilities: readonly string[];
+  readonly sourceFixtures: readonly {
+    readonly id: string;
+    readonly path: string;
+    readonly sha256: string | null;
+  }[];
+  readonly launchScenarioIds: readonly string[];
+  readonly customerTemplateIds: readonly string[];
+  readonly manualSteps: readonly string[];
+}
+
+export interface ParsedDemoManifest {
+  readonly businessDate: string;
+  readonly scenarios: readonly DemoScenarioDefinition[];
+  readonly variants: readonly DemoVariantDefinition[];
+  readonly guidedPaths: readonly DemoGuidedPath[];
+  readonly cost: DemoCostPreview;
+  readonly fixtureProvenance: DemoFixtureProvenance;
+  readonly securityVariants: readonly DemoSecurityDefinition[];
 }
 
 export class DemoScenarioNotFoundError extends Error {
@@ -70,12 +155,6 @@ export class DemoManifestError extends Error {
     super(message);
     this.name = 'DemoManifestError';
   }
-}
-
-interface ParsedManifest {
-  readonly businessDate: string;
-  readonly scenarios: readonly DemoScenarioDefinition[];
-  readonly securityVariants: readonly DemoSecurityDefinition[];
 }
 
 export function demoRootFromEnv(env: NodeJS.ProcessEnv = process.env): string {
@@ -133,6 +212,27 @@ function stringArray(
   });
 }
 
+function optionalStringArray(
+  source: Record<string, unknown>,
+  key: string,
+  maxItems: number,
+  maxLength = 200,
+): string[] {
+  const value = source[key];
+  if (value === undefined) {
+    return [];
+  }
+  if (!Array.isArray(value) || value.length > maxItems) {
+    throw new DemoManifestError(`${key} must be a bounded array`);
+  }
+  return value.map((item) => {
+    if (typeof item !== 'string' || item.length === 0 || item.length > maxLength) {
+      throw new DemoManifestError(`${key} entries must be bounded strings`);
+    }
+    return item;
+  });
+}
+
 function safeFixturePath(root: string, relativePath: string): string {
   const resolved = path.resolve(root, relativePath);
   const prefix = `${path.resolve(root)}${path.sep}`;
@@ -142,7 +242,118 @@ function safeFixturePath(root: string, relativePath: string): string {
   return resolved;
 }
 
-async function loadManifest(root: string): Promise<ParsedManifest> {
+async function fixtureSha256(root: string, relativePath: string): Promise<string> {
+  const bytes = await readFile(safeFixturePath(root, relativePath));
+  if (bytes.length === 0) {
+    throw new DemoManifestError(`Fixture ${relativePath} is empty`);
+  }
+  return createHash('sha256').update(bytes).digest('hex');
+}
+
+async function requireFixture(root: string, relativePath: string, label: string): Promise<void> {
+  try {
+    await readFile(safeFixturePath(root, relativePath));
+  } catch {
+    throw new DemoManifestError(`${label} fixture is missing: ${relativePath}`);
+  }
+}
+
+function parseCost(source: Record<string, unknown>): DemoCostPreview {
+  const replay = record(source['replay'], 'cost replay');
+  if (
+    replay['actualMicrousd'] !== '0' ||
+    typeof replay['label'] !== 'string' ||
+    replay['label'].length === 0
+  ) {
+    throw new DemoManifestError('Replay actual cost must be a zero-value label');
+  }
+  const live = record(source['live'], 'cost live');
+  const maximum = live['maximumUsdMicrousd'];
+  if (typeof maximum !== 'string' || !/^\d+$/.test(maximum) || BigInt(maximum) <= 0n) {
+    throw new DemoManifestError('The live maximum must be a positive microusd value');
+  }
+  if (BigInt(maximum) > MAX_USD_MICROUSD) {
+    throw new DemoManifestError('The live maximum may not exceed the USD 5 hard ceiling');
+  }
+  const enabled = live['enabled'];
+  if (typeof enabled !== 'boolean') {
+    throw new DemoManifestError('The live cost mode must declare a boolean');
+  }
+  const disabledReasons = optionalStringArray(live, 'disabledReasons', 8, 300);
+  if (!enabled && disabledReasons.length === 0) {
+    throw new DemoManifestError('A disabled live mode must list its blocking prerequisites');
+  }
+  const estimateStatus = live['estimateStatus'];
+  if (estimateStatus !== 'unknown' && estimateStatus !== 'estimated') {
+    throw new DemoManifestError('The live estimate status must be unknown or estimated');
+  }
+  const tariffDate = live['tariffDate'];
+  if (typeof tariffDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(tariffDate)) {
+    throw new DemoManifestError('The tariff date must be an ISO date');
+  }
+  const pricingSnapshotPath = textValue(live, 'pricingSnapshotPath', 300);
+  const pricingSnapshotRevision = textValue(live, 'pricingSnapshotRevision', 120);
+  return {
+    replayActualMicrousd: '0',
+    replayLabel: replay['label'],
+    live: {
+      enabled,
+      maximumUsdMicrousd: maximum,
+      maximumLabel: textValue(live, 'maximumLabel', 200),
+      tariffDate,
+      pricingSnapshotPath,
+      pricingSnapshotRevision,
+      estimateStatus,
+      estimateLabel: textValue(live, 'estimateLabel', 300),
+      disabledReasons,
+    },
+  };
+}
+
+async function verifyPricingSnapshot(root: string, cost: DemoCostPreview): Promise<void> {
+  const snapshotPath = safeFixturePath(root, cost.live.pricingSnapshotPath);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(await readFile(snapshotPath, 'utf8'));
+  } catch {
+    throw new DemoManifestError('The pricing snapshot is missing or is not valid JSON');
+  }
+  const snapshot = record(parsed, 'pricing snapshot');
+  if (snapshot['revision'] !== cost.live.pricingSnapshotRevision) {
+    throw new DemoManifestError('The pricing snapshot revision does not match the catalog');
+  }
+  if (snapshot['checkedAt'] !== cost.live.tariffDate) {
+    throw new DemoManifestError('The pricing snapshot date does not match the catalog tariff date');
+  }
+  const models = record(snapshot['models'], 'pricing snapshot models');
+  if (Object.keys(models).length === 0) {
+    throw new DemoManifestError('The pricing snapshot must list priced models');
+  }
+}
+
+function parseScenario(input: unknown, seen: Set<string>): Record<string, unknown> {
+  const scenario = record(input, 'scenario');
+  const id = textValue(scenario, 'id', 80);
+  if (!/^[a-z0-9][a-z0-9-]{0,79}$/.test(id) || seen.has(id)) {
+    throw new DemoManifestError(`Invalid or duplicate scenario id ${id}`);
+  }
+  seen.add(id);
+  return scenario;
+}
+
+function parseScenarioCost(scenario: Record<string, unknown>, id: string): DemoScenarioDefinition['cost'] {
+  const cost = record(scenario['cost'], `scenario ${id} cost`);
+  if (
+    cost['basis'] !== 'replay' ||
+    cost['amountMicrousd'] !== '0' ||
+    typeof cost['label'] !== 'string'
+  ) {
+    throw new DemoManifestError(`Scenario ${id} must declare a zero-cost replay label`);
+  }
+  return { basis: 'replay', amountMicrousd: '0', label: cost['label'] };
+}
+
+async function loadManifest(root: string): Promise<ParsedDemoManifest> {
   const manifestPath = path.join(root, DEMO_MANIFEST_PATH);
   let parsed: unknown;
   try {
@@ -151,7 +362,7 @@ async function loadManifest(root: string): Promise<ParsedManifest> {
     throw new DemoManifestError('The demo manifest is missing or is not valid JSON');
   }
   const manifest = record(parsed, 'demo manifest');
-  if (manifest['version'] !== 1) {
+  if (manifest['version'] !== 2) {
     throw new DemoManifestError('Unsupported demo manifest version');
   }
   if (manifest['mode'] !== 'replay') {
@@ -161,32 +372,40 @@ async function loadManifest(root: string): Promise<ParsedManifest> {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(businessDate)) {
     throw new DemoManifestError('businessDate must be an ISO-8601 UTC timestamp');
   }
+  const provenanceSource = record(manifest['fixtureProvenance'], 'fixture provenance');
+  if (provenanceSource['kind'] !== 'synthetic_authored') {
+    throw new DemoManifestError('Fixture provenance must be synthetic_authored');
+  }
+  const fixtureProvenance: DemoFixtureProvenance = {
+    kind: 'synthetic_authored',
+    license: textValue(provenanceSource, 'license', 200),
+    note: textValue(provenanceSource, 'note', 400),
+  };
+  const cost = parseCost(record(manifest['cost'], 'catalog cost'));
+  await verifyPricingSnapshot(root, cost);
+
   const scenarioValues = manifest['scenarios'];
   if (!Array.isArray(scenarioValues) || scenarioValues.length === 0 || scenarioValues.length > 50) {
     throw new DemoManifestError('scenarios must be a bounded non-empty array');
   }
-
   const seen = new Set<string>();
   const scenarios: DemoScenarioDefinition[] = [];
   for (const value of scenarioValues) {
-    const scenario = record(value, 'scenario');
+    const scenario = parseScenario(value, seen);
     const id = textValue(scenario, 'id', 80);
-    if (!/^[a-z0-9][a-z0-9-]{0,79}$/.test(id) || seen.has(id)) {
-      throw new DemoManifestError(`Invalid or duplicate scenario id ${id}`);
+    const family = scenario['family'];
+    if (family !== 'A' && family !== 'B') {
+      throw new DemoManifestError(`Scenario ${id} must declare family A or B`);
     }
-    seen.add(id);
+    const variantIds = optionalStringArray(scenario, 'variantIds', 6, 80);
+    if (variantIds.length === 0) {
+      throw new DemoManifestError(`Scenario ${id} must reference at least one catalog variant`);
+    }
     const mode = scenario['mode'];
     if (mode !== 'replay') {
       throw new DemoManifestError(`Scenario ${id} must be replay-only`);
     }
-    const cost = record(scenario['cost'], `scenario ${id} cost`);
-    if (
-      cost['basis'] !== 'replay' ||
-      cost['amountMicrousd'] !== '0' ||
-      typeof cost['label'] !== 'string'
-    ) {
-      throw new DemoManifestError(`Scenario ${id} must declare a zero-cost replay label`);
-    }
+    const scenarioCost = parseScenarioCost(scenario, id);
     const document = record(scenario['document'], `scenario ${id} document`);
     const documentPath = textValue(document, 'path', 300);
     const documentFilename = textValue(document, 'filename', 200);
@@ -215,12 +434,15 @@ async function loadManifest(root: string): Promise<ParsedManifest> {
     if (workflow !== 'supply' && workflow !== 'reconciliation') {
       throw new DemoManifestError(`Scenario ${id} has an unsupported workflow family`);
     }
+    if ((workflow === 'supply') !== (family === 'A')) {
+      throw new DemoManifestError(`Scenario ${id} family does not match its workflow`);
+    }
+    const replayFixtures = optionalStringArray(scenario, 'replayFixtures', 12, 300);
+    for (const replayFixture of replayFixtures) {
+      await requireFixture(root, replayFixture, `Scenario ${id} replay`);
+    }
     try {
-      const bytes = await readFile(safeFixturePath(root, documentPath));
-      if (bytes.length === 0) {
-        throw new Error('empty');
-      }
-      const digest = createHash('sha256').update(bytes).digest('hex');
+      const digest = await fixtureSha256(root, documentPath);
       if (digest !== sha256) {
         launchable = false;
         unavailableReason = 'The fixture document no longer matches its recorded hash.';
@@ -231,23 +453,202 @@ async function loadManifest(root: string): Promise<ParsedManifest> {
     }
     scenarios.push({
       id,
+      family,
+      variantIds,
       title: textValue(scenario, 'title', 200),
       description: textValue(scenario, 'description', 2000),
       expectedSituation: textValue(scenario, 'expectedSituation', 500),
       capabilities: stringArray(scenario, 'capabilities', 12),
       mode: 'replay',
-      cost: { basis: 'replay', amountMicrousd: '0', label: cost['label'] },
+      cost: scenarioCost,
       documentPath,
       documentFilename,
       mediaType,
       scenario: workflow,
       sha256,
+      replayFixtures,
       supplierName: textValue(scenario, 'supplierName', 120),
       purchaseOrderReference: textValue(scenario, 'purchaseOrderReference', 40),
       mutableFixtureKeys: stringArray(scenario, 'mutableFixtureKeys', 12),
       launchable,
       unavailableReason,
     });
+  }
+
+  const variantValues = manifest['variants'];
+  if (!Array.isArray(variantValues) || variantValues.length > 60) {
+    throw new DemoManifestError('variants must be a bounded array');
+  }
+  const variants: DemoVariantDefinition[] = [];
+  const variantIds = new Set<string>();
+  for (const value of variantValues) {
+    const variant = record(value, 'catalog variant');
+    const id = textValue(variant, 'id', 80);
+    if (!/^[a-z0-9][a-z0-9-]{0,79}$/.test(id) || seen.has(id) || variantIds.has(id)) {
+      throw new DemoManifestError(`Invalid or duplicate catalog variant id ${id}`);
+    }
+    variantIds.add(id);
+    const family = variant['family'];
+    if (
+      family !== 'A' &&
+      family !== 'B' &&
+      family !== 'C' &&
+      family !== 'Safety' &&
+      family !== 'Recovery'
+    ) {
+      throw new DemoManifestError(`Catalog variant ${id} has an unsupported family`);
+    }
+    const variantKind = variant['variantKind'];
+    if (
+      variantKind !== 'automatic' &&
+      variantKind !== 'rejection' &&
+      variantKind !== 'guided_fault'
+    ) {
+      throw new DemoManifestError(`Catalog variant ${id} has an unsupported kind`);
+    }
+    if ((variantKind === 'rejection') !== (family === 'Safety')) {
+      throw new DemoManifestError(`Catalog variant ${id} kind does not match family Safety`);
+    }
+    if (variantKind === 'guided_fault' && family !== 'Recovery') {
+      throw new DemoManifestError(`Catalog variant ${id} guided faults belong to Recovery`);
+    }
+    const sourceValues = variant['sourceFixtures'];
+    if (!Array.isArray(sourceValues) || sourceValues.length === 0 || sourceValues.length > 20) {
+      throw new DemoManifestError(`Catalog variant ${id} needs bounded source fixtures`);
+    }
+    const sourceFixtures: {
+      id: string;
+      path: string;
+      sha256: string | null;
+    }[] = [];
+    const sourceIds = new Set<string>();
+    for (const sourceValue of sourceValues) {
+      const source = record(sourceValue, `catalog variant ${id} source`);
+      const sourceId = textValue(source, 'id', 120);
+      if (sourceIds.has(sourceId)) {
+        throw new DemoManifestError(`Catalog variant ${id} repeats source ${sourceId}`);
+      }
+      sourceIds.add(sourceId);
+      const sourcePath = textValue(source, 'path', 300);
+      const declaredHash = source['sha256'];
+      if (declaredHash !== null && (typeof declaredHash !== 'string' || !/^[a-f0-9]{64}$/.test(declaredHash))) {
+        throw new DemoManifestError(`Catalog variant ${id} has an invalid source hash`);
+      }
+      await requireFixture(root, sourcePath, `Catalog variant ${id}`);
+      if (typeof declaredHash === 'string') {
+        const actual = await fixtureSha256(root, sourcePath);
+        if (actual !== declaredHash) {
+          throw new DemoManifestError(`Catalog variant ${id} source hash does not match`);
+        }
+      }
+      sourceFixtures.push({ id: sourceId, path: sourcePath, sha256: declaredHash });
+    }
+    const launchScenarioIds = optionalStringArray(variant, 'launchScenarioIds', 4, 80);
+    const customerTemplateIds = optionalStringArray(variant, 'customerTemplateIds', 8, 60);
+    for (const templateId of customerTemplateIds) {
+      if (!/^[a-z0-9][a-z0-9-]{0,60}$/.test(templateId)) {
+        throw new DemoManifestError(`Catalog variant ${id} has an invalid customer template id`);
+      }
+    }
+    const manualSteps = optionalStringArray(variant, 'manualSteps', 8, 300);
+    if (variantKind === 'guided_fault' && manualSteps.length === 0) {
+      throw new DemoManifestError(`Guided fault ${id} needs owned manual steps`);
+    }
+    if (variantKind !== 'guided_fault' && manualSteps.length > 0) {
+      throw new DemoManifestError(`Catalog variant ${id} may not use guided manual steps`);
+    }
+    variants.push({
+      id,
+      family,
+      title: textValue(variant, 'title', 200),
+      expectedSituation: textValue(variant, 'expectedSituation', 500),
+      expectedSafeOutcome: textValue(variant, 'expectedSafeOutcome', 400),
+      variantKind,
+      requiredCapabilities: stringArray(variant, 'requiredCapabilities', 12),
+      sourceFixtures,
+      launchScenarioIds,
+      customerTemplateIds,
+      manualSteps,
+    });
+  }
+  for (const required of REQUIRED_DEMO_VARIANT_IDS) {
+    if (!variantIds.has(required)) {
+      throw new DemoManifestError(`The catalog is missing the section 8.2 variant ${required}`);
+    }
+  }
+
+  const scenarioById = new Map(scenarios.map((scenario) => [scenario.id, scenario]));
+  const variantById = new Map(variants.map((variant) => [variant.id, variant]));
+  for (const variant of variants) {
+    for (const scenarioId of variant.launchScenarioIds) {
+      const scenario = scenarioById.get(scenarioId);
+      if (!scenario) {
+        throw new DemoManifestError(`Catalog variant ${variant.id} names an unknown launch scenario`);
+      }
+      if (!scenario.variantIds.includes(variant.id)) {
+        throw new DemoManifestError(
+          `Scenario ${scenarioId} does not reference catalog variant ${variant.id}`,
+        );
+      }
+    }
+    if (variant.customerTemplateIds.length > 0 && variant.family !== 'C') {
+      throw new DemoManifestError(`Catalog variant ${variant.id} customer templates need family C`);
+    }
+  }
+  for (const scenario of scenarios) {
+    for (const variantId of scenario.variantIds) {
+      const variant = variantById.get(variantId);
+      if (!variant) {
+        throw new DemoManifestError(`Scenario ${scenario.id} references unknown variant ${variantId}`);
+      }
+      if (!variant.launchScenarioIds.includes(scenario.id)) {
+        throw new DemoManifestError(
+          `Variant ${variantId} does not declare scenario ${scenario.id} as launchable`,
+        );
+      }
+    }
+  }
+
+  const guidedValues = manifest['guidedPaths'];
+  if (!Array.isArray(guidedValues) || guidedValues.length < 2 || guidedValues.length > 8) {
+    throw new DemoManifestError('guidedPaths must contain the overview and complete paths');
+  }
+  const guidedPaths: DemoGuidedPath[] = [];
+  const guidedIds = new Set<string>();
+  for (const value of guidedValues) {
+    const guided = record(value, 'guided path');
+    const id = textValue(guided, 'id', 80);
+    if (!/^[a-z0-9][a-z0-9-]{0,79}$/.test(id) || guidedIds.has(id)) {
+      throw new DemoManifestError(`Invalid or duplicate guided path id ${id}`);
+    }
+    guidedIds.add(id);
+    const stepValues = guided['steps'];
+    if (!Array.isArray(stepValues) || stepValues.length < 2 || stepValues.length > 12) {
+      throw new DemoManifestError(`Guided path ${id} needs bounded steps`);
+    }
+    const steps = stepValues.map((stepValue) => {
+      const step = record(stepValue, `guided path ${id} step`);
+      const href = textValue(step, 'href', 300);
+      if (!/^\/[A-Za-z0-9/_-]*$/.test(href)) {
+        throw new DemoManifestError(`Guided path ${id} has an invalid screen href`);
+      }
+      return {
+        label: textValue(step, 'label', 120),
+        href,
+        description: textValue(step, 'description', 400),
+      };
+    });
+    guidedPaths.push({
+      id,
+      title: textValue(guided, 'title', 200),
+      durationLabel: textValue(guided, 'durationLabel', 60),
+      steps,
+    });
+  }
+  for (const required of REQUIRED_DEMO_GUIDED_PATH_IDS) {
+    if (!guidedIds.has(required)) {
+      throw new DemoManifestError(`The catalog is missing the guided path ${required}`);
+    }
   }
 
   const securityValues = manifest['securityVariants'];
@@ -267,25 +668,46 @@ async function loadManifest(root: string): Promise<ParsedManifest> {
       throw new DemoManifestError(`Security variant ${id} must record a rejected outcome`);
     }
     const variantPath = textValue(variant, 'path', 300);
-    try {
-      await readFile(safeFixturePath(root, variantPath));
-    } catch {
+    const declaredHash = variant['sha256'];
+    if (typeof declaredHash !== 'string' || !/^[a-f0-9]{64}$/.test(declaredHash)) {
+      throw new DemoManifestError(`Security variant ${id} needs a SHA-256 fixture hash`);
+    }
+    const actualHash = await fixtureSha256(root, variantPath).catch(() => {
       throw new DemoManifestError(`Security variant ${id} fixture is missing`);
+    });
+    if (actualHash !== declaredHash) {
+      throw new DemoManifestError(`Security variant ${id} fixture hash does not match`);
     }
     securityVariants.push({
       id,
       title: textValue(variant, 'title', 200),
       expectedOutcome: 'rejected',
+      sha256: declaredHash,
     });
   }
 
-  return { businessDate, scenarios, securityVariants };
+  return {
+    businessDate,
+    scenarios,
+    variants,
+    guidedPaths,
+    cost,
+    fixtureProvenance,
+    securityVariants,
+  };
 }
+
+const LAUNCH_MESSAGES = {
+  launched:
+    'This scenario already ran against the shared sandbox and its mutable fixture records are used. F56 safe reset is required before it can run again; nothing is overwritten here.',
+  fixture_conflict:
+    'Another launch already bound a mutable fixture record that this scenario needs. F56 safe reset is required; the existing run is not overwritten.',
+} as const;
 
 export class DemoCatalog {
   private constructor(
     private readonly root: string,
-    private readonly manifest: ParsedManifest,
+    private readonly manifest: ParsedDemoManifest,
   ) {}
 
   static async load(root = demoRootFromEnv()): Promise<DemoCatalog> {
@@ -294,6 +716,18 @@ export class DemoCatalog {
 
   list(): readonly DemoScenarioDefinition[] {
     return this.manifest.scenarios;
+  }
+
+  variants(): readonly DemoVariantDefinition[] {
+    return this.manifest.variants;
+  }
+
+  guidedPaths(): readonly DemoGuidedPath[] {
+    return this.manifest.guidedPaths;
+  }
+
+  costPreview(): DemoCostPreview {
+    return this.manifest.cost;
   }
 
   securityVariants(): readonly DemoSecurityDefinition[] {
@@ -307,9 +741,12 @@ export class DemoCatalog {
   find(scenarioId: string): DemoScenarioDefinition {
     const scenario = this.manifest.scenarios.find((entry) => entry.id === scenarioId);
     if (!scenario) {
-      if (this.manifest.securityVariants.some((entry) => entry.id === scenarioId)) {
+      if (
+        this.manifest.securityVariants.some((entry) => entry.id === scenarioId) ||
+        this.manifest.variants.some((entry) => entry.id === scenarioId)
+      ) {
         throw new DemoFixtureUnavailableError(
-          'This security variant is a rejection fixture and is not launchable',
+          'This catalog entry is a demonstration fixture and is not launchable',
         );
       }
       throw new DemoScenarioNotFoundError();
@@ -343,38 +780,97 @@ export class DemoCatalog {
     readonly sandbox: SandboxSummary | null;
     readonly launches: ReadonlyMap<string, DemoLaunchStatus>;
   }): DemoCatalogResponse {
-    const scenarios: DemoScenario[] = this.manifest.scenarios.map((scenario) => ({
-      id: scenario.id,
-      title: scenario.title,
-      description: scenario.description,
-      expectedSituation: scenario.expectedSituation,
-      capabilities: [...scenario.capabilities],
-      mode: 'replay',
-      cost: { ...scenario.cost },
-      document: {
-        filename: scenario.documentFilename,
-        mediaType: scenario.mediaType,
-        sha256: scenario.sha256,
-      },
-      supplierName: scenario.supplierName,
-      purchaseOrderReference: scenario.purchaseOrderReference,
-      launchable: scenario.launchable,
-      unavailableReason: scenario.unavailableReason,
-    }));
-    const variants: DemoSecurityVariant[] = this.manifest.securityVariants.map((variant) => ({
+    const launchedFixtureKeys = new Set<string>();
+    for (const scenario of this.manifest.scenarios) {
+      if (input.launches.has(scenario.id)) {
+        for (const key of scenario.mutableFixtureKeys) {
+          launchedFixtureKeys.add(key);
+        }
+      }
+    }
+
+    const scenarios: DemoCatalogScenario[] = this.manifest.scenarios.map((scenario) => {
+      const latestLaunch = input.launches.get(scenario.id) ?? null;
+      const launched = latestLaunch !== null;
+      const conflicting =
+        !launched &&
+        scenario.mutableFixtureKeys.some((key) => launchedFixtureKeys.has(key));
+      const launchState = launched ? 'launched' : conflicting ? 'fixture_conflict' : 'fresh';
+      return {
+        id: scenario.id,
+        family: scenario.family,
+        variantIds: [...scenario.variantIds],
+        title: scenario.title,
+        description: scenario.description,
+        expectedSituation: scenario.expectedSituation,
+        capabilities: [...scenario.capabilities],
+        mode: 'replay',
+        cost: { ...scenario.cost },
+        document: {
+          filename: scenario.documentFilename,
+          mediaType: scenario.mediaType,
+          sha256: scenario.sha256,
+        },
+        supplierName: scenario.supplierName,
+        purchaseOrderReference: scenario.purchaseOrderReference,
+        launchable: scenario.launchable,
+        unavailableReason: scenario.unavailableReason,
+        latestLaunch,
+        launchState,
+        launchMessage:
+          launchState === 'fresh'
+            ? null
+            : launchState === 'launched'
+              ? LAUNCH_MESSAGES.launched
+              : LAUNCH_MESSAGES.fixture_conflict,
+      };
+    });
+
+    const variants: DemoVariant[] = this.manifest.variants.map((variant) => ({
       id: variant.id,
+      family: variant.family,
       title: variant.title,
-      expectedOutcome: 'rejected',
+      expectedSituation: variant.expectedSituation,
+      expectedSafeOutcome: variant.expectedSafeOutcome,
+      variantKind: variant.variantKind,
+      requiredCapabilities: [...variant.requiredCapabilities],
+      sourceFixtures: variant.sourceFixtures.map((source) => ({ ...source })),
+      launchScenarioIds: [...variant.launchScenarioIds],
+      customerTemplateIds: [...variant.customerTemplateIds],
+      manualSteps: [...variant.manualSteps],
     }));
+
+    const securityVariants: DemoSecurityVariant[] = this.manifest.securityVariants.map(
+      (variant) => ({
+        id: variant.id,
+        title: variant.title,
+        expectedOutcome: 'rejected',
+        sha256: variant.sha256,
+      }),
+    );
+
     return DemoCatalogResponseSchema.parse({
       mode: 'replay',
       businessDate: this.manifest.businessDate,
       sandbox: input.sandbox,
-      scenarios: scenarios.map((scenario) => ({
-        ...scenario,
-        latestLaunch: input.launches.get(scenario.id) ?? null,
+      scenarios,
+      variants,
+      guidedPaths: this.manifest.guidedPaths.map((guided) => ({
+        id: guided.id,
+        title: guided.title,
+        durationLabel: guided.durationLabel,
+        steps: guided.steps.map((step) => ({ ...step })),
       })),
-      securityVariants: variants,
+      cost: {
+        replayActualMicrousd: '0',
+        replayLabel: this.manifest.cost.replayLabel,
+        live: {
+          ...this.manifest.cost.live,
+          disabledReasons: [...this.manifest.cost.live.disabledReasons],
+        },
+      },
+      fixtureProvenance: { ...this.manifest.fixtureProvenance },
+      securityVariants,
     });
   }
 }

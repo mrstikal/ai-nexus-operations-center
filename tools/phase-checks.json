@@ -4631,10 +4631,58 @@
         "F54"
       ],
       "checkpoint": false,
-      "unitTests": [],
-      "integrationTests": [],
-      "e2eTests": [],
-      "artifacts": []
+      "unitTests": [
+        "tests/unit/f55-demo-catalog.test.ts"
+      ],
+      "integrationTests": [
+        "tests/integration/f55-demo-library.test.ts"
+      ],
+      "e2eTests": [
+        "tests/e2e/f55-demo-library.spec.ts"
+      ],
+      "artifacts": [
+        {
+          "path": "fixtures/scenarios/manifest.json",
+          "minBytes": 30000
+        },
+        {
+          "path": "packages/application/src/demo/catalog.ts",
+          "minBytes": 20000
+        },
+        {
+          "path": "apps/api/src/demo/controller.ts",
+          "minBytes": 5000
+        },
+        {
+          "path": "apps/web/src/features/demo/catalog.tsx",
+          "minBytes": 8000
+        },
+        {
+          "path": "apps/web/src/features/demo/guided-path.tsx",
+          "minBytes": 1200
+        },
+        {
+          "path": "apps/web/src/features/demo/cost-preview.tsx",
+          "minBytes": 1500
+        },
+        {
+          "path": "tests/unit/f55-demo-catalog.test.ts",
+          "minBytes": 5000
+        },
+        {
+          "path": "tests/integration/f55-demo-library.test.ts",
+          "minBytes": 8000
+        },
+        {
+          "path": "tests/e2e/f55-demo-library.spec.ts",
+          "minBytes": 6000
+        },
+        {
+          "path": "docs/DEMO.md",
+          "minBytes": 6000
+        }
+      ],
+      "requiresInfrastructure": true
     },
     {
       "id": "F56",

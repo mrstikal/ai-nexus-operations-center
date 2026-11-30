@@ -29,9 +29,99 @@ export const DemoCostLabelSchema = z
   .strict();
 export type DemoCostLabel = z.infer<typeof DemoCostLabelSchema>;
 
+export const DEMO_FAMILIES = ['A', 'B', 'C', 'Safety', 'Recovery'] as const;
+export const DemoFamilySchema = z.enum(DEMO_FAMILIES);
+export type DemoFamily = z.infer<typeof DemoFamilySchema>;
+
+export const DEMO_VARIANT_KINDS = ['automatic', 'rejection', 'guided_fault'] as const;
+export const DemoVariantKindSchema = z.enum(DEMO_VARIANT_KINDS);
+export type DemoVariantKind = z.infer<typeof DemoVariantKindSchema>;
+
+export const DemoSourceFixtureSchema = z
+  .object({
+    id: z.string().min(1).max(120),
+    path: z.string().min(1).max(300),
+    sha256: HashSchema.nullable(),
+  })
+  .strict();
+export type DemoSourceFixture = z.infer<typeof DemoSourceFixtureSchema>;
+
+export const DemoVariantSchema = z
+  .object({
+    id: DemoScenarioIdSchema,
+    family: DemoFamilySchema,
+    title: z.string().min(1).max(200),
+    expectedSituation: z.string().min(1).max(500),
+    expectedSafeOutcome: z.string().min(1).max(400),
+    variantKind: DemoVariantKindSchema,
+    requiredCapabilities: z.array(z.string().min(1).max(200)).min(1).max(12),
+    sourceFixtures: z.array(DemoSourceFixtureSchema).min(1).max(20),
+    launchScenarioIds: z.array(DemoScenarioIdSchema).max(4),
+    customerTemplateIds: z
+      .array(z.string().regex(/^[a-z0-9][a-z0-9-]{0,60}$/))
+      .max(8),
+    manualSteps: z.array(z.string().min(1).max(300)).max(8),
+  })
+  .strict();
+export type DemoVariant = z.infer<typeof DemoVariantSchema>;
+
+export const DemoLiveCostSchema = z
+  .object({
+    enabled: z.boolean(),
+    maximumUsdMicrousd: z.string().regex(/^\d+$/),
+    maximumLabel: z.string().min(1).max(200),
+    tariffDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    pricingSnapshotPath: z.string().min(1).max(300),
+    pricingSnapshotRevision: z.string().min(1).max(120),
+    estimateStatus: z.enum(['unknown', 'estimated']),
+    estimateLabel: z.string().min(1).max(300),
+    disabledReasons: z.array(z.string().min(1).max(300)).max(8),
+  })
+  .strict();
+export type DemoLiveCost = z.infer<typeof DemoLiveCostSchema>;
+
+export const DemoCostPreviewSchema = z
+  .object({
+    replayActualMicrousd: z.literal('0'),
+    replayLabel: z.string().min(1).max(120),
+    live: DemoLiveCostSchema,
+  })
+  .strict();
+export type DemoCostPreview = z.infer<typeof DemoCostPreviewSchema>;
+
+export const DemoGuidedStepSchema = z
+  .object({
+    label: z.string().min(1).max(120),
+    href: z.string().regex(/^\/[A-Za-z0-9/_-]*$/).max(300),
+    description: z.string().min(1).max(400),
+  })
+  .strict();
+export type DemoGuidedStep = z.infer<typeof DemoGuidedStepSchema>;
+
+export const DemoGuidedPathSchema = z
+  .object({
+    id: DemoScenarioIdSchema,
+    title: z.string().min(1).max(200),
+    durationLabel: z.string().min(1).max(60),
+    steps: z.array(DemoGuidedStepSchema).min(2).max(12),
+  })
+  .strict();
+export type DemoGuidedPath = z.infer<typeof DemoGuidedPathSchema>;
+
+export const DemoFixtureProvenanceSchema = z
+  .object({
+    kind: z.literal('synthetic_authored'),
+    license: z.string().min(1).max(200),
+    note: z.string().min(1).max(400),
+  })
+  .strict();
+export type DemoFixtureProvenance = z.infer<typeof DemoFixtureProvenanceSchema>;
+
 export const DemoScenarioSchema = z
   .object({
     id: DemoScenarioIdSchema,
+    family: DemoFamilySchema,
+    variantIds: z.array(DemoScenarioIdSchema).min(1).max(6),
     title: z.string().min(1).max(200),
     description: z.string().min(1).max(2000),
     expectedSituation: z.string().min(1).max(500),
@@ -58,6 +148,7 @@ export const DemoSecurityVariantSchema = z
     id: DemoScenarioIdSchema,
     title: z.string().min(1).max(200),
     expectedOutcome: z.literal('rejected'),
+    sha256: HashSchema,
   })
   .strict();
 export type DemoSecurityVariant = z.infer<typeof DemoSecurityVariantSchema>;
@@ -78,6 +169,8 @@ export type DemoLaunchStatus = z.infer<typeof DemoLaunchStatusSchema>;
 
 export const DemoCatalogScenarioSchema = DemoScenarioSchema.extend({
   latestLaunch: DemoLaunchStatusSchema.nullable(),
+  launchState: z.enum(['fresh', 'launched', 'fixture_conflict']),
+  launchMessage: z.string().min(1).max(300).nullable(),
 }).strict();
 export type DemoCatalogScenario = z.infer<typeof DemoCatalogScenarioSchema>;
 
@@ -87,6 +180,10 @@ export const DemoCatalogResponseSchema = z
     businessDate: IsoUtcTimestampSchema,
     sandbox: SandboxSummarySchema.nullable(),
     scenarios: z.array(DemoCatalogScenarioSchema).max(50),
+    variants: z.array(DemoVariantSchema).max(60),
+    guidedPaths: z.array(DemoGuidedPathSchema).min(2).max(8),
+    cost: DemoCostPreviewSchema,
+    fixtureProvenance: DemoFixtureProvenanceSchema,
     securityVariants: z.array(DemoSecurityVariantSchema).max(20),
   })
   .strict();

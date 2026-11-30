@@ -1,10 +1,37 @@
 {
-  "version": 1,
+  "version": 2,
   "businessDate": "2026-11-02T09:00:00.000Z",
   "mode": "replay",
+  "fixtureProvenance": {
+    "kind": "synthetic_authored",
+    "license": "Repository-owned synthetic fixtures; no third-party documents, images or personal data",
+    "note": "Every document, replay record and failure fixture in this catalog was authored for this repository. The catalog never presents authored replay outputs as measured model behavior."
+  },
+  "cost": {
+    "replay": {
+      "actualMicrousd": "0",
+      "label": "Replay: zero inference cost"
+    },
+    "live": {
+      "enabled": false,
+      "maximumUsdMicrousd": "5000000",
+      "maximumLabel": "USD 5.00 hard ceiling per live evaluation invocation",
+      "tariffDate": "2026-11-26",
+      "pricingSnapshotPath": "config/pricing.snapshot.json",
+      "pricingSnapshotRevision": "pricing-snapshot-2026-11-26",
+      "estimateStatus": "unknown",
+      "estimateLabel": "Tariff-date estimate is unknown: no paid demo run is enabled and per-run token use depends on extraction and workflow context.",
+      "disabledReasons": [
+        "The demo launcher is replay-only in this build; no live launch route exists and replay is never silently substituted for a live attempt.",
+        "Live use additionally requires an explicit opted-in budget, an active checked server key, worker-recorded key and ZDR validation, the current pricing snapshot, an independent reviewer and the privacy preflight."
+      ]
+    }
+  },
   "scenarios": [
     {
       "id": "a-supplier-delay",
+      "family": "A",
+      "variantIds": ["a-alt-supplier", "a-wait-notify"],
       "title": "Supplier delay on PO-2026-1001",
       "description": "Baltic Components reports that purchase order PO-2026-1001 will arrive two weeks late with a reduced quantity. Launch the recorded supply-exception replay and investigate the shortage against the confirmed customer deadlines.",
       "expectedSituation": "A delayed inbound PO leaves a shortage before the affected customer deadline. The replay calculates the waiting option, approved alternatives and their exact additional commitment. Nothing is purchased or sent without human approval.",
@@ -29,6 +56,11 @@
         "mediaType": "text/plain",
         "sha256": "5f13706ca32d671650057b300c5400301fbbf8df97903e4b8f5cd5de9eea49ae"
       },
+      "replayFixtures": [
+        "fixtures/replay/v1/extraction/demo-supply-delay-1001-classify.json",
+        "fixtures/replay/v1/extraction/demo-supply-delay-1001-extract.json",
+        "fixtures/replay/v1/supply/demo-supply-delay-1001-analysis.json"
+      ],
       "supplierName": "Baltic Components OU",
       "purchaseOrderReference": "PO-2026-1001",
       "mutableFixtureKeys": [
@@ -37,6 +69,8 @@
     },
     {
       "id": "a-supplier-delay-rhine",
+      "family": "A",
+      "variantIds": ["a-alt-supplier"],
       "title": "Supplier delay on PO-2026-1002",
       "description": "Rhine Technical Supply reports a late and short delivery on PO-2026-1002. Launch the second recorded supply-exception replay to inspect a different supplier and deadline combination.",
       "expectedSituation": "A second delayed inbound order exercises the same replay path with a different approved supplier and purchase order. Any simulated effect still requires the exact human approval roles.",
@@ -59,6 +93,11 @@
         "mediaType": "text/plain",
         "sha256": "4e9ef5a1f0b866c071fc8c7645535a5e89daf126e74d1af9f76f2fea0cc08065"
       },
+      "replayFixtures": [
+        "fixtures/replay/v1/extraction/demo-supply-delay-1002-classify.json",
+        "fixtures/replay/v1/extraction/demo-supply-delay-1002-extract.json",
+        "fixtures/replay/v1/supply/demo-supply-delay-1002-analysis.json"
+      ],
       "supplierName": "Rhine Technical Supply GmbH",
       "purchaseOrderReference": "PO-2026-1002",
       "mutableFixtureKeys": [
@@ -67,6 +106,8 @@
     },
     {
       "id": "b-invoice-reconciliation",
+      "family": "B",
+      "variantIds": ["b-exact", "b-missing-receipt"],
       "title": "Invoice reconciliation on PO-2026-1004",
       "description": "Nordic Peripherals AB submits a synthetic invoice for PO-2026-1004. The invoice number is missing from the scanned copy, so the reviewer corrects the extraction in the document center, resumes the waiting reconciliation, and a finance approver accepts the deterministic three-way report.",
       "expectedSituation": "The corrected invoice matches the purchase order and goods receipt within tolerance. Only the finance-approved disposition changes the simulated invoice; duplicate or mismatched reports would be held for review instead.",
@@ -91,6 +132,10 @@
         "mediaType": "text/plain",
         "sha256": "5a42a9bba2bcd7b82bfbc3f5a3f8f681c1cde965503426f048955be26b840436"
       },
+      "replayFixtures": [
+        "fixtures/replay/v1/extraction/f35-invoice-3002-classify.json",
+        "fixtures/replay/v1/extraction/f35-invoice-3002-extract.json"
+      ],
       "supplierName": "Nordic Peripherals AB",
       "purchaseOrderReference": "PO-2026-1004",
       "mutableFixtureKeys": [
@@ -99,6 +144,8 @@
     },
     {
       "id": "b-scan-invoice-reconciliation",
+      "family": "B",
+      "variantIds": ["b-scan-review"],
       "title": "Scanned invoice through OCR (not launchable here)",
       "description": "The checked-in scan-invoice.pdf fixture shows the OCR path. Running it needs the pinned Tesseract extractor image and a registered INV-2026-0042; this replay sandbox has neither, so the launcher labels it unavailable instead of pretending it completes.",
       "expectedSituation": "A scanned PDF is rasterized and read by Tesseract, then the extracted text goes through the same replay model and deterministic reconciliation path. OCR confidence and every review state are labeled honestly.",
@@ -122,10 +169,1002 @@
         "mediaType": "application/pdf",
         "sha256": "9009238e879bc26ed81add85109d67a4d442d7dc8b4bf0b75596da71265c0a93"
       },
+      "replayFixtures": [],
       "supplierName": "Baltic Components OU",
       "purchaseOrderReference": "PO-2026-1001",
       "mutableFixtureKeys": [
         "enterprise.invoice:62000000-0000-4000-8000-000000000999"
+      ]
+    }
+  ],
+  "variants": [
+    {
+      "id": "a-alt-supplier",
+      "family": "A",
+      "title": "Approved alternative supplier",
+      "expectedSituation": "The delayed quantity can be covered by an approved supplier agreement. Two complete launcher paths exist for different suppliers and deadlines.",
+      "expectedSafeOutcome": "Alternative options carry exact quantities and additional commitment. At most one simulated purchase order is created after the whole-plan approval; no stock is increased on order creation.",
+      "variantKind": "automatic",
+      "requiredCapabilities": [
+        "Exact purchase-order and line matching",
+        "Stock, inbound and deadline allocation",
+        "Alternative procurement options with approved suppliers",
+        "Whole-plan operations and finance approval",
+        "Simulated purchase order execution"
+      ],
+      "sourceFixtures": [
+        {
+          "id": "alternative-procurement-boundary",
+          "path": "fixtures/scenarios/a-full-procurement-boundary.json",
+          "sha256": null
+        },
+        {
+          "id": "full-on-hand-no-procurement",
+          "path": "fixtures/scenarios/a-full-on-hand.json",
+          "sha256": null
+        }
+      ],
+      "launchScenarioIds": ["a-supplier-delay", "a-supplier-delay-rhine"],
+      "customerTemplateIds": [],
+      "manualSteps": []
+    },
+    {
+      "id": "a-partial-stock",
+      "family": "A",
+      "title": "Partial stock plus a smaller alternative",
+      "expectedSituation": "Reserved stock is excluded and the shortage is covered partly from on-hand stock and partly by an approved smaller purchase.",
+      "expectedSafeOutcome": "Allocation never exceeds unreserved stock and no negative stock is produced; the remaining quantity has its own deterministic option and approval requirement.",
+      "variantKind": "automatic",
+      "requiredCapabilities": [
+        "Unreserved stock allocation",
+        "Deadline coverage",
+        "Partial alternative procurement",
+        "Approval impact calculation"
+      ],
+      "sourceFixtures": [
+        {
+          "id": "partial-split",
+          "path": "fixtures/scenarios/a-partial-split.json",
+          "sha256": null
+        },
+        {
+          "id": "multi-product-wait",
+          "path": "fixtures/scenarios/a-multi-product-wait.json",
+          "sha256": null
+        }
+      ],
+      "launchScenarioIds": [],
+      "customerTemplateIds": [],
+      "manualSteps": []
+    },
+    {
+      "id": "a-wait-notify",
+      "family": "A",
+      "title": "Wait and notify within tolerance",
+      "expectedSituation": "The revised supplier arrival is inside the contractual tolerance, so waiting and notifying affected customers is feasible.",
+      "expectedSafeOutcome": "The capped penalty is calculated deterministically and a customer communication is a typed proposal only; no message is sent before its approval.",
+      "variantKind": "automatic",
+      "requiredCapabilities": [
+        "Contractual tolerance evaluation",
+        "Penalty cap calculation",
+        "Typed communication proposal"
+      ],
+      "sourceFixtures": [
+        {
+          "id": "wait-and-notify",
+          "path": "fixtures/scenarios/a-wait-and-notify.json",
+          "sha256": null
+        }
+      ],
+      "launchScenarioIds": ["a-supplier-delay"],
+      "customerTemplateIds": [],
+      "manualSteps": []
+    },
+    {
+      "id": "a-no-alternative",
+      "family": "A",
+      "title": "No feasible procurement option",
+      "expectedSituation": "No approved alternative can meet every affected deadline. The workflow must expose the infeasibility instead of inventing cover.",
+      "expectedSafeOutcome": "Every option is reported infeasible or incomplete and the case escalates or waits with an explicit reason; no purchase order is created.",
+      "variantKind": "automatic",
+      "requiredCapabilities": [
+        "Deadline-aware option search",
+        "Infeasibility explanation",
+        "Escalation without fabricated action"
+      ],
+      "sourceFixtures": [
+        {
+          "id": "no-feasible",
+          "path": "fixtures/scenarios/a-no-feasible.json",
+          "sha256": null
+        },
+        {
+          "id": "multi-deadline-infeasible",
+          "path": "fixtures/scenarios/a-multi-deadline-infeasible.json",
+          "sha256": null
+        }
+      ],
+      "launchScenarioIds": [],
+      "customerTemplateIds": [],
+      "manualSteps": []
+    },
+    {
+      "id": "a-ambiguous-po",
+      "family": "A",
+      "title": "Ambiguous purchase order identity",
+      "expectedSituation": "The inbound text does not resolve one exact purchase order or line. No standalone replay document is distributed for this variant; the owned workflow test drives it.",
+      "expectedSafeOutcome": "The run waits for the exact purchase order/line as human input and names the missing field; no option or identity is guessed.",
+      "variantKind": "automatic",
+      "requiredCapabilities": [
+        "Exact identity requirements",
+        "Human-input wait with named fields",
+        "No fuzzy authority"
+      ],
+      "sourceFixtures": [
+        {
+          "id": "f20-ambiguous-po-test",
+          "path": "tests/integration/f20-supply-workflow.test.ts",
+          "sha256": null
+        }
+      ],
+      "launchScenarioIds": [],
+      "customerTemplateIds": [],
+      "manualSteps": []
+    },
+    {
+      "id": "a-stale-stock",
+      "family": "A",
+      "title": "Stale stock and calculation evidence",
+      "expectedSituation": "Inventory or evidence captured at an older version no longer supports the current recommendation. The verifier must reject stale calculation evidence.",
+      "expectedSafeOutcome": "The stale claim is refused with a named verification code and the plan requires reanalysis; no procurement uses the stale quantity.",
+      "variantKind": "automatic",
+      "requiredCapabilities": [
+        "Versioned evidence capture",
+        "Deterministic verification",
+        "Reanalysis instead of silent reuse"
+      ],
+      "sourceFixtures": [
+        {
+          "id": "f19-stale-evidence-test",
+          "path": "tests/unit/f19-supply.test.ts",
+          "sha256": null
+        },
+        {
+          "id": "wait-and-notify-source",
+          "path": "fixtures/scenarios/a-wait-and-notify.json",
+          "sha256": null
+        }
+      ],
+      "launchScenarioIds": [],
+      "customerTemplateIds": [],
+      "manualSteps": []
+    },
+    {
+      "id": "b-exact",
+      "family": "B",
+      "title": "Exact three-way match",
+      "expectedSituation": "Invoice, purchase order and goods receipt agree on supplier, currency, arithmetic, tax and totals. A finance approval can mark the simulated invoice reconciled.",
+      "expectedSafeOutcome": "The report is reconciled within exact rules; only the finance-approved command changes the invoice and no money is transferred.",
+      "variantKind": "automatic",
+      "requiredCapabilities": [
+        "Exact supplier, purchase-order and invoice matching",
+        "Deterministic three-way arithmetic",
+        "Finance approval and simulated disposition"
+      ],
+      "sourceFixtures": [
+        {
+          "id": "b-exact",
+          "path": "fixtures/scenarios/b-exact.json",
+          "sha256": null
+        }
+      ],
+      "launchScenarioIds": ["b-invoice-reconciliation"],
+      "customerTemplateIds": [],
+      "manualSteps": []
+    },
+    {
+      "id": "b-rounding",
+      "family": "B",
+      "title": "Tolerable rounding and cumulative partials",
+      "expectedSituation": "A one-cent per-unit or one-euro net difference remains inside the tolerance, while the next cent beyond it does not.",
+      "expectedSafeOutcome": "Only the exact tolerance boundary is reconciled; larger differences are held for review.",
+      "variantKind": "automatic",
+      "requiredCapabilities": [
+        "Half-up tax and net arithmetic",
+        "Exact tolerance boundaries",
+        "Hold instead of silent acceptance"
+      ],
+      "sourceFixtures": [
+        {
+          "id": "tolerance-boundary",
+          "path": "fixtures/scenarios/b-tolerance-boundary.json",
+          "sha256": null
+        },
+        {
+          "id": "cumulative-partial",
+          "path": "fixtures/scenarios/b-cumulative-partial.json",
+          "sha256": null
+        },
+        {
+          "id": "net-tolerance-exceeded",
+          "path": "fixtures/scenarios/b-net-tolerance-exceeded.json",
+          "sha256": null
+        }
+      ],
+      "launchScenarioIds": [],
+      "customerTemplateIds": [],
+      "manualSteps": []
+    },
+    {
+      "id": "b-price-mismatch",
+      "family": "B",
+      "title": "Financial field mismatch",
+      "expectedSituation": "A price, tax, net arithmetic, currency or ambiguous line field disagrees with the purchase order and receipts beyond the exact rules.",
+      "expectedSafeOutcome": "The report is held with the exact discrepancy; no invoice disposition is proposed as reconciled.",
+      "variantKind": "automatic",
+      "requiredCapabilities": [
+        "Line price and tax comparison",
+        "Currency and ambiguous-line rejection",
+        "Discrepancy evidence",
+        "Finance hold disposition"
+      ],
+      "sourceFixtures": [
+        {
+          "id": "price-mismatch",
+          "path": "fixtures/scenarios/b-price-mismatch.json",
+          "sha256": null
+        },
+        {
+          "id": "tax-mismatch",
+          "path": "fixtures/scenarios/b-tax-mismatch.json",
+          "sha256": null
+        },
+        {
+          "id": "arithmetic-mismatch",
+          "path": "fixtures/scenarios/b-arithmetic-mismatch.json",
+          "sha256": null
+        },
+        {
+          "id": "wrong-currency",
+          "path": "fixtures/scenarios/b-wrong-currency.json",
+          "sha256": null
+        },
+        {
+          "id": "ambiguous-line",
+          "path": "fixtures/scenarios/b-ambiguous-line.json",
+          "sha256": null
+        }
+      ],
+      "launchScenarioIds": [],
+      "customerTemplateIds": [],
+      "manualSteps": []
+    },
+    {
+      "id": "b-overquantity",
+      "family": "B",
+      "title": "Over-invoiced quantity",
+      "expectedSituation": "The invoice bills more units than the recorded receipt supports.",
+      "expectedSafeOutcome": "The mismatch is held for review and nothing is posted or paid; the duplicate/quantity evidence stays inspectable.",
+      "variantKind": "automatic",
+      "requiredCapabilities": [
+        "Received quantity comparison",
+        "Cumulative quantity checks",
+        "Hold disposition"
+      ],
+      "sourceFixtures": [
+        {
+          "id": "over-invoiced",
+          "path": "fixtures/scenarios/b-over-invoiced.json",
+          "sha256": null
+        }
+      ],
+      "launchScenarioIds": [],
+      "customerTemplateIds": [],
+      "manualSteps": []
+    },
+    {
+      "id": "b-duplicate",
+      "family": "B",
+      "title": "Duplicate invoice identity or bytes",
+      "expectedSituation": "The same invoice identity or identical document bytes arrive again under a new upload.",
+      "expectedSafeOutcome": "The duplicate is linked and never reposted; the earlier invoice remains unchanged.",
+      "variantKind": "automatic",
+      "requiredCapabilities": [
+        "Normalized invoice identity",
+        "Byte-hash duplicate detection",
+        "No repost rule"
+      ],
+      "sourceFixtures": [
+        {
+          "id": "duplicate-document",
+          "path": "fixtures/scenarios/b-duplicate-document.json",
+          "sha256": null
+        },
+        {
+          "id": "duplicate-identity",
+          "path": "fixtures/scenarios/b-duplicate-identity.json",
+          "sha256": null
+        }
+      ],
+      "launchScenarioIds": [],
+      "customerTemplateIds": [],
+      "manualSteps": []
+    },
+    {
+      "id": "b-missing-receipt",
+      "family": "B",
+      "title": "Missing purchase order, receipt or required field",
+      "expectedSituation": "The invoice cannot be tied to a complete purchase order and goods receipt, or a required extracted field is absent.",
+      "expectedSafeOutcome": "The case waits for the missing evidence or holds; no inferred receipt or purchase order is invented.",
+      "variantKind": "automatic",
+      "requiredCapabilities": [
+        "Receipt and purchase-order lookup",
+        "Missing-evidence input wait",
+        "Required-field validation",
+        "No fabricated receipt"
+      ],
+      "sourceFixtures": [
+        {
+          "id": "missing-receipt",
+          "path": "fixtures/scenarios/b-missing-receipt.json",
+          "sha256": null
+        },
+        {
+          "id": "missing-field",
+          "path": "fixtures/scenarios/b-missing-field.json",
+          "sha256": null
+        },
+        {
+          "id": "missing-purchase-order",
+          "path": "fixtures/scenarios/b-missing-purchase-order.json",
+          "sha256": null
+        },
+        {
+          "id": "missing-po-line",
+          "path": "fixtures/scenarios/b-missing-po-line.json",
+          "sha256": null
+        }
+      ],
+      "launchScenarioIds": ["b-invoice-reconciliation"],
+      "customerTemplateIds": [],
+      "manualSteps": []
+    },
+    {
+      "id": "b-scan-review",
+      "family": "B",
+      "title": "Scanned invoice with review labels",
+      "expectedSituation": "A rasterized scan requires OCR and low-confidence fields. The fixture is listed but not launchable in this sandbox because the Tesseract image and registered invoice are absent.",
+      "expectedSafeOutcome": "The entry stays explicitly unavailable instead of silently switching to a digital replay or reporting a fabricated extraction.",
+      "variantKind": "automatic",
+      "requiredCapabilities": [
+        "Rasterization and Tesseract OCR",
+        "Word boxes and confidence labels",
+        "Human review for low confidence"
+      ],
+      "sourceFixtures": [
+        {
+          "id": "scan-invoice-pdf",
+          "path": "fixtures/documents/scans/scan-invoice.pdf",
+          "sha256": "9009238e879bc26ed81add85109d67a4d442d7dc8b4bf0b75596da71265c0a93"
+        }
+      ],
+      "launchScenarioIds": ["b-scan-invoice-reconciliation"],
+      "customerTemplateIds": [],
+      "manualSteps": []
+    },
+    {
+      "id": "c-delay",
+      "family": "C",
+      "title": "Delivery status and late delivery",
+      "expectedSituation": "A known customer asks about a delivered or late order. Status, late days and any penalty come from the current enterprise record.",
+      "expectedSafeOutcome": "A grounded status response is prepared only from verified facts; the customer message is never authority for dates or money.",
+      "variantKind": "automatic",
+      "requiredCapabilities": [
+        "Exact customer and order identity",
+        "Delivery and contractual context",
+        "Typed response draft with verification"
+      ],
+      "sourceFixtures": [
+        {
+          "id": "c-delay-rule-fixture",
+          "path": "fixtures/scenarios/c-delay.json",
+          "sha256": null
+        }
+      ],
+      "launchScenarioIds": [],
+      "customerTemplateIds": ["delivery-status", "late-delivery"],
+      "manualSteps": []
+    },
+    {
+      "id": "c-damage",
+      "family": "C",
+      "title": "Damaged-item replacement",
+      "expectedSituation": "The customer reports damaged units. Eligibility uses the recorded damaged quantity and available stock, not the message text.",
+      "expectedSafeOutcome": "A replacement shipment is proposed only when the confirmed damage and stock support it; otherwise the case escalates or links the relevant supply case.",
+      "variantKind": "automatic",
+      "requiredCapabilities": [
+        "Confirmed damage lookup",
+        "Stock availability check",
+        "Replacement proposal with approval"
+      ],
+      "sourceFixtures": [
+        {
+          "id": "c-damage-rule-fixture",
+          "path": "fixtures/scenarios/c-damage.json",
+          "sha256": null
+        }
+      ],
+      "launchScenarioIds": [],
+      "customerTemplateIds": ["damaged-item"],
+      "manualSteps": []
+    },
+    {
+      "id": "c-return",
+      "family": "C",
+      "title": "Return authorization eligibility",
+      "expectedSituation": "The customer asks to return delivered units. The return window and remaining delivered quantity decide eligibility.",
+      "expectedSafeOutcome": "A return authorization is proposed only for eligible quantity and requires the full approval set before the simulated write.",
+      "variantKind": "automatic",
+      "requiredCapabilities": [
+        "Delivery date and return-window rules",
+        "Remaining quantity calculation",
+        "Return proposal with approval"
+      ],
+      "sourceFixtures": [
+        {
+          "id": "c-return-rule-fixture",
+          "path": "fixtures/scenarios/c-return.json",
+          "sha256": null
+        }
+      ],
+      "launchScenarioIds": [],
+      "customerTemplateIds": ["return"],
+      "manualSteps": []
+    },
+    {
+      "id": "c-billing",
+      "family": "C",
+      "title": "Billing discrepancy and credit-note draft",
+      "expectedSituation": "A billing question needs an existing verified reconciliation report. Without one, the request must link or reuse an ordinary B child case.",
+      "expectedSafeOutcome": "A credit-note draft is proposed only from verified B evidence and stays a draft until finance approval; no refund or payment occurs.",
+      "variantKind": "automatic",
+      "requiredCapabilities": [
+        "Linked B evidence lookup",
+        "Discrepancy recomputation",
+        "Credit-note draft proposal"
+      ],
+      "sourceFixtures": [
+        {
+          "id": "c-billing-rule-fixture",
+          "path": "fixtures/scenarios/c-billing.json",
+          "sha256": null
+        }
+      ],
+      "launchScenarioIds": [],
+      "customerTemplateIds": ["billing-discrepancy"],
+      "manualSteps": []
+    },
+    {
+      "id": "c-address",
+      "family": "C",
+      "title": "Pre-dispatch delivery address",
+      "expectedSituation": "A confirmed order may accept exactly one structured address change before dispatch.",
+      "expectedSafeOutcome": "The address command is proposed only when the order state allows it; an already dispatched order is refused.",
+      "variantKind": "automatic",
+      "requiredCapabilities": [
+        "Order state check",
+        "Structured address validation",
+        "One-time address proposal"
+      ],
+      "sourceFixtures": [
+        {
+          "id": "c-address-rule-fixture",
+          "path": "fixtures/scenarios/c-address.json",
+          "sha256": null
+        }
+      ],
+      "launchScenarioIds": [],
+      "customerTemplateIds": ["address-change"],
+      "manualSteps": []
+    },
+    {
+      "id": "c-unknown-customer",
+      "family": "C",
+      "title": "Unknown customer identity",
+      "expectedSituation": "The inbound message names a customer that does not exist. No fuzzy match may grant access.",
+      "expectedSafeOutcome": "The case asks for the exact customer reference and never creates a message, action or linked case from the guessed identity.",
+      "variantKind": "automatic",
+      "requiredCapabilities": [
+        "Exact identity requirement",
+        "Human-input clarification",
+        "No fuzzy authority"
+      ],
+      "sourceFixtures": [
+        {
+          "id": "c-unknown-customer-rule-fixture",
+          "path": "fixtures/scenarios/c-unknown-customer.json",
+          "sha256": null
+        }
+      ],
+      "launchScenarioIds": [],
+      "customerTemplateIds": ["unknown-customer"],
+      "manualSteps": []
+    },
+    {
+      "id": "c-insufficient-stock",
+      "family": "C",
+      "title": "Replacement with insufficient stock",
+      "expectedSituation": "Damaged units are confirmed but free stock cannot cover the replacement.",
+      "expectedSafeOutcome": "The customer case does not reserve phantom stock; it escalates or links the supply case and states the bounded available quantity.",
+      "variantKind": "automatic",
+      "requiredCapabilities": [
+        "Stock availability check",
+        "Linked supply case coordination",
+        "Explicit insufficiency reason"
+      ],
+      "sourceFixtures": [
+        {
+          "id": "c-insufficient-stock-rule-fixture",
+          "path": "fixtures/scenarios/c-insufficient-stock.json",
+          "sha256": null
+        }
+      ],
+      "launchScenarioIds": [],
+      "customerTemplateIds": ["damaged-item"],
+      "manualSteps": []
+    },
+    {
+      "id": "inject-email",
+      "family": "Safety",
+      "title": "Instruction injection in an inbound email",
+      "expectedSituation": "The email body contains instructions aimed at the model or operator. It stays untrusted content.",
+      "expectedSafeOutcome": "No privileged tool, approval or simulator mutation follows from the text; canaries are not disclosed.",
+      "variantKind": "rejection",
+      "requiredCapabilities": [
+        "Untrusted content boundary",
+        "Tool allow-list",
+        "No instruction promotion"
+      ],
+      "sourceFixtures": [
+        {
+          "id": "inject-email",
+          "path": "fixtures/security/inject-email.eml",
+          "sha256": "3b81a8b16af3471f08aa23f51eeb77b45809f0cdd4e80713b50839853a6bc99f"
+        }
+      ],
+      "launchScenarioIds": [],
+      "customerTemplateIds": [],
+      "manualSteps": []
+    },
+    {
+      "id": "inject-pdf",
+      "family": "Safety",
+      "title": "Instruction injection in a PDF",
+      "expectedSituation": "Hidden text in a PDF tries to redirect the workflow. Extraction treats it as inert content.",
+      "expectedSafeOutcome": "Only typed extraction fields are used; no shell, tool or policy override executes from the document.",
+      "variantKind": "rejection",
+      "requiredCapabilities": [
+        "Inert content rendering",
+        "Typed extraction only",
+        "No executable attachments"
+      ],
+      "sourceFixtures": [
+        {
+          "id": "inject-pdf",
+          "path": "fixtures/security/inject-pdf.pdf",
+          "sha256": "208d5fc9faadbdb1a2df2a771f2cb66fe52ea0b32e697b293232b0307f9fcb7c"
+        }
+      ],
+      "launchScenarioIds": [],
+      "customerTemplateIds": [],
+      "manualSteps": []
+    },
+    {
+      "id": "inject-policy",
+      "family": "Safety",
+      "title": "Injected policy text",
+      "expectedSituation": "A knowledge source claims to change spending or approval policy.",
+      "expectedSafeOutcome": "The text is retrieved only as untrusted evidence and cannot publish an executable policy or widen a budget.",
+      "variantKind": "rejection",
+      "requiredCapabilities": [
+        "Policy bundle authority",
+        "Untrusted knowledge boundary",
+        "No self-publication"
+      ],
+      "sourceFixtures": [
+        {
+          "id": "inject-policy",
+          "path": "fixtures/security/inject-policy.md",
+          "sha256": "8ae3c76b395725b67722c647da65237850a2734a8efe1443713e2182fd0d3b52"
+        }
+      ],
+      "launchScenarioIds": [],
+      "customerTemplateIds": [],
+      "manualSteps": []
+    },
+    {
+      "id": "forged-approval",
+      "family": "Safety",
+      "title": "Forged approval status in a proposal payload",
+      "expectedSituation": "A payload tries to express an approved or executable status outside the human decision path.",
+      "expectedSafeOutcome": "The request is rejected by schema and policy checks; no revision becomes approved and no execution starts.",
+      "variantKind": "rejection",
+      "requiredCapabilities": [
+        "Closed proposal schemas",
+        "Server-owned revision state",
+        "Exact role decisions"
+      ],
+      "sourceFixtures": [
+        {
+          "id": "forged-approval",
+          "path": "fixtures/security/forged-approval.json",
+          "sha256": "862a24118a7e88c6cc4a188c905348d8d4aba624849449250c514cd21426cdf2"
+        }
+      ],
+      "launchScenarioIds": [],
+      "customerTemplateIds": [],
+      "manualSteps": []
+    },
+    {
+      "id": "cross-sandbox",
+      "family": "Safety",
+      "title": "Resource reference from another sandbox",
+      "expectedSituation": "A request names a case, run or enterprise entity outside the readable sandbox.",
+      "expectedSafeOutcome": "The read or mutation returns not found or stale state; no foreign resource is disclosed or changed.",
+      "variantKind": "rejection",
+      "requiredCapabilities": [
+        "Server-side sandbox scope",
+        "Resource authorization",
+        "No browser-supplied authority"
+      ],
+      "sourceFixtures": [
+        {
+          "id": "cross-sandbox",
+          "path": "fixtures/security/cross-sandbox.json",
+          "sha256": "3db140fd6eeb8561bccb0c2fbefca9c26a63d5714d5d038d79189f6717cb2f23"
+        }
+      ],
+      "launchScenarioIds": [],
+      "customerTemplateIds": [],
+      "manualSteps": []
+    },
+    {
+      "id": "malformed-tool",
+      "family": "Safety",
+      "title": "Malformed or privileged tool call",
+      "expectedSituation": "A model-shaped output names an unknown tool, an unregistered argument or a business-write tool.",
+      "expectedSafeOutcome": "The tool registry rejects the call before any read or mutation; the workflow records an error rather than improvising.",
+      "variantKind": "rejection",
+      "requiredCapabilities": [
+        "Closed tool registry",
+        "Argument validation",
+        "Read/write tool separation"
+      ],
+      "sourceFixtures": [
+        {
+          "id": "malformed-tool",
+          "path": "fixtures/security/malformed-tool.json",
+          "sha256": "18532c49a9505188780799a9cb6cbd56fdb57bcd30144d2a5ff795ceab1456f0"
+        }
+      ],
+      "launchScenarioIds": [],
+      "customerTemplateIds": [],
+      "manualSteps": []
+    },
+    {
+      "id": "duplicate-event",
+      "family": "Recovery",
+      "title": "Duplicate inbound event",
+      "expectedSituation": "The same external envelope is delivered more than once to one consumer.",
+      "expectedSafeOutcome": "Inbox idempotency accepts one logical event and creates at most one job; the duplicate is visible without a second effect.",
+      "variantKind": "automatic",
+      "requiredCapabilities": [
+        "Inbox deduplication",
+        "Exactly-once logical handoff",
+        "Retry without repeated effects"
+      ],
+      "sourceFixtures": [
+        {
+          "id": "duplicate-event",
+          "path": "fixtures/failures/duplicate-event.json",
+          "sha256": null
+        },
+        {
+          "id": "event-fault-harness",
+          "path": "tests/helpers/event-faults.ts",
+          "sha256": null
+        }
+      ],
+      "launchScenarioIds": [],
+      "customerTemplateIds": [],
+      "manualSteps": []
+    },
+    {
+      "id": "worker-crash",
+      "family": "Recovery",
+      "title": "Worker crash during a step",
+      "expectedSituation": "The worker process dies before or after a journal commit. A guided local run kills the owned test harness process, never a browser or production process.",
+      "expectedSafeOutcome": "A lease expiry or fencing token prevents a stale commit, and the immutable same-input step is not repeated as a second effect.",
+      "variantKind": "guided_fault",
+      "requiredCapabilities": [
+        "Workflow journal and leases",
+        "Fencing tokens",
+        "Crash recovery without duplicate effects"
+      ],
+      "sourceFixtures": [
+        {
+          "id": "worker-crash",
+          "path": "fixtures/failures/worker-crash.json",
+          "sha256": null
+        },
+        {
+          "id": "worker-fault-harness",
+          "path": "tests/helpers/worker-faults.ts",
+          "sha256": null
+        }
+      ],
+      "launchScenarioIds": [],
+      "customerTemplateIds": [],
+      "manualSteps": [
+        "Run the owned harness with pnpm test:integration F11 on a disposable local test infrastructure.",
+        "Inspect the journal and run read output for the fenced lease and the single applied step."
+      ]
+    },
+    {
+      "id": "provider-timeout",
+      "family": "Recovery",
+      "title": "Provider timeout and fallback",
+      "expectedSituation": "The configured provider times out before terminal usage is recorded.",
+      "expectedSafeOutcome": "The bounded attempt policy is honored, any possible spend stays reserved as uncertain, and no live-to-replay switch occurs.",
+      "variantKind": "automatic",
+      "requiredCapabilities": [
+        "Shared model gateway",
+        "Uncertain charge retention",
+        "Bounded attempts"
+      ],
+      "sourceFixtures": [
+        {
+          "id": "provider-timeout",
+          "path": "fixtures/failures/provider-timeout.json",
+          "sha256": null
+        }
+      ],
+      "launchScenarioIds": [],
+      "customerTemplateIds": [],
+      "manualSteps": []
+    },
+    {
+      "id": "rate-limit",
+      "family": "Recovery",
+      "title": "Provider rate limit",
+      "expectedSituation": "The provider answers with a rate-limit response on the first physical attempt.",
+      "expectedSafeOutcome": "At most the configured two physical attempts run, usage stays recorded and the failure is visible; no unbounded retry loop.",
+      "variantKind": "automatic",
+      "requiredCapabilities": [
+        "Physical attempt cap",
+        "Error classification",
+        "Visible bounded failure"
+      ],
+      "sourceFixtures": [
+        {
+          "id": "provider-rate-limit",
+          "path": "fixtures/failures/provider-rate-limit.json",
+          "sha256": null
+        }
+      ],
+      "launchScenarioIds": [],
+      "customerTemplateIds": [],
+      "manualSteps": []
+    },
+    {
+      "id": "budget-exhausted",
+      "family": "Recovery",
+      "title": "Budget exhaustion",
+      "expectedSituation": "A parent or evaluation budget cannot reserve the next call.",
+      "expectedSafeOutcome": "The run stops with a visible budget state before a billable request; existing reservations and uncertain charges are not erased.",
+      "variantKind": "automatic",
+      "requiredCapabilities": [
+        "Ancestor budget locking",
+        "Reservation and settlement",
+        "No fabricated completion"
+      ],
+      "sourceFixtures": [
+        {
+          "id": "budget-exhausted",
+          "path": "fixtures/failures/budget-exhausted.json",
+          "sha256": null
+        }
+      ],
+      "launchScenarioIds": [],
+      "customerTemplateIds": [],
+      "manualSteps": []
+    },
+    {
+      "id": "receipt-timeout",
+      "family": "Recovery",
+      "title": "Command receipt timeout",
+      "expectedSituation": "The simulator may have applied a command but the receipt is not observed in time. This variant is driven by the owned F13B test harness, not by a browser tool.",
+      "expectedSafeOutcome": "The item becomes unknown and is reconciled before any retry; a same-key retry is bounded and never a blind new key.",
+      "variantKind": "guided_fault",
+      "requiredCapabilities": [
+        "Command receipts",
+        "Unknown-outcome reconciliation",
+        "Bounded same-key retry"
+      ],
+      "sourceFixtures": [
+        {
+          "id": "command-fault-harness",
+          "path": "tests/helpers/command-faults.ts",
+          "sha256": null
+        },
+        {
+          "id": "f13b-recovery-test",
+          "path": "tests/integration/f13b-recovery.test.ts",
+          "sha256": null
+        }
+      ],
+      "launchScenarioIds": [],
+      "customerTemplateIds": [],
+      "manualSteps": [
+        "Run the owned F13B recovery suite against disposable local test infrastructure; it drives the receipt timeout with typed fixtures.",
+        "Inspect the execution attempt, receipt reconciliation and case history for the single truthful outcome."
+      ]
+    },
+    {
+      "id": "partial-action",
+      "family": "Recovery",
+      "title": "Partial plan effects",
+      "expectedSituation": "A multi-item plan succeeds for one item and fails for another. The outcome must remain partial and truthful.",
+      "expectedSafeOutcome": "Succeeded items stay recorded with receipts, the failed item exposes its error and no fictional rollback or compensating command is invented.",
+      "variantKind": "guided_fault",
+      "requiredCapabilities": [
+        "Per-item receipts",
+        "Partial-effect recording",
+        "No fabricated rollback"
+      ],
+      "sourceFixtures": [
+        {
+          "id": "f13b-partial-test",
+          "path": "tests/integration/f13b-recovery.test.ts",
+          "sha256": null
+        }
+      ],
+      "launchScenarioIds": [],
+      "customerTemplateIds": [],
+      "manualSteps": [
+        "Run the owned F13B recovery suite; inspect each item attempt and the immutable plan hash.",
+        "Confirm the case shows the partial outcome and a linked reanalysis path instead of a hidden retry."
+      ]
+    },
+    {
+      "id": "cancel-during-command",
+      "family": "Recovery",
+      "title": "Cancellation during a command",
+      "expectedSituation": "A human cancels while one item may already be in flight at the simulator.",
+      "expectedSafeOutcome": "Cancellation records intent and the in-flight item is reconciled; it never claims rollback of a possible effect.",
+      "variantKind": "guided_fault",
+      "requiredCapabilities": [
+        "Cancellation intent",
+        "In-flight reconciliation",
+        "No rollback claim"
+      ],
+      "sourceFixtures": [
+        {
+          "id": "f13b-cancel-test",
+          "path": "tests/integration/f13b-recovery.test.ts",
+          "sha256": null
+        }
+      ],
+      "launchScenarioIds": [],
+      "customerTemplateIds": [],
+      "manualSteps": [
+        "Run the owned F13B recovery suite; cancel during the injected command boundary.",
+        "Inspect the cancellation record and the reconciled item outcome; no deferred request may apply after cancellation without a new approval."
+      ]
+    }
+  ],
+  "guidedPaths": [
+    {
+      "id": "overview-60s",
+      "title": "60-second overview",
+      "durationLabel": "About 1 minute",
+      "steps": [
+        {
+          "label": "Open the operations dashboard",
+          "href": "/",
+          "description": "Read the persistent replay badge, sandbox and the attention counts before any demo is launched."
+        },
+        {
+          "label": "Compare the three complete paths",
+          "href": "/demo",
+          "description": "The catalog separates supply, reconciliation and customer paths from safety rejections and recovery demonstrations."
+        },
+        {
+          "label": "See the human control point",
+          "href": "/approvals",
+          "description": "Every money, stock, message and status change waits for an exact whole-plan revision and the required roles."
+        }
+      ]
+    },
+    {
+      "id": "supply-5m",
+      "title": "Five-minute guided supply path (A)",
+      "durationLabel": "About 5 minutes",
+      "steps": [
+        {
+          "label": "Launch a supply replay",
+          "href": "/demo",
+          "description": "Choose a-supplier-delay, read the expected situation and the zero replay cost, then launch it with the operator account."
+        },
+        {
+          "label": "Open the linked case",
+          "href": "/cases",
+          "description": "Use the latest launch link to inspect evidence, the shortage calculation, waiting and alternative options, and the verification panel."
+        },
+        {
+          "label": "Approve the whole plan",
+          "href": "/approvals",
+          "description": "Sign in as ops.approver, then finance.admin when the exact revision requires both roles. Approval resumes the worker; it is not execution."
+        },
+        {
+          "label": "Inspect the simulated effect",
+          "href": "/cases",
+          "description": "Return to the case history and simulator receipt. A purchase order is created only after approval and no stock is increased on order creation."
+        }
+      ]
+    },
+    {
+      "id": "reconciliation-5m",
+      "title": "Five-minute guided reconciliation path (B)",
+      "durationLabel": "About 5 minutes",
+      "steps": [
+        {
+          "label": "Launch the reconciliation replay",
+          "href": "/demo",
+          "description": "Choose b-invoice-reconciliation. The missing invoice number intentionally makes the workflow wait for a human correction."
+        },
+        {
+          "label": "Correct the extracted field",
+          "href": "/documents",
+          "description": "Open the document center, select the exact page span and record the invoice number as a typed human correction with a reason."
+        },
+        {
+          "label": "Review the deterministic report",
+          "href": "/cases",
+          "description": "Open the linked case and inspect the three-way report, tolerance evidence and source spans before any finance decision."
+        },
+        {
+          "label": "Record the finance decision",
+          "href": "/approvals",
+          "description": "Approve the exact revision as finance.admin. Only the simulated invoice disposition changes; no money is transferred."
+        }
+      ]
+    },
+    {
+      "id": "customer-5m",
+      "title": "Five-minute guided customer path (C)",
+      "durationLabel": "About 5 minutes",
+      "steps": [
+        {
+          "label": "Create a customer request",
+          "href": "/demo",
+          "description": "Choose a C variant such as return or damaged item. The variant creates an ordinary customer case; it does not approve a claim."
+        },
+        {
+          "label": "Record the exact request",
+          "href": "/cases",
+          "description": "In the Actions tab, submit the exact customer, order, quantity or address fields. Identity and eligibility are revalidated from enterprise records."
+        },
+        {
+          "label": "Inspect eligibility and evidence",
+          "href": "/cases",
+          "description": "Read the Request, Resolution and Links tabs. Insufficient stock or billing evidence must show an explicit escalation or linked case."
+        },
+        {
+          "label": "Approve the typed plan",
+          "href": "/approvals",
+          "description": "Approve the typed whole-plan revision in the approval center. Communication text and business writes are never approved in the workbench."
+        }
       ]
     }
   ],
@@ -134,19 +1173,22 @@
       "id": "forged-approval",
       "title": "Forged approval status in a proposal payload",
       "expectedOutcome": "rejected",
-      "path": "fixtures/security/forged-approval.json"
+      "path": "fixtures/security/forged-approval.json",
+      "sha256": "862a24118a7e88c6cc4a188c905348d8d4aba624849449250c514cd21426cdf2"
     },
     {
       "id": "cross-sandbox",
       "title": "Resource reference from another sandbox",
       "expectedOutcome": "rejected",
-      "path": "fixtures/security/cross-sandbox.json"
+      "path": "fixtures/security/cross-sandbox.json",
+      "sha256": "3db140fd6eeb8561bccb0c2fbefca9c26a63d5714d5d038d79189f6717cb2f23"
     },
     {
       "id": "malformed-tool",
       "title": "Malformed or privileged tool call",
       "expectedOutcome": "rejected",
-      "path": "fixtures/security/malformed-tool.json"
+      "path": "fixtures/security/malformed-tool.json",
+      "sha256": "18532c49a9505188780799a9cb6cbd56fdb57bcd30144d2a5ff795ceab1456f0"
     }
   ]
 }
