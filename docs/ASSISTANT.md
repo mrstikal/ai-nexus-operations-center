@@ -49,6 +49,24 @@ no second runtime.
 heartbeats are not persisted. `POST /api/v1/assistant/runs/:runId/cancel` changes a queued/running run
 to `cancelled`; a terminal run returns a conflict. Provisional text never executes anything.
 
+## Browser panel (F47)
+
+Operators can open a non-modal assistant side panel from the case workbench. It binds the
+conversation to the case in browser session storage (a non-secret identifier), loads persisted
+messages and subscribes to the persisted SSE of the latest run. The panel shows provisional text
+separately from the final answer, a reconnect state during proxy interruptions, an explicit cancel
+control, replay/zero-spend or live cost basis, and citations that open the persisted evidence in the
+case workbench.
+
+Contextual cards are restricted to the closed `UiDescriptor` catalog: a clarification form, an
+alternatives table, a discrepancy list, an evidence list and an informational approval summary. The
+clarification form posts to the normal `POST /api/v1/cases/:caseId/input` endpoint, so the server
+validates the registered fields and records the human-input revision. The approval summary only links
+to the real approval center; no descriptor can approve, reject or execute. Model answer text is
+escaped and never becomes HTML, an image or a link; only server-validated citation routes are
+navigable. See [ADR 009](adr/009-closed-ui-descriptors.md) for the AG-UI/A2UI evaluation and the
+chosen catalog design.
+
 ## Authority and privacy
 
 - The question, tool results and retrieved text are untrusted data. The trusted prompt comes from the

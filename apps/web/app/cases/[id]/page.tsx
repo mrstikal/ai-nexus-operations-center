@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import { UuidSchema } from '@nexus/contracts';
 import { Feedback, StatusBadge } from '@nexus/ui';
 import { RuntimeShell } from '../../../src/features/runtime/runtime-shell';
 import { readSessionState } from '../../../src/lib/session';
@@ -13,7 +14,10 @@ export default async function CaseDetailPage({
   searchParams,
 }: {
   readonly params: Promise<{ readonly id: string }>;
-  readonly searchParams: Promise<{ readonly customerTemplate?: string | string[] }>;
+  readonly searchParams: Promise<{
+    readonly customerTemplate?: string | string[];
+    readonly evidence?: string | string[];
+  }>;
 }) {
   const state = await readSessionState();
   const { id } = await params;
@@ -21,6 +25,10 @@ export default async function CaseDetailPage({
   const customerTemplateId =
     typeof query.customerTemplate === 'string' && query.customerTemplate.length <= 80
       ? query.customerTemplate
+      : null;
+  const evidenceId =
+    typeof query.evidence === 'string' && UuidSchema.safeParse(query.evidence).success
+      ? query.evidence
       : null;
 
   if (state.kind === 'anonymous') {
@@ -82,6 +90,7 @@ export default async function CaseDetailPage({
         canOperate={canOperate}
         canReviewMemory={canReviewMemory}
         customerTemplateId={customerTemplateId}
+        initialEvidenceId={evidenceId}
       />
     </RuntimeShell>
   );

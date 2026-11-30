@@ -35,6 +35,7 @@ import { Overview } from './overview';
 import { RunTrace, type ModelCostSummary } from './run-trace';
 import { VerificationPanel } from './verification-panel';
 import { NoActionControl, ProposalEditor } from '../actions/proposal-editor';
+import { AssistantPanel } from '../assistant/panel';
 import { CustomerContext } from '../customer/customer-context';
 import { LinkedCases } from '../customer/linked-cases';
 import { customerModelFrom, isCustomerArtifactEvidence } from '../customer/model';
@@ -175,6 +176,7 @@ export interface CaseWorkbenchProps {
   readonly canOperate: boolean;
   readonly canReviewMemory?: boolean;
   readonly customerTemplateId?: string | null;
+  readonly initialEvidenceId?: string | null;
 }
 
 export function CaseWorkbench({
@@ -182,12 +184,13 @@ export function CaseWorkbench({
   canOperate,
   canReviewMemory = false,
   customerTemplateId = null,
+  initialEvidenceId = null,
 }: CaseWorkbenchProps) {
   const [data, setData] = useState<LoadedData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tap>('overview');
-  const [selectedEvidence, setSelectedEvidence] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tap>(initialEvidenceId === null ? 'overview' : 'evidence');
+  const [selectedEvidence, setSelectedEvidence] = useState<string | null>(initialEvidenceId);
   const [events, setEvents] = useState<RunEvent[]>([]);
   const [connection, setConnection] = useState<'connecting' | 'live' | 'polling' | 'closed' | 'error'>('connecting');
   const [cancelling, setCancelling] = useState(false);
@@ -199,9 +202,16 @@ export function CaseWorkbench({
   const lastEventId = useRef(0);
   const sourceRef = useRef<EventSource | null>(null);
   const pollTimer = useRef<number | null>(null);
+  const dataRef = useRef<LoadedData | null>(null);
 
-  const mergeEvents = useCallback((incoming: readonly RunEvent[]) => {
-    const byId = new Map(eventsRef.current.map((event) => [event.id, event]));
+  useEffect(() => {
+    if (initialEvidenceId !== null) {
+      setTab('evidence');
+      setSelectedEvidence(initialEvidenceId);
+    }
+  }, [initialEvidenceId]);
+
+  const mergeEvents = useCallback((incoming: readonly RunEvent[]) => {    const byId = new Map(eventsRef.current.map((event) => [event.id, event]));
     for (const event of incoming) {
       byId.set(event.id, event);
     }
@@ -212,7 +222,9 @@ export function CaseWorkbench({
   }, []);
 
   const load = useCallback(async (signal: AbortSignal) => {
-    setLoading(true);
+    if (dataRef.current === null) {
+      setLoading(true);
+    }
     setError(null);
     try {
       const [caseResponse, proposalResponse, historyResponse, documentResponse, runResponse, verificationResponse, caseEvidenceResponse] =
@@ -291,7 +303,7 @@ export function CaseWorkbench({
           ]
         : [];
       const verificationEvidence = await fetchEvidence(verificationEvidenceIds);
-      setData({
+      const loaded: LoadedData = {
         caseDetail: caseParsed.data,
         proposals,
         history: historyParsed?.success ? historyParsed.data.items : [],
@@ -303,7 +315,9 @@ export function CaseWorkbench({
         run: runParsed?.success ? runParsed.data : null,
         verification,
         verificationEvidence,
-      });
+      };
+      dataRef.current = loaded;
+      setData(loaded);
     } catch (caught) {
       if (!signal.aborted) {
         setError(
@@ -765,6 +779,18 @@ export function CaseWorkbench({
         <div className="nexus-inline-status">
           <StatusBadge tone={caseTone(data.caseDetail.status)}>{data.caseDetail.status}</StatusBadge>
           {!canOperate ? <StatusBadge tone="neutral">Viewer read-only</StatusBadge> : null}
+          {canOperate ? (
+            <AssistantPanel
+              calculation={calculation}
+              canOperate={canOperate}
+              caseId={caseId}
+              caseTitle={data.caseDetail.title}
+              onClarificationSubmitted={refreshAfterAction}
+              proposal={latest}
+              reconciliation={reconciliation?.report ?? null}
+              run={data.run}
+            />
+          ) : null}
         </div>
       </div>
       <Tabs

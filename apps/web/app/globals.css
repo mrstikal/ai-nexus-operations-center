@@ -1393,3 +1393,110 @@ details > summary {
     transition: none !important;
   }
 }
+
+/* F47 assistant side panel and closed descriptor catalog. */
+.nexus-assistant__control {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nexus-assistant {
+  background: var(--nexus-panel);
+  border-left: 1px solid var(--nexus-line);
+  bottom: 0;
+  box-shadow: -18px 0 40px rgba(14, 28, 48, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 100vw;
+  overflow-y: auto;
+  padding: 20px;
+  position: fixed;
+  right: 0;
+  top: 0;
+  width: min(460px, 100vw);
+  z-index: 60;
+}
+
+.nexus-assistant__conversation {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.nexus-assistant__messages {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.nexus-assistant__message {
+  border: 1px solid var(--nexus-line);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.nexus-assistant__message--user {
+  background: var(--nexus-panel-soft);
+}
+
+.nexus-assistant__message--assistant {
+  background: #f7faff;
+}
+
+.nexus-assistant__text {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.nexus-assistant__provisional {
+  background: var(--nexus-panel-soft);
+  border: 1px dashed var(--nexus-line);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.nexus-assistant__run {
+  border-top: 1px solid var(--nexus-line);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+}
+
+.nexus-assistant__ask {
+  border-top: 1px solid var(--nexus-line);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+}
+
+.nexus-assistant__suggestion {
+  background: var(--nexus-panel-soft);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.nexus-assistant__citations {
+  margin-top: 8px;
+}
+
+.nexus-assistant__citations a {
+  color: var(--nexus-accent);
+}
+
+.nexus-panel--informational {
+  border-left: 3px solid #b58500;
+}
+
+@media (max-width: 760px) {
+  .nexus-assistant {
+    width: 100vw;
+  }
+}

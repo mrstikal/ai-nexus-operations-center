@@ -4061,10 +4061,68 @@
         "F46"
       ],
       "checkpoint": false,
-      "unitTests": [],
+      "unitTests": [
+        "tests/unit/f47-descriptors.test.ts"
+      ],
       "integrationTests": [],
-      "e2eTests": [],
-      "artifacts": []
+      "e2eTests": [
+        "tests/e2e/f47-assistant.spec.ts"
+      ],
+      "artifacts": [
+        {
+          "path": "apps/web/src/features/assistant/panel.tsx",
+          "minBytes": 6000
+        },
+        {
+          "path": "apps/web/src/features/assistant/conversation.tsx",
+          "minBytes": 3000
+        },
+        {
+          "path": "apps/web/src/features/assistant/stream.tsx",
+          "minBytes": 3000
+        },
+        {
+          "path": "apps/web/src/features/assistant/citations.tsx",
+          "minBytes": 1000
+        },
+        {
+          "path": "packages/ui/src/descriptors/renderer.tsx",
+          "minBytes": 2000
+        },
+        {
+          "path": "packages/ui/src/descriptors/clarification.tsx",
+          "minBytes": 2000
+        },
+        {
+          "path": "packages/ui/src/descriptors/alternatives.tsx",
+          "minBytes": 1000
+        },
+        {
+          "path": "packages/ui/src/descriptors/discrepancies.tsx",
+          "minBytes": 1000
+        },
+        {
+          "path": "packages/ui/src/descriptors/evidence.tsx",
+          "minBytes": 1000
+        },
+        {
+          "path": "packages/ui/src/descriptors/approval-summary.tsx",
+          "minBytes": 2000
+        },
+        {
+          "path": "tests/unit/f47-descriptors.test.ts",
+          "minBytes": 2000
+        },
+        {
+          "path": "tests/e2e/f47-assistant.spec.ts",
+          "minBytes": 10000
+        },
+        {
+          "path": "docs/adr/009-closed-ui-descriptors.md",
+          "minBytes": 1500
+        }
+      ],
+      "requiresInfrastructure": true
     },
     {
       "id": "F48",

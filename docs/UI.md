@@ -158,6 +158,39 @@ hand-drawn.
   bundle/source map containing server secrets or server-only environment names, and on
   any session token in browser storage.
 
+## Assistant panel and closed descriptors (F47)
+
+The case workbench offers an **Assistant** control to operators. It opens a non-modal side panel that
+does not replace the workbench: tabs, proposals, approvals and the evidence view stay usable, and
+closing the panel returns focus to its toggle. At 360px the panel is full-width and keeps no
+page-level horizontal overflow.
+
+- The panel loads the persisted conversation and its latest run from the operator's session binding
+  (`sessionStorage`, case-scoped, non-secret). A queued/running run streams persisted SSE events with
+  `Last-Event-ID`; a proxy interruption is shown as **reconnecting** while the run keeps executing.
+  Cancellation is an explicit POST, never a disconnect.
+- Provisional text appears in a `Provisional draft · not final` region with `aria-live="off"`. Only the
+  final schema-validated answer renders in the final block, accompanied by a single polite
+  announcement. Replay runs are labelled **Replay · zero actual spend**; live cost is shown with its
+  basis.
+- Answers are escaped plain text. Markdown links, images and HTML from model text never become
+  elements. The only source links are validated citations that navigate to
+  `/cases/:caseId?evidence=:evidenceId`, which opens the case evidence panel.
+- Contextual cards come from the closed `UiDescriptor` catalog (see ADR 009): a clarification form,
+  alternatives table, discrepancy list, evidence list and informational approval summary. The
+  renderer re-validates every descriptor and rejects unknown kinds/fields, HTML labels, non-UUID
+  action targets and undeclared actions. The approval summary has no approve/reject callback; it links
+  to the real `/approvals` center.
+- The clarification form uses registered case-input fields and posts to
+  `POST /api/v1/cases/:caseId/input`. The API validates the fields server-side and records a new
+  human-input revision; the panel never submits a model-authored plan or bypasses the normal input
+  control.
+- A `propose_action` suggestion is informational and links to the approval center. The assistant has
+  no tool that creates, approves, rejects, sends or executes a business action.
+
+`docs/adr/009-closed-ui-descriptors.md` records the practical AG-UI/A2UI evaluation and the chosen
+narrower equivalent.
+
 ## Verification
 
 ```bash

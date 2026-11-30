@@ -32,3 +32,24 @@ export type {
   TextAreaFieldProps,
   TextFieldProps,
 } from './controlled-form';
+export {
+  APPROVAL_CENTER_HREF,
+  AlternativesCard,
+  ApprovalSummaryCard,
+  ClarificationCard,
+  DiscrepanciesCard,
+  EvidenceCard,
+  UiDescriptorView,
+  descriptorActionHref,
+  descriptorActionLabel,
+} from './descriptors/index';
+export type {
+  AlternativesCardProps,
+  ApprovalSummaryCardProps,
+  ClarificationCardProps,
+  DescriptorActionContext,
+  DescriptorClarificationSubmission,
+  DiscrepanciesCardProps,
+  EvidenceCardProps,
+  UiDescriptorViewProps,
+} from './descriptors/index';
