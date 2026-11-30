@@ -12,10 +12,10 @@ import {
 } from '@nestjs/common';
 import {
   ActorSchema,
-  SupplyHumanInputRequestSchema,
+  CaseHumanInputRequestSchema,
   TOOL_CORRELATION_PATTERN,
   UuidSchema,
-  type SupplyHumanInputResponse,
+  type CaseHumanInputResponse,
 } from '@nexus/contracts';
 import type { ResumeService } from '@nexus/application/workflows/resume';
 import { RunControlError } from '@nexus/application/workflows/waits';
@@ -71,7 +71,7 @@ export class SupplyInputController {
     @Req() request: RequestLike,
     @Param('caseId') caseId: string,
     @Body() body: unknown,
-  ): Promise<SupplyHumanInputResponse> {
+  ): Promise<CaseHumanInputResponse> {
     if (!request.auth) {
       throw new ProblemException('UNAUTHENTICATED', 'Authentication is required');
     }
@@ -84,7 +84,7 @@ export class SupplyInputController {
     if (!UuidSchema.safeParse(caseId).success) {
       throw new ProblemException('VALIDATION_FAILED', 'caseId must be a UUID');
     }
-    const parsed = SupplyHumanInputRequestSchema.safeParse(body);
+    const parsed = CaseHumanInputRequestSchema.safeParse(body);
     if (!parsed.success) {
       throw new ProblemException(
         'VALIDATION_FAILED',

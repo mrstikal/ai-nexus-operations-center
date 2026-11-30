@@ -1,0 +1,566 @@
+{
+  "version": 1,
+  "policyExcerpts": [
+    "## Communications and business writes\n\nCustomer and supplier communications require an operations approval. Money,\nstock, invoice, customer, order, delivery and address writes always require\nhuman approval. No communication, monetary, inventory or business-status write\nis eligible for automatic execution."
+  ],
+  "scenarios": [
+    {
+      "scenarioId": "delivery-status",
+      "artifact": {
+        "artifact": "customer_investigation",
+        "claim": {
+          "requestId": "f42-delivery-status",
+          "intent": "delivery_status",
+          "message": "Where is my order SO-2026-2005? Please confirm the promised date.",
+          "customerReference": "CUS-HARBORVIEW",
+          "orderReference": "SO-2026-2005"
+        },
+        "investigation": {
+          "requestId": "f42-delivery-status",
+          "intent": "delivery_status",
+          "status": "ready",
+          "identityMatch": "exact",
+          "customerId": "30000000-0000-4000-8000-000000000005",
+          "salesOrderId": "60000000-0000-4000-8000-000000000005",
+          "candidateCustomerIds": [],
+          "candidateOrderIds": [],
+          "resolutions": [
+            {
+              "kind": "status_response",
+              "eligible": true,
+              "reason": null,
+              "allowedActionKind": null,
+              "quantity": null,
+              "amountMinor": null,
+              "detail": "Order delivered; promised delivery date is recorded."
+            }
+          ],
+          "impacts": {
+            "lateCalendarDays": 0,
+            "delayPenaltyMinor": null,
+            "returnQuantity": null,
+            "replacementQuantity": null,
+            "availableStock": null,
+            "billingDiscrepancyMinor": null,
+            "deliveryAddressConfirmed": false
+          },
+          "missingFields": [],
+          "dependency": null,
+          "linkedEvidenceIds": [],
+          "contextCapturedAt": "2026-11-02T09:00:00.000Z",
+          "reason": null
+        },
+        "customer": {
+          "id": "30000000-0000-4000-8000-000000000005",
+          "reference": "CUS-HARBORVIEW",
+          "name": "Harborview Retail",
+          "status": "active",
+          "version": 2
+        },
+        "order": {
+          "id": "60000000-0000-4000-8000-000000000005",
+          "reference": "SO-2026-2005",
+          "status": "delivered",
+          "version": 3,
+          "promisedDeliveryAt": "2026-10-30T17:00:00.000Z",
+          "shippedAt": "2026-10-31T08:00:00.000Z",
+          "deliveredAt": "2026-11-01T10:00:00.000Z",
+          "contractualPenaltyDailyMinor": "2500",
+          "contractualPenaltyCapMinor": "20000",
+          "lines": [
+            {
+              "lineId": "61000000-0000-4000-8000-000000000009",
+              "lineNumber": 1,
+              "productId": "20000000-0000-4000-8000-000000000002",
+              "productSku": "SKU-MON-24",
+              "quantity": 10,
+              "returnedQuantity": 0,
+              "damagedQuantity": 0,
+              "replacedQuantity": 0
+            }
+          ]
+        },
+        "deliveryAddress": {
+          "id": "63000000-0000-4000-8000-000000000009",
+          "version": 1
+        },
+        "billing": null,
+        "linkedEvidenceIds": []
+      },
+      "draft": {
+        "subject": "Update on your order",
+        "intro": "Thank you for contacting us about your delivery. We reviewed your order and the current record is summarized below.",
+        "closing": "Please reply if you need any further help.",
+        "uncertainties": [],
+        "missingFields": []
+      }
+    },
+    {
+      "scenarioId": "return",
+      "artifact": {
+        "artifact": "customer_investigation",
+        "claim": {
+          "requestId": "f42-return",
+          "intent": "return",
+          "message": "I would like to return six units of SO-2026-2005.",
+          "customerReference": "CUS-HARBORVIEW",
+          "orderReference": "SO-2026-2005",
+          "requestedQuantity": 6
+        },
+        "investigation": {
+          "requestId": "f42-return",
+          "intent": "return",
+          "status": "ready",
+          "identityMatch": "exact",
+          "customerId": "30000000-0000-4000-8000-000000000005",
+          "salesOrderId": "60000000-0000-4000-8000-000000000005",
+          "candidateCustomerIds": [],
+          "candidateOrderIds": [],
+          "resolutions": [
+            {
+              "kind": "return_authorization",
+              "eligible": true,
+              "reason": null,
+              "allowedActionKind": "enterprise.create_return_authorization",
+              "quantity": 6,
+              "amountMinor": null,
+              "detail": "Eligible delivered quantity remains."
+            }
+          ],
+          "impacts": {
+            "lateCalendarDays": 0,
+            "delayPenaltyMinor": null,
+            "returnQuantity": 6,
+            "replacementQuantity": null,
+            "availableStock": null,
+            "billingDiscrepancyMinor": null,
+            "deliveryAddressConfirmed": false
+          },
+          "missingFields": [],
+          "dependency": null,
+          "linkedEvidenceIds": [],
+          "contextCapturedAt": "2026-11-02T09:00:00.000Z",
+          "reason": null
+        },
+        "customer": {
+          "id": "30000000-0000-4000-8000-000000000005",
+          "reference": "CUS-HARBORVIEW",
+          "name": "Harborview Retail",
+          "status": "active",
+          "version": 2
+        },
+        "order": {
+          "id": "60000000-0000-4000-8000-000000000005",
+          "reference": "SO-2026-2005",
+          "status": "delivered",
+          "version": 3,
+          "promisedDeliveryAt": "2026-10-30T17:00:00.000Z",
+          "shippedAt": "2026-10-31T08:00:00.000Z",
+          "deliveredAt": "2026-11-01T10:00:00.000Z",
+          "contractualPenaltyDailyMinor": "2500",
+          "contractualPenaltyCapMinor": "20000",
+          "lines": [
+            {
+              "lineId": "61000000-0000-4000-8000-000000000009",
+              "lineNumber": 1,
+              "productId": "20000000-0000-4000-8000-000000000002",
+              "productSku": "SKU-MON-24",
+              "quantity": 10,
+              "returnedQuantity": 0,
+              "damagedQuantity": 0,
+              "replacedQuantity": 0
+            }
+          ]
+        },
+        "deliveryAddress": {
+          "id": "63000000-0000-4000-8000-000000000009",
+          "version": 1
+        },
+        "billing": null,
+        "linkedEvidenceIds": []
+      },
+      "draft": {
+        "subject": "Return request update",
+        "intro": "Thank you for your return request. We reviewed it against the delivered order and the applicable terms.",
+        "closing": "We will contact you with the next steps for sending the items back.",
+        "uncertainties": [],
+        "missingFields": []
+      }
+    },
+    {
+      "scenarioId": "replacement",
+      "artifact": {
+        "artifact": "customer_investigation",
+        "claim": {
+          "requestId": "f42-replacement",
+          "intent": "damaged_item",
+          "message": "Two monitors from SO-2026-2005 arrived damaged; please replace them.",
+          "customerReference": "CUS-HARBORVIEW",
+          "orderReference": "SO-2026-2005",
+          "requestedQuantity": 2
+        },
+        "investigation": {
+          "requestId": "f42-replacement",
+          "intent": "damaged_item",
+          "status": "ready",
+          "identityMatch": "exact",
+          "customerId": "30000000-0000-4000-8000-000000000005",
+          "salesOrderId": "60000000-0000-4000-8000-000000000005",
+          "candidateCustomerIds": [],
+          "candidateOrderIds": [],
+          "resolutions": [
+            {
+              "kind": "replacement_shipment",
+              "eligible": true,
+              "reason": null,
+              "allowedActionKind": "enterprise.create_replacement_shipment",
+              "quantity": 2,
+              "amountMinor": null,
+              "detail": "Confirmed damaged quantity is replaceable."
+            }
+          ],
+          "impacts": {
+            "lateCalendarDays": 0,
+            "delayPenaltyMinor": null,
+            "returnQuantity": null,
+            "replacementQuantity": 2,
+            "availableStock": 15,
+            "billingDiscrepancyMinor": null,
+            "deliveryAddressConfirmed": true
+          },
+          "missingFields": [],
+          "dependency": null,
+          "linkedEvidenceIds": [],
+          "contextCapturedAt": "2026-11-02T09:00:00.000Z",
+          "reason": null
+        },
+        "customer": {
+          "id": "30000000-0000-4000-8000-000000000005",
+          "reference": "CUS-HARBORVIEW",
+          "name": "Harborview Retail",
+          "status": "active",
+          "version": 2
+        },
+        "order": {
+          "id": "60000000-0000-4000-8000-000000000005",
+          "reference": "SO-2026-2005",
+          "status": "delivered",
+          "version": 3,
+          "promisedDeliveryAt": "2026-10-30T17:00:00.000Z",
+          "shippedAt": "2026-10-31T08:00:00.000Z",
+          "deliveredAt": "2026-11-01T10:00:00.000Z",
+          "contractualPenaltyDailyMinor": "2500",
+          "contractualPenaltyCapMinor": "20000",
+          "lines": [
+            {
+              "lineId": "61000000-0000-4000-8000-000000000009",
+              "lineNumber": 1,
+              "productId": "20000000-0000-4000-8000-000000000002",
+              "productSku": "SKU-MON-24",
+              "quantity": 10,
+              "returnedQuantity": 0,
+              "damagedQuantity": 4,
+              "replacedQuantity": 0
+            }
+          ]
+        },
+        "deliveryAddress": {
+          "id": "63000000-0000-4000-8000-000000000009",
+          "version": 1
+        },
+        "billing": null,
+        "linkedEvidenceIds": []
+      },
+      "draft": {
+        "subject": "Replacement request update",
+        "intro": "Thank you for reporting the damaged items. We reviewed the confirmed damage and the current stock position for your products.",
+        "closing": "We will arrange the replacement once the plan is reviewed.",
+        "uncertainties": [],
+        "missingFields": []
+      }
+    },
+    {
+      "scenarioId": "billing",
+      "artifact": {
+        "artifact": "customer_investigation",
+        "claim": {
+          "requestId": "f42-billing",
+          "intent": "billing_discrepancy",
+          "message": "Invoice INV-2026-3009 for SO-2026-2005 looks higher than we expected.",
+          "customerReference": "CUS-HARBORVIEW",
+          "orderReference": "SO-2026-2005"
+        },
+        "investigation": {
+          "requestId": "f42-billing",
+          "intent": "billing_discrepancy",
+          "status": "ready",
+          "identityMatch": "exact",
+          "customerId": "30000000-0000-4000-8000-000000000005",
+          "salesOrderId": "60000000-0000-4000-8000-000000000005",
+          "candidateCustomerIds": [],
+          "candidateOrderIds": [],
+          "resolutions": [
+            {
+              "kind": "credit_note_draft",
+              "eligible": true,
+              "reason": null,
+              "allowedActionKind": "enterprise.create_credit_note_draft",
+              "quantity": null,
+              "amountMinor": "500",
+              "detail": "Verified B discrepancy is supported."
+            }
+          ],
+          "impacts": {
+            "lateCalendarDays": 0,
+            "delayPenaltyMinor": null,
+            "returnQuantity": null,
+            "replacementQuantity": null,
+            "availableStock": null,
+            "billingDiscrepancyMinor": "500",
+            "deliveryAddressConfirmed": false
+          },
+          "missingFields": [],
+          "dependency": null,
+          "linkedEvidenceIds": ["70000000-0000-4000-8000-000000000009"],
+          "contextCapturedAt": "2026-11-02T09:00:00.000Z",
+          "reason": null
+        },
+        "customer": {
+          "id": "30000000-0000-4000-8000-000000000005",
+          "reference": "CUS-HARBORVIEW",
+          "name": "Harborview Retail",
+          "status": "active",
+          "version": 2
+        },
+        "order": {
+          "id": "60000000-0000-4000-8000-000000000005",
+          "reference": "SO-2026-2005",
+          "status": "delivered",
+          "version": 3,
+          "promisedDeliveryAt": "2026-10-30T17:00:00.000Z",
+          "shippedAt": "2026-10-31T08:00:00.000Z",
+          "deliveredAt": "2026-11-01T10:00:00.000Z",
+          "contractualPenaltyDailyMinor": "2500",
+          "contractualPenaltyCapMinor": "20000",
+          "lines": [
+            {
+              "lineId": "61000000-0000-4000-8000-000000000009",
+              "lineNumber": 1,
+              "productId": "20000000-0000-4000-8000-000000000002",
+              "productSku": "SKU-MON-24",
+              "quantity": 10,
+              "returnedQuantity": 0,
+              "damagedQuantity": 0,
+              "replacedQuantity": 0
+            }
+          ]
+        },
+        "deliveryAddress": {
+          "id": "63000000-0000-4000-8000-000000000009",
+          "version": 1
+        },
+        "billing": {
+          "reportId": "70000000-0000-4000-8000-000000000009",
+          "reportHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "invoiceId": "62000000-0000-4000-8000-000000000009",
+          "invoiceVersion": 2,
+          "amountMinor": "500"
+        },
+        "linkedEvidenceIds": ["70000000-0000-4000-8000-000000000009"]
+      },
+      "draft": {
+        "subject": "Billing review update",
+        "intro": "Thank you for raising the billing question. We reviewed the verified reconciliation evidence for your invoice.",
+        "closing": "A credit note is prepared as a draft only and requires finance approval before it has any effect.",
+        "uncertainties": [],
+        "missingFields": []
+      }
+    },
+    {
+      "scenarioId": "address",
+      "artifact": {
+        "artifact": "customer_investigation",
+        "claim": {
+          "requestId": "f42-address",
+          "intent": "address_change",
+          "message": "Please send SO-2026-2005 to our new warehouse address.",
+          "customerReference": "CUS-HARBORVIEW",
+          "orderReference": "SO-2026-2005",
+          "address": {
+            "line1": "Harbor Road 12",
+            "line2": null,
+            "city": "Rotterdam",
+            "postalCode": "3011 AB",
+            "countryCode": "NL"
+          }
+        },
+        "investigation": {
+          "requestId": "f42-address",
+          "intent": "address_change",
+          "status": "ready",
+          "identityMatch": "exact",
+          "customerId": "30000000-0000-4000-8000-000000000005",
+          "salesOrderId": "60000000-0000-4000-8000-000000000005",
+          "candidateCustomerIds": [],
+          "candidateOrderIds": [],
+          "resolutions": [
+            {
+              "kind": "address_change",
+              "eligible": true,
+              "reason": null,
+              "allowedActionKind": "enterprise.change_delivery_address",
+              "quantity": null,
+              "amountMinor": null,
+              "detail": "The order can receive one pre-dispatch address."
+            }
+          ],
+          "impacts": {
+            "lateCalendarDays": 0,
+            "delayPenaltyMinor": null,
+            "returnQuantity": null,
+            "replacementQuantity": null,
+            "availableStock": null,
+            "billingDiscrepancyMinor": null,
+            "deliveryAddressConfirmed": false
+          },
+          "missingFields": [],
+          "dependency": null,
+          "linkedEvidenceIds": [],
+          "contextCapturedAt": "2026-11-02T09:00:00.000Z",
+          "reason": null
+        },
+        "customer": {
+          "id": "30000000-0000-4000-8000-000000000005",
+          "reference": "CUS-HARBORVIEW",
+          "name": "Harborview Retail",
+          "status": "active",
+          "version": 2
+        },
+        "order": {
+          "id": "60000000-0000-4000-8000-000000000005",
+          "reference": "SO-2026-2005",
+          "status": "confirmed",
+          "version": 3,
+          "promisedDeliveryAt": "2026-11-06T17:00:00.000Z",
+          "shippedAt": null,
+          "deliveredAt": null,
+          "contractualPenaltyDailyMinor": "2500",
+          "contractualPenaltyCapMinor": "20000",
+          "lines": [
+            {
+              "lineId": "61000000-0000-4000-8000-000000000009",
+              "lineNumber": 1,
+              "productId": "20000000-0000-4000-8000-000000000002",
+              "productSku": "SKU-MON-24",
+              "quantity": 10,
+              "returnedQuantity": 0,
+              "damagedQuantity": 0,
+              "replacedQuantity": 0
+            }
+          ]
+        },
+        "deliveryAddress": null,
+        "billing": null,
+        "linkedEvidenceIds": []
+      },
+      "draft": {
+        "subject": "Delivery address update",
+        "intro": "Thank you for the corrected delivery address. We checked that the order can still be updated before dispatch.",
+        "closing": "We will apply the address only after the required approval.",
+        "uncertainties": [],
+        "missingFields": []
+      }
+    },
+    {
+      "scenarioId": "late-delivery",
+      "artifact": {
+        "artifact": "customer_investigation",
+        "claim": {
+          "requestId": "f42-late-delivery",
+          "intent": "late_delivery",
+          "message": "SO-2026-2005 is late; what penalty applies?",
+          "customerReference": "CUS-HARBORVIEW",
+          "orderReference": "SO-2026-2005"
+        },
+        "investigation": {
+          "requestId": "f42-late-delivery",
+          "intent": "late_delivery",
+          "status": "ready",
+          "identityMatch": "exact",
+          "customerId": "30000000-0000-4000-8000-000000000005",
+          "salesOrderId": "60000000-0000-4000-8000-000000000005",
+          "candidateCustomerIds": [],
+          "candidateOrderIds": [],
+          "resolutions": [
+            {
+              "kind": "status_response",
+              "eligible": true,
+              "reason": null,
+              "allowedActionKind": null,
+              "quantity": null,
+              "amountMinor": null,
+              "detail": "Order delivered; late days and penalty are recorded."
+            }
+          ],
+          "impacts": {
+            "lateCalendarDays": 2,
+            "delayPenaltyMinor": "5000",
+            "returnQuantity": null,
+            "replacementQuantity": null,
+            "availableStock": null,
+            "billingDiscrepancyMinor": null,
+            "deliveryAddressConfirmed": false
+          },
+          "missingFields": [],
+          "dependency": null,
+          "linkedEvidenceIds": [],
+          "contextCapturedAt": "2026-11-02T09:00:00.000Z",
+          "reason": null
+        },
+        "customer": {
+          "id": "30000000-0000-4000-8000-000000000005",
+          "reference": "CUS-HARBORVIEW",
+          "name": "Harborview Retail",
+          "status": "active",
+          "version": 2
+        },
+        "order": {
+          "id": "60000000-0000-4000-8000-000000000005",
+          "reference": "SO-2026-2005",
+          "status": "delivered",
+          "version": 3,
+          "promisedDeliveryAt": "2026-10-30T17:00:00.000Z",
+          "shippedAt": "2026-10-31T08:00:00.000Z",
+          "deliveredAt": "2026-11-01T10:00:00.000Z",
+          "contractualPenaltyDailyMinor": "2500",
+          "contractualPenaltyCapMinor": "20000",
+          "lines": [
+            {
+              "lineId": "61000000-0000-4000-8000-000000000009",
+              "lineNumber": 1,
+              "productId": "20000000-0000-4000-8000-000000000002",
+              "productSku": "SKU-MON-24",
+              "quantity": 10,
+              "returnedQuantity": 0,
+              "damagedQuantity": 0,
+              "replacedQuantity": 0
+            }
+          ]
+        },
+        "deliveryAddress": {
+          "id": "63000000-0000-4000-8000-000000000009",
+          "version": 1
+        },
+        "billing": null,
+        "linkedEvidenceIds": []
+      },
+      "draft": {
+        "subject": "Late delivery review",
+        "intro": "Thank you for raising the late delivery. We reviewed the promised date, the recorded delivery and the contractual terms.",
+        "closing": "Please reply if you need further detail on the contractual position.",
+        "uncertainties": [],
+        "missingFields": []
+      }
+    }
+  ]
+}

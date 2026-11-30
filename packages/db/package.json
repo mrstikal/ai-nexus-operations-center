@@ -168,6 +168,10 @@
       "types": "./dist/repositories/supply-workflow.d.ts",
       "default": "./dist/repositories/supply-workflow.js"
     },
+    "./repositories/customer-workflow": {
+      "types": "./dist/repositories/customer-workflow.d.ts",
+      "default": "./dist/repositories/customer-workflow.js"
+    },
     "./repositories/demo": {
       "types": "./dist/repositories/demo.d.ts",
       "default": "./dist/repositories/demo.js"

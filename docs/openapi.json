@@ -1035,7 +1035,8 @@
             "type": "string",
             "enum": [
               "supply",
-              "reconciliation"
+              "reconciliation",
+              "customer"
             ]
           }
         },
@@ -19930,7 +19931,8 @@
             "type": "string",
             "enum": [
               "supply",
-              "reconciliation"
+              "reconciliation",
+              "customer"
             ]
           }
         },
@@ -22824,7 +22826,8 @@
                     "type": "string",
                     "enum": [
                       "supply",
-                      "reconciliation"
+                      "reconciliation",
+                      "customer"
                     ]
                   }
                 },

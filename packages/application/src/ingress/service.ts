@@ -8,6 +8,7 @@ import {
   type CaseIntakeRequest,
   type CaseIntakeResponse,
   type CaseIntakeSource,
+  type WorkflowScenario,
 } from '@nexus/contracts';
 import { canonicalJsonSha256 } from '@nexus/domain/canonical-json';
 import {
@@ -27,7 +28,7 @@ export interface IngressStoreInput {
   readonly source: CaseIntakeSource;
   readonly title: string;
   readonly summary: string | null;
-  readonly scenario: 'supply' | 'reconciliation';
+  readonly scenario: WorkflowScenario;
   readonly requestId: string;
   readonly correlationId: string;
 }

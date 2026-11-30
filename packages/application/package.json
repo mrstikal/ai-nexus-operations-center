@@ -244,6 +244,18 @@
       "types": "./dist/scenarios/customer/investigation.d.ts",
       "default": "./dist/scenarios/customer/investigation.js"
     },
+    "./scenarios/customer/response": {
+      "types": "./dist/scenarios/customer/response.d.ts",
+      "default": "./dist/scenarios/customer/response.js"
+    },
+    "./scenarios/customer/steps": {
+      "types": "./dist/scenarios/customer/steps.d.ts",
+      "default": "./dist/scenarios/customer/steps.js"
+    },
+    "./scenarios/customer/definition": {
+      "types": "./dist/scenarios/customer/definition.d.ts",
+      "default": "./dist/scenarios/customer/definition.js"
+    },
     "./demo/catalog": {
       "types": "./dist/demo/catalog.d.ts",
       "default": "./dist/demo/catalog.js"
@@ -287,6 +299,10 @@
     "./verification/disagreement": {
       "types": "./dist/verification/disagreement.d.ts",
       "default": "./dist/verification/disagreement.js"
+    },
+    "./verification/customer-review": {
+      "types": "./dist/verification/customer-review.d.ts",
+      "default": "./dist/verification/customer-review.js"
     }
   },
   "scripts": {

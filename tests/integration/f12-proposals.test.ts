@@ -584,6 +584,10 @@ describe('F12 action proposals and deterministic policy', () => {
       'enterprise.post_goods_receipt',
       'enterprise.mark_invoice_reconciled',
       'enterprise.hold_invoice',
+      'enterprise.create_return_authorization',
+      'enterprise.create_replacement_shipment',
+      'enterprise.create_credit_note_draft',
+      'enterprise.change_delivery_address',
     ]);
     expect(isPolicyAutomatic('case.add_internal_note', bundle)).toBe(true);
     expect(isPolicyAutomatic('enterprise.create_purchase_order', bundle)).toBe(false);

@@ -1,0 +1,45 @@
+{
+  "recordId": "customer-review-replacement",
+  "request": {
+    "role": "verify",
+    "capabilities": [
+      "structured_json"
+    ],
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "kind": "text",
+            "text": "Independently review the scenario-C customer response against the supplied verified facts. Return supported, disputed or insufficient with exact evidence ids. Do not approve, execute, send or change any business value.\n{\"customerReference\":\"CUS-HARBORVIEW\",\"draft\":{\"closing\":\"We will arrange the replacement once the plan is reviewed.\",\"intro\":\"Thank you for reporting the damaged items. We reviewed the confirmed damage and the current stock position for your products.\",\"subject\":\"Replacement request update\"},\"impacts\":{\"availableStock\":15,\"billingDiscrepancyMinor\":null,\"delayPenaltyMinor\":null,\"lateCalendarDays\":0,\"replacementQuantity\":2,\"returnQuantity\":null},\"intent\":\"damaged_item\",\"orderReference\":\"SO-2026-2005\",\"orderStatus\":\"delivered\",\"resolution\":{\"amountMinor\":null,\"eligible\":true,\"kind\":\"replacement_shipment\",\"quantity\":2}}"
+          }
+        ]
+      }
+    ],
+    "outputSchemaId": "verification.review.v1",
+    "allowedToolNames": [],
+    "workflowRunId": null,
+    "budgetAccountId": null,
+    "maxOutputTokens": 600,
+    "stream": false
+  },
+  "promptVersion": "1e8355bb4a888dd48f0901af065a5be7e6c59a871578fbd138a2deb86b18fa28",
+  "configRevision": "models-default-2026-11-26",
+  "schemaVersion": 1,
+  "route": {
+    "provider": "replay",
+    "model": "replay-v1"
+  },
+  "outcome": {
+    "kind": "success",
+    "output": {
+      "verdict": "supported",
+      "findings": [],
+      "missingFields": []
+    },
+    "recordedUsage": {
+      "inputTokens": 320,
+      "outputTokens": 48
+    }
+  }
+}

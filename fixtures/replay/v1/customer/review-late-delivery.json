@@ -1,0 +1,45 @@
+{
+  "recordId": "customer-review-late-delivery",
+  "request": {
+    "role": "verify",
+    "capabilities": [
+      "structured_json"
+    ],
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "kind": "text",
+            "text": "Independently review the scenario-C customer response against the supplied verified facts. Return supported, disputed or insufficient with exact evidence ids. Do not approve, execute, send or change any business value.\n{\"customerReference\":\"CUS-HARBORVIEW\",\"draft\":{\"closing\":\"Please reply if you need further detail on the contractual position.\",\"intro\":\"Thank you for raising the late delivery. We reviewed the promised date, the recorded delivery and the contractual terms.\",\"subject\":\"Late delivery review\"},\"impacts\":{\"availableStock\":null,\"billingDiscrepancyMinor\":null,\"delayPenaltyMinor\":\"5000\",\"lateCalendarDays\":2,\"replacementQuantity\":null,\"returnQuantity\":null},\"intent\":\"late_delivery\",\"orderReference\":\"SO-2026-2005\",\"orderStatus\":\"delivered\",\"resolution\":{\"amountMinor\":null,\"eligible\":true,\"kind\":\"status_response\",\"quantity\":null}}"
+          }
+        ]
+      }
+    ],
+    "outputSchemaId": "verification.review.v1",
+    "allowedToolNames": [],
+    "workflowRunId": null,
+    "budgetAccountId": null,
+    "maxOutputTokens": 600,
+    "stream": false
+  },
+  "promptVersion": "1e8355bb4a888dd48f0901af065a5be7e6c59a871578fbd138a2deb86b18fa28",
+  "configRevision": "models-default-2026-11-26",
+  "schemaVersion": 1,
+  "route": {
+    "provider": "replay",
+    "model": "replay-v1"
+  },
+  "outcome": {
+    "kind": "success",
+    "output": {
+      "verdict": "supported",
+      "findings": [],
+      "missingFields": []
+    },
+    "recordedUsage": {
+      "inputTokens": 320,
+      "outputTokens": 48
+    }
+  }
+}

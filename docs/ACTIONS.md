@@ -73,10 +73,11 @@ Only action kinds that have a compiled policy rule are accepted:
 | `enterprise.change_delivery_address` | Delivery address | `approver_ops` | no | never |
 
 All closed `ActionKind` values now have a compiled policy rule. Bundle enablement still gates
-execution: the shipped `northstar-v1` bundle enables the B goods-receipt and invoice disposition kinds
-used by `reconciliation-v1`; the customer/billing kinds (return authorization, replacement shipment,
-credit-note draft, delivery address) remain disabled in the bundle until F42, so their compiled rules
-do not make them executable yet.
+execution: the shipped `northstar-v1` bundle enables the supply kinds, the B goods-receipt and invoice
+disposition kinds used by `reconciliation-v1`, and from F42 the customer kinds (return authorization,
+replacement shipment, credit-note draft, delivery address). Enabling a kind makes its compiled rule
+authoritative; it never makes it automatic, and every enterprise write still needs the exact approval
+slot named above.
 
 No communication, money, inventory or business-status write is automatic. The internal note
 is limited to plain text of at most 2,000 characters and cannot send or mutate enterprise

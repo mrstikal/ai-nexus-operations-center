@@ -409,3 +409,46 @@ Cross-case links are exact same-sandbox references. Missing A/B evidence returns
 `dependency_required` with the exact proposed child intake (scenario, title, bounded summary); it never
 fabricates a completed investigation or silently assumes a case exists. Impacts (quantities, stock,
 penalty, discrepancy) come from the authoritative context/linked evidence, never from model text.
+
+## C customer workflow, drafts and escalation (F42)
+
+`customer-v1` composes the F41 investigation with the shared gateway, knowledge retrieval, verifier,
+proposal and executor surfaces. A created case with `scenario: customer` starts it; `supply-v1` and
+`reconciliation-v1` do not consume that event. The operator intake is stored as evidence (an explicit
+`customer_claim` artifact or the shared human-input fields `intent`, `message`, `customer_reference`,
+`order_reference`, `requested_quantity` and `address_*` submitted through the existing
+`POST /api/v1/cases/:caseId/input` contract, which now accepts the closed customer field set); the
+workflow never invents a claim, customer or order. Exact identity rules are F41's.
+
+Ordered steps and wait conditions:
+
+1. `classify_request` validates the closed `CustomerClaim` contract. No claim is a human-input wait; an
+   invalid claim is a permanent failure.
+2. `investigate` re-reads live operator intake and the authoritative customer context/inventory and
+   reruns the F41 predicates. A correction supplied through the shared human-input fields after a
+   clarification wait is therefore used on resume, even though `classify_request` already succeeded.
+   `needs_input`, `escalate` and `dependency_required` are human-input waits with the exact reason and
+   no proposal; F42 does not create child cases (F43 adds durable linked-case coordination).
+3. `retrieve_policy` reads the current published policy chunks with a short two-term query
+   (`customer approval`) that matches the communications/business-write section under the lexical
+   port's all-terms rule; the retrieved policy evidence is attached to the plan. Missing retrieval does
+   not invent policy text.
+4. `compose_response` asks the `write` model for a subject, introduction and closing only. All material
+   status/date/quantity/money values are server-formatted verified claims rendered as
+   `verified_claim` message parts. The replay fixtures are `fixtures/replay/v1/customer/*`.
+5. `verify_response` rejects model prose with digits or an approved/paid/refund outcome and runs the
+   independent reviewer through the shared `verify` role. A dispute, or an unavailable reviewer, is a
+   human-input wait and no proposal.
+6. `propose` creates one immutable whole-plan revision: the eligible C command (if any) followed by a
+   customer `enterprise.send_message` that depends on that command. A status response has only the
+   message. Any eligible approval must cover the entire plan.
+7. `execute` polls the shared executor. A succeeded command keeps its committed effect; a
+   failed/cancelled dependent message is never reported as sent and yields an explicit partial-effects
+   failure.
+8. `summarize` records the execution outcome and resolution kind. No step sends money, refunds, or
+   contacts the customer outside an approved simulator message.
+
+Operator runbook for a linked-case gap: the run waits with "Dependency required" and no effect. An
+operator inspects the linked case/evidence; until F43 exists, they must create or link the required A/B
+case manually and then resume with corrected input. A reviewer can trace the response claims and the
+action DAG in the case evidence and execution trace; replay spend is zero.

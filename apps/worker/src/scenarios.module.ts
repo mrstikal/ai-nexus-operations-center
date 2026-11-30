@@ -15,6 +15,7 @@ import { ActionExecutor } from '@nexus/application/actions/executor';
 import { DocumentExtractionService } from '@nexus/application/documents/extract';
 import { LexicalKnowledgeRetriever } from '@nexus/application/knowledge/lexical-retriever';
 import { IndependentReviewService } from '@nexus/application/verification/independent-review';
+import { CustomerReviewService } from '@nexus/application/verification/customer-review';
 import {
   createSupplyTriggerMap,
   createSupplyWorkflowDefinition,
@@ -25,6 +26,11 @@ import {
   createReconciliationWorkflowDefinition,
   type ReconciliationWorkflowDependencies,
 } from '@nexus/application/scenarios/reconciliation/steps';
+import {
+  createCustomerTriggerMap,
+  createCustomerWorkflowDefinition,
+  type CustomerWorkflowDependencies,
+} from '@nexus/application/scenarios/customer/steps';
 import type {
   WorkflowDefinition,
   WorkflowTrigger,
@@ -32,6 +38,7 @@ import type {
 } from '@nexus/application/workflows/definitions';
 import { createNexusDb, createNexusPool } from '@nexus/db/connection';
 import { createActionProposalStore } from '@nexus/db/repositories/actions';
+import { createCustomerWorkflowStore } from '@nexus/db/repositories/customer-workflow';
 import { createDocumentExtractionStore } from '@nexus/db/repositories/document-extraction';
 import { createExecutionStore } from '@nexus/db/repositories/executions';
 import { createKnowledgeStore } from '@nexus/db/repositories/knowledge';
@@ -44,6 +51,7 @@ import type { Pool } from 'pg';
 export interface SupplyScenarioRuntimeValue {
   readonly definition: WorkflowDefinition;
   readonly reconciliationDefinition: WorkflowDefinition;
+  readonly customerDefinition: WorkflowDefinition;
   readonly triggerMap: WorkflowTriggerMap;
 }
 
@@ -134,13 +142,27 @@ export function createSupplyScenarioRuntime(
       executor: dependencies.executor,
       extraction: dependencies.extraction,
     };
+    const customerDependencies: CustomerWorkflowDependencies = {
+      store: createCustomerWorkflowStore(db),
+      enterprise,
+      gateway,
+      policySource,
+      retriever: dependencies.retriever,
+      proposals: dependencies.proposals,
+      executor: dependencies.executor,
+      // Consequential customer resolutions are reviewed by the independent
+      // verifier role; an unavailable reviewer becomes a visible wait.
+      reviewer: new CustomerReviewService(gateway),
+    };
     return {
       definition: createSupplyWorkflowDefinition(dependencies),
       reconciliationDefinition:
         createReconciliationWorkflowDefinition(reconciliationDependencies),
+      customerDefinition: createCustomerWorkflowDefinition(customerDependencies),
       triggerMap: mergeTriggerMaps(
         createSupplyTriggerMap(),
         createReconciliationTriggerMap(),
+        createCustomerTriggerMap(),
       ),
     };
   } catch (error) {

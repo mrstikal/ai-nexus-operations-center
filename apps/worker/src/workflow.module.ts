@@ -45,7 +45,11 @@ export class WorkflowRuntime implements OnModuleInit, OnModuleDestroy {
     const registry = new WorkflowDefinitionRegistry([
       ...(testEnabled ? createTestWorkflowDefinitions() : []),
       ...(scenario
-        ? [scenario.definition, scenario.reconciliationDefinition]
+        ? [
+            scenario.definition,
+            scenario.reconciliationDefinition,
+            scenario.customerDefinition,
+          ]
         : []),
     ]);
     const triggerMap = {

@@ -7,7 +7,9 @@ import {
   UuidSchema,
 } from '../common.js';
 
-export const WorkflowScenarioSchema = z.enum(['supply', 'reconciliation']);
+// F42 selects the customer workflow family for a created case; F35 added the
+// reconciliation selection. Old events without the field keep the supply default.
+export const WorkflowScenarioSchema = z.enum(['supply', 'reconciliation', 'customer']);
 export type WorkflowScenario = z.infer<typeof WorkflowScenarioSchema>;
 
 export const CaseCreatedPayloadSchema = z

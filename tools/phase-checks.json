@@ -3812,9 +3812,49 @@
       ],
       "checkpoint": false,
       "unitTests": [],
-      "integrationTests": [],
+      "integrationTests": [
+        "tests/integration/f42-customer-workflow.test.ts"
+      ],
       "e2eTests": [],
-      "artifacts": []
+      "artifacts": [
+        {
+          "path": "packages/application/src/scenarios/customer/definition.ts",
+          "minBytes": 800
+        },
+        {
+          "path": "packages/application/src/scenarios/customer/steps.ts",
+          "minBytes": 12000
+        },
+        {
+          "path": "packages/application/src/scenarios/customer/response.ts",
+          "minBytes": 8000
+        },
+        {
+          "path": "packages/application/src/verification/customer-review.ts",
+          "minBytes": 2500
+        },
+        {
+          "path": "packages/db/src/repositories/customer-workflow.ts",
+          "minBytes": 3000
+        },
+        {
+          "path": "fixtures/replay/v1/customer/scenarios.json",
+          "minBytes": 5000
+        },
+        {
+          "path": "fixtures/replay/v1/customer/response-return.json",
+          "minBytes": 500
+        },
+        {
+          "path": "fixtures/replay/v1/customer/review-return.json",
+          "minBytes": 500
+        },
+        {
+          "path": "tests/integration/f42-customer-workflow.test.ts",
+          "minBytes": 12000
+        }
+      ],
+      "requiresInfrastructure": true
     },
     {
       "id": "F43",

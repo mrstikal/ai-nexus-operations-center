@@ -2428,7 +2428,8 @@ export function createSupplyTriggerMap(): Record<
       {
         name: SUPPLY_WORKFLOW_NAME,
         version: SUPPLY_WORKFLOW_VERSION,
-        match: (payload) => payload['scenario'] !== 'reconciliation',
+        match: (payload) =>
+          payload['scenario'] === undefined || payload['scenario'] === 'supply',
       },
     ],
   };

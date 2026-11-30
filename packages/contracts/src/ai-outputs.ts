@@ -203,6 +203,22 @@ export type AnalysisRecommendationV1 = z.infer<
   typeof AnalysisRecommendationV1Schema
 >;
 
+/**
+ * Scenario-C customer response draft (F42). The model may choose tone and
+ * wording for the subject/introduction/closing only; material financial,
+ * status and quantity values are rendered server-side from verified claims.
+ */
+export const CustomerResponseDraftV1Schema = z
+  .object({
+    subject: plainTextSchema(200),
+    intro: plainTextSchema(1000),
+    closing: plainTextSchema(1000),
+    uncertainties: z.array(plainTextSchema(1000)).max(20),
+    missingFields: z.array(z.string().min(1).max(100)).max(50),
+  })
+  .strict();
+export type CustomerResponseDraftV1 = z.infer<typeof CustomerResponseDraftV1Schema>;
+
 export interface AiOutputRegistration {
   readonly id: string;
   readonly version: number;
@@ -249,6 +265,12 @@ export const AI_OUTPUT_REGISTRY: readonly AiOutputRegistration[] = Object.freeze
     1,
     'verify',
     ReviewerOutputSchema as z.ZodType<JsonValue>,
+  ),
+  registration(
+    'customer.response_draft.v1',
+    1,
+    'write',
+    CustomerResponseDraftV1Schema as z.ZodType<JsonValue>,
   ),
 ]);
 

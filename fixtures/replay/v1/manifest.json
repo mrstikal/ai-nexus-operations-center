@@ -317,6 +317,18 @@
     "supply/demo-supply-delay-1002-analysis.json",
     "verification/supported.json",
     "verification/disputed.json",
-    "verification/insufficient.json"
+    "verification/insufficient.json",
+    "customer/response-delivery-status.json",
+    "customer/response-return.json",
+    "customer/response-replacement.json",
+    "customer/response-billing.json",
+    "customer/response-address.json",
+    "customer/response-late-delivery.json",
+    "customer/review-delivery-status.json",
+    "customer/review-return.json",
+    "customer/review-replacement.json",
+    "customer/review-billing.json",
+    "customer/review-address.json",
+    "customer/review-late-delivery.json"
   ]
 }

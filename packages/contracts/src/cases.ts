@@ -8,6 +8,7 @@ import {
   plainTextSchema,
   UuidSchema,
 } from './common.js';
+import { SUPPLY_HUMAN_INPUT_FIELDS } from './supply.js';
 
 export const CASE_STATUSES = [
   'new',
@@ -42,6 +43,66 @@ export const CaseDetailSchema = CaseSummarySchema.extend({
   entityRefs: z.array(EntityRefSchema).max(50),
 }).strict();
 export type CaseDetail = z.infer<typeof CaseDetailSchema>;
+
+/**
+ * Operator clarification fields shared by every case workflow. Supply and
+ * reconciliation use the reserved supply fields; scenario C supplies its
+ * closed claim intake through the same endpoint. Values are bounded strings;
+ * the customer workflow validates them into `CustomerClaimSchema`.
+ */
+export const CUSTOMER_HUMAN_INPUT_FIELDS = [
+  'intent',
+  'message',
+  'customer_reference',
+  'order_reference',
+  'request_reference',
+  'requested_quantity',
+  'address_line1',
+  'address_line2',
+  'address_city',
+  'address_postal_code',
+  'address_country_code',
+] as const;
+
+export const CASE_HUMAN_INPUT_FIELDS = [
+  ...SUPPLY_HUMAN_INPUT_FIELDS,
+  ...CUSTOMER_HUMAN_INPUT_FIELDS,
+] as const;
+export const CaseHumanInputFieldNameSchema = z.enum(CASE_HUMAN_INPUT_FIELDS);
+export type CaseHumanInputFieldName = z.infer<
+  typeof CaseHumanInputFieldNameSchema
+>;
+
+export const CASE_HUMAN_INPUT_MAX_FIELDS = 12;
+
+export const CaseHumanInputRequestSchema = z
+  .object({
+    fields: z
+      .array(
+        z
+          .object({
+            field: CaseHumanInputFieldNameSchema,
+            value: z.string().min(1).max(5000),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(CASE_HUMAN_INPUT_MAX_FIELDS),
+    reason: plainTextSchema(1000),
+  })
+  .strict();
+export type CaseHumanInputRequest = z.infer<typeof CaseHumanInputRequestSchema>;
+
+export const CaseHumanInputResponseSchema = z
+  .object({
+    caseId: UuidSchema,
+    runId: UuidSchema,
+    fields: z.array(CaseHumanInputFieldNameSchema).max(CASE_HUMAN_INPUT_MAX_FIELDS),
+    status: z.string().min(1).max(50),
+    deduplicated: z.boolean(),
+  })
+  .strict();
+export type CaseHumanInputResponse = z.infer<typeof CaseHumanInputResponseSchema>;
 
 export const CaseCreateInputSchema = z
   .object({
