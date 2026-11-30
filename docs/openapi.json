@@ -18851,7 +18851,10 @@
           "domain.reconcile_document",
           "knowledge.search",
           "actions.propose",
-          "cases.add_internal_note"
+          "cases.add_internal_note",
+          "cases.search",
+          "evidence.get",
+          "memory.get_approved"
         ]
       },
       "ToolDefinition": {
@@ -18870,7 +18873,10 @@
               "domain.reconcile_document",
               "knowledge.search",
               "actions.propose",
-              "cases.add_internal_note"
+              "cases.add_internal_note",
+              "cases.search",
+              "evidence.get",
+              "memory.get_approved"
             ]
           },
           "schemaVersion": {
@@ -19126,7 +19132,10 @@
                 "domain.reconcile_document",
                 "knowledge.search",
                 "actions.propose",
-                "cases.add_internal_note"
+                "cases.add_internal_note",
+                "cases.search",
+                "evidence.get",
+                "memory.get_approved"
               ]
             },
             "maxItems": 20

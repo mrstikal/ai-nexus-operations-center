@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "records": [
+    "assistant/assistant-discrepancy-above-500.json",
+    "assistant/assistant-approved-memory.json",
+    "assistant/assistant-evidence-summary.json",
+    "assistant/assistant-unsupported-abstain.json",
+    "assistant/assistant-injection-abstain.json",
+    "assistant/assistant-missing-evidence-abstain.json"
+  ]
+}

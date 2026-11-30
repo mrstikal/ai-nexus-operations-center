@@ -40,6 +40,9 @@ export const TOOL_NAMES = [
   'knowledge.search',
   'actions.propose',
   'cases.add_internal_note',
+  'cases.search',
+  'evidence.get',
+  'memory.get_approved',
 ] as const;
 export const ToolNameSchema = z.enum(TOOL_NAMES);
 export type ToolName = z.infer<typeof ToolNameSchema>;

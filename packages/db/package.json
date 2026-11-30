@@ -195,6 +195,14 @@
     "./repositories/memory": {
       "types": "./dist/repositories/memory.d.ts",
       "default": "./dist/repositories/memory.js"
+    },
+    "./schema/assistant": {
+      "types": "./dist/schema/assistant.d.ts",
+      "default": "./dist/schema/assistant.js"
+    },
+    "./repositories/assistant": {
+      "types": "./dist/repositories/assistant.d.ts",
+      "default": "./dist/repositories/assistant.js"
     }
   },
   "scripts": {

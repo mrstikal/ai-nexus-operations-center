@@ -2,6 +2,7 @@ import { Inject, Injectable, Module } from '@nestjs/common';
 import type { INestApplicationContext } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { ActionModule } from './action.module.js';
+import { AssistantModule } from './assistant.module.js';
 import { DocumentModule } from './document.module.js';
 import { MessagingModule } from './messaging.module.js';
 import { ProposalEventsModule } from './proposal-events.module.js';
@@ -22,6 +23,7 @@ export class WorkerStatus {
 @Module({
   imports: [
     ActionModule,
+    AssistantModule,
     DocumentModule,
     MessagingModule,
     WorkflowModule,

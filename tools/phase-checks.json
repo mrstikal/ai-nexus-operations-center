@@ -4013,9 +4013,45 @@
       ],
       "checkpoint": false,
       "unitTests": [],
-      "integrationTests": [],
+      "integrationTests": [
+        "tests/integration/f46-assistant.test.ts"
+      ],
       "e2eTests": [],
-      "artifacts": []
+      "artifacts": [
+        {
+          "path": "packages/db/migrations/0022_assistant.sql",
+          "minBytes": 3000
+        },
+        {
+          "path": "packages/db/src/repositories/assistant.ts",
+          "minBytes": 8000
+        },
+        {
+          "path": "packages/application/src/assistant/service.ts",
+          "minBytes": 4000
+        },
+        {
+          "path": "packages/application/src/assistant/tools.ts",
+          "minBytes": 3000
+        },
+        {
+          "path": "apps/api/src/assistant/controller.ts",
+          "minBytes": 3000
+        },
+        {
+          "path": "tests/integration/f46-assistant.test.ts",
+          "minBytes": 10000
+        },
+        {
+          "path": "fixtures/replay/v1/assistant/manifest.json",
+          "minBytes": 200
+        },
+        {
+          "path": "docs/ASSISTANT.md",
+          "minBytes": 1500
+        }
+      ],
+      "requiresInfrastructure": true
     },
     {
       "id": "F47",

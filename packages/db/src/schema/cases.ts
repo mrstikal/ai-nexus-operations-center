@@ -2,6 +2,7 @@ import {
   bigint,
   boolean,
   foreignKey,
+  index,
   integer,
   pgSchema,
   primaryKey,
@@ -51,11 +52,21 @@ export const cases = nexusSchema.table(
     status: text('status').notNull(),
     version: integer('version').notNull(),
     terminalReason: text('terminal_reason'),
+    origin: text('origin').notNull().default('runtime'),
+    verifiedDiscrepancyMinor: bigint('verified_discrepancy_minor', {
+      mode: 'bigint',
+    }),
+    discrepancyEvidenceId: uuid('discrepancy_evidence_id'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },
   (table) => [
     uniqueIndex('cases_sandbox_id_id_key').on(table.sandboxId, table.id),
+    index('cases_sandbox_status_discrepancy_idx').on(
+      table.sandboxId,
+      table.status,
+      table.verifiedDiscrepancyMinor,
+    ),
   ],
 );
 

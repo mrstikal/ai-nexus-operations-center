@@ -176,6 +176,7 @@ export function createSupplyWorkflowStore(
       readonly requestId: string;
       readonly correlationId: string;
       readonly actor: Actor;
+      readonly caseVerifiedDiscrepancyMinor?: string | null;
     }): Promise<string> {
       const evidenceId = randomUUID();
       const capturedFacts = { ...input.capturedFacts, runId: input.runId };
@@ -198,6 +199,16 @@ export function createSupplyWorkflowStore(
             clock_timestamp()
           )
         `);
+        if (input.caseVerifiedDiscrepancyMinor !== undefined) {
+          await tx.execute(sql`
+            UPDATE nexus.cases
+            SET discrepancy_evidence_id = ${evidenceId},
+                verified_discrepancy_minor =
+                  ${input.caseVerifiedDiscrepancyMinor}::bigint,
+                updated_at = clock_timestamp()
+            WHERE sandbox_id = ${input.sandboxId} AND id = ${input.caseId}
+          `);
+        }
         await appendAuditInTransaction(tx, {
           sandboxId: input.sandboxId,
           requestId: input.requestId.slice(0, 128),

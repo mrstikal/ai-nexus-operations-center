@@ -11,6 +11,7 @@ import {
   DocumentKindSchema,
   ExtractionFieldNameSchema,
 } from './documents.js';
+import { AssistantReplyV1Schema } from './assistant.js';
 
 /**
  * Versioned, closed registry of AI output schemas.
@@ -271,6 +272,12 @@ export const AI_OUTPUT_REGISTRY: readonly AiOutputRegistration[] = Object.freeze
     1,
     'write',
     CustomerResponseDraftV1Schema as z.ZodType<JsonValue>,
+  ),
+  registration(
+    'assistant.reply.v1',
+    1,
+    'write',
+    AssistantReplyV1Schema as z.ZodType<JsonValue>,
   ),
 ]);
 

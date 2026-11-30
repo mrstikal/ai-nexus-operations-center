@@ -17,6 +17,7 @@ export interface ReconciliationEvidenceStore {
     readonly requestId: string;
     readonly correlationId: string;
     readonly actor: Actor;
+    readonly caseVerifiedDiscrepancyMinor?: string | null;
   }): Promise<string>;
 }
 
@@ -48,6 +49,13 @@ export async function persistReconciliationReport(
   if (canonicalJsonSha256(result.report) !== result.reportHash) {
     throw new Error('Reconciliation report hash does not match its canonical content');
   }
+  const netDifference = result.report.totals.netDifferenceMinor;
+  const verifiedDiscrepancy =
+    result.report.outcome === 'reconciled'
+      ? '0'
+      : netDifference === null
+        ? null
+        : (netDifference.startsWith('-') ? netDifference.slice(1) : netDifference);
   const evidenceId = await store.saveArtifact({
     sandboxId: input.sandboxId,
     caseId: input.caseId,
@@ -64,6 +72,7 @@ export async function persistReconciliationReport(
     requestId: input.requestId,
     correlationId: input.correlationId,
     actor: input.actor,
+    caseVerifiedDiscrepancyMinor: verifiedDiscrepancy,
   });
   return { evidenceId, result };
 }

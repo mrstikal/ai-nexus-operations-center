@@ -339,6 +339,26 @@
     "./memory/errors": {
       "types": "./dist/memory/errors.d.ts",
       "default": "./dist/memory/errors.js"
+    },
+    "./assistant/definition": {
+      "types": "./dist/assistant/definition.d.ts",
+      "default": "./dist/assistant/definition.js"
+    },
+    "./assistant/tools": {
+      "types": "./dist/assistant/tools.d.ts",
+      "default": "./dist/assistant/tools.js"
+    },
+    "./assistant/stream": {
+      "types": "./dist/assistant/stream.d.ts",
+      "default": "./dist/assistant/stream.js"
+    },
+    "./assistant/service": {
+      "types": "./dist/assistant/service.d.ts",
+      "default": "./dist/assistant/service.js"
+    },
+    "./assistant/errors": {
+      "types": "./dist/assistant/errors.d.ts",
+      "default": "./dist/assistant/errors.js"
     }
   },
   "scripts": {

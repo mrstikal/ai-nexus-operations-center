@@ -1292,10 +1292,10 @@ export function createMemoryStore(db: NexusDb): MemoryStoreBundle {
             await tx.execute(sql`
               INSERT INTO nexus.cases (
                 id, sandbox_id, title, summary, status, version,
-                terminal_reason, created_at, updated_at
+                terminal_reason, origin, created_at, updated_at
               ) VALUES (
                 ${item.caseId}, ${sandboxId}, ${item.title}, ${item.summary},
-                ${item.outcome}, 1, ${item.terminalReason},
+                ${item.outcome}, 1, ${item.terminalReason}, 'historical_import',
                 ${new Date(item.closedAt)}, ${new Date(item.closedAt)}
               )
               ON CONFLICT (id) DO NOTHING

@@ -16,6 +16,7 @@ are not created here.
 | Enterprise commands | `command_receipts`, `command_receipt_base_versions`, `command_receipt_entity_changes`, `communications`, `communication_parts`, `event_outbox` | F08 |
 | Knowledge | `knowledge_documents`, `knowledge_versions`, `knowledge_chunks`, `knowledge_retrieval_state` | F18 |
 | Operational memory | `memory_entries`, `memory_revisions`, `memory_evidence`, `memory_feedback`; knowledge projection columns | F45 |
+| Assistant | `assistant_conversations`, `assistant_runs`, `assistant_messages`, `assistant_run_events`; case discrepancy index columns | F46 |
 | Demo launcher | `demo_launches`, `demo_launch_claims` | F23 |
 | Events/workflows/actions/documents/assistant/evaluation | their own migrations | later stages |
 
@@ -454,3 +455,23 @@ The migration also adds `knowledge_versions.source_kind` (`canonical` or `memory
 with a source-revision foreign key and a `memory/<entry-id>` path; knowledge publication rejects the
 derived kind. `memory_entries` does not reference enterprise tables directly; case evidence and
 entity links carry those validated references. Runtime roles delete no memory or knowledge history.
+
+## Bounded assistant (F46)
+
+Migration `packages/db/migrations/0022_assistant.sql` adds:
+
+- `assistant_conversations`: sandbox-scoped conversation title, optional case binding and version.
+- `assistant_runs`: queued/running/completed/failed/cancelled run with question, answer, citations,
+  mode, cost amount/basis, error code, idempotency key and lifecycle timestamps.
+- `assistant_messages`: persisted user/assistant messages with bounded citations.
+- `assistant_run_events`: monotonic per-run SSE events (`status`, `tool`, `text_delta`, `final`,
+  `error`) with a unique `(sandbox_id, run_id, sequence)` key.
+
+The migration also adds `cases.origin` (`runtime`/`historical_import`), nullable
+`verified_discrepancy_minor`/`discrepancy_evidence_id` and the
+`(sandbox_id, status, verified_discrepancy_minor)` index. The B report-persist transaction fills the
+discrepancy from the report's absolute net difference; an unknown/missing amount stays NULL, never
+zero. The API role creates/reads/cancels runs and appends its own status events; the worker claims
+queued runs, appends progress/final events, writes the assistant message and mutates run cost/status.
+No runtime role deletes assistant history, and neither role can approve or execute from the assistant
+tool set.
