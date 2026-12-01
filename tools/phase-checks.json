@@ -5028,9 +5028,42 @@
       ],
       "checkpoint": true,
       "unitTests": [],
-      "integrationTests": [],
-      "e2eTests": [],
-      "artifacts": []
+      "integrationTests": [
+        "tests/integration/f62-auth.test.ts",
+        "tests/integration/f62-authorization.test.ts",
+        "tests/integration/f62-injection.test.ts",
+        "tests/integration/f62-redaction.test.ts"
+      ],
+      "e2eTests": [
+        "tests/e2e/f62-browser-abuse.spec.ts"
+      ],
+      "artifacts": [
+        {
+          "path": "tests/integration/f62-auth.test.ts",
+          "minBytes": 8000
+        },
+        {
+          "path": "tests/integration/f62-authorization.test.ts",
+          "minBytes": 8000
+        },
+        {
+          "path": "tests/integration/f62-injection.test.ts",
+          "minBytes": 5000
+        },
+        {
+          "path": "tests/integration/f62-redaction.test.ts",
+          "minBytes": 6000
+        },
+        {
+          "path": "tests/e2e/f62-browser-abuse.spec.ts",
+          "minBytes": 5000
+        },
+        {
+          "path": "docs/checkpoints/F62.md",
+          "minBytes": 4000
+        }
+      ],
+      "requiresInfrastructure": true
     },
     {
       "id": "F63",

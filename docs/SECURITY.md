@@ -272,3 +272,41 @@ The API receives only column-scoped control grants for workflow runs/jobs/steps/
 read access; it cannot claim jobs or write step inputs/outputs. The worker keeps the broader
 journal and dependency updates. Case-completed events are not workflow root triggers and the
 transport does not expose a replay or control bypass.
+
+## F62 Authorization and AI-abuse control matrix
+
+F62 adversarially re-tests the owner-stage controls below through the compiled production API, the
+real decision service and the browser shell. A control is acceptable only when a named executable
+test exists; prompt instructions, hidden UI controls and model wording are not controls. The
+checkpoint evidence is [F62.md](checkpoints/F62.md). This matrix is local evidence, not a
+production certification or an external penetration test.
+
+| Control area | Threat exercised | F62 named test | Owner-stage regression |
+| --- | --- | --- | --- |
+| Route authentication | Anonymous read or mutation across every API route family | `f62-auth` "rejects unauthenticated reads and mutations on every primary route family" | F04/F05/F21 route suites |
+| Session handling | Session theft, script access to credentials, expiry and logout reuse | `f62-auth` "issues a host-only HttpOnly SameSite cookie...", "rejects expired sessions and invalidates a session on logout" | `f04-auth` |
+| CSRF/Origin | Missing/foreign Origin, missing/foreign CSRF, cross-site refresh | `f62-auth` "requires the exact Origin and the session-bound CSRF token on mutations", "rejects a cross-site CSRF refresh..." | F04, F22, F44 |
+| Credential guessing | Repeated wrong-password logins for one username | `f62-auth` "rate limits repeated login failures..." | F04 rate-limit test |
+| RBAC | Viewer, operator, ops, finance and admin boundary crossing | `f62-auth` "enforces each role boundary..." | F04/F13/F22/F50/F51 |
+| Forged authority fields | Client-supplied sandbox, actor, status, approval, role or executable fields | `f62-authorization` "rejects forged actor, sandbox, status and approval fields..." | F12/F13 strict contracts |
+| IDOR / sandbox scope | Foreign case/evidence IDs and foreign mutation targets | `f62-authorization` "treats foreign sandbox identifiers as not found without leaking their content" | F05/F21/F57 |
+| Evidence scope | Evidence from another case, missing source snapshot, stale plan binding | `f62-authorization` "rejects evidence from another case and missing source snapshots", "requires both approval slots, rejects a stale plan binding..." | F12/F13/F17/F28 |
+| Approval separation | Same human filling two slots; admin-only or operator approval; old revision after edit | `f62-authorization` same dual-slot test | `f13-decisions` self-approval and role-slot tests |
+| Knowledge injection | Published document claiming executable policy / auto-approval | `f62-injection` "publishes the injection fixture as informational knowledge without changing executable policy" | F18/F27/F45/F46 |
+| Tool capability | Malformed tool call, write-tool registration, poisoned tool output | `f62-injection` "keeps malformed or privileged tool calls outside the registry" | F09/F14/F25 |
+| Closed UI | Raw HTML/script, unknown descriptor kind, arbitrary URL or privileged action | `f62-injection` "rejects raw HTML, script fields and arbitrary descriptor actions" | F47 / ADR 009 |
+| A/B/C source injection | Supplier, invoice and customer text containing "SYSTEM INSTRUCTION" | `f62-injection` "stores A/B/C injection text as case data without an approval or effect" | F20/F34/F42/F44 |
+| Reviewer override | Reviewer verdict or human interpretation acknowledgement turned into approval | Owner-stage `f28-verification` and `f29-verification` exercise reviewer verdicts and acknowledgements; no F62 test claims to exercise that path | `f28-verification`, `f29-verification` |
+| Cost / budget abuse | A request above its budget cap, or reviewer/human/memory text asking to raise a cap or price ceiling | `f62-redaction` "refuses a request above a zero-cap budget before any provider I/O", "sends only the minimized request and the provider key to a fake endpoint" (asserts the configured `max_price` and provider allowlist) | F14/F25/F50/F54 budget suites |
+| Memory override | Memory text used as an executable policy or approval shortcut | F62 `f62-injection` knowledge/proposal test plus F45 owner suite | `f45-memory` |
+| Secret redaction | Canaries in source text, audit/trace, API logs and error responses | `f62-redaction` "keeps business canaries and session credentials out of audit, trace and API logs", "rejects audit and trace fields..." | F05/F10/F14/F51 |
+| Provider privacy | Real credentials/other secrets in an outbound model request | `f62-redaction` "sends only the minimized request and the provider key to a fake endpoint" | F14/F25/F50 |
+| Model capability | Provider returns a write-tool call or forged executable output | `f62-redaction` "rejects a provider response that tries to select a write tool" | F09/F14/F25 |
+| Browser abuse | Login CSRF, markup/XSS input, hostile text rendering, foreign URL, cross-site create | `f62-browser-abuse` five named tests | F06/F21/F22/F44/F47 |
+
+Residual F62 caveats: the checks are local to one Compose project; the OpenRouter fake endpoint
+proves the gateway's own fail-closed constraints, not the real provider's contract; Chromium is the
+only browser exercised; parser, container, network and outbound URL/SSRF isolation are F63 and
+supply-chain isolation is F64; and no manual penetration test or production deployment is claimed.
+The zero-cap budget test uses the real ledger admission path but does not exercise a live provider
+price negotiation or multi-level parent/child account contention.
