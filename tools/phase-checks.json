@@ -4939,9 +4939,21 @@
       ],
       "checkpoint": true,
       "unitTests": [],
-      "integrationTests": [],
+      "integrationTests": [
+        "tests/integration/f59-workflow-recovery.test.ts"
+      ],
       "e2eTests": [],
-      "artifacts": []
+      "artifacts": [
+        {
+          "path": "tests/integration/f59-workflow-recovery.test.ts",
+          "minBytes": 20000
+        },
+        {
+          "path": "docs/checkpoints/F59.md",
+          "minBytes": 4000
+        }
+      ],
+      "requiresInfrastructure": true
     },
     {
       "id": "F60",

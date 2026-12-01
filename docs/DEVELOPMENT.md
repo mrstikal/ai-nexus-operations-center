@@ -63,7 +63,8 @@ unregistered future dependencies fail closed.
 
 A stage marked `"checkpoint": true` (F24, F35, F44, F58-F64, F69, F70) runs every
 integration and E2E suite registered by all earlier stages, each with its own isolated
-Compose project. From F58 onward that is 53 integration and 17 E2E suites. With the
+Compose project. F58 ran 53 integration and 17 E2E suites; each later checkpoint adds
+its own suite (F59: 54 and 17). With the
 single build below, a suite costs roughly 20 s (integration) to 50 s (E2E), mostly
 Compose start and teardown, so a full F58 gate is estimated at 35-45 minutes; before
 the single build it took more than two hours. Start it once, in the background, after the stage's
