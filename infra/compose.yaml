@@ -201,27 +201,15 @@ services:
       NEXUS_DB_NAME: nexus
       NEXUS_API_DB_USER: nexus_api
       NEXUS_API_DB_PASSWORD: ${NEXUS_API_PASSWORD:?}
-      NEXUS_RABBIT_HOST: rabbitmq
-      NEXUS_RABBIT_PORT: "5672"
-      NEXUS_RABBIT_USER: ${RABBITMQ_DEFAULT_USER:-nexus_app}
-      NEXUS_RABBIT_PASSWORD: ${RABBITMQ_DEFAULT_PASS:?}
-      NEXUS_RABBIT_VHOST: /nexus
       VALKEY_HOST: valkey
       VALKEY_PORT: "6379"
       VALKEY_PASSWORD: ${VALKEY_PASSWORD:?}
       NEXUS_COOKIE_SECURE: "false"
       NEXUS_ALLOWED_ORIGINS: http://127.0.0.1:${NEXUS_WEB_PORT:-3000},http://localhost:${NEXUS_WEB_PORT:-3000}
-      ENTERPRISE_SIM_BASE_URL: http://enterprise-sim:8090
-      ENTERPRISE_SIM_READ_TOKEN: ${ENTERPRISE_SIM_READ_TOKEN:?}
-      ENTERPRISE_SIM_COMMAND_TOKEN: ${ENTERPRISE_SIM_COMMAND_TOKEN:?}
-      ENTERPRISE_SIM_LIFECYCLE_TOKEN: ${ENTERPRISE_SIM_LIFECYCLE_TOKEN:?}
-      NEXUS_EXTRACTOR_URL: http://extractor:8091
       NEXUS_BLOB_ROOT: /data/blobs
       NEXUS_ASSISTANT_MODE: replay
     depends_on:
       postgres:
-        condition: service_healthy
-      rabbitmq:
         condition: service_healthy
       valkey:
         condition: service_healthy
@@ -229,8 +217,6 @@ services:
         condition: service_completed_successfully
       volume-init:
         condition: service_completed_successfully
-      enterprise-sim:
-        condition: service_started
     ports:
       - "127.0.0.1:${NEXUS_API_PORT:-3001}:3001"
     volumes:

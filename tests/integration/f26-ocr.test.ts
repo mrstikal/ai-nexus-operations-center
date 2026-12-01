@@ -616,10 +616,18 @@ describe('F26 OCR, rasterization and bounded vision fallback', () => {
       path.join(root, 'infra/Dockerfile.extractor'),
       'utf8',
     );
-    const block = compose.slice(
-      compose.indexOf('  extractor:'),
-      compose.indexOf('\n  volumes:'),
+    const lines = compose.split('\n');
+    const extractorStart = lines.findIndex((line) => line === '  extractor:');
+    const extractorEnd = lines.findIndex(
+      (line, index) =>
+        index > extractorStart && /^ {2}[a-z0-9-]+:$/.test(line),
     );
+    const block = lines
+      .slice(
+        extractorStart,
+        extractorEnd === -1 ? undefined : extractorEnd,
+      )
+      .join('\n');
     expect(block).toContain('- parser');
     expect(block).not.toMatch(/^\s+ports:/m);
     expect(block).toContain('read_only: true');

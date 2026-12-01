@@ -418,7 +418,9 @@ describe('F63 parser byte and resource isolation', () => {
     const runtimeStage = dockerfile.slice(dockerfile.indexOf(runtimeFrom![0]));
     expect(runtimeStage).not.toContain('COPY . .');
     expect(runtimeStage).not.toMatch(/ENV\s+\w*(SECRET|PASSWORD|TOKEN|KEY)/i);
-    for (const ignored of ['.env', '.env.*', 'fixtures', 'tests', 'agent-memory']) {
+    expect(runtimeStage).not.toMatch(/COPY[^\n]*fixtures/);
+    expect(runtimeStage).not.toMatch(/COPY[^\n]*tests/);
+    for (const ignored of ['.env', '.env.*', 'agent-memory']) {
       expect(dockerignore).toContain(ignored);
     }
 
@@ -432,6 +434,12 @@ describe('F63 parser byte and resource isolation', () => {
       ENTERPRISE_MIGRATOR_PASSWORD: 'f63-compose-placeholder',
       RABBITMQ_DEFAULT_PASS: 'f63-compose-placeholder',
       VALKEY_PASSWORD: 'f63-compose-placeholder',
+      ENTERPRISE_SIM_READ_TOKEN: 'f63-compose-placeholder',
+      ENTERPRISE_SIM_COMMAND_TOKEN: 'f63-compose-placeholder',
+      ENTERPRISE_SIM_LIFECYCLE_TOKEN: 'f63-compose-placeholder',
+      NEXUS_LOCAL_PASSWORD_OPERATOR: 'f63-compose-placeholder',
+      NEXUS_LOCAL_PASSWORD_OPS_APPROVER: 'f63-compose-placeholder',
+      NEXUS_LOCAL_PASSWORD_FINANCE_ADMIN: 'f63-compose-placeholder',
     };
     const composed = spawnSync(
       'docker',

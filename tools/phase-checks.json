@@ -5435,7 +5435,13 @@
       "unitTests": [],
       "integrationTests": [],
       "e2eTests": [],
-      "artifacts": []
+      "artifacts": [
+        {
+          "path": "docs/checkpoints/F69.md",
+          "minBytes": 5000
+        }
+      ],
+      "requiresInfrastructure": false
     },
     {
       "id": "F70",
