@@ -27,7 +27,8 @@
     "eval:offline": "pnpm --filter @nexus/contracts --filter @nexus/domain --filter @nexus/observability --filter @nexus/application --filter @nexus/db build && node tools/eval-offline.mjs",
     "retrieval:check": "pnpm --filter @nexus/contracts --filter @nexus/domain --filter @nexus/observability --filter @nexus/application build && node tools/check-retrieval.mjs",
     "eval:live": "pnpm --filter @nexus/contracts --filter @nexus/domain --filter @nexus/observability --filter @nexus/application --filter @nexus/db --filter @nexus/ai build && node tools/eval-live.mjs",
-    "openapi:generate": "pnpm --filter @nexus/contracts build && node tools/generate-openapi.mjs"
+    "openapi:generate": "pnpm --filter @nexus/contracts build && node tools/generate-openapi.mjs",
+    "doctor": "node tools/doctor.mjs"
   },
   "devDependencies": {
     "@asteasolutions/zod-to-openapi": "9.1.0",

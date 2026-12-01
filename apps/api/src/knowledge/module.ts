@@ -22,7 +22,7 @@ import { NEXUS_KNOWLEDGE, type KnowledgeApi } from './tokens.js';
  * the same explicit way the policy source does (ancestor search plus an
  * environment override) instead of relying on the process cwd.
  */
-function knowledgeRoot(): string | undefined {
+export function knowledgeRoot(): string | undefined {
   const configured = process.env['NEXUS_KNOWLEDGE_ROOT'];
   if (typeof configured === 'string' && configured.trim() !== '') {
     return path.resolve(configured.trim());

@@ -53,6 +53,8 @@ pnpm exec playwright install chromium
 | `pnpm licenses:check` | Installed license inventory and direct-dependency notices |
 | `pnpm security:scan` | Image pin/secret configuration scan and redacted repository secret scan |
 | `pnpm openapi:generate` | Regenerate `docs/openapi.json` from the shared contracts |
+| `pnpm doctor` | Preflight Node/pnpm/Docker/.env/app-profile Compose/replay assets/disk/ports without printing secrets |
+| `docker compose -f infra/compose.yaml --profile app up --build --wait` | Build and start the packaged local stack (web, API, worker, simulator, extractor, infrastructure) |
 | `pnpm dev` | Foreground API, worker, and web development processes |
 
 Phase selectors accept exact IDs such as `F11A` or manifest-order ranges such as
@@ -97,8 +99,9 @@ path or artifact assertion in the owning phase; an empty selector never passes.
   (`NEXUS_API_ORIGIN`, default `http://127.0.0.1:3001`). The API is never the browser's
   origin, and the proxy rejects arbitrary upstreams. See [UI.md](UI.md) and
   [SECURITY.md](SECURITY.md).
-- The API listens on `127.0.0.1`; F01 uses `PORT=3001` by default and `PORT=0` for
-  an ephemeral integration-test port.
+- The API listens on `127.0.0.1` (`HOST` override, default `127.0.0.1`) and `PORT=3001`
+  by default (`PORT=0` for an ephemeral integration-test port). The packaged app profile sets
+  `HOST=0.0.0.0` inside the container and publishes only loopback host ports.
 - The worker is a Nest application context without an HTTP listener.
 - The web application serves the authenticated F06 shell on port 3000 in development.
   Anonymous visits go to `/login`; a seeded account signs in through the real API. The
@@ -133,10 +136,12 @@ without that adapter dependency keep library checking enabled.
 ## Local identity accounts
 
 `pnpm demo:init` applies migrations and seeds the three local roles from
-`fixtures/users/roles.json`: operator, ops approver and finance/admin. Generated passwords
-are stored in ignored `.env.local` with mode `0600`. The interactive terminal prints new
-credentials once; captured/non-interactive output does not contain them. Use
-`pnpm infra:up --dev-ports` when host-run API or tooling needs PostgreSQL/Valkey, and set
+`fixtures/users/roles.json`: operator, ops approver and finance/admin. The host flow stores
+generated passwords in ignored `.env.local` with mode `0600`; the packaged app profile seeds the
+same accounts from `NEXUS_LOCAL_PASSWORD_OPERATOR`, `NEXUS_LOCAL_PASSWORD_OPS_APPROVER` and
+`NEXUS_LOCAL_PASSWORD_FINANCE_ADMIN`, generated into `.env` by `pnpm infra:up`. The interactive
+terminal prints new host credentials once; captured/non-interactive output never contains them.
+Use `pnpm infra:up --dev-ports` when host-run API or tooling needs PostgreSQL/Valkey, and set
 the exact `NEXUS_ALLOWED_ORIGINS` for the browser origin. The API development script
 loads the root `.env` through Nest CLI `--env-file`, so `pnpm dev` and
 `pnpm --filter @nexus/api dev` receive the generated database/cache settings; a bare
@@ -151,9 +156,12 @@ F02 adds PostgreSQL 18.7 with pgvector 0.8.7, RabbitMQ 4.4.1, and Valkey 9.2.0.
 `pnpm infra:up` starts them without host ports; `pnpm infra:up --dev-ports` publishes
 explicit loopback development ports; `pnpm db:migrate` applies both reviewed migration
 sets through a temporary PostgreSQL-only loopback port and restores the no-port default;
-`pnpm demo:init` performs the initial idempotent initialization. See the
-[operations guide](OPERATIONS.md) for roles, health checks, credentials, migration
-semantics, and test-resource cleanup.
+`pnpm demo:init` performs the initial idempotent initialization. F66 adds the `app`
+Compose profile: multi-stage pinned images for web, API, worker, enterprise simulator and
+extractor, a one-shot idempotent `migrate` service, health/dependency waits and loopback
+web/API ports. Run `pnpm doctor` first. See the
+[operations guide](OPERATIONS.md) for the app profile, offline/replay startup, live-mode
+boundary, reset, backup/restore and troubleshooting.
 
 ## Implemented and reserved commands
 

@@ -414,6 +414,9 @@ importers:
       '@nexus/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@nexus/integrations':
+        specifier: workspace:*
+        version: link:../../packages/integrations
       '@nexus/messaging':
         specifier: workspace:*
         version: link:../../packages/messaging

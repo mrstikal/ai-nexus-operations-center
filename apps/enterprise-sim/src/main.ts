@@ -43,6 +43,7 @@ import { enterpriseOutboxBroker, startEnterpriseOutbox, type EnterpriseOutboxRun
 class EnterpriseSimulatorModule {}
 
 const port = Number(process.env['PORT'] ?? '3002');
+const host = process.env['HOST'] ?? '127.0.0.1';
 
 if (!Number.isInteger(port) || port < 0 || port > 65535) {
   throw new Error(`Invalid PORT value: ${process.env['PORT'] ?? ''}`);
@@ -56,7 +57,7 @@ if (readToken === commandToken) {
 
 const app = await NestFactory.create(EnterpriseSimulatorModule, { logger: false });
 app.useGlobalFilters(new ProblemFilter());
-await app.listen(port, '127.0.0.1');
+await app.listen(port, host);
 
 const address = app.getHttpServer().address() as AddressInfo | string | null;
 

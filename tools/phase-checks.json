@@ -5218,9 +5218,62 @@
       ],
       "checkpoint": false,
       "unitTests": [],
-      "integrationTests": [],
+      "integrationTests": [
+        "tests/integration/f66-clean-start.test.ts",
+        "tests/integration/f66-restore.test.ts"
+      ],
       "e2eTests": [],
-      "artifacts": []
+      "artifacts": [
+        {
+          "path": "infra/Dockerfile.api",
+          "minBytes": 500
+        },
+        {
+          "path": "infra/Dockerfile.worker",
+          "minBytes": 400
+        },
+        {
+          "path": "infra/Dockerfile.web",
+          "minBytes": 500
+        },
+        {
+          "path": "infra/Dockerfile.enterprise-sim",
+          "minBytes": 500
+        },
+        {
+          "path": "infra/compose.yaml",
+          "minBytes": 6000
+        },
+        {
+          "path": "tools/doctor.mjs",
+          "minBytes": 6000
+        },
+        {
+          "path": "tools/demo-init.mjs",
+          "minBytes": 8000
+        },
+        {
+          "path": "tests/integration/f66-clean-start.test.ts",
+          "minBytes": 7000
+        },
+        {
+          "path": "tests/integration/f66-restore.test.ts",
+          "minBytes": 6000
+        },
+        {
+          "path": "tests/helpers/f66-compose.ts",
+          "minBytes": 4000
+        },
+        {
+          "path": "docs/OPERATIONS.md",
+          "minBytes": 8000
+        },
+        {
+          "path": "docs/DEVELOPMENT.md",
+          "minBytes": 6000
+        }
+      ],
+      "requiresInfrastructure": false
     },
     {
       "id": "F67",

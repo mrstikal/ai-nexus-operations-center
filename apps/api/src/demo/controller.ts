@@ -61,6 +61,7 @@ export interface DemoServiceBundle {
   readonly catalog: DemoCatalog;
   readonly store: DemoStore;
   readonly launcher: DemoLauncher;
+  readonly ensureReplayPolicy?: () => Promise<void>;
 }
 
 function requireService(service: DemoServiceBundle | null): DemoServiceBundle {
@@ -184,7 +185,11 @@ export class DemoController {
       roles: request.auth.roles,
     });
     try {
-      const result = await requireService(this.service).launcher.launch({
+      const bundle = requireService(this.service);
+      // A reset switches to a new sandbox generation; seed the packaged replay policy for it
+      // before the launcher creates a run that would otherwise fail POLICY_UNAVAILABLE.
+      await bundle.ensureReplayPolicy?.();
+      const result = await bundle.launcher.launch({
         scenarioId,
         idempotencyKey: idempotencyKey ?? '',
         actor,

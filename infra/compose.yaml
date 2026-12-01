@@ -9,7 +9,7 @@ services:
         PGVECTOR_VERSION: 0.8.7
         PGVECTOR_SHA256: cac0b10c360f05b2d521200105ba3697e773d4cd3731f5a915a7e37ebe0bea85
     image: nexus-postgres:18.7-pgvector-0.8.7
-    profiles: ["infra"]
+    profiles: ["infra", "app"]
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?run pnpm infra:up to generate local credentials}
@@ -37,7 +37,7 @@ services:
 
   rabbitmq:
     image: rabbitmq:4.4.1-management@sha256:1c70aa901955dff9c3c86975cf77a9498a6e3448336a2e049dde888b44f9b977
-    profiles: ["infra"]
+    profiles: ["infra", "app"]
     hostname: nexus-rabbitmq
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-nexus_app}
@@ -61,7 +61,7 @@ services:
 
   valkey:
     image: valkey/valkey:9.2.0@sha256:1c2b25b09f354c66fe994733acdf12fcfd4bdf6f3bd92b88a93a70378d884056
-    profiles: ["infra"]
+    profiles: ["infra", "app"]
     environment:
       VALKEY_PASSWORD: ${VALKEY_PASSWORD:?}
     command:
@@ -94,7 +94,7 @@ services:
       context: ..
       dockerfile: infra/Dockerfile.extractor
     image: nexus-document-extractor:0.1.0
-    profiles: ["extractor"]
+    profiles: ["extractor", "app"]
     environment:
       PORT: "8091"
       NEXUS_EXTRACTOR_TIMEOUT_MS: "120000"
@@ -132,6 +132,257 @@ services:
     labels:
       nexus.owner: ${NEXUS_OWNER:-local}
       nexus.phase: F16
+    restart: "no"
+
+  migrate:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.api
+    image: nexus-app-api:0.1.0
+    profiles: ["app"]
+    command: ["node", "tools/demo-init.mjs", "--in-place"]
+    environment:
+      NODE_ENV: production
+      NEXUS_DB_HOST: postgres
+      NEXUS_DB_PORT: "5432"
+      NEXUS_DB_NAME: nexus
+      NEXUS_MIGRATOR_PASSWORD: ${NEXUS_MIGRATOR_PASSWORD:?}
+      NEXUS_API_DB_USER: nexus_api
+      NEXUS_API_PASSWORD: ${NEXUS_API_PASSWORD:?}
+      ENTERPRISE_DB_HOST: postgres
+      ENTERPRISE_DB_PORT: "5432"
+      ENTERPRISE_DB_NAME: nexus
+      ENTERPRISE_MIGRATOR_PASSWORD: ${ENTERPRISE_MIGRATOR_PASSWORD:?}
+      ENTERPRISE_APP_DB_USER: enterprise_app
+      ENTERPRISE_APP_PASSWORD: ${ENTERPRISE_APP_PASSWORD:?}
+      NEXUS_LOCAL_PASSWORD_OPERATOR: ${NEXUS_LOCAL_PASSWORD_OPERATOR:?}
+      NEXUS_LOCAL_PASSWORD_OPS_APPROVER: ${NEXUS_LOCAL_PASSWORD_OPS_APPROVER:?}
+      NEXUS_LOCAL_PASSWORD_FINANCE_ADMIN: ${NEXUS_LOCAL_PASSWORD_FINANCE_ADMIN:?}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    labels:
+      nexus.owner: ${NEXUS_OWNER:-local}
+      nexus.phase: F66
+    restart: "no"
+
+  volume-init:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.api
+    image: nexus-app-api:0.1.0
+    profiles: ["app"]
+    user: root
+    command:
+      - sh
+      - -c
+      - mkdir -p /data/blobs && chown -R node:node /data
+    volumes:
+      - nexus_blob_data:/data
+    labels:
+      nexus.owner: ${NEXUS_OWNER:-local}
+      nexus.phase: F66
+    restart: "no"
+
+  api:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.api
+    image: nexus-app-api:0.1.0
+    profiles: ["app"]
+    environment:
+      NODE_ENV: production
+      PORT: "3001"
+      HOST: 0.0.0.0
+      NEXUS_DB_HOST: postgres
+      NEXUS_DB_PORT: "5432"
+      NEXUS_DB_NAME: nexus
+      NEXUS_API_DB_USER: nexus_api
+      NEXUS_API_DB_PASSWORD: ${NEXUS_API_PASSWORD:?}
+      NEXUS_RABBIT_HOST: rabbitmq
+      NEXUS_RABBIT_PORT: "5672"
+      NEXUS_RABBIT_USER: ${RABBITMQ_DEFAULT_USER:-nexus_app}
+      NEXUS_RABBIT_PASSWORD: ${RABBITMQ_DEFAULT_PASS:?}
+      NEXUS_RABBIT_VHOST: /nexus
+      VALKEY_HOST: valkey
+      VALKEY_PORT: "6379"
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD:?}
+      NEXUS_COOKIE_SECURE: "false"
+      NEXUS_ALLOWED_ORIGINS: http://127.0.0.1:${NEXUS_WEB_PORT:-3000},http://localhost:${NEXUS_WEB_PORT:-3000}
+      ENTERPRISE_SIM_BASE_URL: http://enterprise-sim:8090
+      ENTERPRISE_SIM_READ_TOKEN: ${ENTERPRISE_SIM_READ_TOKEN:?}
+      ENTERPRISE_SIM_COMMAND_TOKEN: ${ENTERPRISE_SIM_COMMAND_TOKEN:?}
+      ENTERPRISE_SIM_LIFECYCLE_TOKEN: ${ENTERPRISE_SIM_LIFECYCLE_TOKEN:?}
+      NEXUS_EXTRACTOR_URL: http://extractor:8091
+      NEXUS_BLOB_ROOT: /data/blobs
+      NEXUS_ASSISTANT_MODE: replay
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      volume-init:
+        condition: service_completed_successfully
+      enterprise-sim:
+        condition: service_started
+    ports:
+      - "127.0.0.1:${NEXUS_API_PORT:-3001}:3001"
+    volumes:
+      - nexus_blob_data:/data/blobs
+    networks:
+      - default
+      - parser
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3001/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 15s
+    labels:
+      nexus.owner: ${NEXUS_OWNER:-local}
+      nexus.phase: F66
+    restart: "no"
+
+  worker:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.worker
+    image: nexus-app-worker:0.1.0
+    profiles: ["app"]
+    environment:
+      NODE_ENV: production
+      NEXUS_WORKER_READY_FILE: /tmp/nexus-worker-ready
+      NEXUS_DB_HOST: postgres
+      NEXUS_DB_PORT: "5432"
+      NEXUS_DB_NAME: nexus
+      NEXUS_WORKER_DB_USER: nexus_worker
+      NEXUS_WORKER_DB_PASSWORD: ${NEXUS_WORKER_PASSWORD:?}
+      NEXUS_RABBIT_HOST: rabbitmq
+      NEXUS_RABBIT_PORT: "5672"
+      NEXUS_RABBIT_USER: ${RABBITMQ_DEFAULT_USER:-nexus_app}
+      NEXUS_RABBIT_PASSWORD: ${RABBITMQ_DEFAULT_PASS:?}
+      NEXUS_RABBIT_VHOST: /nexus
+      VALKEY_HOST: valkey
+      VALKEY_PORT: "6379"
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD:?}
+      ENTERPRISE_SIM_BASE_URL: http://enterprise-sim:8090
+      ENTERPRISE_SIM_READ_TOKEN: ${ENTERPRISE_SIM_READ_TOKEN:?}
+      ENTERPRISE_SIM_COMMAND_TOKEN: ${ENTERPRISE_SIM_COMMAND_TOKEN:?}
+      ENTERPRISE_SIM_LIFECYCLE_TOKEN: ${ENTERPRISE_SIM_LIFECYCLE_TOKEN:?}
+      NEXUS_EXTRACTOR_URL: http://extractor:8091
+      NEXUS_BLOB_ROOT: /data/blobs
+      NEXUS_ASSISTANT_MODE: replay
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      volume-init:
+        condition: service_completed_successfully
+      enterprise-sim:
+        condition: service_started
+      extractor:
+        condition: service_healthy
+    volumes:
+      - nexus_blob_data:/data/blobs
+    networks:
+      - default
+      - parser
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/nexus-worker-ready"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 20s
+    labels:
+      nexus.owner: ${NEXUS_OWNER:-local}
+      nexus.phase: F66
+    restart: "no"
+
+  enterprise-sim:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.enterprise-sim
+    image: nexus-enterprise-sim:0.1.0
+    profiles: ["app"]
+    environment:
+      NODE_ENV: production
+      PORT: "8090"
+      HOST: 0.0.0.0
+      ENTERPRISE_DB_HOST: postgres
+      ENTERPRISE_DB_PORT: "5432"
+      ENTERPRISE_DB_NAME: nexus
+      ENTERPRISE_APP_DB_USER: enterprise_app
+      ENTERPRISE_APP_DB_PASSWORD: ${ENTERPRISE_APP_PASSWORD:?}
+      ENTERPRISE_SIM_READ_TOKEN: ${ENTERPRISE_SIM_READ_TOKEN:?}
+      ENTERPRISE_SIM_COMMAND_TOKEN: ${ENTERPRISE_SIM_COMMAND_TOKEN:?}
+      ENTERPRISE_SIM_LIFECYCLE_TOKEN: ${ENTERPRISE_SIM_LIFECYCLE_TOKEN:?}
+      NEXUS_RABBIT_HOST: rabbitmq
+      NEXUS_RABBIT_PORT: "5672"
+      NEXUS_RABBIT_USER: ${RABBITMQ_DEFAULT_USER:-nexus_app}
+      NEXUS_RABBIT_PASSWORD: ${RABBITMQ_DEFAULT_PASS:?}
+      NEXUS_RABBIT_VHOST: /nexus
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "require('net').connect(8090,'127.0.0.1').on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))"
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+    labels:
+      nexus.owner: ${NEXUS_OWNER:-local}
+      nexus.phase: F66
+    restart: "no"
+
+  web:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.web
+    image: nexus-app-web:0.1.0
+    profiles: ["app"]
+    environment:
+      NODE_ENV: production
+      NEXUS_API_ORIGIN: http://api:3001
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${NEXUS_WEB_PORT:-3000}:3000"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/login').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 15s
+    labels:
+      nexus.owner: ${NEXUS_OWNER:-local}
+      nexus.phase: F66
     restart: "no"
 
 volumes:
