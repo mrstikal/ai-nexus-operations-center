@@ -393,6 +393,13 @@ code {
   overflow-wrap: anywhere;
 }
 
+.nexus-detail-list dd a,
+.nexus-detail-list dd button {
+  align-items: center;
+  display: inline-flex;
+  min-height: 24px;
+}
+
 .nexus-detail-list .nexus-roles {
   margin-top: 0;
 }
@@ -402,13 +409,15 @@ code {
   border: 1px solid transparent;
   border-radius: 999px;
   display: inline-flex;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   font-size: 0.74rem;
   font-weight: 700;
   gap: 6px;
   letter-spacing: 0.02em;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   padding: 3px 9px;
-  white-space: nowrap;
+  white-space: normal;
 }
 
 .nexus-status__icon {
@@ -557,12 +566,22 @@ code {
 
 .nexus-button--quiet {
   background: transparent;
+  border-color: var(--nexus-line);
+  color: var(--nexus-accent);
+  width: auto;
+}
+
+.nexus-button--quiet:hover:not(:disabled) {
+  background: var(--nexus-accent-soft);
+}
+
+.nexus-rail .nexus-button--quiet {
   border-color: var(--nexus-rail-line);
   color: var(--nexus-rail-text);
   width: 100%;
 }
 
-.nexus-button--quiet:hover:not(:disabled) {
+.nexus-rail .nexus-button--quiet:hover:not(:disabled) {
   background: var(--nexus-rail-soft);
 }
 
@@ -906,6 +925,10 @@ code {
   }
 
   .nexus-button--quiet {
+    width: auto;
+  }
+
+  .nexus-rail .nexus-button--quiet {
     width: auto;
   }
 

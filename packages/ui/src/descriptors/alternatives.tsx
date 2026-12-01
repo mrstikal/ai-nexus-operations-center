@@ -25,7 +25,7 @@ export function AlternativesCard({ descriptor }: AlternativesCardProps) {
         <h3 id="descriptor-alternatives-heading">{descriptor.title}</h3>
         <span className="nexus-hint">Deterministic comparison</span>
       </div>
-      <div className="nexus-table-wrap">
+      <div className="nexus-table-wrap" tabIndex={0}>
         <table className="nexus-table">
           <thead>
             <tr>

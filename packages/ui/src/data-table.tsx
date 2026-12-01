@@ -27,7 +27,7 @@ export function DataTable<T>({
   emptyMessage = 'No rows',
 }: DataTableProps<T>) {
   return (
-    <div className="nexus-table-wrap">
+    <div className="nexus-table-wrap" tabIndex={0}>
       <table className="nexus-table" data-testid={testId}>
         <caption>{caption}</caption>
         <thead>

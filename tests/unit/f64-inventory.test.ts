@@ -168,7 +168,8 @@ describe('F64 installed license inventory', () => {
       expect(notices).not.toContain(rejected);
     }
     expect(notices).toContain('axe-core');
-    expect(notices).toContain('not installed yet');
+    expect(notices).toContain('@axe-core/playwright');
+    expect(names).toContain('@axe-core/playwright');
   });
 });
 

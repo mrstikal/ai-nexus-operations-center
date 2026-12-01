@@ -32,6 +32,7 @@ Original project source is licensed under the MIT License in `LICENSE`.
 | Package | Version | License |
 |---|---|---|
 | `@asteasolutions/zod-to-openapi` | 9.1.0 | MIT |
+| `@axe-core/playwright` | 4.14.1 | MPL-2.0 |
 | `@eslint/js` | 10.0.1 | MIT |
 | `@nestjs/cli` | 12.0.15 | MIT |
 | `@playwright/test` | 1.65.1 | Apache-2.0 |
@@ -65,6 +66,7 @@ Notable transitive binary dependencies installed through Next.js image support:
 |---|---|---|
 | `@img/sharp-linux-x64` | 0.35.5 | Apache-2.0 |
 | `@img/sharp-libvips-linux-x64` | 1.3.4 | LGPL-3.0-or-later |
+| `axe-core` | 4.14.1 | MPL-2.0 |
 
 The libvips shared library and its notices are installed in the package tree. The installed
 `@img/sharp-libvips-linux-x64` package metadata declares LGPL-3.0-or-later; upstream libvips is
@@ -79,8 +81,10 @@ Leptonica image-processing dependency (`libleptonica-dev` in the build stage and
 `liblept5` at runtime) is BSD-2-Clause. The extractor image is not wholly MIT/Apache,
 and `pnpm licenses:check` inventories the installed JavaScript graph.
 
-`axe-core` (MPL-2.0) is planned for the F65 accessibility suite and is not installed yet; MPL-2.0
-is already on the license allowlist.
+`axe-core` and `@axe-core/playwright` (MPL-2.0) were added by F65 for the accessibility test suite.
+MPL-2.0 is a file-level copyleft: the unmodified upstream packages and their notices must travel
+with any distribution, and MPL-covered source must remain available. F64 recorded the planned
+obligation before the package was installed.
 
 A license expression such as `MIT OR EUPL-1.1+` is accepted when one offered
 alternative is on the allowlist; the project selects the allowed alternative. An

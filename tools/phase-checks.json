@@ -5168,8 +5168,38 @@
       "checkpoint": false,
       "unitTests": [],
       "integrationTests": [],
-      "e2eTests": [],
-      "artifacts": []
+      "e2eTests": [
+        "tests/e2e/f65-accessibility.spec.ts",
+        "tests/e2e/f65-responsive.spec.ts",
+        "tests/e2e/f65-performance.spec.ts"
+      ],
+      "artifacts": [
+        {
+          "path": "tests/performance/local-baseline.ts",
+          "minBytes": 3000
+        },
+        {
+          "path": "tests/helpers/accessibility.ts",
+          "minBytes": 1500
+        },
+        {
+          "path": "tests/e2e/f65-accessibility.spec.ts",
+          "minBytes": 2500
+        },
+        {
+          "path": "tests/e2e/f65-responsive.spec.ts",
+          "minBytes": 2000
+        },
+        {
+          "path": "tests/e2e/f65-performance.spec.ts",
+          "minBytes": 3000
+        },
+        {
+          "path": "docs/checkpoints/F65.md",
+          "minBytes": 3000
+        }
+      ],
+      "requiresInfrastructure": true
     },
     {
       "id": "F66",

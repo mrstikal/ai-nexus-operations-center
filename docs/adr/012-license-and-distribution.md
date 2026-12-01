@@ -27,7 +27,7 @@ optional telemetry images whose licenses differ from the wrapper package license
 - Preserve installed third-party license texts. The pnpm store and installed package trees retain
   them; any future distribution artifact must copy the applicable texts and notices with the
   artifact. Do not strip them while packaging.
-- Treat MPL-2.0 components (RabbitMQ; the `lightningcss` build toolchain; `axe-core` once installed)
+- Treat MPL-2.0 components (RabbitMQ; the `lightningcss` build toolchain; `@axe-core/playwright`/`axe-core`)
   as file-level copyleft: publish or make available the MPL-covered source with modifications, and
   keep notices. The current deployment consumes unmodified upstream images/packages.
 - Treat LGPL components (libvips behind `sharp`/`@img/sharp-libvips-linux-x64`) as dynamically linked
