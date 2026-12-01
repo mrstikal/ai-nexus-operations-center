@@ -5,6 +5,25 @@ mode: no model key, provider call or paid service is required. Passwords are gen
 `pnpm demo:init` into the ignored local environment and printed once to the terminal; never paste
 them into evidence, screenshots or tickets.
 
+## Five-minute review path
+
+1. Start the packaged `app` profile (`pnpm doctor`, then
+   `docker compose -f infra/compose.yaml --profile app up --build --wait`) and open
+   `http://127.0.0.1:3000`; the host flow is in
+   [DEVELOPMENT.md](DEVELOPMENT.md#local-identity-accounts). Sign in as the `operator`.
+2. Open `/demo` and launch scenario A (`a-supplier-delay`). The catalog shows the zero replay cost;
+   live mode is disabled.
+3. In the case workbench, open the evidence/source panel and compare the source locator with the
+   in-page extraction. Continue through the deterministic calculation and the whole-plan proposal.
+4. Open `/approvals`, sign in as the `ops.approver` role slot and approve the exact revision, then
+   sign in as `finance.admin` and complete the finance slot. Open the execution trace and confirm
+   the simulated receipts and case history.
+5. Repeat with scenario B (`b-invoice-reconciliation`) to see the extraction correction and finance
+   three-way reconciliation, then create a C customer intake case and inspect its linked context.
+6. Optional: run the documented sandbox reset and repeat step 2; the packaged API re-seeds the replay
+   policy for the new sandbox generation. Full instructions are in
+   [OPERATIONS.md](OPERATIONS.md#restart-reset-and-shutdown).
+
 ## Complete demo library (F55)
 
 `/demo` is the complete catalog. `fixtures/scenarios/manifest.json` (version 2) is authoritative for

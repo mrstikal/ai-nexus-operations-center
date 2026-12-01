@@ -5290,10 +5290,46 @@
         "F66"
       ],
       "checkpoint": false,
-      "unitTests": [],
+      "unitTests": [
+        "tests/unit/f67-docs.test.ts"
+      ],
       "integrationTests": [],
       "e2eTests": [],
-      "artifacts": []
+      "artifacts": [
+        {
+          "path": "README.md",
+          "minBytes": 4000
+        },
+        {
+          "path": "docs/ARCHITECTURE.md",
+          "minBytes": 5000
+        },
+        {
+          "path": "docs/DEMO.md",
+          "minBytes": 5000
+        },
+        {
+          "path": "docs/EVALUATION.md",
+          "minBytes": 5000
+        },
+        {
+          "path": "docs/COSTS.md",
+          "minBytes": 3000
+        },
+        {
+          "path": "docs/SECURITY.md",
+          "minBytes": 5000
+        },
+        {
+          "path": "docs/OPERATIONS.md",
+          "minBytes": 8000
+        },
+        {
+          "path": "tests/unit/f67-docs.test.ts",
+          "minBytes": 6000
+        }
+      ],
+      "requiresInfrastructure": false
     },
     {
       "id": "F68",
