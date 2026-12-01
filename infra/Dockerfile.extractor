@@ -4,7 +4,7 @@
 # Tesseract CLI 5.5.4 is built from the pinned source archive and the English
 # tessdata_fast model is commit- and hash-pinned; the distro's older binary is not
 # used. This stage is first so it can be built and verified on its own.
-FROM node:26.13.1-bookworm-slim AS tesseract
+FROM node:26.13.1-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9 AS tesseract
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential cmake pkg-config ca-certificates curl \
@@ -33,7 +33,7 @@ RUN curl -fsSL -o /tmp/tesseract.tar.gz \
     && cp -r /opt/tesseract/share/tessdata/configs /opt/tesseract/tessdata/ \
     && cp -r /opt/tesseract/share/tessdata/tessconfigs /opt/tesseract/tessdata/
 
-FROM node:26.13.1-bookworm-slim AS build
+FROM node:26.13.1-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9 AS build
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
 # Node 26 images no longer ship Corepack; install the pinned pnpm directly.
@@ -43,7 +43,7 @@ COPY . .
 RUN pnpm install --frozen-lockfile
 RUN pnpm --filter @nexus/contracts --filter @nexus/document-extractor build
 
-FROM node:26.13.1-bookworm-slim AS runtime
+FROM node:26.13.1-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9 AS runtime
 ENV NODE_ENV=production
 ENV LD_LIBRARY_PATH=/opt/tesseract/lib
 ENV PATH=/opt/tesseract/bin:$PATH

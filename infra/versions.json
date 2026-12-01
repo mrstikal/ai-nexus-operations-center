@@ -20,5 +20,21 @@
     "tag": "valkey/valkey:9.2.0",
     "digest": "sha256:1c2b25b09f354c66fe994733acdf12fcfd4bdf6f3bd92b88a93a70378d884056",
     "license": "BSD-3-Clause"
+  },
+  "node": {
+    "tag": "node:26.13.1-bookworm-slim",
+    "digest": "sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9",
+    "license": "MIT",
+    "note": "Node.js runtime is MIT; the Debian bookworm slim base OS packages keep their own licenses. See docs/checkpoints/F64.md."
+  },
+  "jaeger": {
+    "tag": "jaegertracing/jaeger:2.23.0",
+    "digest": "sha256:3823829974ccfc2485d2e48b165579091f32295022ae80ca49704e2f4834116e",
+    "license": "Apache-2.0"
+  },
+  "otelCollector": {
+    "tag": "otel/opentelemetry-collector-contrib:0.166.0",
+    "digest": "sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f",
+    "license": "Apache-2.0"
   }
 }

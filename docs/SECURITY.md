@@ -307,7 +307,7 @@ production certification or an external penetration test.
 Residual F62 caveats: the checks are local to one Compose project; the OpenRouter fake endpoint
 proves the gateway's own fail-closed constraints, not the real provider's contract; Chromium is the
 only browser exercised; parser, container, network and outbound URL/SSRF isolation are F63 and
-supply-chain isolation is F64; and no manual penetration test or production deployment is claimed.
+supply-chain inventory is F64; and no manual penetration test or production deployment is claimed.
 The zero-cap budget test uses the real ledger admission path but does not exercise a live provider
 price negotiation or multi-level parent/child account contention.
 
@@ -322,3 +322,21 @@ text is inert with no frame/object/embed/service-worker/external request. The sa
 forwards the document download security headers (`nosniff`, restrictive CSP, no-store attachment,
 length). No antivirus, unknown-parser-exploit immunity, page-wide CSP or public-upload hosting is
 claimed; image reproducibility and a full extractor-profile startup are F66.
+
+## Supply chain, license and secret inventory (F64)
+
+F64 adds the inventory and triage evidence in [F64.md](checkpoints/F64.md): the installed pnpm graph
+and license allowlist, direct-dependency notice rows, digest-pinned container images and base images,
+the MPL-2.0 RabbitMQ and LGPL libvips distribution obligations, base OS package counts, and a redacted
+repository/config/log secret and canary scan. `pnpm licenses:check` and `pnpm security:scan` fail
+closed on an unknown installed license, a missing or mismatched notice row, an unpinned or
+unrecorded image, a Dockerfile/Compose literal credential, or a credential-shaped repository value.
+The scans are pattern/inventory checks, not proof of zero vulnerabilities or zero secrets. The
+dedicated `pnpm security:scan` also inspects untracked non-ignored files and local log exports,
+while the registered F64 unit step asserts git-tracked content only and fails closed if the git
+index cannot be read, so a phase gate cannot be blocked by machine-local content (a broken local
+git environment still blocks it by design). The
+`pnpm audit --prod` advisory snapshot is dated 2026-12-01 in
+the checkpoint and must be refreshed before relying on it for a later acceptance. Original source
+remains MIT; the ADR is [012](adr/012-license-and-distribution.md). No public distribution is
+authorized or implied.

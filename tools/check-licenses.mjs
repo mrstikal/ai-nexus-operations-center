@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = process.cwd();
 const ALLOWED_LICENSES = new Set([
   '0BSD',
   'Apache-2.0',
@@ -175,9 +175,14 @@ function isAllowedExpression(expression) {
   return tokens.every((token) => ALLOWED_LICENSES.has(token));
 }
 
-function readWorkspaceManifests() {
-  const manifests = [{ file: path.join(ROOT, 'package.json'), json: JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')) }];
-  const appsDir = path.join(ROOT, 'apps');
+function readWorkspaceManifests(rootDir) {
+  const manifests = [
+    {
+      file: path.join(rootDir, 'package.json'),
+      json: JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8')),
+    },
+  ];
+  const appsDir = path.join(rootDir, 'apps');
   if (fs.existsSync(appsDir)) {
     for (const entry of fs.readdirSync(appsDir, { withFileTypes: true })) {
       if (!entry.isDirectory()) {
@@ -189,7 +194,7 @@ function readWorkspaceManifests() {
       }
     }
   }
-  const packagesDir = path.join(ROOT, 'packages');
+  const packagesDir = path.join(rootDir, 'packages');
   if (fs.existsSync(packagesDir)) {
     for (const entry of fs.readdirSync(packagesDir, { withFileTypes: true })) {
       if (!entry.isDirectory()) {
@@ -204,7 +209,7 @@ function readWorkspaceManifests() {
   return manifests;
 }
 
-function resolveDirectDependencies(manifests, problems) {
+function resolveDirectDependencies(manifests, problems, rootDir) {
   const resolved = new Map();
   for (const { file, json } of manifests) {
     const workspaceDir = path.dirname(file);
@@ -220,7 +225,7 @@ function resolveDirectDependencies(manifests, problems) {
         const packageJsonPath = path.join(workspaceDir, 'node_modules', ...name.split('/'), 'package.json');
         if (!fs.existsSync(packageJsonPath)) {
           problems.push(
-            `${path.relative(ROOT, file)}: direct dependency ${name} is not installed in the workspace`,
+            `${path.relative(rootDir, file)}: direct dependency ${name} is not installed in the workspace`,
           );
           continue;
         }
@@ -260,9 +265,29 @@ function parseNoticeRows(notices, problems) {
   return rows;
 }
 
-function main() {
-  const noticesPath = path.join(ROOT, 'THIRD_PARTY_NOTICES.md');
-  const licensePath = path.join(ROOT, 'LICENSE');
+function readInfraCorpus(rootDir) {
+  const candidates = [
+    'infra/compose.yaml',
+    'infra/compose.dev.yaml',
+    'infra/compose.test.yaml',
+    'infra/compose.migrate.yaml',
+    'infra/telemetry/compose.yaml',
+    'infra/Dockerfile.postgres',
+    'infra/Dockerfile.extractor',
+  ];
+  const parts = [];
+  for (const candidate of candidates) {
+    const absolutePath = path.join(rootDir, candidate);
+    if (fs.existsSync(absolutePath)) {
+      parts.push(fs.readFileSync(absolutePath, 'utf8'));
+    }
+  }
+  return parts.join('\n');
+}
+
+export function checkLicenses({ rootDir = process.cwd() } = {}) {
+  const noticesPath = path.join(rootDir, 'THIRD_PARTY_NOTICES.md');
+  const licensePath = path.join(rootDir, 'LICENSE');
   const problems = [];
 
   if (!fs.existsSync(noticesPath)) {
@@ -274,17 +299,17 @@ function main() {
     problems.push('LICENSE does not contain the MIT license text');
   }
 
-  const manifests = readWorkspaceManifests();
-  const direct = resolveDirectDependencies(manifests, problems);
+  const manifests = readWorkspaceManifests(rootDir);
+  const direct = resolveDirectDependencies(manifests, problems, rootDir);
 
-  const packageFiles = collectPackageJsonFiles(path.join(ROOT, 'node_modules/.pnpm'));
+  const packageFiles = collectPackageJsonFiles(path.join(rootDir, 'node_modules/.pnpm'));
   const installed = new Map();
   for (const packageFile of packageFiles) {
     let pkg;
     try {
       pkg = JSON.parse(fs.readFileSync(packageFile, 'utf8'));
     } catch {
-      problems.push(`${path.relative(ROOT, packageFile)}: invalid JSON`);
+      problems.push(`${path.relative(rootDir, packageFile)}: invalid JSON`);
       continue;
     }
     if (typeof pkg.name !== 'string' || typeof pkg.version !== 'string') {
@@ -337,15 +362,10 @@ function main() {
   }
 
   const containerImages = [];
-  const versionsPath = path.join(ROOT, 'infra/versions.json');
+  const versionsPath = path.join(rootDir, 'infra/versions.json');
   if (fs.existsSync(versionsPath)) {
     const versions = JSON.parse(fs.readFileSync(versionsPath, 'utf8'));
-    const composePath = path.join(ROOT, 'infra/compose.yaml');
-    const compose = fs.existsSync(composePath) ? fs.readFileSync(composePath, 'utf8') : '';
-    const dockerfilePath = path.join(ROOT, 'infra/Dockerfile.postgres');
-    const dockerfile = fs.existsSync(dockerfilePath)
-      ? fs.readFileSync(dockerfilePath, 'utf8')
-      : '';
+    const infraCorpus = readInfraCorpus(rootDir);
     for (const [name, entry] of Object.entries(versions)) {
       if (
         !entry ||
@@ -382,6 +402,10 @@ function main() {
           ) {
             problems.push('infra/versions.json is missing the pgvector buildFlags pin');
           }
+          const dockerfilePath = path.join(rootDir, 'infra/Dockerfile.postgres');
+          const dockerfile = fs.existsSync(dockerfilePath)
+            ? fs.readFileSync(dockerfilePath, 'utf8')
+            : '';
           if (
             !dockerfile.includes(entry.digest) ||
             !dockerfile.includes(entry.pgvector.version) ||
@@ -396,38 +420,78 @@ function main() {
             problems.push('THIRD_PARTY_NOTICES.md is missing the pgvector notice');
           }
         }
-      } else if (!compose.includes(entry.digest)) {
-        problems.push(`infra/compose.yaml does not reference the pinned digest for ${entry.tag}`);
+        if (!infraCorpus.includes(entry.digest)) {
+          problems.push(`No infrastructure file references the pinned digest for ${entry.tag}`);
+        }
+      } else if (!infraCorpus.includes(entry.digest)) {
+        problems.push(`No infrastructure file references the pinned digest for ${entry.tag}`);
       }
     }
   }
 
-  if (problems.length > 0) {
-    for (const problem of problems) {
+  return {
+    ok: problems.length === 0,
+    problems,
+    summary: {
+      installedPackages: installed.size,
+      directDependencies: direct.length,
+      containerImages,
+      licenseCounts: [...licenseCounts.entries()].sort((a, b) => b[1] - a[1]),
+    },
+  };
+}
+
+function parseRootArg(argv) {
+  let rootDir = process.cwd();
+  for (let index = 0; index < argv.length; index += 1) {
+    if (argv[index] === '--root') {
+      const value = argv[index + 1];
+      if (!value) {
+        throw new Error('--root requires a directory');
+      }
+      rootDir = path.resolve(value);
+      index += 1;
+      continue;
+    }
+    throw new Error(`Unknown argument ${argv[index]}`);
+  }
+  return rootDir;
+}
+
+function main() {
+  const rootDir = parseRootArg(process.argv.slice(2));
+  const result = checkLicenses({ rootDir });
+
+  if (!result.ok) {
+    for (const problem of result.problems) {
       console.error(problem);
     }
-    console.error(`License check failed with ${problems.length} problem(s).`);
+    console.error(`License check failed with ${result.problems.length} problem(s).`);
     process.exitCode = 1;
     return;
   }
 
-  const summary = [...licenseCounts.entries()]
-    .sort((a, b) => b[1] - a[1])
+  const summary = result.summary.licenseCounts
     .map(([license, count]) => `${license}: ${count}`)
     .join(', ');
-  console.log(`License check passed for ${installed.size} installed package version(s).`);
+  console.log(`License check passed for ${result.summary.installedPackages} installed package version(s).`);
   console.log(`Licenses: ${summary}`);
-  console.log(`Direct dependencies verified against notices: ${direct.length}`);
+  console.log(`Direct dependencies verified against notices: ${result.summary.directDependencies}`);
   console.log(
-    containerImages.length === 0
+    result.summary.containerImages.length === 0
       ? 'Container images: none declared.'
-      : `Container images verified against notices and pins: ${containerImages.join(', ')}`,
+      : `Container images verified against notices and pins: ${result.summary.containerImages.join(', ')}`,
   );
 }
 
-try {
-  main();
-} catch (error) {
-  console.error(error instanceof Error ? error.message : String(error));
-  process.exitCode = 1;
+const invokedPath = process.argv[1] ? path.resolve(process.argv[1]) : '';
+const modulePath = fileURLToPath(import.meta.url);
+
+if (invokedPath === modulePath) {
+  try {
+    main();
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exitCode = 1;
+  }
 }

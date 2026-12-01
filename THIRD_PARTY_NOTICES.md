@@ -66,17 +66,21 @@ Notable transitive binary dependencies installed through Next.js image support:
 | `@img/sharp-linux-x64` | 0.35.5 | Apache-2.0 |
 | `@img/sharp-libvips-linux-x64` | 1.3.4 | LGPL-3.0-or-later |
 
-The libvips shared library and its notices are installed in the package tree. Any
-distribution must preserve its license text and the relinking/replacement rights
-required by the LGPL. This project does not relicense those binaries.
+The libvips shared library and its notices are installed in the package tree. The installed
+`@img/sharp-libvips-linux-x64` package metadata declares LGPL-3.0-or-later; upstream libvips is
+offered under LGPL-2.1-or-later (or later). Any distribution must preserve the license text and the
+relinking/replacement rights required by the LGPL. This project does not relicense those binaries.
 
 The F26 extractor image adds `@napi-rs/canvas` (MIT source; native Skia third-party
-notices), `sharp` (Apache-2.0; bundled libvips LGPL-2.1) and the Tesseract OCR stack.
+notices), `sharp` (Apache-2.0; bundled libvips LGPL) and the Tesseract OCR stack.
 Tesseract CLI 5.5.4 and the English `tessdata_fast` model are Apache-2.0; the source
 archive and model are hash-pinned in `infra/tessdata-manifest.json`. Tesseract's
 Leptonica image-processing dependency (`libleptonica-dev` in the build stage and
 `liblept5` at runtime) is BSD-2-Clause. The extractor image is not wholly MIT/Apache,
 and `pnpm licenses:check` inventories the installed JavaScript graph.
+
+`axe-core` (MPL-2.0) is planned for the F65 accessibility suite and is not installed yet; MPL-2.0
+is already on the license allowlist.
 
 A license expression such as `MIT OR EUPL-1.1+` is accepted when one offered
 alternative is on the allowlist; the project selects the allowed alternative. An
@@ -93,7 +97,15 @@ from pinned sources.
 | pgvector | 0.8.7 | PostgreSQL | sha256:cac0b10c360f05b2d521200105ba3697e773d4cd3731f5a915a7e37ebe0bea85 |
 | `rabbitmq:4.4.1-management` | 4.4.1 | MPL-2.0 | sha256:1c70aa901955dff9c3c86975cf77a9498a6e3448336a2e049dde888b44f9b977 |
 | `valkey/valkey:9.2.0` | 9.2.0 | BSD-3-Clause | sha256:1c2b25b09f354c66fe994733acdf12fcfd4bdf6f3bd92b88a93a70378d884056 |
+| `node:26.13.1-bookworm-slim` | 26.13.1 | MIT | sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9 |
+| `jaegertracing/jaeger:2.23.0` | 2.23.0 | Apache-2.0 | sha256:3823829974ccfc2485d2e48b165579091f32295022ae80ca49704e2f4834116e |
+| `otel/opentelemetry-collector-contrib:0.166.0` | 0.166.0 | Apache-2.0 | sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f |
+
+The Node.js runtime itself is MIT. Its Debian bookworm slim base contains operating-system
+packages under their own licenses; the base OS package inventory is summarised in
+`docs/checkpoints/F64.md` and is not relicensed by this project. Jaeger and the OTel collector are
+optional local telemetry images (Apache-2.0).
 
 The base distribution also contains operating-system libraries and notices. The full
-container and binary inventory, including their distribution obligations, is expanded
-by the supply-chain gate in F64.
+container and binary inventory, including their distribution obligations, is recorded in
+[docs/checkpoints/F64.md](docs/checkpoints/F64.md) and [ADR 012](docs/adr/012-license-and-distribution.md).

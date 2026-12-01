@@ -5102,10 +5102,46 @@
         "F63"
       ],
       "checkpoint": true,
-      "unitTests": [],
+      "unitTests": [
+        "tests/unit/f64-inventory.test.ts"
+      ],
       "integrationTests": [],
       "e2eTests": [],
-      "artifacts": []
+      "artifacts": [
+        {
+          "path": "tools/check-licenses.mjs",
+          "minBytes": 10000
+        },
+        {
+          "path": "tools/scan-images.mjs",
+          "minBytes": 8000
+        },
+        {
+          "path": "tools/scan-secrets.mjs",
+          "minBytes": 6000
+        },
+        {
+          "path": "infra/versions.json",
+          "minBytes": 1000
+        },
+        {
+          "path": "THIRD_PARTY_NOTICES.md",
+          "minBytes": 4000
+        },
+        {
+          "path": "tests/unit/f64-inventory.test.ts",
+          "minBytes": 5000
+        },
+        {
+          "path": "docs/checkpoints/F64.md",
+          "minBytes": 4000
+        },
+        {
+          "path": "docs/adr/012-license-and-distribution.md",
+          "minBytes": 2000
+        }
+      ],
+      "requiresInfrastructure": true
     },
     {
       "id": "F65",

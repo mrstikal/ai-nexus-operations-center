@@ -411,10 +411,11 @@ describe('F63 parser byte and resource isolation', () => {
     const dockerfile = readFileSync(path.join(ROOT, 'infra/Dockerfile.extractor'), 'utf8');
     const dockerignore = readFileSync(path.join(ROOT, '.dockerignore'), 'utf8');
     expect(dockerfile).toContain('USER node');
-    expect(dockerfile).toContain('FROM node:26.13.1-bookworm-slim AS runtime');
-    const runtimeStage = dockerfile.slice(
-      dockerfile.indexOf('FROM node:26.13.1-bookworm-slim AS runtime'),
+    const runtimeFrom = /FROM node:26\.13\.1-bookworm-slim(?:@sha256:[0-9a-f]{64})? AS runtime/.exec(
+      dockerfile,
     );
+    expect(runtimeFrom).not.toBeNull();
+    const runtimeStage = dockerfile.slice(dockerfile.indexOf(runtimeFrom![0]));
     expect(runtimeStage).not.toContain('COPY . .');
     expect(runtimeStage).not.toMatch(/ENV\s+\w*(SECRET|PASSWORD|TOKEN|KEY)/i);
     for (const ignored of ['.env', '.env.*', 'fixtures', 'tests', 'agent-memory']) {

@@ -51,6 +51,7 @@ pnpm exec playwright install chromium
 | `pnpm verify:phase F01` | Full phase gate for the selected phase or range (`--dry-run` lists steps, `--from <suite step>` resumes) |
 | `pnpm docs:check` | Local documentation links, required files, plan/manifest order |
 | `pnpm licenses:check` | Installed license inventory and direct-dependency notices |
+| `pnpm security:scan` | Image pin/secret configuration scan and redacted repository secret scan |
 | `pnpm openapi:generate` | Regenerate `docs/openapi.json` from the shared contracts |
 | `pnpm dev` | Foreground API, worker, and web development processes |
 
