@@ -4911,9 +4911,25 @@
       ],
       "checkpoint": true,
       "unitTests": [],
-      "integrationTests": [],
+      "integrationTests": [
+        "tests/integration/f58-events-infrastructure.test.ts"
+      ],
       "e2eTests": [],
-      "artifacts": []
+      "artifacts": [
+        {
+          "path": "tests/integration/f58-events-infrastructure.test.ts",
+          "minBytes": 20000
+        },
+        {
+          "path": "tests/helpers/faults.ts",
+          "minBytes": 3000
+        },
+        {
+          "path": "docs/checkpoints/F58.md",
+          "minBytes": 4000
+        }
+      ],
+      "requiresInfrastructure": true
     },
     {
       "id": "F59",

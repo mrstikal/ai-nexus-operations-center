@@ -80,17 +80,22 @@ async function main() {
       (id) => positions.get(id).requiresInfrastructure === true,
     );
 
-    const build = spawnSync('pnpm', ['build'], {
-      cwd: process.cwd(),
-      env: process.env,
-      stdio: 'inherit',
-    });
-    if (build.error) {
-      throw build.error;
-    }
-    if ((build.status ?? 1) !== 0) {
-      exitCode = build.status ?? 1;
-      return;
+    if (process.env['NEXUS_PHASE_PREBUILT'] === '1') {
+      // Only `pnpm verify:phase` sets this, after its own build step passed in the same run.
+      console.log('Skipping build: the calling phase gate already built the workspace.');
+    } else {
+      const build = spawnSync('pnpm', ['build'], {
+        cwd: process.cwd(),
+        env: process.env,
+        stdio: 'inherit',
+      });
+      if (build.error) {
+        throw build.error;
+      }
+      if ((build.status ?? 1) !== 0) {
+        exitCode = build.status ?? 1;
+        return;
+      }
     }
 
     const configuredPort = process.env['NEXUS_E2E_PORT'];

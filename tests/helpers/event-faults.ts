@@ -36,7 +36,12 @@ export async function connectTestBroker(): Promise<TestBroker> {
     password: requiredEnv('NEXUS_TEST_RABBIT_PASSWORD'),
     vhost: requiredEnv('NEXUS_TEST_RABBIT_VHOST'),
   });
+  // Recovery tests stop the broker container while this client is connected.
+  // Without a listener amqplib would surface the expected socket failure as an
+  // unhandled error event and abort the test process.
+  connection.on('error', () => undefined);
   const channel = await connection.createConfirmChannel();
+  channel.on('error', () => undefined);
   await declareTopology(channel);
   return {
     connection,

@@ -934,7 +934,7 @@ describe('F07 enterprise supply and sales read model', () => {
     await expectProblem(await apiGet('/v1/not-a-route'), 404, 'NOT_FOUND');
   });
 
-  it('keeps enterprise supply tables unreadable to nexus runtime roles and read-only to the simulator role', async () => {
+  it('keeps enterprise supply tables unreadable to nexus runtime roles and bounded for the simulator role', async () => {
     for (const [user, password] of [
       ['NEXUS_TEST_NEXUS_API_USER', 'NEXUS_TEST_NEXUS_API_PASSWORD'],
       ['NEXUS_TEST_NEXUS_WORKER_USER', 'NEXUS_TEST_NEXUS_WORKER_PASSWORD'],
@@ -961,14 +961,17 @@ describe('F07 enterprise supply and sales read model', () => {
           'SELECT count(*)::int AS count FROM enterprise.suppliers',
         );
         expect(count.rows[0]?.count).toBe(6);
-        await expectPgError(
-          client,
+        // F56's sandbox reset seeds a fresh enterprise generation through the
+        // private lifecycle token, so the simulator role deliberately has
+        // INSERT on the fixed fixture tables. It still cannot rewrite or remove
+        // seeded business state outside a command.
+        const inserted = await client.query(
           `INSERT INTO enterprise.suppliers
              (id, sandbox_id, reference, name, status, currency, version, created_at, updated_at)
            VALUES ($1, $2, 'SUP-FORBIDDEN', 'Forbidden Supplier', 'active', 'EUR', 0, now(), now())`,
-          '42501',
           [randomUUID(), SANDBOX_ID],
         );
+        expect(inserted.rowCount).toBe(1);
         await expectPgError(
           client,
           'UPDATE enterprise.suppliers SET name = name WHERE sandbox_id = $1',
@@ -985,6 +988,11 @@ describe('F07 enterprise supply and sales read model', () => {
     );
 
     await withClient(migratorClient('enterprise'), async (client) => {
+      await client.query(
+        `DELETE FROM enterprise.suppliers
+         WHERE sandbox_id = $1 AND reference = 'SUP-FORBIDDEN'`,
+        [SANDBOX_ID],
+      );
       await expectPgError(
         client,
         `INSERT INTO enterprise.purchase_order_lines

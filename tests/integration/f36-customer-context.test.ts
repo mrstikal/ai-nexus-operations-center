@@ -387,7 +387,7 @@ describe('F36 customer read context', () => {
            (id, sandbox_id, reference, name, status, version, created_at, updated_at)
          VALUES ('30000000-0000-4000-8000-000000000099', $1, 'CUS-OTHER', 'Other sandbox customer',
                  'active', 1, now(), now())
-         ON CONFLICT (id) DO NOTHING`,
+         ON CONFLICT (sandbox_id, id) DO NOTHING`,
         [OTHER_SANDBOX],
       );
     });

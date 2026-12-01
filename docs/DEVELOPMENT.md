@@ -48,7 +48,7 @@ pnpm exec playwright install chromium
 | `pnpm test:unit` | Vitest unit project |
 | `pnpm test:integration F01` | Exact registered integration suites for the selected phase |
 | `pnpm test:e2e F01` | Exact registered Playwright suites for the selected phase |
-| `pnpm verify:phase F01` | Full phase gate for the selected phase or range |
+| `pnpm verify:phase F01` | Full phase gate for the selected phase or range (`--dry-run` lists steps, `--from <suite step>` resumes) |
 | `pnpm docs:check` | Local documentation links, required files, plan/manifest order |
 | `pnpm licenses:check` | Installed license inventory and direct-dependency notices |
 | `pnpm openapi:generate` | Regenerate `docs/openapi.json` from the shared contracts |
@@ -58,6 +58,31 @@ Phase selectors accept exact IDs such as `F11A` or manifest-order ranges such as
 `F01-F03`. One optional leading `--` is accepted, for example
 `pnpm verify:phase -- F01`. Unknown IDs, empty selectors, missing test files, and
 unregistered future dependencies fail closed.
+
+### Checkpoint gates
+
+A stage marked `"checkpoint": true` (F24, F35, F44, F58-F64, F69, F70) runs every
+integration and E2E suite registered by all earlier stages, each with its own isolated
+Compose project. From F58 onward that is 53 integration and 17 E2E suites. With the
+single build below, a suite costs roughly 20 s (integration) to 50 s (E2E), mostly
+Compose start and teardown, so a full F58 gate is estimated at 35-45 minutes; before
+the single build it took more than two hours. Start it once, in the background, after the stage's
+own suite passes.
+
+- `pnpm verify:phase` builds the workspace once in its `build` step and starts every
+  suite runner with `NEXUS_PHASE_PREBUILT=1`, so `test:integration` / `test:e2e` skip
+  their own `pnpm build`. Run standalone, both runners still build first. Do not set
+  the variable by hand; a stale `dist/` would then be tested.
+- Each step logs `[n/total]`, its start time, its duration and the elapsed gate time,
+  so progress is readable from the log tail without counting `Running` lines.
+- On a failing suite the runner prints a resume command. After fixing it, run
+  `pnpm verify:phase F58 --from integration:F36` (any suite step name from
+  `--dry-run`). Lint, typecheck, build and the cumulative unit tests always run again;
+  only suite steps ordered before `--from` are skipped and listed. A resumed pass ends
+  with a message stating it was not a single full gate run; record it that way in the
+  evidence instead of claiming one uninterrupted green run.
+- Never start a second gate while one is running: both runs rebuild the same `dist/`
+  and compete for Docker resources.
 
 `tools/phase-checks.json` is the single ordered phase manifest. Register a real test
 path or artifact assertion in the owning phase; an empty selector never passes.

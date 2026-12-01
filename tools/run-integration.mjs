@@ -59,17 +59,22 @@ async function main() {
     const paths = selectStageSuites(loaded.manifest, selectedIds, 'integrationTests');
     validateRegisteredFiles(process.cwd(), paths, 'Integration');
 
-    const build = spawnSync('pnpm', ['build'], {
-      cwd: process.cwd(),
-      env: process.env,
-      stdio: 'inherit',
-    });
-    if (build.error) {
-      throw build.error;
-    }
-    if ((build.status ?? 1) !== 0) {
-      exitCode = build.status ?? 1;
-      return;
+    if (process.env['NEXUS_PHASE_PREBUILT'] === '1') {
+      // Only `pnpm verify:phase` sets this, after its own build step passed in the same run.
+      console.log('Skipping build: the calling phase gate already built the workspace.');
+    } else {
+      const build = spawnSync('pnpm', ['build'], {
+        cwd: process.cwd(),
+        env: process.env,
+        stdio: 'inherit',
+      });
+      if (build.error) {
+        throw build.error;
+      }
+      if ((build.status ?? 1) !== 0) {
+        exitCode = build.status ?? 1;
+        return;
+      }
     }
 
     const positions = new Map(loaded.manifest.stages.map((stage) => [stage.id, stage]));

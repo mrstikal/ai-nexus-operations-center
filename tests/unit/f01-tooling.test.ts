@@ -10,7 +10,12 @@ import {
   stageHasChecks,
 } from '../../tools/lib/phase.mjs';
 import { ensureLocalEnv } from '../../tools/lib/infra.mjs';
-import { buildVerifyPlan, verifyPhase } from '../../tools/run-phase.mjs';
+import {
+  PREBUILT_ENV,
+  buildVerifyPlan,
+  selectSteps,
+  verifyPhase,
+} from '../../tools/run-phase.mjs';
 
 const root = path.resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const manifestPath = path.join(root, 'tools/phase-checks.json');
@@ -116,6 +121,63 @@ describe('F01 phase manifest and selection', () => {
     expect(result.code).toBe(7);
     expect(result.failedStep).toBe('unit');
     expect(result.executed).toEqual(['lint', 'typecheck', 'build', 'unit']);
+  });
+
+  it('builds once and marks every suite step as prebuilt', () => {
+    const plan = buildVerifyPlan({ manifestPath, spec: 'F24', rootDir: root });
+    const names = plan.steps.map((step: { name: string }) => step.name);
+
+    expect(names.filter((name: string) => name === 'build')).toHaveLength(1);
+    expect(names.indexOf('build')).toBeLessThan(names.indexOf('integration:F01'));
+    for (const step of plan.steps) {
+      if (step.name.startsWith('integration:') || step.name.startsWith('e2e:')) {
+        expect(step.env).toEqual({ [PREBUILT_ENV]: '1' });
+      } else {
+        expect(step.env).toBeUndefined();
+      }
+    }
+  });
+
+  it('passes the step environment to the command runner', () => {
+    const seen: Array<{ step: string; env: Record<string, string> | undefined }> = [];
+    const plan = buildVerifyPlan({ manifestPath, spec: 'F24', rootDir: root });
+    const result = verifyPhase({
+      manifestPath,
+      spec: 'F24',
+      rootDir: root,
+      log: () => undefined,
+      from: 'e2e:F24',
+      runCommand: (_command, _args, options) => {
+        seen.push({ step: options.step, env: options.env });
+        return 0;
+      },
+    });
+
+    expect(result.code).toBe(0);
+    expect(seen.find((entry) => entry.step === 'build')?.env).toBeUndefined();
+    expect(seen.find((entry) => entry.step === 'e2e:F24')?.env).toEqual({ [PREBUILT_ENV]: '1' });
+    expect(result.timings.map((timing: { step: string }) => timing.step)).toEqual(result.executed);
+    expect(plan.steps.length).toBe(result.executed.length + result.skipped.length);
+  });
+
+  it('resumes at a suite step while always rerunning lint, typecheck, build and unit', () => {
+    const steps = ['lint', 'typecheck', 'build', 'unit', 'integration:F01', 'integration:F02', 'e2e:F01'].map(
+      (name) => ({ name }),
+    );
+
+    const resumed = selectSteps(steps, 'integration:F02');
+    expect(resumed.run.map((step: { name: string }) => step.name)).toEqual([
+      'lint',
+      'typecheck',
+      'build',
+      'unit',
+      'integration:F02',
+      'e2e:F01',
+    ]);
+    expect(resumed.skipped).toEqual(['integration:F01']);
+    expect(selectSteps(steps, null)).toEqual({ run: steps, skipped: [] });
+    expect(() => selectSteps(steps, 'unit')).toThrow(/not a suite step/);
+    expect(() => selectSteps(steps, 'integration:F99')).toThrow(/not a step of this gate/);
   });
 
   it('fails artifact assertions before running commands', () => {
