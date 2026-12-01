@@ -5408,10 +5408,22 @@
         "F67"
       ],
       "checkpoint": false,
-      "unitTests": [],
+      "unitTests": [
+        "tests/unit/f68-coverage.test.ts"
+      ],
       "integrationTests": [],
       "e2eTests": [],
-      "artifacts": []
+      "artifacts": [
+        {
+          "path": "docs/checkpoints/F68.md",
+          "minBytes": 8000
+        },
+        {
+          "path": "tests/unit/f68-coverage.test.ts",
+          "minBytes": 6000
+        }
+      ],
+      "requiresInfrastructure": false
     },
     {
       "id": "F69",
