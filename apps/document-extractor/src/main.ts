@@ -36,6 +36,10 @@ const WORKER_MEMORY_MB = 256;
 const DEFAULT_CONCURRENCY = 1;
 const MAX_CONCURRENCY = 4;
 
+// Exposed on the health endpoint so the isolation gate can prove that a timed
+// out parser worker is actually reaped, not merely detached from its request.
+let activeWorkerThreads = 0;
+
 function positiveInteger(value: string | undefined, fallback: number): number {
   if (value === undefined || value.trim() === '') {
     return fallback;
@@ -124,6 +128,7 @@ function runExtraction(
   timeoutMs: number,
 ): Promise<DocumentExtractionResult> {
   return new Promise((resolve, reject) => {
+    activeWorkerThreads += 1;
     const worker = new Worker(new URL('./worker.js', import.meta.url), {
       workerData: input,
       resourceLimits: { maxOldGenerationSizeMb: WORKER_MEMORY_MB },
@@ -175,6 +180,7 @@ function runExtraction(
       }
     });
     worker.once('exit', (code) => {
+      activeWorkerThreads = Math.max(0, activeWorkerThreads - 1);
       if (!settled) {
         finish();
         reject(
@@ -214,6 +220,7 @@ async function handle(
     sendJson(response, 200, {
       status: 'ok',
       parserVersion: DOCUMENT_PARSER_VERSION,
+      activeWorkers: activeWorkerThreads,
     });
     return;
   }

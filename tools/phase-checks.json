@@ -5073,9 +5073,27 @@
       ],
       "checkpoint": true,
       "unitTests": [],
-      "integrationTests": [],
-      "e2eTests": [],
-      "artifacts": []
+      "integrationTests": [
+        "tests/integration/f63-parser-isolation.test.ts"
+      ],
+      "e2eTests": [
+        "tests/e2e/f63-content-security.spec.ts"
+      ],
+      "artifacts": [
+        {
+          "path": "tests/integration/f63-parser-isolation.test.ts",
+          "minBytes": 8000
+        },
+        {
+          "path": "tests/e2e/f63-content-security.spec.ts",
+          "minBytes": 5000
+        },
+        {
+          "path": "docs/checkpoints/F63.md",
+          "minBytes": 4000
+        }
+      ],
+      "requiresInfrastructure": true
     },
     {
       "id": "F64",

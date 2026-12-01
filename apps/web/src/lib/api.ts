@@ -21,9 +21,13 @@ const RESPONSE_HEADER_ALLOWLIST = [
   'cache-control',
   'content-disposition',
   'content-language',
+  'content-length',
+  'content-security-policy',
   'content-type',
   'retry-after',
   'vary',
+  'x-content-type-options',
+  'x-download-options',
   'x-request-id',
 ] as const;
 

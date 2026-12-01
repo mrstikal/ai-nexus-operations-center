@@ -310,3 +310,15 @@ only browser exercised; parser, container, network and outbound URL/SSRF isolati
 supply-chain isolation is F64; and no manual penetration test or production deployment is claimed.
 The zero-cap budget test uses the real ledger admission path but does not exercise a live provider
 price negotiation or multi-level parent/child account contention.
+
+## Parser, browser and container isolation (F63)
+
+F63 adds executable boundary evidence in [F63.md](checkpoints/F63.md): actual-byte body rejection
+despite a forged length, malformed/encrypted/page/pixel-limit parser rejections, no fetch of a
+document URL or file URL, no process-secret leak, timeout slot release, the normalized Compose
+read-only/cap-drop/no-new-privileges/tmpfs/PIDs/memory/CPU/no-port/internal-network contract, a
+runtime `docker inspect` probe of the existing extractor image, and browser evidence that stored
+text is inert with no frame/object/embed/service-worker/external request. The same-origin proxy now
+forwards the document download security headers (`nosniff`, restrictive CSP, no-store attachment,
+length). No antivirus, unknown-parser-exploit immunity, page-wide CSP or public-upload hosting is
+claimed; image reproducibility and a full extractor-profile startup are F66.
