@@ -4963,9 +4963,21 @@
       ],
       "checkpoint": true,
       "unitTests": [],
-      "integrationTests": [],
+      "integrationTests": [
+        "tests/integration/f60-ai-failures.test.ts"
+      ],
       "e2eTests": [],
-      "artifacts": []
+      "artifacts": [
+        {
+          "path": "tests/integration/f60-ai-failures.test.ts",
+          "minBytes": 25000
+        },
+        {
+          "path": "docs/checkpoints/F60.md",
+          "minBytes": 4000
+        }
+      ],
+      "requiresInfrastructure": true
     },
     {
       "id": "F61",
