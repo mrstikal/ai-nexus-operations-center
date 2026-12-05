@@ -126,59 +126,63 @@ export function DocumentCenter({ canOperate }: DocumentCenterProps) {
           </Feedback>
         ) : null}
         {documents.length > 0 ? (
-          <table className="nexus-table" data-testid="document-table">
-            <thead>
-              <tr>
-                <th scope="col">Document</th>
-                <th scope="col">Type</th>
-                <th scope="col">Status</th>
-                <th scope="col">Pages</th>
-                <th scope="col">Received</th>
-                <th scope="col">Duplicate</th>
-              </tr>
-            </thead>
-            <tbody>
-              {documents.map((document) => {
-                const duplicate = duplicateLabel(document, documents);
-                return (
-                  <tr key={document.id} data-testid={`document-row-${document.id}`}>
-                    <td>
-                      <Link href={`/documents/${document.documentId}`}>{document.originalFilename}</Link>
-                      {document.caseId === null ? null : (
-                        <>
-                          {' '}
-                          <Link href={`/cases/${document.caseId}`} className="nexus-hint">
-                            open case
-                          </Link>
-                        </>
-                      )}
-                    </td>
-                    <td>
-                      <code>{document.mediaType}</code>
-                    </td>
-                    <td>
-                      <StatusBadge tone={documentTone(document.status)}>
-                        {document.status}
-                      </StatusBadge>
-                    </td>
-                    <td>{document.pageCount ?? '—'}</td>
-                    <td>{formatUtcTimestamp(document.createdAt)}</td>
-                    <td>
-                      {duplicate === null ? (
-                        '—'
-                      ) : (
-                        <span data-testid={`document-duplicate-${document.id}`}>
-                          <Link href={`/documents/${duplicate.documentId}`}>
-                            Same bytes as {duplicate.originalFilename}
-                          </Link>
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <div className="nexus-table-wrap">
+            <table className="nexus-table" data-testid="document-table">
+              <thead>
+                <tr>
+                  <th scope="col">Document</th>
+                  <th scope="col">Type</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Pages</th>
+                  <th scope="col">Received</th>
+                  <th scope="col">Duplicate</th>
+                </tr>
+              </thead>
+              <tbody>
+                {documents.map((document) => {
+                  const duplicate = duplicateLabel(document, documents);
+                  return (
+                    <tr key={document.id} data-testid={`document-row-${document.id}`}>
+                      <td>
+                        <Link href={`/documents/${document.documentId}`}>
+                          {document.originalFilename}
+                        </Link>
+                        {document.caseId === null ? null : (
+                          <>
+                            {' '}
+                            <Link href={`/cases/${document.caseId}`} className="nexus-hint">
+                              open case
+                            </Link>
+                          </>
+                        )}
+                      </td>
+                      <td>
+                        <code>{document.mediaType}</code>
+                      </td>
+                      <td>
+                        <StatusBadge tone={documentTone(document.status)}>
+                          {document.status}
+                        </StatusBadge>
+                      </td>
+                      <td>{document.pageCount ?? '—'}</td>
+                      <td>{formatUtcTimestamp(document.createdAt)}</td>
+                      <td>
+                        {duplicate === null ? (
+                          '—'
+                        ) : (
+                          <span data-testid={`document-duplicate-${document.id}`}>
+                            <Link href={`/documents/${duplicate.documentId}`}>
+                              Same bytes as {duplicate.originalFilename}
+                            </Link>
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         ) : null}
         {nextCursor !== null ? (
           <p className="nexus-hint">

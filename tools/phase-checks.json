@@ -5524,8 +5524,20 @@
       "checkpoint": true,
       "unitTests": [],
       "integrationTests": [],
-      "e2eTests": [],
-      "artifacts": []
+      "e2eTests": [
+        "tests/e2e/f70-final-acceptance.spec.ts"
+      ],
+      "artifacts": [
+        {
+          "path": "tests/e2e/f70-final-acceptance.spec.ts",
+          "minBytes": 4000
+        },
+        {
+          "path": "docs/checkpoints/F70.md",
+          "minBytes": 6000
+        }
+      ],
+      "requiresInfrastructure": true
     }
   ]
 }

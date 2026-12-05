@@ -69,7 +69,8 @@ export function ExtractedFields({
       {revision.requestReason !== null ? (
         <p className="nexus-hint">Latest correction reason: {revision.requestReason}</p>
       ) : null}
-      <table className="nexus-table" data-testid="extraction-field-table">
+      <div className="nexus-table-wrap">
+        <table className="nexus-table" data-testid="extraction-field-table">
         <thead>
           <tr>
             <th scope="col">Field</th>
@@ -129,6 +130,7 @@ export function ExtractedFields({
           ))}
         </tbody>
       </table>
+      </div>
     </section>
   );
 }

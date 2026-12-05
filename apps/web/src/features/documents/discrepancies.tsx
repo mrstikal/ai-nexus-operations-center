@@ -126,34 +126,36 @@ export function Discrepancies({ evidence, documents, proposalId }: Discrepancies
             configured tolerances.
           </Feedback>
         ) : (
-          <table className="nexus-table" data-testid="discrepancy-table">
-            <thead>
-              <tr>
-                <th scope="col">Rule</th>
-                <th scope="col">Severity</th>
-                <th scope="col">Source fields</th>
-                <th scope="col">Expected</th>
-                <th scope="col">Observed</th>
-                <th scope="col">Difference</th>
-                <th scope="col">Resolution</th>
-              </tr>
-            </thead>
-            <tbody>
-              {report.discrepancies.map((entry, index) => (
-                <tr key={`${entry.ruleId}-${index}`} data-testid={`discrepancy-${entry.ruleId}`}>
-                  <th scope="row">
-                    <code>{entry.ruleId}</code>
-                  </th>
-                  <td>{entry.severity}</td>
-                  <td>{entry.sourceFields.join(', ')}</td>
-                  <td>{formatValue(entry.expected)}</td>
-                  <td>{formatValue(entry.observed)}</td>
-                  <td>{formatValue(entry.difference)}</td>
-                  <td>{entry.requiredResolution}</td>
+          <div className="nexus-table-wrap">
+            <table className="nexus-table" data-testid="discrepancy-table">
+              <thead>
+                <tr>
+                  <th scope="col">Rule</th>
+                  <th scope="col">Severity</th>
+                  <th scope="col">Source fields</th>
+                  <th scope="col">Expected</th>
+                  <th scope="col">Observed</th>
+                  <th scope="col">Difference</th>
+                  <th scope="col">Resolution</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {report.discrepancies.map((entry, index) => (
+                  <tr key={`${entry.ruleId}-${index}`} data-testid={`discrepancy-${entry.ruleId}`}>
+                    <th scope="row">
+                      <code>{entry.ruleId}</code>
+                    </th>
+                    <td>{entry.severity}</td>
+                    <td>{entry.sourceFields.join(', ')}</td>
+                    <td>{formatValue(entry.expected)}</td>
+                    <td>{formatValue(entry.observed)}</td>
+                    <td>{formatValue(entry.difference)}</td>
+                    <td>{entry.requiredResolution}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
 
