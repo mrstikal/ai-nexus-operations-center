@@ -297,7 +297,12 @@ export function DemoCatalogPanel({
   }
 
   return (
-    <section className="nexus-stack" aria-labelledby="demo-catalog-heading" data-testid="demo-launcher">
+    <section
+      className="nexus-stack"
+      aria-labelledby="demo-catalog-heading"
+      data-testid="demo-launcher"
+      id="demo-catalog"
+    >
       <div className="nexus-page-heading">
         <p className="nexus-eyebrow">Replay catalog</p>
         <h1 id="demo-catalog-heading">Launch a replay scenario</h1>

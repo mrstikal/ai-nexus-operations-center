@@ -1,11 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   ActionProposalListResponseSchema,
   CaseDetailSchema,
   CaseHistoryResponseSchema,
+  CaseTabSchema,
   DocumentListResponseSchema,
   EvidenceListResponseSchema,
   EvidenceSchema,
@@ -16,6 +17,8 @@ import {
   type ActionProposalDetail,
   type CaseDetail,
   type CaseHistoryItem,
+  type CaseTab,
+  type CustomerTemplateId,
   type DocumentVersion,
   type Evidence,
   type RunDetail,
@@ -50,6 +53,21 @@ import {
 const MAX_EVENTS = 200;
 const MAX_EVIDENCE = 20;
 
+const CASE_TAB_LABELS: Record<CaseTab, string> = {
+  overview: 'Overview',
+  alternatives: 'Alternatives',
+  reconciliation: 'Reconciliation',
+  evidence: 'Evidence',
+  verification: 'Verification',
+  memory: 'Memory',
+  history: 'History',
+  trace: 'Run trace',
+  actions: 'Actions',
+  resolution: 'Resolution',
+  communication: 'Communication',
+  links: 'Links',
+};
+
 interface LoadedData {
   readonly caseDetail: CaseDetail;
   readonly proposals: readonly ActionProposalDetail[];
@@ -62,16 +80,54 @@ interface LoadedData {
   readonly verificationEvidence: readonly Evidence[];
 }
 
-type Tap =
-  | 'overview'
-  | 'alternatives'
-  | 'reconciliation'
-  | 'evidence'
-  | 'verification'
-  | 'memory'
-  | 'history'
-  | 'trace'
-  | 'actions';
+function isCustomerCase(data: LoadedData): boolean {
+  const model = customerModelFrom(data.evidence);
+  return (
+    data.run?.definitionName === 'customer-v1' ||
+    model.investigation !== null ||
+    model.claim !== null ||
+    isCustomerArtifactEvidence(data.evidence)
+  );
+}
+
+function availableCaseTabs(data: LoadedData | null, canOperate: boolean): Set<CaseTab> {
+  const keys = new Set<CaseTab>();
+  if (data === null) {
+    return keys;
+  }
+  if (isCustomerCase(data)) {
+    keys.add('overview');
+    keys.add('resolution');
+    keys.add('communication');
+    keys.add('links');
+  } else {
+    keys.add('overview');
+    keys.add('alternatives');
+    if (reconciliationReportFrom(data.evidence) !== null) {
+      keys.add('reconciliation');
+    }
+    if (
+      data.caseDetail.entityRefs.some(
+        (ref) => ref.system === 'nexus' && ref.type.startsWith('dependency_'),
+      )
+    ) {
+      keys.add('links');
+    }
+  }
+  keys.add('evidence');
+  if (data.verification !== null) {
+    keys.add('verification');
+  }
+  if (['resolved', 'escalated', 'cancelled'].includes(data.caseDetail.status)) {
+    keys.add('memory');
+  }
+  keys.add('history');
+  keys.add('trace');
+  if (canOperate) {
+    keys.add('actions');
+  }
+  return keys;
+}
 
 function calculationFrom(evidence: readonly Evidence[]): SupplyCalculationResult | null {
   for (const entry of evidence) {
@@ -175,7 +231,8 @@ export interface CaseWorkbenchProps {
   readonly caseId: string;
   readonly canOperate: boolean;
   readonly canReviewMemory?: boolean;
-  readonly customerTemplateId?: string | null;
+  readonly customerTemplateId?: CustomerTemplateId | null;
+  readonly initialTab?: CaseTab | null;
   readonly initialEvidenceId?: string | null;
 }
 
@@ -184,12 +241,19 @@ export function CaseWorkbench({
   canOperate,
   canReviewMemory = false,
   customerTemplateId = null,
+  initialTab = null,
   initialEvidenceId = null,
 }: CaseWorkbenchProps) {
   const [data, setData] = useState<LoadedData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tap>(initialEvidenceId === null ? 'overview' : 'evidence');
+  const [tab, setTab] = useState<CaseTab>(
+    initialEvidenceId === null ? (initialTab ?? 'overview') : 'evidence',
+  );
+  const [requestedTab, setRequestedTab] = useState<CaseTab | null>(
+    initialEvidenceId === null ? initialTab : 'evidence',
+  );
+  const [tabNotice, setTabNotice] = useState<string | null>(null);
   const [selectedEvidence, setSelectedEvidence] = useState<string | null>(initialEvidenceId);
   const [events, setEvents] = useState<RunEvent[]>([]);
   const [connection, setConnection] = useState<'connecting' | 'live' | 'polling' | 'closed' | 'error'>('connecting');
@@ -205,11 +269,43 @@ export function CaseWorkbench({
   const dataRef = useRef<LoadedData | null>(null);
 
   useEffect(() => {
+    const request = initialEvidenceId !== null ? 'evidence' : initialTab;
+    if (request === null) {
+      return;
+    }
+    setRequestedTab(request);
+  }, [initialEvidenceId, initialTab]);
+
+  useEffect(() => {
     if (initialEvidenceId !== null) {
-      setTab('evidence');
       setSelectedEvidence(initialEvidenceId);
     }
   }, [initialEvidenceId]);
+
+  const availableTabs = useMemo(
+    () => availableCaseTabs(data, canOperate),
+    [data, canOperate],
+  );
+
+  useEffect(() => {
+    if (data === null) {
+      return;
+    }
+    if (requestedTab === null) {
+      setTab((current) => (availableTabs.has(current) ? current : 'overview'));
+      return;
+    }
+    if (availableTabs.has(requestedTab)) {
+      setTab(requestedTab);
+      setTabNotice(null);
+    } else {
+      setTab('overview');
+      setTabNotice(
+        `The requested ${CASE_TAB_LABELS[requestedTab]} panel is not available for this case yet. Showing Overview instead.`,
+      );
+    }
+    setRequestedTab(null);
+  }, [availableTabs, data, requestedTab]);
 
   const mergeEvents = useCallback((incoming: readonly RunEvent[]) => {    const byId = new Map(eventsRef.current.map((event) => [event.id, event]));
     for (const event of incoming) {
@@ -531,11 +627,7 @@ export function CaseWorkbench({
     data.run?.waitReason?.kind === 'human_input' ? data.run.waitReason.prompt : null;
   const verification = data.verification;
   const customerModel = customerModelFrom(data.evidence);
-  const isCustomer =
-    data.run?.definitionName === 'customer-v1' ||
-    customerModel.investigation !== null ||
-    customerModel.claim !== null ||
-    isCustomerArtifactEvidence(data.evidence);
+  const isCustomer = isCustomerCase(data);
   const hasDependencyLinks = data.caseDetail.entityRefs.some(
     (ref) => ref.system === 'nexus' && ref.type.startsWith('dependency_'),
   );
@@ -793,10 +885,25 @@ export function CaseWorkbench({
           ) : null}
         </div>
       </div>
+      {tabNotice !== null ? (
+        <Feedback
+          variant="notice"
+          title="Requested panel unavailable"
+          testId="case-tab-notice"
+        >
+          {tabNotice}
+        </Feedback>
+      ) : null}
       <Tabs
         tabs={tabs}
         activeKey={tab}
-        onChange={(key) => setTab(key as Tap)}
+        onChange={(key) => {
+          const parsed = CaseTabSchema.safeParse(key);
+          if (parsed.success) {
+            setTab(parsed.data);
+            setTabNotice(null);
+          }
+        }}
         label="Case detail"
         testId="case-tabs"
       />

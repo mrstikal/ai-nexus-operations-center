@@ -184,7 +184,7 @@ function initialValues(template: CustomerClaimTemplate | undefined): CustomerInt
 export interface CustomerRequestIntakeProps {
   readonly caseId: string;
   readonly prompt: string;
-  readonly templateId: string | null;
+  readonly templateId: CustomerTemplateId | null;
   readonly onSubmitted: (message: string) => void;
 }
 
@@ -515,7 +515,12 @@ export function CustomerRequestLauncher({ canLaunch }: { readonly canLaunch: boo
   }
 
   return (
-    <section className="nexus-stack" aria-labelledby="customer-launch-heading" data-testid="customer-launch-panel">
+    <section
+      className="nexus-stack"
+      aria-labelledby="customer-launch-heading"
+      data-testid="customer-launch-panel"
+      id="customer-launch-panel"
+    >
       <div className="nexus-panel__header">
         <div>
           <p className="nexus-eyebrow">Scenario C</p>

@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import { UuidSchema } from '@nexus/contracts';
 import { Feedback, StatusBadge } from '@nexus/ui';
 import { RuntimeShell } from '../../src/features/runtime/runtime-shell';
 import { readSessionState } from '../../src/lib/session';
@@ -10,8 +11,17 @@ export const dynamic = 'force-dynamic';
 
 const APPROVER_ROLES = new Set(['approver_ops', 'approver_finance']);
 
-export default async function ApprovalsPage() {
+export default async function ApprovalsPage({
+  searchParams,
+}: {
+  readonly searchParams: Promise<{ readonly proposal?: string | string[] }>;
+}) {
   const state = await readSessionState();
+  const query = await searchParams;
+  const initialProposalId =
+    typeof query.proposal === 'string' && UuidSchema.safeParse(query.proposal).success
+      ? query.proposal
+      : null;
 
   if (state.kind === 'anonymous') {
     redirect('/login');
@@ -85,7 +95,7 @@ export default async function ApprovalsPage() {
       sandbox={state.sandbox}
       footer={<SignOutButton />}
     >
-      <ApprovalCenter roles={state.user.roles} />
+      <ApprovalCenter roles={state.user.roles} initialProposalId={initialProposalId} />
     </RuntimeShell>
   );
 }

@@ -56,9 +56,10 @@ async function fetchEvidence(ids: readonly string[]): Promise<Evidence[]> {
 
 export interface ApprovalCenterProps {
   readonly roles: readonly string[];
+  readonly initialProposalId?: string | null;
 }
 
-export function ApprovalCenter({ roles }: ApprovalCenterProps) {
+export function ApprovalCenter({ roles, initialProposalId = null }: ApprovalCenterProps) {
   const [items, setItems] = useState<readonly ApprovalQueueItem[]>([]);
   const [cursorStack, setCursorStack] = useState<Array<string | null>>([null]);
   const [cursor, setCursor] = useState<string | null>(null);
@@ -66,7 +67,7 @@ export function ApprovalCenter({ roles }: ApprovalCenterProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(initialProposalId);
   const [detail, setDetail] = useState<ActionProposalDetail | null>(null);
   const [evidence, setEvidence] = useState<readonly Evidence[]>([]);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -137,14 +138,23 @@ export function ApprovalCenter({ roles }: ApprovalCenterProps) {
         credentials: 'same-origin',
         signal,
       });
+      if (signal.aborted) {
+        return;
+      }
       if (!response.ok) {
         const problem = await readProblem(response);
+        if (signal.aborted) {
+          return;
+        }
         setDetailError(problem.message ?? 'The proposal could not be loaded.');
         setDetail(null);
         setEvidence([]);
         return;
       }
       const parsed = ActionProposalDetailSchema.safeParse(await response.json());
+      if (signal.aborted) {
+        return;
+      }
       if (!parsed.success) {
         setDetailError('The proposal response was not valid.');
         setDetail(null);
@@ -153,7 +163,11 @@ export function ApprovalCenter({ roles }: ApprovalCenterProps) {
       }
       setDetail(parsed.data);
       const ids = parsed.data.revision.items.flatMap((item) => item.evidenceIds);
-      setEvidence(await fetchEvidence(ids));
+      const loadedEvidence = await fetchEvidence(ids);
+      if (signal.aborted) {
+        return;
+      }
+      setEvidence(loadedEvidence);
     } catch (caught) {
       if (!signal.aborted) {
         setDetailError(
@@ -170,11 +184,24 @@ export function ApprovalCenter({ roles }: ApprovalCenterProps) {
   }, []);
 
   useEffect(() => {
+    if (initialProposalId === null) {
+      return;
+    }
+    setSelectedId(initialProposalId);
+    setNotice(null);
+    setConflict(null);
+  }, [initialProposalId]);
+
+  useEffect(() => {
     if (selectedId === null) {
       setDetail(null);
       setEvidence([]);
+      setDetailError(null);
       return;
     }
+    setDetail(null);
+    setEvidence([]);
+    setDetailError(null);
     const controller = new AbortController();
     void loadDetail(selectedId, controller.signal);
     return () => controller.abort();

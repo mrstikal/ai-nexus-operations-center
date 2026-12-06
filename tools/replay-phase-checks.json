@@ -55,6 +55,21 @@
         }
       ],
       "requiresInfrastructure": true
+    },
+    {
+      "id": "F74",
+      "name": "Exact deep links and pure destination resolution",
+      "dependencies": ["F73"],
+      "checkpoint": false,
+      "unitTests": [
+        "tests/unit/f74-tour-targets.test.ts"
+      ],
+      "integrationTests": [],
+      "e2eTests": [
+        "tests/e2e/f74-tour-deep-links.spec.ts"
+      ],
+      "artifacts": [],
+      "requiresInfrastructure": true
     }
   ]
 }

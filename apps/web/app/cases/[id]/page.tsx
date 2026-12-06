@@ -1,5 +1,10 @@
 import { redirect } from 'next/navigation';
-import { UuidSchema } from '@nexus/contracts';
+import {
+  CaseTabSchema,
+  CustomerTemplateIdSchema,
+  UuidSchema,
+  type CaseTab,
+} from '@nexus/contracts';
 import { Feedback, StatusBadge } from '@nexus/ui';
 import { RuntimeShell } from '../../../src/features/runtime/runtime-shell';
 import { readSessionState } from '../../../src/lib/session';
@@ -15,6 +20,7 @@ export default async function CaseDetailPage({
 }: {
   readonly params: Promise<{ readonly id: string }>;
   readonly searchParams: Promise<{
+    readonly tab?: string | string[];
     readonly customerTemplate?: string | string[];
     readonly evidence?: string | string[];
   }>;
@@ -22,14 +28,20 @@ export default async function CaseDetailPage({
   const state = await readSessionState();
   const { id } = await params;
   const query = await searchParams;
-  const customerTemplateId =
-    typeof query.customerTemplate === 'string' && query.customerTemplate.length <= 80
-      ? query.customerTemplate
+  const parsedTemplate =
+    typeof query.customerTemplate === 'string'
+      ? CustomerTemplateIdSchema.safeParse(query.customerTemplate)
       : null;
+  const customerTemplateId = parsedTemplate?.success ? parsedTemplate.data : null;
   const evidenceId =
     typeof query.evidence === 'string' && UuidSchema.safeParse(query.evidence).success
       ? query.evidence
       : null;
+  const parsedTab =
+    typeof query.tab === 'string' ? CaseTabSchema.safeParse(query.tab) : null;
+  const requestedTab: CaseTab | null = parsedTab?.success ? parsedTab.data : null;
+  // A valid evidence id keeps its long-standing precedence over the tab query.
+  const initialTab: CaseTab | null = evidenceId !== null ? 'evidence' : requestedTab;
 
   if (state.kind === 'anonymous') {
     redirect('/login');
@@ -90,6 +102,7 @@ export default async function CaseDetailPage({
         canOperate={canOperate}
         canReviewMemory={canReviewMemory}
         customerTemplateId={customerTemplateId}
+        initialTab={initialTab}
         initialEvidenceId={evidenceId}
       />
     </RuntimeShell>
