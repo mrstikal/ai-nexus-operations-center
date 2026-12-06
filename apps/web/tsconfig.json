@@ -9,7 +9,10 @@
     "allowJs": true,
     "incremental": true,
     "plugins": [{ "name": "next" }],
-    "types": ["node"]
+    "types": ["node"],
+    "paths": {
+      "@tour/*": ["./src/features/tour/*"]
+    }
   },
   "include": [
     "next-env.d.ts",

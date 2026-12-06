@@ -13,6 +13,9 @@
       "node"
     ],
     "paths": {
+      "@tour/*": [
+        "./apps/web/src/features/tour/*.ts"
+      ],
       "@nexus/db/connection": [
         "./packages/db/src/connection.ts"
       ],

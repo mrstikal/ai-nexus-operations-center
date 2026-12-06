@@ -1,9 +1,15 @@
+import path from 'node:path';
 import { defineConfig } from 'vitest/config';
+
+const tourAlias = {
+  '@tour': path.resolve(import.meta.dirname, 'apps/web/src/features/tour'),
+};
 
 export default defineConfig({
   test: {
     projects: [
       {
+        resolve: { alias: tourAlias },
         test: {
           name: 'unit',
           environment: 'node',
@@ -13,6 +19,7 @@ export default defineConfig({
         },
       },
       {
+        resolve: { alias: tourAlias },
         test: {
           name: 'integration',
           environment: 'node',

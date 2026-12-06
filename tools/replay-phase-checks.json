@@ -70,6 +70,19 @@
       ],
       "artifacts": [],
       "requiresInfrastructure": true
+    },
+    {
+      "id": "F75",
+      "name": "Storage, root session bridge and concrete record binding",
+      "dependencies": ["F74"],
+      "checkpoint": false,
+      "unitTests": [
+        "tests/unit/f75-tour-state.test.ts"
+      ],
+      "integrationTests": [],
+      "e2eTests": [],
+      "artifacts": [],
+      "requiresInfrastructure": false
     }
   ]
 }
