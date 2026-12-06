@@ -419,7 +419,9 @@ describe('F19 financial impact and deterministic verification', () => {
     const result = calculateSupply(request);
     expect(result.optionSets).toHaveLength(2);
     expect(result.optionSets[0]!.options).toHaveLength(0);
-    expect(result.optionSets[1]!.options.length).toBeGreaterThan(0);
+    // A later plan must still cover the unmet earlier tranche, so the earlier
+    // infeasibility propagates to the cumulative set instead of being hidden.
+    expect(result.optionSets[1]!.options).toHaveLength(0);
     expect(result.infeasible).toBe(true);
   });
 
@@ -836,6 +838,70 @@ describe('F19 financial impact and deterministic verification', () => {
         evidence,
       }).ok,
     ).toBe(true);
+  });
+
+  it('respects each earlier shortage deadline inside a complete procurement plan', () => {
+    const fixture = loadFixture('a-multi-deadline-infeasible.json');
+    const request = structuredClone(fixture.request);
+    const earlySupplier = 'dddddddd-dddd-4ddd-8ddd-dddddddddd01';
+    const lateSupplier = 'dddddddd-dddd-4ddd-8ddd-dddddddddd02';
+    request.demand[0]!.quantity = 10;
+    request.demand[1]!.quantity = 10;
+    const baseOffer = request.offers[0]!.offers[0]!;
+    request.offers[0]!.offers = [
+      {
+        ...baseOffer,
+        agreementId: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee01',
+        supplierId: earlySupplier,
+        supplierReference: 'SUP-EARLY',
+        unitPriceMinor: '2000',
+        capacityQuantity: 10,
+        latestArrivalAt: '2026-11-05T17:00:00.000Z',
+      },
+      {
+        ...baseOffer,
+        agreementId: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee02',
+        supplierId: lateSupplier,
+        supplierReference: 'SUP-LATE',
+        unitPriceMinor: '1000',
+        capacityQuantity: 20,
+        latestArrivalAt: '2026-11-07T17:00:00.000Z',
+      },
+    ];
+    const result = calculateSupply(request);
+    expect(result.infeasible).toBe(false);
+    expect(result.optionSets).toHaveLength(2);
+    const complete = result.optionSets.at(-1)!.options[0]!;
+    // The cheaper supplier cannot arrive by the first promised date, so the
+    // complete plan must split the tranches instead of shipping all units late.
+    expect(
+      complete.items.some((item) => item.supplierId === earlySupplier),
+    ).toBe(true);
+    expect(
+      complete.items.some((item) => item.supplierId === lateSupplier),
+    ).toBe(true);
+
+    for (const set of result.optionSets) {
+      for (const option of set.options) {
+        for (const shortage of result.shortages) {
+          if (
+            new Date(shortage.deadline).getTime() >
+            new Date(set.deadline).getTime()
+          ) {
+            continue;
+          }
+          const covered = option.items
+            .filter(
+              (item) =>
+                item.productId === shortage.productId &&
+                new Date(item.latestArrivalAt).getTime() <=
+                  new Date(shortage.deadline).getTime(),
+            )
+            .reduce((total, item) => total + item.quantity, 0);
+          expect(covered).toBeGreaterThanOrEqual(shortage.quantity);
+        }
+      }
+    }
   });
 
   it('applies the delay tolerance only to orders that depend on the delayed purchase order', () => {

@@ -49,6 +49,7 @@ import {
   actionExecutionReceipts,
   actionExecutions,
 } from '../schema/executions.js';
+import { executionAttemptPayloads } from '../schema/execution-attempts.js';
 import {
   CaseWorkflowTransitionError,
   applyCaseTransition,
@@ -1075,6 +1076,45 @@ export function createActionProposalStore(db: NexusDb): ProposalStoreBundle {
         )
         .limit(1);
       return rows.length > 0;
+    },
+
+    async ownExecutionState(input): Promise<'none' | 'pending' | 'succeeded'> {
+      if (
+        input.originatingRevisionId !== input.actionRevisionId ||
+        input.itemId === undefined ||
+        input.receiptKey === undefined
+      ) {
+        return 'none';
+      }
+      const rows = await db
+        .select({ state: actionExecutions.state })
+        .from(actionExecutions)
+        .innerJoin(
+          executionAttemptPayloads,
+          and(
+            eq(executionAttemptPayloads.sandboxId, actionExecutions.sandboxId),
+            eq(executionAttemptPayloads.executionId, actionExecutions.id),
+          ),
+        )
+        .where(
+          and(
+            eq(actionExecutions.sandboxId, input.sandboxId),
+            eq(actionExecutions.actionRevisionId, input.actionRevisionId),
+            eq(actionExecutions.itemId, input.itemId),
+            eq(executionAttemptPayloads.receiptKey, input.receiptKey),
+          ),
+        );
+      if (rows.some((row) => row.state === 'succeeded')) {
+        return 'succeeded';
+      }
+      if (
+        rows.some(
+          (row) => row.state === 'in_progress' || row.state === 'unknown',
+        )
+      ) {
+        return 'pending';
+      }
+      return 'none';
     },
 
     async listOpenProposalRevisions(

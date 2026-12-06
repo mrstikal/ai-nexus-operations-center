@@ -16,6 +16,8 @@ export interface ReconciliationDraftArtifact {
   readonly inputHash: string;
   readonly invoiceEvidenceId: string;
   readonly invoiceVersion: number;
+  readonly extractionRevisionId: string | null;
+  readonly extractionEvidenceIds: string[];
   readonly policyEvidenceIds: string[];
   readonly outcome: 'reconciled' | 'hold';
   readonly recommendedAction: 'mark_reconciled' | 'hold_invoice';
@@ -24,6 +26,19 @@ export interface ReconciliationDraftArtifact {
   readonly reviewStatus: 'supported' | 'disputed' | 'insufficient' | 'unavailable' | 'not_required';
   readonly discrepancyCount: number;
   readonly missingFields: readonly string[];
+}
+
+export interface GoodsReceiptDraftArtifact {
+  readonly artifact: 'goods_receipt_draft';
+  readonly receiptEvidenceId: string;
+  readonly receiptHash: string;
+  readonly purchaseOrderId: string;
+  readonly purchaseOrderVersion: number;
+  readonly deliveryNoteNumber: string;
+  readonly purchaseOrderEvidenceId: string | null;
+  readonly documentVersionId: string;
+  readonly evidenceIds: string[];
+  readonly lines: ReadonlyArray<{ readonly lineId: string; readonly quantity: number }>;
 }
 
 export interface ReconciliationProposalArtifact {
@@ -67,16 +82,28 @@ export function missingReceiptOnly(report: ReconciliationReport): boolean {
   );
 }
 
+export interface InvoiceMoneyAuthority {
+  readonly currency: string;
+  readonly netMinor: string;
+  readonly taxMinor: string;
+  readonly grossMinor: string;
+}
+
 export function invoiceReportSnapshot(
   report: ReconciliationReport,
   invoiceVersion: number,
+  authority: InvoiceMoneyAuthority | null = null,
 ): InvoiceReportSnapshot | null {
+  const currency = authority?.currency ?? report.currency;
+  const netMinor = authority?.netMinor ?? report.totals.observedNetMinor;
+  const taxMinor = authority?.taxMinor ?? report.totals.observedTaxMinor;
+  const grossMinor = authority?.grossMinor ?? report.totals.observedGrossMinor;
   if (
     report.supplierId === null ||
-    report.currency !== 'EUR' ||
-    report.totals.observedNetMinor === null ||
-    report.totals.observedTaxMinor === null ||
-    report.totals.observedGrossMinor === null
+    currency !== 'EUR' ||
+    netMinor === null ||
+    taxMinor === null ||
+    grossMinor === null
   ) {
     return null;
   }
@@ -85,9 +112,9 @@ export function invoiceReportSnapshot(
     purchaseOrderId: report.purchaseOrderId,
     invoiceVersion,
     currency: 'EUR',
-    netMinor: report.totals.observedNetMinor,
-    taxMinor: report.totals.observedTaxMinor,
-    grossMinor: report.totals.observedGrossMinor,
+    netMinor,
+    taxMinor,
+    grossMinor,
     lineCount: report.lines.length,
   };
 }
@@ -98,8 +125,13 @@ export function reconciliationPayload(input: {
   readonly reportHash: string;
   readonly invoiceId: string;
   readonly invoiceVersion: number;
+  readonly authority?: InvoiceMoneyAuthority | null;
 }): MarkInvoiceReconciledPayload | HoldInvoicePayload | null {
-  const snapshot = invoiceReportSnapshot(input.report, input.invoiceVersion);
+  const snapshot = invoiceReportSnapshot(
+    input.report,
+    input.invoiceVersion,
+    input.authority ?? null,
+  );
   if (snapshot === null) {
     return null;
   }

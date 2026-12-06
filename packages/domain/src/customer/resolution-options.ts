@@ -1,7 +1,56 @@
 import {
+  calendarDaysBetween,
+  evaluateReplacementEligibility,
+  evaluateReturnEligibility,
+  MAX_REPLACEMENT_WINDOW_DAYS,
+  MAX_RETURN_WINDOW_DAYS,
+} from './eligibility.js';
+import {
   computeCustomerImpacts,
   type CustomerImpactDetails,
 } from './impact.js';
+
+export interface CustomerResolutionLine {
+  readonly lineId: string;
+  readonly deliveredQuantity: number;
+  readonly priorReturnedQuantity: number;
+  readonly confirmedDamagedQuantity: number;
+  readonly priorReplacementQuantity: number;
+}
+
+function allocateRequested(
+  lines: readonly CustomerResolutionLine[],
+  quantity: number,
+  available: (line: CustomerResolutionLine) => number,
+): Array<{ lineId: string; quantity: number }> {
+  const result: Array<{ lineId: string; quantity: number }> = [];
+  let remaining = quantity;
+  for (const line of lines) {
+    if (remaining <= 0) {
+      break;
+    }
+    const take = Math.min(remaining, Math.max(0, available(line)));
+    if (take <= 0) {
+      continue;
+    }
+    result.push({ lineId: line.lineId, quantity: take });
+    remaining -= take;
+  }
+  return result;
+}
+
+function inWindow(
+  deliveredAt: string,
+  businessEffectiveAt: string,
+  windowDays: number,
+  maximumDays: number,
+): boolean {
+  if (windowDays <= 0) {
+    return false;
+  }
+  const age = calendarDaysBetween(deliveredAt, businessEffectiveAt);
+  return age !== null && age >= 0 && age <= Math.min(maximumDays, windowDays);
+}
 
 export interface CustomerResolutionInput {
   readonly intent: string;
@@ -26,6 +75,8 @@ export interface CustomerResolutionInput {
   readonly billingDiscrepancyMinor: string | null;
   readonly dailyPenaltyMinor: string | null;
   readonly penaltyCapMinor: string | null;
+  /** Line-level authoritative facts; absent retains the aggregate fallback. */
+  readonly lines?: readonly CustomerResolutionLine[];
 }
 
 export interface CustomerResolution {
@@ -99,6 +150,16 @@ export function buildCustomerResolution(input: CustomerResolutionInput): Custome
       if (input.orderStatus !== 'delivered' || input.deliveredAt === null) {
         return escalate('Order is not delivered');
       }
+      if (
+        !inWindow(
+          input.deliveredAt,
+          input.businessEffectiveAt,
+          input.returnWindowDays,
+          MAX_RETURN_WINDOW_DAYS,
+        )
+      ) {
+        return escalate('Return request is outside the return window');
+      }
       const requested = Math.min(
         input.requestedQuantity ?? Math.max(1, input.availableQuantity),
         Math.max(0, input.availableQuantity),
@@ -106,11 +167,45 @@ export function buildCustomerResolution(input: CustomerResolutionInput): Custome
       if (requested <= 0) {
         return escalate('No delivered quantity remains for a return');
       }
+      let quantity = requested;
+      if (input.lines !== undefined && input.lines.length > 0) {
+        const requestedLines = allocateRequested(
+          input.lines,
+          requested,
+          (line) => line.deliveredQuantity - line.priorReturnedQuantity,
+        );
+        if (requestedLines.length === 0) {
+          return escalate('No delivered quantity remains for a return');
+        }
+        const eligibility = evaluateReturnEligibility({
+          businessEffectiveAt: input.businessEffectiveAt,
+          deliveredAt: input.deliveredAt,
+          orderStatus: input.orderStatus,
+          customerStatus: input.customerStatus,
+          returnWindowDays: input.returnWindowDays,
+          lines: input.lines.map((line) => ({
+            lineId: line.lineId,
+            productId: line.lineId,
+            deliveredQuantity: line.deliveredQuantity,
+            priorAuthorizedQuantity: line.priorReturnedQuantity,
+          })),
+          requested: requestedLines.map((line) => ({
+            ...line,
+            reason: 'not_needed' as const,
+          })),
+        });
+        if (!eligibility.eligible) {
+          return escalate(
+            `Return eligibility failed: ${eligibility.failure.reason}`,
+          );
+        }
+        quantity = requestedLines.reduce((sum, line) => sum + line.quantity, 0);
+      }
       return {
         options: [
           option('return_authorization', true, 'Eligible delivered quantity remains.', {
             allowedActionKind: 'enterprise.create_return_authorization',
-            quantity: requested,
+            quantity,
           }),
         ],
         status: 'ready',
@@ -126,6 +221,16 @@ export function buildCustomerResolution(input: CustomerResolutionInput): Custome
       if (input.orderStatus !== 'delivered' || input.deliveredAt === null) {
         return escalate('Order is not delivered');
       }
+      if (
+        !inWindow(
+          input.deliveredAt,
+          input.businessEffectiveAt,
+          input.replacementWindowDays,
+          MAX_REPLACEMENT_WINDOW_DAYS,
+        )
+      ) {
+        return escalate('Replacement request is outside the replacement window');
+      }
       const eligibleDamage = Math.min(
         input.confirmedDamagedQuantity,
         input.availableQuantity,
@@ -134,7 +239,42 @@ export function buildCustomerResolution(input: CustomerResolutionInput): Custome
       if (remaining <= 0) {
         return escalate('No confirmed damaged quantity remains');
       }
-      const requested = Math.min(input.requestedQuantity ?? remaining, remaining);
+      let requested = Math.min(input.requestedQuantity ?? remaining, remaining);
+      if (input.lines !== undefined && input.lines.length > 0) {
+        const requestedLines = allocateRequested(
+          input.lines,
+          requested,
+          (line) =>
+            Math.min(
+              line.deliveredQuantity,
+              line.confirmedDamagedQuantity,
+            ) - line.priorReplacementQuantity,
+        );
+        if (requestedLines.length === 0) {
+          return escalate('No confirmed damage remains for a replacement');
+        }
+        const eligibility = evaluateReplacementEligibility({
+          businessEffectiveAt: input.businessEffectiveAt,
+          deliveredAt: input.deliveredAt,
+          orderStatus: input.orderStatus,
+          customerStatus: input.customerStatus,
+          replacementWindowDays: input.replacementWindowDays,
+          lines: input.lines.map((line) => ({
+            lineId: line.lineId,
+            productId: line.lineId,
+            deliveredQuantity: line.deliveredQuantity,
+            confirmedDamagedQuantity: line.confirmedDamagedQuantity,
+            priorReplacementQuantity: line.priorReplacementQuantity,
+          })),
+          requested: requestedLines,
+        });
+        if (!eligibility.eligible) {
+          return escalate(
+            `Replacement eligibility failed: ${eligibility.failure.reason}`,
+          );
+        }
+        requested = requestedLines.reduce((sum, line) => sum + line.quantity, 0);
+      }
       if (input.availableStock !== null && requested > input.availableStock) {
         return {
           options: [

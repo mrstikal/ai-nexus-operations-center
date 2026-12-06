@@ -41,7 +41,9 @@ export default async function LoginPage() {
         <p className="nexus-eyebrow">Local account</p>
         <h2 id="login-heading">Sign in</h2>
         <p className="nexus-login__lede">
-          Use an account seeded by <code>pnpm demo:init</code>. Passwords remain server-side.
+          Use a seeded local account (<code>operator</code>, <code>ops.approver</code> or{' '}
+          <code>finance.admin</code>). The password is the matching{' '}
+          <code>NEXUS_LOCAL_PASSWORD_*</code> value in your local <code>.env</code>.
         </p>
 
         {state.kind === 'unavailable' ? (

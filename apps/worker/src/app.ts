@@ -6,7 +6,9 @@ import { AssistantModule } from './assistant.module.js';
 import { DashboardBriefingModule } from './dashboard.module.js';
 import { DocumentModule } from './document.module.js';
 import { MessagingModule } from './messaging.module.js';
+import { KnowledgeIndexingModule } from './knowledge-indexing.module.js';
 import { LifecycleModule } from './lifecycle.module.js';
+import { ModelPreflightModule } from './model-preflight.module.js';
 import { ProposalEventsModule } from './proposal-events.module.js';
 import { RetentionModule } from './retention.module.js';
 import { WorkflowModule } from './workflow.module.js';
@@ -32,7 +34,9 @@ export class WorkerStatus {
     MessagingModule,
     WorkflowModule,
     ProposalEventsModule,
+    KnowledgeIndexingModule,
     LifecycleModule,
+    ModelPreflightModule,
     RetentionModule,
   ],
   providers: [

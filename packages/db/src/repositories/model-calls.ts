@@ -16,7 +16,11 @@ import {
   type SettleModelCallInput,
   type FinalizeUncertainInput,
 } from '@nexus/ai/budgets';
-import { BudgetAdmissionError, ModelCallLedgerError } from '@nexus/ai/errors';
+import {
+  BudgetAdmissionError,
+  ModelCallLedgerError,
+  ModelLimitError,
+} from '@nexus/ai/errors';
 import type { NexusDb } from '../connection.js';
 import { budgetAccounts } from '../schema/budget-accounts.js';
 import { modelCalls, type ModelCallReservationRow } from '../schema/model-calls.js';
@@ -168,6 +172,39 @@ async function appendModelTrace(
   });
 }
 
+export async function ensureIndexingBudgetAccount(
+  db: NexusDb,
+  sandboxId: string,
+  ownerId: string,
+): Promise<string> {
+  await db.execute(sql`
+    INSERT INTO nexus.budget_accounts (
+      id, sandbox_id, owner_kind, owner_id, parent_account_id, depth,
+      cap_microusd, used_microusd, reserved_microusd, state, created_at,
+      updated_at
+    ) VALUES (
+      ${randomUUID()}, ${sandboxId}, 'indexing', ${ownerId}, NULL, 0,
+      ${'500000'}::bigint, 0, 0, 'active', clock_timestamp(),
+      clock_timestamp()
+    )
+    ON CONFLICT (sandbox_id, owner_kind, owner_id) DO NOTHING
+  `);
+  const rows = asRows<{ id: string }>(
+    await db.execute(sql`
+      SELECT id FROM nexus.budget_accounts
+      WHERE sandbox_id = ${sandboxId}
+        AND owner_kind = 'indexing'
+        AND owner_id = ${ownerId}
+      LIMIT 1
+    `),
+  );
+  const id = rows[0]?.id;
+  if (id === undefined) {
+    throw new ModelCallLedgerError('The indexing budget account is unavailable');
+  }
+  return id;
+}
+
 export function createModelCallLedger(db: NexusDb): ModelCallLedger {
   return {
     async createAccount(input: CreateBudgetAccountInput): Promise<BudgetAccount> {
@@ -287,11 +324,15 @@ export function createModelCallLedger(db: NexusDb): ModelCallLedger {
         }
 
         if (input.workflowRunId !== null) {
+          // Lock the run so concurrent reservations for the same run serialize
+          // the durable physical-attempt count, then enforce it here rather
+          // than only in one worker process's in-memory counters.
           const runRows = asRows<{ id: string }>(
             await tx.execute(sql`
               SELECT id
               FROM nexus.workflow_runs
               WHERE sandbox_id = ${input.sandboxId} AND id = ${input.workflowRunId}
+              FOR UPDATE
             `),
           );
           if (runRows.length !== 1) {
@@ -299,6 +340,27 @@ export function createModelCallLedger(db: NexusDb): ModelCallLedger {
               'SANDBOX_MISMATCH',
               'Workflow run does not exist in the reservation sandbox',
             );
+          }
+          if (
+            typeof input.maxPhysicalAttempts === 'number' &&
+            input.maxPhysicalAttempts > 0
+          ) {
+            const usedRows = asRows<{ count: string }>(
+              await tx.execute(sql`
+                SELECT count(*)::text AS count
+                FROM nexus.model_calls
+                WHERE sandbox_id = ${input.sandboxId}
+                  AND workflow_run_id = ${input.workflowRunId}
+                  AND role <> 'embed'
+              `),
+            );
+            const used = Number(usedRows[0]?.count ?? '0');
+            if (used >= input.maxPhysicalAttempts) {
+              throw new ModelLimitError(
+                'physical_attempt',
+                `Physical model attempt limit ${input.maxPhysicalAttempts} reached for this workflow run`,
+              );
+            }
           }
         }
 

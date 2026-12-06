@@ -26018,6 +26018,14 @@
             },
             "maxItems": 20
           },
+          "evidenceScope": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+            },
+            "maxItems": 100
+          },
           "workflowRunId": {
             "type": [
               "string",

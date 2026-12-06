@@ -418,6 +418,25 @@ async function attachChunkEvidence(
   return chunks.length;
 }
 
+export async function countPublishedKnowledgeChunks(
+  db: NexusDb,
+  sandboxId: string,
+): Promise<number> {
+  const rows = asRows<{ count: number }>(
+    await db.execute(sql`
+      SELECT count(*)::int AS count
+      FROM nexus.knowledge_chunks AS chunk
+      JOIN nexus.knowledge_versions AS version
+        ON version.sandbox_id = chunk.sandbox_id
+       AND version.id = chunk.document_version_id
+      WHERE chunk.sandbox_id = ${sandboxId}
+        AND version.state = 'published'
+        AND chunk.evidence_id IS NOT NULL
+    `),
+  );
+  return Number(rows[0]?.count ?? 0);
+}
+
 export function createKnowledgeStore(db: NexusDb): KnowledgeStoreBundle {
   return {
     async getActiveSandbox(): Promise<string | null> {

@@ -1,11 +1,30 @@
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { Module } from '@nestjs/common';
-import { AssistantModeSchema } from '@nexus/contracts';
 import { AssistantService } from '@nexus/application/assistant/service';
 import { createNexusDb, createNexusPool } from '@nexus/db/connection';
 import { createAssistantStore } from '@nexus/db/repositories/assistant';
+import { loadFeatures, RuntimeCapabilitiesService } from '@nexus/application/admin/runtime-capabilities';
+import { createRuntimeCapabilitiesStore } from '@nexus/db/repositories/model-config-validations';
 import { AuthModule } from '../auth/module.js';
 import { AssistantController } from './controller.js';
 import { NEXUS_ASSISTANT, type AssistantApi } from './tokens.js';
+
+function apiConfigPath(name: string): string {
+  let candidate = process.cwd();
+  for (let depth = 0; depth < 4; depth += 1) {
+    const file = path.join(candidate, 'config', name);
+    if (existsSync(file)) {
+      return file;
+    }
+    const parent = path.dirname(candidate);
+    if (parent === candidate) {
+      break;
+    }
+    candidate = parent;
+  }
+  return path.resolve('config', name);
+}
 
 @Module({
   imports: [AuthModule],
@@ -15,17 +34,19 @@ import { NEXUS_ASSISTANT, type AssistantApi } from './tokens.js';
       provide: NEXUS_ASSISTANT,
       useFactory: (): AssistantApi | null => {
         try {
-          const store = createAssistantStore(
-            createNexusDb(createNexusPool()),
-          );
-          const mode = AssistantModeSchema.safeParse(
-            process.env['NEXUS_ASSISTANT_MODE'],
+          const db = createNexusDb(createNexusPool());
+          const store = createAssistantStore(db);
+          const features = loadFeatures(apiConfigPath('features.json'));
+          const capabilities = new RuntimeCapabilitiesService(
+            createRuntimeCapabilitiesStore(db),
+            features,
+            { adapterInstalled: true },
           );
           return {
             service: new AssistantService(
               store,
               null,
-              mode.success ? mode.data : 'replay',
+              async () => (await capabilities.get()).mode,
             ),
           };
         } catch {

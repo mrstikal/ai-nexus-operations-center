@@ -431,6 +431,20 @@ export function createSupplyWorkflowStore(
     },
 
     async ensureBudgetAccount(sandboxId: string, runId: string): Promise<string> {
+      const runRows = asRows<Row>(
+        await db.execute(sql`
+          SELECT definition_name FROM nexus.workflow_runs
+          WHERE sandbox_id = ${sandboxId} AND id = ${runId}
+          LIMIT 1
+        `),
+      );
+      // The hard per-run ceiling is part of each scenario's specification:
+      // supply A allows USD 0.20 while reconciliation B and customer C allow
+      // USD 0.15. An unknown definition gets the stricter ceiling.
+      const capMicrousd =
+        runRows[0]?.['definition_name'] === 'supply-v1'
+          ? '200000'
+          : '150000';
       const inserted = asRows<Row>(
         await db.execute(sql`
           INSERT INTO nexus.budget_accounts (
@@ -439,7 +453,7 @@ export function createSupplyWorkflowStore(
             updated_at
           ) VALUES (
             ${randomUUID()}, ${sandboxId}, 'run', ${runId}, NULL, 0,
-            ${'200000'}::bigint, 0, 0, 'active', clock_timestamp(),
+            ${capMicrousd}::bigint, 0, 0, 'active', clock_timestamp(),
             clock_timestamp()
           )
           ON CONFLICT (sandbox_id, owner_kind, owner_id) DO NOTHING

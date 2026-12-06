@@ -332,7 +332,7 @@ export class ActionExecutor {
       payloadTemplate: payload,
       priorReceiptKeys: priorKeys,
       executeBefore: executeBefore.toISOString(),
-      authorizationValidUntil: executeBefore.toISOString(),
+      authorizationValidUntil: expiresAt.toISOString(),
     });
     if (!request.success) {
       return false;
@@ -351,7 +351,7 @@ export class ActionExecutor {
       baseExpectedVersions: baseVersions,
       priorReceiptKeys: priorKeys,
       executeBefore: executeBefore.toISOString(),
-      authorizationValidUntil: executeBefore.toISOString(),
+      authorizationValidUntil: expiresAt.toISOString(),
       requestHash: createHash('sha256')
         .update(canonicalizeEnterpriseCommandItem({
           payloadTemplate: payload as never,

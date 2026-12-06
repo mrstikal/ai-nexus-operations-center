@@ -83,6 +83,10 @@ export interface ModelConfigValidationStore {
     readonly configHash: string;
   }): Promise<ModelConfigValidationRecord | null>;
   latestForSandbox(sandboxId: string): Promise<ModelConfigValidationRecord | null>;
+  listCandidates(
+    sandboxId: string,
+    limit: number,
+  ): Promise<readonly ModelConfigValidationRecord[]>;
   activeForSandbox(sandboxId: string): Promise<ModelConfigValidationRecord | null>;
   markValidating(input: {
     readonly id: string;
@@ -171,6 +175,23 @@ export function createModelConfigValidationStore(
       `);
       const row = (result.rows as Row[])[0];
       return row ? toRecord(row) : null;
+    },
+
+    async listCandidates(sandboxId, limit) {
+      const result = await db.execute(sql`
+        SELECT * FROM nexus.model_config_validations
+        WHERE sandbox_id = ${sandboxId}
+          AND (
+            status = 'candidate'
+            OR (
+              status = 'validating'
+              AND updated_at < clock_timestamp() - interval '2 minutes'
+            )
+          )
+        ORDER BY created_at ASC, id ASC
+        LIMIT ${limit}
+      `);
+      return (result.rows as Row[]).map(toRecord);
     },
 
     async activeForSandbox(sandboxId) {
@@ -348,7 +369,13 @@ export function createRuntimeCapabilitiesStore(
       };
     },
     async latestValidation(sandboxId) {
-      return validations.latestForSandbox(sandboxId);
+      // Runtime readiness must reflect the active revision, not a newer
+      // candidate. Fall back to the newest row only when nothing is active so
+      // the UI can still explain a pending/rejected preflight.
+      return (
+        (await validations.activeForSandbox(sandboxId)) ??
+        validations.latestForSandbox(sandboxId)
+      );
     },
   };
 }

@@ -336,6 +336,10 @@
       "types": "./dist/verification/disagreement.d.ts",
       "default": "./dist/verification/disagreement.js"
     },
+    "./verification/reconciliation-review": {
+      "types": "./dist/verification/reconciliation-review.d.ts",
+      "default": "./dist/verification/reconciliation-review.js"
+    },
     "./verification/customer-review": {
       "types": "./dist/verification/customer-review.d.ts",
       "default": "./dist/verification/customer-review.js"

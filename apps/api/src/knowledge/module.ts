@@ -8,10 +8,12 @@ import {
 } from '@nexus/application/knowledge/ingest';
 import { KnowledgeDocumentDetailService } from '@nexus/application/knowledge/detail';
 import { KnowledgeIndexStatusService } from '@nexus/application/knowledge/index-status';
-import { LexicalKnowledgeRetriever, KnowledgeSearchService } from '@nexus/application/knowledge/lexical-retriever';
+import { KnowledgeSearchService } from '@nexus/application/knowledge/lexical-retriever';
+import { HybridKnowledgeRetriever } from '@nexus/application/knowledge/hybrid-retriever';
 import { KnowledgePublishService } from '@nexus/application/knowledge/publish';
 import { createNexusDb, createNexusPool } from '@nexus/db/connection';
 import { createKnowledgeStore } from '@nexus/db/repositories/knowledge';
+import { createKnowledgeVectorStore } from '@nexus/db/repositories/knowledge-vectors';
 import { AuthModule } from '../auth/module.js';
 import { KnowledgeController } from './controller.js';
 import { NEXUS_KNOWLEDGE, type KnowledgeApi } from './tokens.js';
@@ -49,9 +51,9 @@ export function knowledgeRoot(): string | undefined {
       provide: NEXUS_KNOWLEDGE,
       useFactory: (): KnowledgeApi | null => {
         try {
-          const store = createKnowledgeStore(
-            createNexusDb(createNexusPool()),
-          );
+          const db = createNexusDb(createNexusPool());
+          const store = createKnowledgeStore(db);
+          const vectorStore = createKnowledgeVectorStore(db);
           const policySource = createFilePolicySource();
           const root = knowledgeRoot();
           return {
@@ -66,7 +68,15 @@ export function knowledgeRoot(): string | undefined {
             publish: new KnowledgePublishService(store, policySource),
             search: new KnowledgeSearchService(
               store,
-              new LexicalKnowledgeRetriever(store),
+              new HybridKnowledgeRetriever(
+                vectorStore,
+                // The API never receives the provider key, so query
+                // embedding stays lexical here. Worker-run scenarios supply
+                // the budgeted live embedder and use the same hybrid port.
+                null,
+                null,
+                'api-lexical-fallback',
+              ),
             ),
           };
         } catch {

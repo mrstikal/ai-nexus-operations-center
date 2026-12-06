@@ -174,7 +174,7 @@ export class ReconcileService {
     const retry = await this.store.createRetryAttempt({
       attempt,
       executeBefore: executeBefore.toISOString(),
-      authorizationValidUntil: executeBefore.toISOString(),
+      authorizationValidUntil: attempt.authorizationValidUntil,
       policy: {
         revision: policy.bundle.revision,
         contentHash: policy.contentHash,

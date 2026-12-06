@@ -47,6 +47,28 @@ interface CountRow {
   count: string;
 }
 
+interface InvoiceLineRow {
+  product_id: string;
+  quantity: number;
+  unit_price_minor: string;
+  net_minor: string;
+  tax_rate_bp: number;
+  tax_minor: string;
+  gross_minor: string;
+}
+
+interface PurchaseOrderLineRow {
+  product_id: string;
+  ordered_quantity: number;
+  received_quantity: number;
+  unit_price_minor: string;
+}
+
+interface PriorQuantityRow {
+  product_id: string;
+  quantity: string;
+}
+
 function conflict(message: string): ProblemException {
   return new ProblemException('CONFLICT', message);
 }
@@ -72,6 +94,149 @@ function boundedReportLineCount(value: number): number {
     throw invalid('report.lineCount is not a bounded invoice line count');
   }
   return value;
+}
+
+function minor(value: string): bigint {
+  return BigInt(value);
+}
+
+function abs(value: bigint): bigint {
+  return value < 0n ? -value : value;
+}
+
+function halfUpTax(netMinor: bigint, taxRateBp: number): bigint {
+  return (netMinor * BigInt(taxRateBp) + 5_000n) / 10_000n;
+}
+
+/**
+ * Independently recheck the mandatory reconciliation rules before a finance
+ * disposition can mark an invoice reconciled. The report is evidence, not an
+ * authority: price tolerance, net/tax tolerance, arithmetic and cumulative
+ * ordered/received quantities are recomputed from the simulator's own rows.
+ */
+async function assertReconciledRules(
+  context: CommandContext,
+  invoice: InvoiceRow,
+): Promise<void> {
+  if (invoice.purchase_order_id === null) {
+    throw conflict('A reconciled invoice requires a purchase order');
+  }
+  const lineResult = await context.client.query<InvoiceLineRow>(
+    `SELECT product_id, quantity, unit_price_minor, net_minor, tax_rate_bp,
+            tax_minor, gross_minor
+     FROM enterprise.invoice_lines
+     WHERE sandbox_id = $1 AND invoice_id = $2
+     ORDER BY line_number`,
+    [context.sandboxId, invoice.id],
+  );
+  if (lineResult.rows.length === 0) {
+    throw conflict('A reconciled invoice requires invoice lines');
+  }
+  const poLineResult = await context.client.query<PurchaseOrderLineRow>(
+    `SELECT product_id, ordered_quantity, received_quantity, unit_price_minor
+     FROM enterprise.purchase_order_lines
+     WHERE sandbox_id = $1 AND purchase_order_id = $2`,
+    [context.sandboxId, invoice.purchase_order_id],
+  );
+  const poLinesByProduct = new Map<string, PurchaseOrderLineRow[]>();
+  for (const line of poLineResult.rows) {
+    const bucket = poLinesByProduct.get(line.product_id) ?? [];
+    bucket.push(line);
+    poLinesByProduct.set(line.product_id, bucket);
+  }
+  const expectedNetByProduct = new Map<string, bigint>();
+  let expectedNetTotal = 0n;
+  for (const line of lineResult.rows) {
+    const matches = poLinesByProduct.get(line.product_id) ?? [];
+    if (matches.length !== 1) {
+      throw conflict(
+        'An invoice line does not match exactly one purchase-order line',
+      );
+    }
+    const poLine = matches[0]!;
+    const unitPrice = minor(line.unit_price_minor);
+    const expectedUnitPrice = minor(poLine.unit_price_minor);
+    if (abs(unitPrice - expectedUnitPrice) > 1n) {
+      throw conflict(
+        'An invoice unit price differs from its purchase-order price by more than one cent',
+      );
+    }
+    const quantity = BigInt(line.quantity);
+    const net = minor(line.net_minor);
+    const tax = minor(line.tax_minor);
+    const gross = minor(line.gross_minor);
+    const arithmeticNet = quantity * unitPrice;
+    if (net !== arithmeticNet || gross !== net + tax) {
+      throw conflict(
+        'An invoice line is not arithmetically consistent',
+      );
+    }
+    if (
+      abs(tax - halfUpTax(net, line.tax_rate_bp)) > 1n
+    ) {
+      throw conflict(
+        'An invoice line tax differs from the recomputed tax by more than one cent',
+      );
+    }
+    const expectedNet = quantity * expectedUnitPrice;
+    expectedNetTotal += expectedNet;
+    expectedNetByProduct.set(
+      line.product_id,
+      (expectedNetByProduct.get(line.product_id) ?? 0n) + expectedNet,
+    );
+  }
+  const observedNetTotal = minor(invoice.net_minor);
+  if (abs(observedNetTotal - expectedNetTotal) > 100n) {
+    throw conflict(
+      'The invoice net total differs from the purchase-order total by more than EUR 1.00',
+    );
+  }
+
+  const priorResult = await context.client.query<PriorQuantityRow>(
+    `SELECT il.product_id, COALESCE(sum(il.quantity), 0)::text AS quantity
+     FROM enterprise.invoice_lines AS il
+     JOIN enterprise.invoices AS i
+       ON i.sandbox_id = il.sandbox_id AND i.id = il.invoice_id
+     WHERE i.sandbox_id = $1
+       AND i.purchase_order_id = $2
+       AND i.status <> 'void'
+       AND i.id <> $3
+     GROUP BY il.product_id`,
+    [context.sandboxId, invoice.purchase_order_id, invoice.id],
+  );
+  const priorByProduct = new Map(
+    priorResult.rows.map((row) => [row.product_id, minor(row.quantity)]),
+  );
+  const candidateByProduct = new Map<string, bigint>();
+  for (const line of lineResult.rows) {
+    candidateByProduct.set(
+      line.product_id,
+      (candidateByProduct.get(line.product_id) ?? 0n) +
+        BigInt(line.quantity),
+    );
+  }
+  for (const [productId, candidate] of candidateByProduct) {
+    const total = (priorByProduct.get(productId) ?? 0n) + candidate;
+    const poLines = poLinesByProduct.get(productId) ?? [];
+    const ordered = poLines.reduce(
+      (sum, line) => sum + BigInt(line.ordered_quantity),
+      0n,
+    );
+    const received = poLines.reduce(
+      (sum, line) => sum + BigInt(line.received_quantity),
+      0n,
+    );
+    if (total > ordered) {
+      throw conflict(
+        'Cumulative invoiced quantity exceeds the ordered quantity',
+      );
+    }
+    if (total > received) {
+      throw conflict(
+        'Cumulative invoiced quantity exceeds the received quantity',
+      );
+    }
+  }
 }
 
 /**
@@ -222,6 +387,10 @@ export async function executeInvoiceStatus(
         'An invoice line product is not part of its purchase order',
       );
     }
+  }
+
+  if (payload.kind === 'enterprise.mark_invoice_reconciled') {
+    await assertReconciledRules(context, invoice);
   }
 
   const nextStatus =

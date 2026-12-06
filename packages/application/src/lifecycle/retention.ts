@@ -24,8 +24,21 @@ export interface ExpiredBlobCandidate {
 
 export interface PendingTombstone {
   readonly id: string;
+  readonly blobId: string;
+  readonly sandboxId: string;
   readonly storageKey: string;
   readonly sizeBytes: number;
+}
+
+export interface RetentionDeletionLock {
+  /** Rechecks holds and open-case references on the lock connection. */
+  isAllowed(blobId: string): Promise<boolean>;
+  finalizeTombstone(tombstoneId: string): Promise<{
+    readonly alreadyDeleted: boolean;
+    readonly sizeBytes: number;
+  }>;
+  markAttempt(tombstoneId: string): Promise<void>;
+  release(): Promise<void>;
 }
 
 export interface RetentionRunStore {
@@ -46,10 +59,23 @@ export interface RetentionRunStore {
   countEligibleBlobs(cutoff: string): Promise<number>;
   listPendingTombstones(limit: number): Promise<readonly PendingTombstone[]>;
   markTombstoneAttempt(id: string): Promise<void>;
+  /**
+   * Optional session-level lock serializing a physical unlink with hold
+   * creation for the same sandbox. The caller must release it after the
+   * unlink/finalize step.
+   */
+  acquireDeletionLock?(
+    sandboxId: string,
+  ): Promise<RetentionDeletionLock>;
   recordTombstone(
     runId: string,
     candidate: ExpiredBlobCandidate,
-  ): Promise<{ readonly inserted: boolean; readonly tombstoneId: string }>;
+    cutoff: string,
+  ): Promise<{
+    readonly inserted: boolean;
+    readonly tombstoneId: string | null;
+    readonly eligible: boolean;
+  }>;
   finalizeTombstone(tombstoneId: string): Promise<{
     readonly alreadyDeleted: boolean;
     readonly sizeBytes: number;
@@ -182,21 +208,41 @@ export class RetentionRunner {
       const pending = await this.store.listPendingTombstones(pendingLimit);
       for (const tombstone of pending) {
         await this.assertLease(run.id, leaseMs);
+        const lock =
+          this.store.acquireDeletionLock === undefined
+            ? null
+            : await this.store.acquireDeletionLock(tombstone.sandboxId);
         try {
-          await this.blobs.remove(tombstone.storageKey);
-        } catch {
-          // One stuck file must not block the rest of the batch; it stays
-          // pending and keeps its bytes counted. Rotate it behind untried
-          // tombstones on the next run.
-          await this.store.markTombstoneAttempt(tombstone.id);
-          failedDeletions += 1;
-          failedKeys.push(tombstone.storageKey);
-          continue;
+          if (lock !== null && !(await lock.isAllowed(tombstone.blobId))) {
+            await lock.markAttempt(tombstone.id);
+            continue;
+          }
+          try {
+            await this.blobs.remove(tombstone.storageKey);
+          } catch {
+            // One stuck file must not block the rest of the batch; it stays
+            // pending and keeps its bytes counted. Rotate it behind untried
+            // tombstones on the next run.
+            if (lock === null) {
+              await this.store.markTombstoneAttempt(tombstone.id);
+            } else {
+              await lock.markAttempt(tombstone.id);
+            }
+            failedDeletions += 1;
+            failedKeys.push(tombstone.storageKey);
+            continue;
+          }
+          // A database failure here must fail the run loudly, not be reported
+          // as a tolerated unlink failure.
+          if (lock === null) {
+            await this.store.finalizeTombstone(tombstone.id);
+          } else {
+            await lock.finalizeTombstone(tombstone.id);
+          }
+          blobsDeleted += 1;
+        } finally {
+          await lock?.release();
         }
-        // A database failure here must fail the run loudly, not be reported as
-        // a tolerated unlink failure.
-        await this.store.finalizeTombstone(tombstone.id);
-        blobsDeleted += 1;
       }
       const remaining = Math.max(0, run.batchSize - pending.length);
       const candidateLimit =
@@ -210,20 +256,52 @@ export class RetentionRunner {
             );
       for (const candidate of candidates) {
         await this.assertLease(run.id, leaseMs);
-        const recorded = await this.store.recordTombstone(run.id, candidate);
+        const recorded = await this.store.recordTombstone(
+          run.id,
+          candidate,
+          cutoffs.rawBlobCutoff,
+        );
+        // Eligibility is rechecked inside the tombstone transaction; a hold or
+        // case link created after candidate selection must win over deletion.
+        if (!recorded.eligible) {
+          continue;
+        }
         if (recorded.inserted) {
           tombstoned += 1;
         }
-        try {
-          await this.blobs.remove(candidate.storageKey);
-        } catch {
-          await this.store.markTombstoneAttempt(recorded.tombstoneId);
-          failedDeletions += 1;
-          failedKeys.push(candidate.storageKey);
+        if (recorded.tombstoneId === null) {
           continue;
         }
-        await this.store.finalizeTombstone(recorded.tombstoneId);
-        blobsDeleted += 1;
+        const lock =
+          this.store.acquireDeletionLock === undefined
+            ? null
+            : await this.store.acquireDeletionLock(candidate.sandboxId);
+        try {
+          if (lock !== null && !(await lock.isAllowed(candidate.blobId))) {
+            await lock.markAttempt(recorded.tombstoneId);
+            continue;
+          }
+          try {
+            await this.blobs.remove(candidate.storageKey);
+          } catch {
+            if (lock === null) {
+              await this.store.markTombstoneAttempt(recorded.tombstoneId);
+            } else {
+              await lock.markAttempt(recorded.tombstoneId);
+            }
+            failedDeletions += 1;
+            failedKeys.push(candidate.storageKey);
+            continue;
+          }
+          if (lock === null) {
+            await this.store.finalizeTombstone(recorded.tombstoneId);
+          } else {
+            await lock.finalizeTombstone(recorded.tombstoneId);
+          }
+          blobsDeleted += 1;
+        } finally {
+          await lock?.release();
+        }
       }
       const diagnosticLimit = Math.max(
         0,

@@ -51,13 +51,15 @@ Embeddings use a fixed 1,536-dimensional space. The live space is
 replay fixture uses its own `replay-fixture-1536-v1` space with deterministic synthetic vectors
 and must never be labeled as live OpenAI vectors or mixed into a live index generation.
 
-F27 implements the replay path and the `KnowledgeEmbeddingProvider` port, plus a
-`OpenRouterEmbeddingsClient` transport adapter. It does not wire a live provider with budget
-reservation and model-call ledger recording; that composition is deferred to a later stage. Any
-provider used by the embedding job must map its budget failure to
-`KnowledgeEmbeddingBudgetError`; the job then returns `budget_exhausted` without saving or
-activating. The live space name is reserved for that deferred adapter and must not be used for
-replay vectors.
+The worker composes `LedgeredKnowledgeEmbedder`, which reserves each live embedding request
+against a persistent `indexing` budget account through the shared model-call ledger and settles
+the provider-reported or estimated cost. `KnowledgeIndexingRuntime` polls published knowledge,
+drives the building generation in bounded batches, and retries with one chunk when a conservative
+batch reservation no longer fits the remaining cap. This live path is gated by
+`features.liveEmbeddings`, an active worker-recorded live configuration, a provider key and the
+`KnowledgeEmbeddingBudgetError` mapping; when any prerequisite is absent it stays inactive and
+retrieval remains lexical. Replay vectors use the separate replay space and must never be mixed
+into a live generation.
 
 `nexus.knowledge_index_state` stores, per sandbox, an optional active generation and identity
 plus an optional building generation and identity. Both the first build and every rebuild use a
@@ -94,11 +96,12 @@ both SQL queries before ranking, so revoked, expired and cross-sandbox chunks ne
 Any missing/foreign generation, identity mismatch or embedding budget failure returns an
 explicitly labeled `lexical` result; it never mixes vectors or silently invents citations.
 
-F27 delivers hybrid mode at the library and port level. The deployed API and worker still
-construct `LexicalKnowledgeRetriever`, and the search service does not supply a budget account,
-so the running product currently emits only `lexical`. The contract enum accepts `hybrid` for
-forward compatibility and for direct composition; wiring a budgeted provider into the API or
-worker is a later stage.
+The worker scenario runtime constructs `HybridKnowledgeRetriever` with the budgeted live query
+embedder and passes each workflow run's budget account, so live deployments can emit `hybrid`
+results. The API constructs the same hybrid port but does not hold the provider key or inject a
+query embedder; its searches therefore stay on the explicitly labeled lexical fallback. The
+search mode is always the mode actually returned by the retriever, never a label derived from the
+existence of an index alone.
 
 ## Retrieval cache
 

@@ -47,6 +47,54 @@ function findOption(
   return allOptions(calculation).find((option) => option.optionId === optionId) ?? null;
 }
 
+/**
+ * Check that the selected offers cumulatively cover every shortage against its
+ * own required deadline. Checking only membership in the latest deadline set
+ * is insufficient because an option can be priced for the latest arrival while
+ * ignoring an earlier delivery obligation.
+ */
+function coversEveryShortageDeadline(
+  calculation: SupplyCalculationResult,
+  selected: readonly SupplyProcurementOption[],
+): boolean {
+  const deadlines = [
+    ...new Set(calculation.shortages.map((shortage) => shortage.deadline)),
+  ].sort(
+    (left, right) => new Date(left).getTime() - new Date(right).getTime(),
+  );
+  for (const deadline of deadlines) {
+    const deadlineMs = new Date(deadline).getTime();
+    const required = new Map<string, number>();
+    for (const shortage of calculation.shortages) {
+      if (new Date(shortage.deadline).getTime() > deadlineMs) {
+        continue;
+      }
+      required.set(
+        shortage.productId,
+        (required.get(shortage.productId) ?? 0) + shortage.quantity,
+      );
+    }
+    const covered = new Map<string, number>();
+    for (const option of selected) {
+      for (const item of option.items) {
+        if (new Date(item.latestArrivalAt).getTime() > deadlineMs) {
+          continue;
+        }
+        covered.set(
+          item.productId,
+          (covered.get(item.productId) ?? 0) + item.quantity,
+        );
+      }
+    }
+    for (const [productId, quantity] of required) {
+      if ((covered.get(productId) ?? 0) < quantity) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
 function expectedClaimValue(
   calculation: SupplyCalculationResult,
   claim: SupplyRecommendationClaim,
@@ -227,13 +275,14 @@ export function verifySupplyRecommendation(input: {
         completeSet.options.some(
           (candidate) => candidate.optionId === option.optionId,
         ),
-      )
+      ) ||
+      !coversEveryShortageDeadline(input.calculation, selected)
     ) {
       findings.push({
         code: 'INCOMPLETE_OPTION_SELECTION',
         claimId: null,
         message:
-          'The selected option does not cover the latest affected deadline',
+          'The selected offers do not cumulatively cover every affected deadline',
       });
     }
   }

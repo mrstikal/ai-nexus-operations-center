@@ -5,14 +5,18 @@ import {
   type OnModuleDestroy,
   type OnModuleInit,
 } from '@nestjs/common';
-import { SharedModelGateway } from '@nexus/ai/gateway';
 import { RunModelCaps } from '@nexus/ai/budgets';
 import { loadReplayManifest } from '@nexus/ai/replay';
-import { loadGatewayLimits, loadModelConfig } from '@nexus/ai/router';
+import { loadGatewayLimits } from '@nexus/ai/router';
 import { AssistantService } from '@nexus/application/assistant/service';
+import type { ModelGatewayPort } from '@nexus/application/ports/model-gateway';
 import { createNexusDb, createNexusPool } from '@nexus/db/connection';
 import { createAssistantStore } from '@nexus/db/repositories/assistant';
 import { createModelCallLedger } from '@nexus/db/repositories/model-calls';
+import {
+  RefreshingWorkerGateway,
+  selectWorkerModelConfig,
+} from './model-runtime.js';
 
 @Injectable()
 export class AssistantRuntime implements OnModuleInit, OnModuleDestroy {
@@ -28,7 +32,7 @@ export class AssistantRuntime implements OnModuleInit, OnModuleDestroy {
     });
   }
 
-  onModuleInit(): void {
+  async onModuleInit(): Promise<void> {
     let pool: ReturnType<typeof createNexusPool>;
     try {
       pool = createNexusPool('worker');
@@ -36,30 +40,30 @@ export class AssistantRuntime implements OnModuleInit, OnModuleDestroy {
       return;
     }
     try {
-      const config = loadModelConfig(path.resolve('config/models.default.json'));
       const limits = loadGatewayLimits(path.resolve('config/limits.json'));
       const db = createNexusDb(pool);
+      const model = await selectWorkerModelConfig(db, { purpose: 'chat' });
       const ledger = createModelCallLedger(db);
       const replay = loadReplayManifest(
         path.resolve('fixtures/replay/v1/manifest.json'),
       ).adapter;
-      const createGateway = (): SharedModelGateway =>
-        new SharedModelGateway({
-          config,
-          limits,
-          ledger,
-          replay,
-          provider: null,
-          caps: new RunModelCaps({
-            maxPhysicalAttempts: 2,
-            maxToolRounds: 1,
-            maxToolCalls: 3,
-          }),
-        });
+      const gateway = new RefreshingWorkerGateway(db, {
+        purpose: 'chat',
+        initialSelection: model,
+        limits,
+        ledger,
+        replay,
+        caps: new RunModelCaps({
+          maxPhysicalAttempts: 2,
+          maxToolRounds: 1,
+          maxToolCalls: 3,
+        }),
+      });
+      const createGateway = () => gateway;
       const service = new AssistantService(
         createAssistantStore(db),
         null,
-        config.mode,
+        () => (gateway.isLive() ? 'live' : 'replay'),
       );
       this.#pool = pool;
       this.#running = true;
@@ -72,7 +76,7 @@ export class AssistantRuntime implements OnModuleInit, OnModuleDestroy {
 
   async #run(
     service: AssistantService,
-    createGateway: () => SharedModelGateway,
+    createGateway: () => ModelGatewayPort,
   ): Promise<void> {
     while (this.#running) {
       try {

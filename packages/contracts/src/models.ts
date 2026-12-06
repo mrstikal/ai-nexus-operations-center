@@ -113,6 +113,12 @@ export const GatewayRequestSchema = z
     messages: z.array(ModelMessageSchema).min(1).max(50),
     outputSchemaId: z.string().min(1).max(100),
     allowedToolNames: z.array(ToolNameSchema).max(20),
+    /**
+     * Evidence ids that a reviewer may cite. It is sent to a live provider as
+     * an additional system constraint but is deliberately excluded from the
+     * replay key so replay records stay independent of runtime UUIDs.
+     */
+    evidenceScope: z.array(EntityIdSchema).max(100).optional(),
     workflowRunId: EntityIdSchema.nullable(),
     budgetAccountId: EntityIdSchema.nullable(),
     maxOutputTokens: z.number().int().positive().max(4000),

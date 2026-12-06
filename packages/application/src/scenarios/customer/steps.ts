@@ -120,7 +120,11 @@ export interface CustomerReviewPort {
     readonly allowedEvidenceIds: readonly string[];
   }): Promise<{
     readonly status: 'supported' | 'disputed' | 'insufficient' | 'unavailable';
-    readonly findings: readonly { readonly code: string }[];
+    readonly findings: readonly {
+      readonly code: string;
+      readonly evidenceIds: readonly string[];
+    }[];
+    readonly evidenceIds: readonly string[];
     readonly blockedReason: string | null;
   }>;
 }
@@ -740,6 +744,10 @@ export function createCustomerWorkflowDefinition(
       let chunks: readonly KnowledgeChunk[] = [];
       if (dependencies.retriever) {
         try {
+          const budgetAccountId = await store.ensureBudgetAccount(
+            context.sandboxId,
+            context.runId,
+          );
           const search = await dependencies.retriever.search({
             sandboxId: context.sandboxId,
             // The lexical port requires every term in one chunk. Two terms that
@@ -749,6 +757,8 @@ export function createCustomerWorkflowDefinition(
             query: 'customer approval',
             limit: 6,
             policyId: policy.bundle.policyId,
+            budgetAccountId,
+            workflowRunId: context.runId,
           });
           chunks = search.chunks;
         } catch {
@@ -951,6 +961,11 @@ export function createCustomerWorkflowDefinition(
             { status: 'review_blocked', reviewStatus },
           );
         }
+        return output({
+          verified: true,
+          reviewStatus,
+          reviewEvidenceIds: review.evidenceIds.join(','),
+        });
       }
       return output({ verified: true, reviewStatus });
     },

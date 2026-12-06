@@ -386,6 +386,11 @@ function dependencies(
         };
       },
     },
+    reviewer: {
+      async review() {
+        return { status: 'supported' as const, findings: [], blockedReason: null };
+      },
+    },
     proposals: {
       async createWorkflow(input): Promise<ActionProposalDetail> {
         const proposalId = randomUUID();
@@ -788,6 +793,251 @@ describe('F34 reconciliation-v1 workflow', () => {
     state.humanInput = { invoice_number: snapshot.invoice.invoiceNumber ?? '' };
     const resumed = await validate.execute(stepContext('validate_extract', {}));
     expect(resumed.status).toBe('succeeded');
+  });
+
+  it('posts a goods receipt from a staged delivery note after approval', async () => {
+    const snapshot = fixture('b-missing-receipt.json').snapshot;
+    const po = snapshot.purchaseOrder!;
+    const deliveryLine = po.lines[0]!;
+    const context = caseContext(snapshot, {
+      extractionKind: 'delivery_note',
+      fields: {
+        delivery_note_number: {
+          value: 'DN-2026-001',
+          status: 'extracted',
+          evidenceId: '00000000-0000-4000-8000-000000000061',
+        },
+        purchase_order_number: {
+          value: snapshot.invoice.purchaseOrderReference,
+          status: 'extracted',
+          evidenceId: '00000000-0000-4000-8000-000000000062',
+        },
+        supplier_name: {
+          value: SUPPLIER_NAME,
+          status: 'extracted',
+          evidenceId: '00000000-0000-4000-8000-000000000063',
+        },
+      },
+    });
+    const state: StoreState = {
+      context,
+      humanInput: null,
+      artifacts: new Map(),
+      proposals: new Map(),
+      executions: [],
+      summaries: [],
+    };
+    const store = memoryStore(state);
+    const order = orderFromSnapshot(snapshot);
+    const baseContext = invoiceContext(snapshot);
+    const deliveryContext = EnterpriseInvoiceContextResponseSchema.parse({
+      ...baseContext,
+      invoice: null,
+      deliveries: [
+        {
+          id: '65000000-0000-4000-8000-000000000001',
+          reference: 'DN-2026-001',
+          status: 'staged',
+          deliveryDate: '2026-11-02T09:00:00.000Z',
+          documentKeySha256: null,
+          purchaseOrderId: po.id,
+          version: 1,
+          lines: [
+            {
+              id: '66000000-0000-4000-8000-000000000001',
+              lineNumber: 1,
+              product: productSummary(deliveryLine.productId, deliveryLine.sku),
+              quantity: 60,
+              version: 1,
+            },
+          ],
+          createdAt: '2026-11-02T09:00:00.000Z',
+          updatedAt: '2026-11-02T09:00:00.000Z',
+        },
+      ],
+      deliveriesTruncated: false,
+    });
+    const created: Array<
+      Parameters<ReconciliationWorkflowDependencies['proposals']['createWorkflow']>[0]
+    > = [];
+    const definition = createReconciliationWorkflowDefinition(
+      dependencies(
+        store,
+        enterprisePort([deliveryContext], [order]),
+        {
+          proposals: {
+            async createWorkflow(input): Promise<ActionProposalDetail> {
+              created.push(input);
+              return {
+                proposal: {
+                  id: randomUUID(),
+                  caseId: input.caseId,
+                  sandboxId: SANDBOX_ID,
+                  currentRevisionId: randomUUID(),
+                  status: 'pending_approval',
+                  createdAt: '2026-11-02T09:00:00.000Z',
+                  updatedAt: '2026-11-02T09:00:00.000Z',
+                },
+                revision: {
+                  id: randomUUID(),
+                  proposalId: randomUUID(),
+                  revisionNumber: 1,
+                  planHash: canonicalJsonSha256(input.items),
+                  state: 'pending_approval',
+                  items: [],
+                  requiredRoles: ['approver_finance'],
+                  policyRevision: 'northstar-v1',
+                  policyContentHash: 'a'.repeat(64),
+                  aggregateImpact: null,
+                  createdBy: ACTOR,
+                  createdAt: '2026-11-02T09:00:00.000Z',
+                  expiresAt: '2026-11-03T09:00:00.000Z',
+                },
+              };
+            },
+          },
+        },
+      ),
+    );
+    const outputs: Record<
+      string,
+      Record<string, string | number | boolean | null>
+    > = {};
+    const run = await runUntil(
+      definition,
+      [
+        'validate_extract',
+        'match_enterprise',
+        'reconcile',
+        'retrieve_policy',
+        'verify',
+        'compose_report',
+        'propose',
+      ],
+      outputs,
+      (key) => stepContext(key, outputs),
+    );
+    expect(run.key).toBe('propose');
+    expect(run.result?.status).toBe('waiting');
+    expect(created).toHaveLength(1);
+    const item = created[0]!.items[0]!;
+    expect(item.payload).toMatchObject({
+      kind: 'enterprise.post_goods_receipt',
+      purchaseOrderId: po.id,
+      deliveryReference: 'DN-2026-001',
+      lines: [{ lineId: deliveryLine.lineId, quantity: 60 }],
+    });
+    expect(item.target).toMatchObject({
+      type: 'purchase_order',
+      id: po.id,
+    });
+    expect(item.evidenceIds).toContain(
+      '00000000-0000-4000-8000-000000000061',
+    );
+    expect(item.evidenceIds).toContain(
+      String(outputs['match_enterprise']?.['purchaseOrderEvidenceId'] ?? ''),
+    );
+    expect(outputs['propose']?.['action']).toBe('waiting');
+  });
+
+  it('uses extracted document amounts for the financial comparison', async () => {
+    const snapshot = fixture('b-exact.json').snapshot;
+    const baseContext = caseContext(snapshot);
+    const context: ReconciliationCaseContext = {
+      ...baseContext,
+      fields: {
+        ...baseContext.fields,
+        net_amount_minor: {
+          value: String(Number(snapshot.invoice.netMinor) + 5_000),
+          status: 'extracted',
+          evidenceId: '00000000-0000-4000-8000-000000000051',
+        },
+      },
+    };
+    const state: StoreState = {
+      context,
+      humanInput: null,
+      artifacts: new Map(),
+      proposals: new Map(),
+      executions: [],
+      summaries: [],
+    };
+    const store = memoryStore(state);
+    const order = orderFromSnapshot(snapshot);
+    const created: Array<
+      Parameters<ReconciliationWorkflowDependencies['proposals']['createWorkflow']>[0]
+    > = [];
+    const definition = createReconciliationWorkflowDefinition(
+      dependencies(store, enterprisePort([invoiceContext(snapshot)], [order]), {
+        proposals: {
+          async createWorkflow(input): Promise<ActionProposalDetail> {
+            created.push(input);
+            return {
+              proposal: {
+                id: randomUUID(),
+                caseId: input.caseId,
+                sandboxId: SANDBOX_ID,
+                currentRevisionId: randomUUID(),
+                status: 'pending_approval',
+                createdAt: '2026-11-02T09:00:00.000Z',
+                updatedAt: '2026-11-02T09:00:00.000Z',
+              },
+              revision: {
+                id: randomUUID(),
+                proposalId: randomUUID(),
+                revisionNumber: 1,
+                planHash: canonicalJsonSha256(input.items),
+                state: 'pending_approval',
+                items: [],
+                requiredRoles: ['approver_finance'],
+                policyRevision: 'northstar-v1',
+                policyContentHash: 'a'.repeat(64),
+                aggregateImpact: null,
+                createdBy: ACTOR,
+                createdAt: '2026-11-02T09:00:00.000Z',
+                expiresAt: '2026-11-03T09:00:00.000Z',
+              },
+            };
+          },
+        },
+      }),
+    );
+    const outputs: Record<
+      string,
+      Record<string, string | number | boolean | null>
+    > = {};
+    const run = await runUntil(
+      definition,
+      [
+        'validate_extract',
+        'match_enterprise',
+        'reconcile',
+        'retrieve_policy',
+        'verify',
+        'compose_report',
+        'propose',
+      ],
+      outputs,
+      (key) => stepContext(key, outputs),
+    );
+    expect(run.key).toBe('propose');
+    expect(run.result?.status).toBe('waiting');
+    const reportId = String(outputs['reconcile']?.['reportEvidenceId'] ?? '');
+    const report = state.artifacts.get(reportId)?.capturedFacts as {
+      report?: { outcome?: string; discrepancies?: Array<{ ruleId: string }> };
+    };
+    expect(report.report?.outcome).toBe('hold');
+    expect(report.report?.discrepancies?.map((entry) => entry.ruleId)).toContain(
+      'B-NET-001',
+    );
+    const payload = created[0]!.items[0]!.payload as {
+      report: { netMinor: string; taxMinor: string; grossMinor: string };
+    };
+    expect(payload.report).toMatchObject({
+      netMinor: snapshot.invoice.netMinor,
+      taxMinor: snapshot.invoice.taxMinor,
+      grossMinor: snapshot.invoice.grossMinor,
+    });
   });
 
   it('blocks a disputed independent review and never proposes', async () => {

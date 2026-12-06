@@ -5,17 +5,17 @@ import {
   type OnModuleInit,
 } from '@nestjs/common';
 import path from 'node:path';
-import { SharedModelGateway } from '@nexus/ai/gateway';
 import { RunModelCaps } from '@nexus/ai/budgets';
 import { loadReplayManifest } from '@nexus/ai/replay';
-import { loadGatewayLimits, loadModelConfig } from '@nexus/ai/router';
+import { loadGatewayLimits } from '@nexus/ai/router';
 import { createFilePolicySource } from '@nexus/application/actions/policy-source';
 import { ProposalService } from '@nexus/application/actions/proposals';
 import { ActionExecutor } from '@nexus/application/actions/executor';
 import { DocumentExtractionService } from '@nexus/application/documents/extract';
-import { LexicalKnowledgeRetriever } from '@nexus/application/knowledge/lexical-retriever';
+import { HybridKnowledgeRetriever } from '@nexus/application/knowledge/hybrid-retriever';
 import { IndependentReviewService } from '@nexus/application/verification/independent-review';
 import { CustomerReviewService } from '@nexus/application/verification/customer-review';
+import { ReconciliationReviewService } from '@nexus/application/verification/reconciliation-review';
 import {
   createSupplyTriggerMap,
   createSupplyWorkflowDefinition,
@@ -37,13 +37,18 @@ import type {
   WorkflowTriggerMap,
 } from '@nexus/application/workflows/definitions';
 import { createNexusDb, createNexusPool } from '@nexus/db/connection';
+import {
+  RefreshingWorkerGateway,
+  selectWorkerModelConfig,
+} from './model-runtime.js';
+import { createLiveQueryEmbedder } from './knowledge-embedding.js';
 import { createActionProposalStore } from '@nexus/db/repositories/actions';
 import { createCustomerWorkflowStore } from '@nexus/db/repositories/customer-workflow';
 import { createLinkedCaseStore } from '@nexus/db/repositories/linked-cases';
 import { LinkedCaseCoordinator } from '@nexus/application/scenarios/customer/linked-case-coordinator';
 import { createDocumentExtractionStore } from '@nexus/db/repositories/document-extraction';
 import { createExecutionStore } from '@nexus/db/repositories/executions';
-import { createKnowledgeStore } from '@nexus/db/repositories/knowledge';
+import { createKnowledgeVectorStore } from '@nexus/db/repositories/knowledge-vectors';
 import { createModelCallLedger } from '@nexus/db/repositories/model-calls';
 import { createSupplyWorkflowStore } from '@nexus/db/repositories/supply-workflow';
 import { EnterpriseReadHttpClient } from '@nexus/integrations/enterprise/client';
@@ -69,9 +74,9 @@ function mergeTriggerMaps(
   return merged;
 }
 
-export function createSupplyScenarioRuntime(
+export async function createSupplyScenarioRuntime(
   pool: Pool,
-): SupplyScenarioRuntimeValue | null {
+): Promise<SupplyScenarioRuntimeValue | null> {
   const baseUrl = process.env['ENTERPRISE_SIM_BASE_URL'];
   const readToken = process.env['ENTERPRISE_SIM_READ_TOKEN'];
   if (
@@ -87,6 +92,9 @@ export function createSupplyScenarioRuntime(
   }
   try {
     const db = createNexusDb(pool);
+    const model = await selectWorkerModelConfig(db, {
+      purpose: 'consequential',
+    });
     const policySource = createFilePolicySource({ cache: false });
     const enterprise = new EnterpriseReadHttpClient({
       baseUrl,
@@ -95,14 +103,14 @@ export function createSupplyScenarioRuntime(
     });
     const executionStore = createExecutionStore(db);
     const commandPort = createEnterpriseCommandPort(process.env);
-    const gateway = new SharedModelGateway({
-      config: loadModelConfig(path.resolve('config/models.default.json')),
+    const gateway = new RefreshingWorkerGateway(db, {
+      purpose: 'consequential',
+      initialSelection: model,
       limits: loadGatewayLimits(path.resolve('config/limits.json')),
       ledger: createModelCallLedger(db),
       replay: loadReplayManifest(
         path.resolve('fixtures/replay/v1/manifest.json'),
       ).adapter,
-      provider: null,
       caps: new RunModelCaps({
         // A supply run invokes classify + extract + analyse. Each invocation
         // keeps the documented two-attempt ceiling; counters are keyed by
@@ -112,10 +120,18 @@ export function createSupplyScenarioRuntime(
         maxToolCalls: 12,
       }),
     });
+    const vectorStore = createKnowledgeVectorStore(db);
+    const queryEmbedder = await createLiveQueryEmbedder(db);
+    const retriever = new HybridKnowledgeRetriever(
+      vectorStore,
+      queryEmbedder?.embedder ?? null,
+      null,
+      model.revision,
+    );
     const dependencies: SupplyWorkflowDependencies = {
       store: createSupplyWorkflowStore(db),
       enterprise,
-      retriever: new LexicalKnowledgeRetriever(createKnowledgeStore(db)),
+      retriever,
       gateway,
       reviewer: new IndependentReviewService(gateway),
       policySource,
@@ -143,6 +159,9 @@ export function createSupplyScenarioRuntime(
       // surface the reconciliation workflow needs.
       executor: dependencies.executor,
       extraction: dependencies.extraction,
+      reviewer: new ReconciliationReviewService(gateway, () =>
+        gateway.isLive(),
+      ),
     };
     const customerDependencies: CustomerWorkflowDependencies = {
       store: createCustomerWorkflowStore(db),
@@ -159,11 +178,24 @@ export function createSupplyScenarioRuntime(
       // A/B child and enters the shared F11A dependency wait.
       linkedCases: new LinkedCaseCoordinator(createLinkedCaseStore(db)),
     };
+    // New runs are pinned to the model revision that this worker actually
+    // loaded. An already scheduled run keeps its persisted revision.
+    const pin = <T extends WorkflowDefinition>(definition: T): T => {
+      Object.defineProperty(definition, 'modelRevision', {
+        enumerable: true,
+        configurable: true,
+        get: () => gateway.currentRevision() ?? model.revision,
+      });
+      return definition;
+    };
     return {
-      definition: createSupplyWorkflowDefinition(dependencies),
-      reconciliationDefinition:
+      definition: pin(createSupplyWorkflowDefinition(dependencies)),
+      reconciliationDefinition: pin(
         createReconciliationWorkflowDefinition(reconciliationDependencies),
-      customerDefinition: createCustomerWorkflowDefinition(customerDependencies),
+      ),
+      customerDefinition: pin(
+        createCustomerWorkflowDefinition(customerDependencies),
+      ),
       triggerMap: mergeTriggerMaps(
         createSupplyTriggerMap(),
         createReconciliationTriggerMap(),
@@ -194,7 +226,7 @@ export class SupplyScenarioRuntime implements OnModuleInit, OnModuleDestroy {
       return;
     }
     try {
-      this.#value = createSupplyScenarioRuntime(pool);
+      this.#value = await createSupplyScenarioRuntime(pool);
     } catch (error) {
       await pool.end().catch(() => undefined);
       throw error;

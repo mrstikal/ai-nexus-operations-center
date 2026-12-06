@@ -88,6 +88,77 @@ describe('F41 customer rules', () => {
     });
   });
 
+  it('rejects returns and replacements outside the configured time windows', () => {
+    const lateReturn = buildCustomerResolution(
+      facts({ businessEffectiveAt: '2026-12-05T09:00:00Z' }),
+    );
+    expect(lateReturn.status).toBe('escalate');
+    expect(lateReturn.options[0]?.reason).toContain('outside the return window');
+
+    const lateReplacement = buildCustomerResolution(
+      facts({
+        intent: 'damaged_item',
+        businessEffectiveAt: '2026-12-05T09:00:00Z',
+        confirmedDamagedQuantity: 4,
+      }),
+    );
+    expect(lateReplacement.status).toBe('escalate');
+    expect(lateReplacement.options[0]?.reason).toContain(
+      'outside the replacement window',
+    );
+
+    const shorterWindow = buildCustomerResolution(
+      facts({ returnWindowDays: 2, businessEffectiveAt: '2026-11-02T09:00:00Z' }),
+    );
+    expect(shorterWindow.status).toBe('escalate');
+  });
+
+  it('uses line-level prior quantities for return and replacement eligibility', () => {
+    const lines = [
+      {
+        lineId: '11111111-1111-4111-8111-111111111111',
+        deliveredQuantity: 5,
+        priorReturnedQuantity: 4,
+        confirmedDamagedQuantity: 0,
+        priorReplacementQuantity: 0,
+      },
+    ];
+    const lineReturn = buildCustomerResolution(
+      facts({
+        requestedQuantity: 5,
+        availableQuantity: 5,
+        lines,
+      }),
+    );
+    expect(lineReturn.status).toBe('ready');
+    expect(lineReturn.options[0]).toMatchObject({
+      kind: 'return_authorization',
+      quantity: 1,
+    });
+
+    const damagedLines = [
+      {
+        lineId: '11111111-1111-4111-8111-111111111111',
+        deliveredQuantity: 5,
+        priorReturnedQuantity: 0,
+        confirmedDamagedQuantity: 4,
+        priorReplacementQuantity: 4,
+      },
+    ];
+    const noRemainingDamage = buildCustomerResolution(
+      facts({
+        intent: 'damaged_item',
+        requestedQuantity: 1,
+        confirmedDamagedQuantity: 4,
+        lines: damagedLines,
+      }),
+    );
+    expect(noRemainingDamage.status).toBe('escalate');
+    expect(noRemainingDamage.options[0]?.reason).toContain(
+      'No confirmed damage remains',
+    );
+  });
+
   it('requires linked B evidence for billing and a complete address for an address change', () => {
     const missingBilling = buildCustomerResolution(
       facts({ intent: 'billing_discrepancy' }),

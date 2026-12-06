@@ -180,3 +180,41 @@ export function assertEndpointSupports(input: {
     completionPriceUsdPerMillion: String(completionPrice),
   };
 }
+
+export interface FetchEndpointCatalogOptions {
+  readonly model: string;
+  readonly baseUrl?: string;
+  readonly timeoutMs?: number;
+  readonly fetchImpl?: typeof fetch;
+}
+
+/**
+ * Fetch the provider endpoint catalog used by worker-side preflight. This is
+ * a non-inference metadata request; it never contains a prompt or business
+ * data and is not part of any replay key.
+ */
+export async function fetchEndpointCatalog(
+  options: FetchEndpointCatalogOptions,
+): Promise<OpenRouterEndpointCatalog> {
+  const baseUrl = (options.baseUrl ?? 'https://openrouter.ai/api/v1').replace(
+    /\/+$/,
+    '',
+  );
+  const modelPath = options.model
+    .split('/')
+    .map((segment) => encodeURIComponent(segment))
+    .join('/');
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const response = await fetchImpl(`${baseUrl}/models/${modelPath}/endpoints`, {
+    method: 'GET',
+    headers: { accept: 'application/json' },
+    signal: AbortSignal.timeout(options.timeoutMs ?? 10_000),
+  });
+  if (!response.ok) {
+    throw new EndpointValidationError(
+      'ENDPOINT_MISSING',
+      `Endpoint catalog request failed with status ${response.status}`,
+    );
+  }
+  return parseEndpointCatalog(await response.json());
+}

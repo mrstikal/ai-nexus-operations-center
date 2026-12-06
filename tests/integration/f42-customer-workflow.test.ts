@@ -455,7 +455,10 @@ function setup(
             async review() {
               return {
                 status: options.reviewerStatus as 'supported' | 'disputed',
-                findings: [{ code: 'CUSTOMER_REVIEW_DISPUTED' }],
+                findings: [
+                  { code: 'CUSTOMER_REVIEW_DISPUTED', evidenceIds: [] },
+                ],
+                evidenceIds: [],
                 blockedReason: 'The proposed customer response is disputed',
               };
             },
@@ -816,6 +819,86 @@ describe('F42 customer-v1 workflow', () => {
     });
     expect(disputed.status).toBe('disputed');
     expect(disputed.findings[0]?.code).toBe('CUSTOMER_REVIEW_DISPUTED');
+
+    const allowed = randomUUID();
+    const forged = new CustomerReviewService({
+      async invoke() {
+        return {
+          ok: true,
+          output: {
+            verdict: 'supported',
+            findings: [
+              {
+                code: 'SUPPORTED',
+                evidenceIds: [randomUUID()],
+                message: 'Unsupported citation',
+              },
+            ],
+            missingFields: [],
+          },
+          provider: 'replay',
+          model: 'replay-v1',
+          attemptIds: [randomUUID()],
+          usage: null,
+          cost: { amountMicrousd: '0', basis: 'replay' },
+          promptVersion: 'v1',
+          configRevision: 'models-default-2026-11-26',
+          diagnostics: [],
+        } as never;
+      },
+    } as never);
+    const forgedResult = await forged.review({
+      sandboxId: SANDBOX_ID,
+      caseId: CASE_ID,
+      runId: RUN_ID,
+      budgetAccountId: randomUUID(),
+      artifact: fixture.artifact,
+      draft: fixture.draft,
+      claimIds: [],
+      allowedEvidenceIds: [allowed],
+    });
+    expect(forgedResult.status).toBe('insufficient');
+    expect(forgedResult.blockedReason).toBe('FORGED_EVIDENCE');
+    expect(forgedResult.evidenceIds).toEqual([]);
+
+    const supported = new CustomerReviewService({
+      async invoke() {
+        return {
+          ok: true,
+          output: {
+            verdict: 'supported',
+            findings: [
+              {
+                code: 'SUPPORTED',
+                evidenceIds: [allowed],
+                message: 'Supported by the linked evidence',
+              },
+            ],
+            missingFields: [],
+          },
+          provider: 'replay',
+          model: 'replay-v1',
+          attemptIds: [randomUUID()],
+          usage: null,
+          cost: { amountMicrousd: '0', basis: 'replay' },
+          promptVersion: 'v1',
+          configRevision: 'models-default-2026-11-26',
+          diagnostics: [],
+        } as never;
+      },
+    } as never);
+    const supportedResult = await supported.review({
+      sandboxId: SANDBOX_ID,
+      caseId: CASE_ID,
+      runId: RUN_ID,
+      budgetAccountId: randomUUID(),
+      artifact: fixture.artifact,
+      draft: fixture.draft,
+      claimIds: [],
+      allowedEvidenceIds: [allowed],
+    });
+    expect(supportedResult.status).toBe('supported');
+    expect(supportedResult.evidenceIds).toEqual([allowed]);
 
     const unavailable = new CustomerReviewService({
       async invoke() {

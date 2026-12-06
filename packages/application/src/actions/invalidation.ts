@@ -35,6 +35,18 @@ export interface ProposalInvalidationStore {
     readonly itemId?: string;
     readonly receiptKey?: string;
   }): Promise<boolean>;
+  /**
+   * Tri-state local proof for a matching originating attempt. `pending` means
+   * the attempt exists but its receipt has not been persisted yet; the
+   * invalidation decision must wait for receipt reconciliation.
+   */
+  ownExecutionState?(input: {
+    readonly sandboxId: string;
+    readonly actionRevisionId: string;
+    readonly originatingRevisionId: string | null;
+    readonly itemId?: string;
+    readonly receiptKey?: string;
+  }): Promise<'none' | 'pending' | 'succeeded'>;
 }
 
 export interface InvalidateProposalsInput {
@@ -52,6 +64,8 @@ export interface InvalidateProposalsInput {
 
 export interface InvalidationResult {
   readonly expiredProposalIds: string[];
+  /** True when an own receipt is still uncertain and the event must retry. */
+  readonly deferred: boolean;
 }
 
 export async function invalidateAffectedProposals(
@@ -63,25 +77,55 @@ export async function invalidateAffectedProposals(
     revisionUsesEntity(revision.items, input.entityRef),
   );
   const proven: typeof affected = [];
+  let deferred = false;
   for (const revision of affected) {
-    const own =
+    const originMatches =
       input.originatingRevisionId === revision.revisionId &&
       input.origin !== undefined &&
       input.origin.itemId !== undefined &&
-      input.origin.receiptKey !== undefined &&
-      store.hasProvenOwnExecution !== undefined
-        ? await store.hasProvenOwnExecution({
-            sandboxId: input.sandboxId,
-            actionRevisionId: revision.revisionId,
-            entityRef: input.entityRef,
-            originatingRevisionId: input.originatingRevisionId,
-            itemId: input.origin.itemId as string,
-            receiptKey: input.origin.receiptKey as string,
-          })
-        : false;
-    if (!own) {
-      proven.push(revision);
+      input.origin.receiptKey !== undefined;
+    let ownState: 'none' | 'pending' | 'succeeded' = 'none';
+    if (originMatches && store.ownExecutionState !== undefined) {
+      ownState = await store.ownExecutionState({
+        sandboxId: input.sandboxId,
+        actionRevisionId: revision.revisionId,
+        originatingRevisionId: input.originatingRevisionId,
+        ...(input.origin?.itemId === undefined
+          ? {}
+          : { itemId: input.origin.itemId }),
+        ...(input.origin?.receiptKey === undefined
+          ? {}
+          : { receiptKey: input.origin.receiptKey }),
+      });
+    } else if (
+      originMatches &&
+      store.hasProvenOwnExecution !== undefined &&
+      (await store.hasProvenOwnExecution({
+        sandboxId: input.sandboxId,
+        actionRevisionId: revision.revisionId,
+        entityRef: input.entityRef,
+        originatingRevisionId: input.originatingRevisionId,
+        ...(input.origin?.itemId === undefined
+          ? {}
+          : { itemId: input.origin.itemId }),
+        ...(input.origin?.receiptKey === undefined
+          ? {}
+          : { receiptKey: input.origin.receiptKey }),
+      }))
+    ) {
+      ownState = 'succeeded';
     }
+    if (ownState === 'succeeded') {
+      continue;
+    }
+    if (ownState === 'pending') {
+      // The simulator event may arrive before the HTTP response is stored.
+      // Keep the originating revision blocked and retry this event until the
+      // receipt reconciler can prove or reject the attempt.
+      deferred = true;
+      continue;
+    }
+    proven.push(revision);
   }
   const expiredProposalIds: string[] = [];
   for (const revision of proven) {
@@ -99,7 +143,7 @@ export async function invalidateAffectedProposals(
       expiredProposalIds.push(revision.proposalId);
     }
   }
-  return { expiredProposalIds };
+  return { expiredProposalIds, deferred };
 }
 
 export function revisionUsesEntity(

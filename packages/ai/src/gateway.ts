@@ -29,6 +29,7 @@ import {
 } from './budgets.js';
 import {
   BudgetAdmissionError,
+  ModelLimitError,
   isRetryableCode,
 } from './errors.js';
 import type { ModelConfig, ResolvedRoute } from './router.js';
@@ -359,6 +360,7 @@ export class SharedModelGateway implements ModelGateway {
           gatewayInvocationId,
           physicalAttempt: attempt,
           workflowRunId: request.workflowRunId,
+          maxPhysicalAttempts: this.#caps?.limits.maxPhysicalAttempts ?? null,
           role: request.role,
           outputSchemaId: request.outputSchemaId,
           schemaVersion: registration.version,
@@ -383,6 +385,16 @@ export class SharedModelGateway implements ModelGateway {
           maxDepth: this.#limits.maxAccountDepth,
         });
       } catch (error) {
+        if (error instanceof ModelLimitError) {
+          return failure('TOOL_LIMIT', error.message, {
+            attemptIds,
+            provider: attemptRoute.provider,
+            model: attemptRoute.model,
+            promptVersion: attemptRoute.prompt.contentHash,
+            configRevision: this.#config.revision,
+            diagnostics: ['physical_attempt_limit'],
+          });
+        }
         if (error instanceof BudgetAdmissionError) {
           return failure('BUDGET', error.message, {
             attemptIds,

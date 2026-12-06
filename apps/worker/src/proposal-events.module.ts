@@ -54,7 +54,7 @@ class ProposalEventProcessor {
     }
     const payload = envelope.payload as EnterpriseChangePayload;
     try {
-      await invalidateAffectedProposals(this.#store, {
+      const result = await invalidateAffectedProposals(this.#store, {
         sandboxId: claim.sandboxId,
         entityRef: {
           system: 'enterprise',
@@ -75,6 +75,12 @@ class ProposalEventProcessor {
         requestId: `proposal-event-${claim.eventId}`.slice(0, 128),
         correlationId: claim.correlationId,
       });
+      if (result.deferred) {
+        // Leave the inbox row scheduled so the event is retried after receipt
+        // reconciliation; do not expire the plan while its own attempt is
+        // still locally unproven.
+        return 0;
+      }
       await this.#store.completeProposalEvent(claim.inboxId);
       return 1;
     } catch {

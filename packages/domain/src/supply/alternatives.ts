@@ -91,20 +91,34 @@ function optionIdFor(deadline: string, items: readonly SupplyProcurementItem[]):
   }).slice(0, 20);
 }
 
+interface RequirementTranche {
+  readonly deadline: string;
+  readonly quantity: number;
+}
+
+/**
+ * A procurement option for one deadline must cover every earlier shortage
+ * against its own deadline, not merely the cumulative quantity against the
+ * option's latest deadline. Requirements are therefore kept as per-deadline
+ * tranches; `buildOptionForSubset` allocates each tranche only from offers
+ * that can physically arrive by that tranche's deadline.
+ */
 function requirementsForDeadline(
   shortages: readonly SupplyShortage[],
   deadline: string,
-): Map<string, number> {
-  const requirement = new Map<string, number>();
+): Map<string, RequirementTranche[]> {
+  const requirement = new Map<string, RequirementTranche[]>();
   const deadlineMs = isoMs(deadline);
   for (const shortage of shortages) {
     if (isoMs(shortage.deadline) > deadlineMs) {
       continue;
     }
-    requirement.set(
-      shortage.productId,
-      (requirement.get(shortage.productId) ?? 0) + shortage.quantity,
-    );
+    const tranches = requirement.get(shortage.productId) ?? [];
+    tranches.push({ deadline: shortage.deadline, quantity: shortage.quantity });
+    requirement.set(shortage.productId, tranches);
+  }
+  for (const tranches of requirement.values()) {
+    tranches.sort((left, right) => isoMs(left.deadline) - isoMs(right.deadline));
   }
   return requirement;
 }
@@ -128,7 +142,7 @@ function subsetsOfAtMostTwo(
 
 function buildOptionForSubset(input: {
   readonly deadline: string;
-  readonly requirements: ReadonlyMap<string, number>;
+  readonly requirements: ReadonlyMap<string, readonly RequirementTranche[]>;
   readonly offersByProduct: ReadonlyMap<string, readonly OfferEvaluation[]>;
   readonly supplierIds: readonly string[];
 }): {
@@ -136,10 +150,12 @@ function buildOptionForSubset(input: {
   readonly failure: 'INSUFFICIENT_CAPACITY' | 'ITEM_LIMIT_REACHED' | null;
 } {
   const items: SupplyProcurementItem[] = [];
+  const itemIndex = new Map<string, number>();
+  const remainingCapacity = new Map<string, number>();
   const contributingSuppliers = new Set<string>();
   let goods = 0n;
   let expedite = 0n;
-  for (const [productId, quantity] of [...input.requirements.entries()].sort(
+  for (const [productId, tranches] of [...input.requirements.entries()].sort(
     (left, right) => left[0].localeCompare(right[0]),
   )) {
     const candidates = (input.offersByProduct.get(productId) ?? [])
@@ -161,41 +177,66 @@ function buildOptionForSubset(input: {
         }
         return left.offer.agreementId.localeCompare(right.offer.agreementId);
       });
-    let remaining = quantity;
-    for (const candidate of candidates) {
-      if (remaining <= 0) {
-        break;
+    for (const tranche of tranches) {
+      let remaining = tranche.quantity;
+      const trancheDeadline = isoMs(tranche.deadline);
+      for (const candidate of candidates) {
+        if (remaining <= 0) {
+          break;
+        }
+        // An offer can cover this tranche only when it can arrive by the
+        // tranche's own deadline, not merely by the option's latest deadline.
+        if (isoMs(candidate.offer.latestArrivalAt) > trancheDeadline) {
+          continue;
+        }
+        const capacity =
+          remainingCapacity.get(candidate.offer.agreementId) ??
+          candidate.offer.capacityQuantity;
+        if (capacity <= 0) {
+          continue;
+        }
+        const taken = Math.min(remaining, capacity);
+        const unitPrice = parseMinor(candidate.offer.unitPriceMinor);
+        const lineGoods = unitPrice * BigInt(taken);
+        const key = `${productId}:${candidate.offer.agreementId}`;
+        const existingIndex = itemIndex.get(key);
+        if (existingIndex === undefined) {
+          if (items.length >= MAX_ITEMS_PER_OPTION) {
+            return { option: null, failure: 'ITEM_LIMIT_REACHED' };
+          }
+          itemIndex.set(key, items.length);
+          items.push({
+            productId,
+            agreementId: candidate.offer.agreementId,
+            supplierId: candidate.offer.supplierId,
+            supplierReference: candidate.offer.supplierReference,
+            quantity: taken,
+            unitPriceMinor: candidate.offer.unitPriceMinor,
+            goodsMinor: formatMinor(lineGoods),
+            expediteChargeMinor: candidate.offer.expediteChargeMinor,
+            latestArrivalAt: candidate.offer.latestArrivalAt,
+          });
+          expedite = addMinor(
+            expedite,
+            parseMinor(candidate.offer.expediteChargeMinor),
+          );
+        } else {
+          const item = items[existingIndex]!;
+          const quantity = item.quantity + taken;
+          items[existingIndex] = {
+            ...item,
+            quantity,
+            goodsMinor: formatMinor(unitPrice * BigInt(quantity)),
+          };
+        }
+        goods = addMinor(goods, lineGoods);
+        remainingCapacity.set(candidate.offer.agreementId, capacity - taken);
+        remaining -= taken;
+        contributingSuppliers.add(candidate.offer.supplierId);
       }
-      if (items.length >= MAX_ITEMS_PER_OPTION) {
-        return { option: null, failure: 'ITEM_LIMIT_REACHED' };
+      if (remaining > 0) {
+        return { option: null, failure: 'INSUFFICIENT_CAPACITY' };
       }
-      const taken = Math.min(remaining, candidate.offer.capacityQuantity);
-      if (taken <= 0) {
-        continue;
-      }
-      const unitPrice = parseMinor(candidate.offer.unitPriceMinor);
-      const lineGoods = unitPrice * BigInt(taken);
-      goods = addMinor(goods, lineGoods);
-      expedite = addMinor(
-        expedite,
-        parseMinor(candidate.offer.expediteChargeMinor),
-      );
-      remaining -= taken;
-      contributingSuppliers.add(candidate.offer.supplierId);
-      items.push({
-        productId,
-        agreementId: candidate.offer.agreementId,
-        supplierId: candidate.offer.supplierId,
-        supplierReference: candidate.offer.supplierReference,
-        quantity: taken,
-        unitPriceMinor: candidate.offer.unitPriceMinor,
-        goodsMinor: formatMinor(lineGoods),
-        expediteChargeMinor: candidate.offer.expediteChargeMinor,
-        latestArrivalAt: candidate.offer.latestArrivalAt,
-      });
-    }
-    if (remaining > 0) {
-      return { option: null, failure: 'INSUFFICIENT_CAPACITY' };
     }
   }
   if (
@@ -316,7 +357,11 @@ export function buildProcurementOptions(
     const priceSorted = [...allSupplierIds].sort(compareSuppliers);
     const cheapestPerProduct = new Set<string>();
     const sufficientSuppliers = new Set<string>();
-    for (const [productId, required] of requirements) {
+    for (const [productId, tranches] of requirements) {
+      const required = tranches.reduce(
+        (total, tranche) => total + tranche.quantity,
+        0,
+      );
       const entries = (offersByProduct.get(productId) ?? []).filter(
         (entry) => entry.reasonCode === null,
       );

@@ -1072,11 +1072,17 @@ export function createSupplyWorkflowDefinition(
       dependsOn: ['calculate'],
       maxAttempts: 2,
       execute: async (context) => {
+        const budgetAccountId = await store.ensureBudgetAccount(
+          context.sandboxId,
+          context.runId,
+        );
         const search: KnowledgeSearchOutcome = await retriever.search({
           sandboxId: context.sandboxId,
           query: 'approval',
           limit: 6,
           kind: 'policy',
+          budgetAccountId,
+          workflowRunId: context.runId,
         });
         if (search.noEvidence) {
           return failure('POLICY_UNAVAILABLE');

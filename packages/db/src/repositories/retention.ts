@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
+import type { Pool } from 'pg';
 import type {
   RetentionHold,
   RetentionRun,
@@ -81,11 +82,9 @@ function runFromRow(row: RunRow): RetentionRun {
   });
 }
 
-function eligibleBlobFilter(cutoff: string) {
+function blobProtectionFilter() {
   return sql`
-    blob.state = 'available'
-    AND blob.created_at < ${cutoff}
-    AND NOT EXISTS (
+    NOT EXISTS (
       SELECT 1
       FROM nexus.document_versions AS version
       JOIN nexus.documents AS document
@@ -154,6 +153,14 @@ function eligibleBlobFilter(cutoff: string) {
   `;
 }
 
+function eligibleBlobFilter(cutoff: string) {
+  return sql`
+    blob.state = 'available'
+    AND blob.created_at < ${cutoff}
+    AND ${blobProtectionFilter()}
+  `;
+}
+
 export function createRetentionHoldStore(db: NexusDb): RetentionHoldStore {
   async function loadHold(id: string): Promise<RetentionHold | null> {
     const result = await db.execute(sql`
@@ -167,15 +174,35 @@ export function createRetentionHoldStore(db: NexusDb): RetentionHoldStore {
   return {
     async createHold(input) {
       const id = randomUUID();
-      const result = await db.execute(sql`
-        INSERT INTO nexus.retention_holds (
-          id, subject_type, subject_id, reason, created_by, created_at
-        ) VALUES (
-          ${id}, ${input.subjectType}, ${input.subjectId}, ${input.reason},
-          ${input.createdBy}, clock_timestamp()
-        )
-        RETURNING id, subject_type, subject_id, reason, created_by, created_at, released_at
-      `);
+      const result = await db.transaction(async (tx) => {
+        // Serialize a new hold with tombstone creation for the same sandbox.
+        // The tombstone transaction takes the same lock and rechecks
+        // eligibility before it marks or removes a blob.
+        const subjectRows = asRows<{ sandbox_id: string | null }>(
+          await tx.execute(sql`
+            SELECT CASE ${input.subjectType}
+              WHEN 'blob' THEN (SELECT sandbox_id FROM nexus.blobs WHERE id = ${input.subjectId})
+              WHEN 'document' THEN (SELECT sandbox_id FROM nexus.documents WHERE id = ${input.subjectId})
+              WHEN 'case' THEN (SELECT sandbox_id FROM nexus.cases WHERE id = ${input.subjectId})
+              WHEN 'sandbox' THEN ${input.subjectId}::uuid
+              ELSE NULL
+            END AS sandbox_id
+          `),
+        );
+        const lockKey = `retention-hold:${subjectRows[0]?.sandbox_id ?? input.subjectId}`;
+        await tx.execute(sql`
+          SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))
+        `);
+        return tx.execute(sql`
+          INSERT INTO nexus.retention_holds (
+            id, subject_type, subject_id, reason, created_by, created_at
+          ) VALUES (
+            ${id}, ${input.subjectType}, ${input.subjectId}, ${input.reason},
+            ${input.createdBy}, clock_timestamp()
+          )
+          RETURNING id, subject_type, subject_id, reason, created_by, created_at, released_at
+        `);
+      });
       const row = asRows<HoldRow>(result)[0];
       if (!row) {
         throw new RetentionValidationError('The retention hold could not be persisted');
@@ -365,15 +392,21 @@ export function createRetentionRunStore(db: NexusDb): RetentionRunStore {
 
     async listPendingTombstones(limit) {
       const result = await db.execute(sql`
-        SELECT id, storage_key, size_bytes FROM nexus.retention_tombstones
+        SELECT id, blob_id, sandbox_id, storage_key, size_bytes FROM nexus.retention_tombstones
         WHERE deleted_at IS NULL
         ORDER BY last_attempt_at ASC NULLS FIRST, tombstoned_at ASC, id ASC
         LIMIT ${limit}
       `);
-      return asRows<{ id: string; storage_key: string; size_bytes: string | number }>(
-        result,
-      ).map((row) => ({
+      return asRows<{
+        id: string;
+        blob_id: string;
+        sandbox_id: string;
+        storage_key: string;
+        size_bytes: string | number;
+      }>(result).map((row) => ({
         id: row.id,
+        blobId: row.blob_id,
+        sandboxId: row.sandbox_id,
         storageKey: row.storage_key,
         sizeBytes: Number(row.size_bytes),
       }));
@@ -387,8 +420,190 @@ export function createRetentionRunStore(db: NexusDb): RetentionRunStore {
       `);
     },
 
-    async recordTombstone(runId, candidate) {
+    async acquireDeletionLock(sandboxId) {
+      const client = await (db as unknown as { $client: Pool }).$client.connect();
+      const lockKey = `retention-hold:${sandboxId}`;
+      try {
+        await client.query('SELECT pg_advisory_lock(hashtextextended($1, 0))', [
+          lockKey,
+        ]);
+      } catch (error) {
+        client.release(
+          error instanceof Error ? error : new Error(String(error)),
+        );
+        throw error;
+      }
+      let released = false;
+      return {
+        async isAllowed(blobId) {
+          const result = await client.query(
+            `SELECT 1
+             FROM nexus.blobs AS blob
+             WHERE blob.sandbox_id = $1 AND blob.id = $2
+               AND NOT EXISTS (
+                 SELECT 1
+                 FROM nexus.document_versions AS version
+                 JOIN nexus.documents AS document
+                   ON document.sandbox_id = version.sandbox_id
+                  AND document.id = version.document_id
+                 LEFT JOIN nexus.cases AS linked_case
+                   ON linked_case.sandbox_id = document.sandbox_id
+                  AND linked_case.id = document.case_id
+                 WHERE version.blob_id = blob.id
+                   AND (
+                     (linked_case.id IS NULL
+                       AND document.status NOT IN ('ready', 'rejected', 'failed'))
+                     OR (linked_case.id IS NOT NULL
+                       AND linked_case.status NOT IN ('resolved', 'escalated', 'cancelled'))
+                   )
+               )
+               AND NOT EXISTS (
+                 SELECT 1
+                 FROM nexus.document_versions AS version
+                 JOIN nexus.documents AS document
+                   ON document.sandbox_id = version.sandbox_id
+                  AND document.id = version.document_id
+                 WHERE version.blob_id = blob.id
+                   AND document.case_id IS NOT NULL
+                   AND (
+                     EXISTS (
+                       SELECT 1 FROM nexus.workflow_runs AS run
+                       WHERE run.sandbox_id = document.sandbox_id
+                         AND run.case_id = document.case_id
+                         AND run.status NOT IN ('completed', 'failed', 'cancelled')
+                     )
+                     OR EXISTS (
+                       SELECT 1 FROM nexus.action_executions AS execution
+                       WHERE execution.sandbox_id = document.sandbox_id
+                         AND execution.case_id = document.case_id
+                         AND execution.state IN ('pending', 'in_progress', 'unknown')
+                     )
+                   )
+               )
+               AND NOT EXISTS (
+                 SELECT 1 FROM nexus.retention_holds AS hold
+                 WHERE hold.released_at IS NULL
+                   AND (
+                     (hold.subject_type = 'blob' AND hold.subject_id = blob.id)
+                     OR (hold.subject_type = 'sandbox' AND hold.subject_id = blob.sandbox_id)
+                     OR (
+                       hold.subject_type = 'document'
+                       AND hold.subject_id IN (
+                         SELECT version.document_id FROM nexus.document_versions AS version
+                         WHERE version.blob_id = blob.id
+                       )
+                     )
+                     OR (
+                       hold.subject_type = 'case'
+                       AND hold.subject_id IN (
+                         SELECT document.case_id
+                         FROM nexus.document_versions AS version
+                         JOIN nexus.documents AS document
+                           ON document.sandbox_id = version.sandbox_id
+                          AND document.id = version.document_id
+                         WHERE version.blob_id = blob.id AND document.case_id IS NOT NULL
+                       )
+                     )
+                   )
+               )
+             LIMIT 1`,
+            [sandboxId, blobId],
+          );
+          return (result.rowCount ?? 0) > 0;
+        },
+        async finalizeTombstone(tombstoneId) {
+          await client.query('BEGIN');
+          try {
+            const rows = await client.query(
+              `SELECT size_bytes, deleted_at FROM nexus.retention_tombstones
+               WHERE id = $1 FOR UPDATE`,
+              [tombstoneId],
+            );
+            const row = rows.rows[0] as
+              | { size_bytes: string | number; deleted_at: Date | null }
+              | undefined;
+            if (!row) {
+              throw new RetentionNotFoundError();
+            }
+            const sizeBytes = Number(row.size_bytes);
+            if (row.deleted_at !== null) {
+              await client.query('COMMIT');
+              return { alreadyDeleted: true, sizeBytes };
+            }
+            await client.query(
+              `UPDATE nexus.retention_tombstones
+               SET deleted_at = clock_timestamp() WHERE id = $1`,
+              [tombstoneId],
+            );
+            await client.query(
+              `UPDATE nexus.blob_storage_state
+               SET used_bytes = GREATEST(0, used_bytes - $1),
+                   updated_at = clock_timestamp()
+               WHERE singleton = true`,
+              [sizeBytes],
+            );
+            await client.query('COMMIT');
+            return { alreadyDeleted: false, sizeBytes };
+          } catch (error) {
+            await client.query('ROLLBACK').catch(() => undefined);
+            throw error;
+          }
+        },
+        async markAttempt(tombstoneId) {
+          await client.query(
+            `UPDATE nexus.retention_tombstones
+             SET attempt_count = attempt_count + 1,
+                 last_attempt_at = clock_timestamp()
+             WHERE id = $1 AND deleted_at IS NULL`,
+            [tombstoneId],
+          );
+        },
+        async release() {
+          if (released) {
+            return;
+          }
+          released = true;
+          let unlockError: Error | undefined;
+          try {
+            await client.query(
+              'SELECT pg_advisory_unlock(hashtextextended($1, 0))',
+              [lockKey],
+            );
+          } catch (error) {
+            unlockError =
+              error instanceof Error ? error : new Error(String(error));
+          } finally {
+            // Destroy the connection when the unlock could not be confirmed,
+            // so a session-level advisory lock cannot leak back into the pool.
+            client.release(unlockError);
+          }
+        },
+      };
+    },
+
+    async recordTombstone(runId, candidate, cutoff) {
       return db.transaction(async (tx) => {
+        // Holds and tombstone creation serialize on the same sandbox key, and
+        // eligibility is re-evaluated inside this transaction so a hold or
+        // case/document link created after candidate selection blocks deletion.
+        await tx.execute(sql`
+          SELECT pg_advisory_xact_lock(
+            hashtextextended(${`retention-hold:${candidate.sandboxId}`}, 0)
+          )
+        `);
+        const eligible = asRows<{ id: string }>(
+          await tx.execute(sql`
+            SELECT blob.id
+            FROM nexus.blobs AS blob
+            WHERE blob.sandbox_id = ${candidate.sandboxId}
+              AND blob.id = ${candidate.blobId}
+              AND ${eligibleBlobFilter(cutoff)}
+            FOR UPDATE
+          `),
+        );
+        if (eligible.length !== 1) {
+          return { inserted: false, tombstoneId: null, eligible: false };
+        }
         const inserted = asRows<{ id: string }>(
           await tx.execute(sql`
             INSERT INTO nexus.retention_tombstones (
@@ -409,7 +624,7 @@ export function createRetentionRunStore(db: NexusDb): RetentionRunStore {
           WHERE id = ${candidate.blobId} AND state = 'available'
         `);
         if (inserted) {
-          return { inserted: true, tombstoneId: inserted.id };
+          return { inserted: true, tombstoneId: inserted.id, eligible: true };
         }
         const existing = asRows<{ id: string }>(
           await tx.execute(
@@ -419,7 +634,7 @@ export function createRetentionRunStore(db: NexusDb): RetentionRunStore {
         if (!existing) {
           throw new RetentionValidationError('The retention tombstone is missing');
         }
-        return { inserted: false, tombstoneId: existing.id };
+        return { inserted: false, tombstoneId: existing.id, eligible: true };
       });
     },
 

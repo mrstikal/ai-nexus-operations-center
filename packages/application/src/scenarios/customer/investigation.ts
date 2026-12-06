@@ -167,18 +167,33 @@ export async function investigateCustomerClaim(
 
   let priorReturnQuantity = 0;
   let confirmedDamagedQuantity = 0;
+  const returnedByLine = new Map<string, number>();
+  const damagedByLine = new Map<string, number>();
   for (const authorization of context.returnAuthorizations) {
     for (const line of authorization.lines) {
       priorReturnQuantity += line.quantity;
+      returnedByLine.set(
+        line.salesOrderLineId,
+        (returnedByLine.get(line.salesOrderLineId) ?? 0) + line.quantity,
+      );
       if (line.reason === 'damaged') {
         confirmedDamagedQuantity += line.quantity;
+        damagedByLine.set(
+          line.salesOrderLineId,
+          (damagedByLine.get(line.salesOrderLineId) ?? 0) + line.quantity,
+        );
       }
     }
   }
   let priorReplacementQuantity = 0;
+  const replacedByLine = new Map<string, number>();
   for (const shipment of context.replacementShipments) {
     for (const line of shipment.lines) {
       priorReplacementQuantity += line.quantity;
+      replacedByLine.set(
+        line.salesOrderLineId,
+        (replacedByLine.get(line.salesOrderLineId) ?? 0) + line.quantity,
+      );
     }
   }
   const deliveredQuantity = order.lines.reduce((total, line) => total + line.quantity, 0);
@@ -241,6 +256,13 @@ export async function investigateCustomerClaim(
     billingDiscrepancyMinor: billing?.amountMinor ?? null,
     dailyPenaltyMinor: order.contractualPenaltyDailyMinor,
     penaltyCapMinor: order.contractualPenaltyCapMinor,
+    lines: order.lines.map((line) => ({
+      lineId: line.lineId,
+      deliveredQuantity: line.quantity,
+      priorReturnedQuantity: returnedByLine.get(line.lineId) ?? 0,
+      confirmedDamagedQuantity: damagedByLine.get(line.lineId) ?? 0,
+      priorReplacementQuantity: replacedByLine.get(line.lineId) ?? 0,
+    })),
   };
   const plan = buildCustomerResolution(facts);
   const impacts = customerImpactDetails(facts, plan);

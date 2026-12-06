@@ -8,9 +8,12 @@ them into evidence, screenshots or tickets.
 ## Five-minute review path
 
 1. Start the packaged `app` profile (`pnpm doctor`, then
-   `docker compose -f infra/compose.yaml --profile app up --build --wait`) and open
+   `docker compose --env-file .env -f infra/compose.yaml --profile app up --build --wait`) and open
    `http://127.0.0.1:3000`; the host flow is in
-   [DEVELOPMENT.md](DEVELOPMENT.md#local-identity-accounts). Sign in as the `operator`.
+   [DEVELOPMENT.md](DEVELOPMENT.md#local-identity-accounts). Sign in as `operator` with the
+   `NEXUS_LOCAL_PASSWORD_OPERATOR` value from the ignored `.env`
+   (`grep '^NEXUS_LOCAL_PASSWORD_' .env`); `ops.approver` and `finance.admin` unlock the approval
+   slots.
 2. Open `/demo` and launch scenario A (`a-supplier-delay`). The catalog shows the zero replay cost;
    live mode is disabled.
 3. In the case workbench, open the evidence/source panel and compare the source locator with the

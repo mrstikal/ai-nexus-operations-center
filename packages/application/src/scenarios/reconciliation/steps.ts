@@ -5,10 +5,14 @@ import type {
   EnterpriseInvoiceContextResponse,
   EnterprisePurchaseOrder,
   KnowledgeChunk,
+  PostGoodsReceiptPayload,
   ReconciliationReport,
   ReconciliationSnapshot,
 } from '@nexus/contracts';
-import { EnterpriseInvoiceContextResponseSchema } from '@nexus/contracts';
+import {
+  EnterpriseInvoiceContextResponseSchema,
+  normalizeDocumentNumber,
+} from '@nexus/contracts';
 import type { EnterpriseReadPort } from '../../ports/enterprise.js';
 import type { KnowledgeRetriever } from '../../ports/knowledge.js';
 import type { ProposalService } from '../../actions/proposals.js';
@@ -27,10 +31,16 @@ import {
   RECONCILIATION_WORKFLOW_VERSION,
   missingReceiptOnly,
   reconciliationPayload,
+  type GoodsReceiptDraftArtifact,
   type ReconciliationDraftArtifact,
   type ReconciliationProposalArtifact,
 } from './report.js';
 
+const DELIVERY_EXTRACTION_FIELDS = [
+  'delivery_note_number',
+  'purchase_order_number',
+  'supplier_name',
+] as const;
 const REQUIRED_EXTRACTION_FIELDS = [
   'invoice_number',
   'purchase_order_number',
@@ -134,8 +144,15 @@ export interface ReconciliationReviewPort {
     readonly report: ReconciliationReport;
     readonly reportEvidenceId: string;
     readonly allowedEvidenceIds: readonly string[];
+    readonly workflowRunId: string | null;
+    readonly budgetAccountId: string;
   }): Promise<{
-    readonly status: 'supported' | 'disputed' | 'insufficient' | 'unavailable';
+    readonly status:
+      | 'supported'
+      | 'disputed'
+      | 'insufficient'
+      | 'unavailable'
+      | 'not_required';
     readonly findings: readonly { readonly code: string }[];
     readonly blockedReason: string | null;
   }>;
@@ -271,6 +288,16 @@ function snapshotFromContext(input: {
   readonly purchaseOrder: EnterpriseInvoiceContextPurchaseOrder;
   readonly invoiceNumber: string;
   readonly documentContentSha256: string | null;
+  /**
+   * Values taken from the reviewed extraction revision. They are the observed
+   * document facts; the ERP invoice only contributes its exact line identity.
+   */
+  readonly extracted: {
+    readonly currency: string | null;
+    readonly netMinor: string | null;
+    readonly taxMinor: string | null;
+    readonly grossMinor: string | null;
+  };
 }): ReconciliationSnapshot {
   const order = input.purchaseOrder;
   return {
@@ -278,14 +305,14 @@ function snapshotFromContext(input: {
       supplierId: input.context.supplier.id,
       supplierReference: input.context.supplier.reference,
       invoiceNumber: input.invoiceNumber,
-      currency: input.invoice.currency,
+      currency: (input.extracted.currency ?? input.invoice.currency)?.toUpperCase() ?? null,
       purchaseOrderId: order.id,
       purchaseOrderReference: order.reference,
       invoiceDate: input.invoice.invoiceDate,
       documentContentSha256: input.documentContentSha256,
-      netMinor: input.invoice.netMinor,
-      taxMinor: input.invoice.taxMinor,
-      grossMinor: input.invoice.grossMinor,
+      netMinor: input.extracted.netMinor ?? input.invoice.netMinor,
+      taxMinor: input.extracted.taxMinor ?? input.invoice.taxMinor,
+      grossMinor: input.extracted.grossMinor ?? input.invoice.grossMinor,
       lines: input.invoice.lines.map((line) => ({
         lineNumber: line.lineNumber,
         productId: line.product.id,
@@ -332,7 +359,6 @@ export function createReconciliationWorkflowDefinition(
 ): WorkflowDefinition {
   const { store, enterprise, proposals } = dependencies;
   const extraction = dependencies.extraction ?? null;
-  const extractionFields = REQUIRED_EXTRACTION_FIELDS;
   const validateStep: WorkflowDefinition['steps'][number] = {
     key: 'validate_extract',
     kind: 'read',
@@ -402,6 +428,10 @@ export function createReconciliationWorkflowDefinition(
       const humanInput =
         (await store.loadLatestHumanInput(context.sandboxId, context.caseId)) ??
         {};
+      const deliveryNote = caseContext.extractionKind === 'delivery_note';
+      const extractionFields = deliveryNote
+        ? DELIVERY_EXTRACTION_FIELDS
+        : REQUIRED_EXTRACTION_FIELDS;
       const values = Object.fromEntries(
         extractionFields.map((field) => [
           field,
@@ -416,14 +446,24 @@ export function createReconciliationWorkflowDefinition(
           missingFields: missing.join(','),
         });
       }
+      const fieldEvidenceIds = [
+        ...new Set(
+          Object.values(caseContext.fields)
+            .map((field) => field.evidenceId)
+            .filter((id): id is string => id !== null),
+        ),
+      ].slice(0, 20);
       return output({
         invoiceNumber: values['invoice_number'] ?? null,
+        deliveryNoteNumber: values['delivery_note_number'] ?? null,
         purchaseOrderReference: values['purchase_order_number'] ?? null,
         supplierName: values['supplier_name'] ?? null,
         currency: values['currency'] ?? null,
         netMinor: values['net_amount_minor'] ?? null,
         taxMinor: values['tax_amount_minor'] ?? null,
         grossMinor: values['gross_amount_minor'] ?? null,
+        documentKind: caseContext.extractionKind,
+        fieldEvidenceIds: fieldEvidenceIds.join(','),
         documentContentSha256: caseContext.documentContentSha256 ?? null,
         documentVersionId: caseContext.documentVersionId,
         extractionRevisionId: caseContext.extractionRevisionId,
@@ -444,13 +484,29 @@ export function createReconciliationWorkflowDefinition(
       const invoiceNumber = String(
         context.dependencies['validate_extract']?.['invoiceNumber'] ?? '',
       );
+      const deliveryNoteNumber = String(
+        context.dependencies['validate_extract']?.['deliveryNoteNumber'] ?? '',
+      );
+      const documentKind = String(
+        context.dependencies['validate_extract']?.['documentKind'] ?? 'invoice',
+      );
+      const deliveryNote = documentKind === 'delivery_note';
       const supplierName = String(
         context.dependencies['validate_extract']?.['supplierName'] ?? '',
       );
-      if (purchaseOrderReference === '' || invoiceNumber === '') {
+      if (
+        purchaseOrderReference === '' ||
+        (deliveryNote ? deliveryNoteNumber === '' : invoiceNumber === '')
+      ) {
         return wait(
-          'Provide an exact invoice number and purchase order reference.',
-          { missingFields: 'invoice_number,purchase_order_number' },
+          deliveryNote
+            ? 'Provide an exact delivery note number and purchase order reference.'
+            : 'Provide an exact invoice number and purchase order reference.',
+          {
+            missingFields: deliveryNote
+              ? 'delivery_note_number,purchase_order_number'
+              : 'invoice_number,purchase_order_number',
+          },
         );
       }
       let order: EnterprisePurchaseOrder | null;
@@ -489,7 +545,7 @@ export function createReconciliationWorkflowDefinition(
         const response = await enterprise.getInvoiceContext(
           {
             supplierId: order.supplier.id,
-            invoiceNumber,
+            invoiceNumber: deliveryNote ? deliveryNoteNumber : invoiceNumber,
             purchaseOrderId: order.id,
             ...(documentContentSha256 === null
               ? {}
@@ -501,13 +557,99 @@ export function createReconciliationWorkflowDefinition(
       } catch {
         return retry('ENTERPRISE_READ_FAILED');
       }
-      if (invoiceContext.invoice === null) {
+      if (!deliveryNote && invoiceContext.invoice === null) {
         return wait(
           'The invoice is not registered in the enterprise system. Register the exact invoice before reconciliation.',
           { missingFields: 'invoice_registration' },
         );
       }
+      const documentContentSha256Value = documentContentSha256;
+      if (deliveryNote) {
+        const contextPurchaseOrderVersion =
+          invoiceContext.purchaseOrder?.version ?? order.version;
+        const purchaseOrderEvidenceId = await store.saveArtifact({
+          sandboxId: context.sandboxId,
+          caseId: context.caseId,
+          runId: context.runId,
+          kind: 'enterprise_snapshot',
+          capturedFacts: {
+            artifact: 'enterprise_purchase_order',
+            purchaseOrderId: order.id,
+            purchaseOrderVersion: contextPurchaseOrderVersion,
+            purchaseOrder: invoiceContext.purchaseOrder,
+          },
+          sourceRef: {
+            system: 'enterprise',
+            type: 'purchase_order',
+            id: order.id,
+            version: contextPurchaseOrderVersion,
+          },
+          requestId: context.runId,
+          correlationId: context.runId,
+          actor: { kind: 'workflow', id: RECONCILIATION_WORKFLOW_NAME, roles: [] },
+        });
+        const deliveryEvidenceId = await store.saveArtifact({
+          sandboxId: context.sandboxId,
+          caseId: context.caseId,
+          runId: context.runId,
+          kind: 'enterprise_snapshot',
+          capturedFacts: {
+            artifact: 'enterprise_delivery_note',
+            deliveryNoteNumber,
+            purchaseOrderId: order.id,
+            purchaseOrderVersion: contextPurchaseOrderVersion,
+            supplierId: order.supplier.id,
+            purchaseOrder: invoiceContext.purchaseOrder,
+            deliveries: invoiceContext.deliveries,
+          },
+          sourceRef: {
+            system: 'enterprise',
+            type: 'delivery',
+            id: invoiceContext.deliveries[0]?.id ?? order.id,
+            version: invoiceContext.deliveries[0]?.version ?? order.version,
+          },
+          requestId: context.runId,
+          correlationId: context.runId,
+          actor: { kind: 'workflow', id: RECONCILIATION_WORKFLOW_NAME, roles: [] },
+        });
+        return output(
+          {
+            documentKind,
+            invoiceId: null,
+            invoiceVersion: null,
+            purchaseOrderId: order.id,
+            purchaseOrderVersion: contextPurchaseOrderVersion,
+            supplierId: order.supplier.id,
+            invoiceEvidenceId: deliveryEvidenceId,
+            purchaseOrderEvidenceId,
+            invoiceNumber: null,
+            deliveryNoteNumber,
+            documentContentSha256: documentContentSha256Value,
+            currency: null,
+            netMinor: null,
+            taxMinor: null,
+            grossMinor: null,
+            fieldEvidenceIds: String(
+              context.dependencies['validate_extract']?.['fieldEvidenceIds'] ??
+                '',
+            ),
+            extractionRevisionId: String(
+              context.dependencies['validate_extract']?.[
+                'extractionRevisionId'
+              ] ?? '',
+            ),
+            documentVersionId: String(
+              context.dependencies['validate_extract']?.['documentVersionId'] ??
+                '',
+            ),
+          },
+          [deliveryEvidenceId, purchaseOrderEvidenceId],
+        );
+      }
       const invoice = invoiceContext.invoice;
+      if (invoice === null) {
+        return failure('INVOICE_EVIDENCE_MISSING');
+      }
       const invoiceEvidenceId = await store.saveArtifact({
         sandboxId: context.sandboxId,
         caseId: context.caseId,
@@ -542,7 +684,30 @@ export function createReconciliationWorkflowDefinition(
           supplierId: order.supplier.id,
           invoiceEvidenceId,
           invoiceNumber,
+          documentKind,
+          deliveryNoteNumber: null,
           documentContentSha256,
+          currency: String(
+            context.dependencies['validate_extract']?.['currency'] ?? '',
+          ) || null,
+          netMinor: String(
+            context.dependencies['validate_extract']?.['netMinor'] ?? '',
+          ) || null,
+          taxMinor: String(
+            context.dependencies['validate_extract']?.['taxMinor'] ?? '',
+          ) || null,
+          grossMinor: String(
+            context.dependencies['validate_extract']?.['grossMinor'] ?? '',
+          ) || null,
+          fieldEvidenceIds: String(
+            context.dependencies['validate_extract']?.['fieldEvidenceIds'] ??
+              '',
+          ),
+          extractionRevisionId: String(
+            context.dependencies['validate_extract']?.[
+              'extractionRevisionId'
+            ] ?? '',
+          ),
         },
         [invoiceEvidenceId],
       );
@@ -570,6 +735,12 @@ export function createReconciliationWorkflowDefinition(
       const invoiceNumber = String(
         context.dependencies['match_enterprise']?.['invoiceNumber'] ?? '',
       );
+      const documentKind = String(
+        context.dependencies['match_enterprise']?.['documentKind'] ?? 'invoice',
+      );
+      const deliveryNoteNumber = String(
+        context.dependencies['match_enterprise']?.['deliveryNoteNumber'] ?? '',
+      );
       const documentContentSha256 =
         String(
           context.dependencies['match_enterprise']?.['documentContentSha256'] ??
@@ -581,6 +752,157 @@ export function createReconciliationWorkflowDefinition(
       );
       if (!evidence) {
         return failure('INVOICE_EVIDENCE_MISSING');
+      }
+      if (documentKind === 'delivery_note') {
+        const deliveryFacts = evidence.capturedFacts as {
+          readonly artifact?: string;
+          readonly purchaseOrder?: EnterpriseInvoiceContextPurchaseOrder | null;
+          readonly deliveries?: readonly {
+            readonly id: string;
+            readonly reference: string;
+            readonly status: string;
+            readonly version: number;
+            readonly lines: readonly {
+              readonly product: { readonly id: string };
+              readonly quantity: number;
+            }[];
+          }[];
+        };
+        const purchaseOrder = deliveryFacts.purchaseOrder;
+        if (deliveryFacts.artifact !== 'enterprise_delivery_note' || !purchaseOrder) {
+          return failure('DELIVERY_NOTE_EVIDENCE_MISSING');
+        }
+        let normalized: string;
+        try {
+          normalized = normalizeDocumentNumber(deliveryNoteNumber);
+        } catch {
+          return wait('Provide a valid delivery note number.', {
+            missingFields: 'delivery_note_number',
+          });
+        }
+        const delivery = (deliveryFacts.deliveries ?? []).find(
+          (entry) => normalizeDocumentNumber(entry.reference) === normalized,
+        );
+        if (delivery === undefined) {
+          return wait(
+            'The delivery note is not staged in the enterprise system. Register the exact delivery before posting a receipt.',
+            { missingFields: 'delivery_registration' },
+          );
+        }
+        if (delivery.status !== 'staged') {
+          return wait(
+            'The delivery note is already registered; no new goods receipt is required.',
+            { missingFields: 'delivery_already_registered' },
+          );
+        }
+        const poLinesByProduct = new Map<
+          string,
+          { lineId: string; lineNumber: number; quantity: number }[]
+        >();
+        for (const line of purchaseOrder.lines) {
+          const bucket = poLinesByProduct.get(line.product.id) ?? [];
+          bucket.push({
+            lineId: line.lineId,
+            lineNumber: line.lineNumber,
+            quantity: line.unreceivedQuantity,
+          });
+          poLinesByProduct.set(line.product.id, bucket);
+        }
+        const quantities = new Map<string, number>();
+        for (const line of delivery.lines) {
+          quantities.set(
+            line.product.id,
+            (quantities.get(line.product.id) ?? 0) + line.quantity,
+          );
+        }
+        const receiptLines: Array<{ lineId: string; quantity: number }> = [];
+        for (const [productId, quantity] of quantities) {
+          const matches = poLinesByProduct.get(productId) ?? [];
+          if (matches.length !== 1) {
+            return wait(
+              'The delivery note line does not match exactly one purchase-order line.',
+              { missingFields: 'delivery_lines' },
+            );
+          }
+          if (quantity > matches[0]!.quantity) {
+            return wait(
+              'The delivery note quantity exceeds the unreceived purchase-order quantity.',
+              { missingFields: 'delivery_quantity' },
+            );
+          }
+          receiptLines.push({ lineId: matches[0]!.lineId, quantity });
+        }
+        if (receiptLines.length === 0) {
+          return wait('The delivery note has no receivable lines.', {
+            missingFields: 'delivery_lines',
+          });
+        }
+        receiptLines.sort((left, right) => left.lineId.localeCompare(right.lineId));
+        const receiptHash = canonicalJsonSha256({
+          deliveryNoteNumber: normalized,
+          purchaseOrderId: purchaseOrder.id,
+          purchaseOrderVersion: purchaseOrder.version,
+          lines: receiptLines,
+        });
+        const receiptEvidenceId = await store.saveArtifact({
+          sandboxId: context.sandboxId,
+          caseId: context.caseId,
+          runId: context.runId,
+          kind: 'enterprise_snapshot',
+          capturedFacts: {
+            artifact: 'delivery_note_receipt',
+            receiptHash,
+            deliveryId: delivery.id,
+            deliveryVersion: delivery.version,
+            deliveryNoteNumber,
+            purchaseOrderId: purchaseOrder.id,
+            purchaseOrderVersion: purchaseOrder.version,
+            purchaseOrderEvidenceId: String(
+              context.dependencies['match_enterprise']?.[
+                'purchaseOrderEvidenceId'
+              ] ?? '',
+            ),
+            documentVersionId: String(
+              context.dependencies['match_enterprise']?.[
+                'documentVersionId'
+              ] ?? '',
+            ),
+            extractionRevisionId: String(
+              context.dependencies['match_enterprise']?.[
+                'extractionRevisionId'
+              ] ?? '',
+            ),
+            extractionEvidenceIds: String(
+              context.dependencies['match_enterprise']?.['fieldEvidenceIds'] ??
+                '',
+            )
+              .split(',')
+              .filter((id) => id !== ''),
+            receiptLines,
+          },
+          sourceRef: {
+            system: 'enterprise',
+            type: 'delivery',
+            id: delivery.id,
+            version: delivery.version,
+          },
+          requestId: context.runId,
+          correlationId: context.runId,
+          actor: { kind: 'workflow', id: RECONCILIATION_WORKFLOW_NAME, roles: [] },
+        });
+        return output(
+          {
+            documentKind,
+            reportEvidenceId: receiptEvidenceId,
+            receiptEvidenceId,
+            reportHash: receiptHash,
+            outcome: 'reconciled',
+            discrepancyCount: 0,
+            invoiceId,
+            invoiceVersion,
+          },
+          [receiptEvidenceId],
+        );
       }
       const facts = evidence.capturedFacts as {
         readonly invoice: EnterpriseInvoice;
@@ -630,6 +952,24 @@ export function createReconciliationWorkflowDefinition(
         purchaseOrder: invoiceContext.purchaseOrder,
         invoiceNumber,
         documentContentSha256,
+        extracted: {
+          currency:
+            String(
+              context.dependencies['match_enterprise']?.['currency'] ?? '',
+            ) || null,
+          netMinor:
+            String(
+              context.dependencies['match_enterprise']?.['netMinor'] ?? '',
+            ) || null,
+          taxMinor:
+            String(
+              context.dependencies['match_enterprise']?.['taxMinor'] ?? '',
+            ) || null,
+          grossMinor:
+            String(
+              context.dependencies['match_enterprise']?.['grossMinor'] ?? '',
+            ) || null,
+        },
       });
       const result = reconcileInvoice(snapshot);
       if (
@@ -657,6 +997,17 @@ export function createReconciliationWorkflowDefinition(
           invoiceVersion,
           purchaseOrderId: invoiceContext.purchaseOrder.id,
           purchaseOrderVersion: invoiceContext.purchaseOrder.version,
+          extractionRevisionId: String(
+            context.dependencies['match_enterprise']?.[
+              'extractionRevisionId'
+            ] ?? '',
+          ),
+          extractionEvidenceIds: String(
+            context.dependencies['match_enterprise']?.['fieldEvidenceIds'] ??
+              '',
+          )
+            .split(',')
+            .filter((id) => id !== ''),
         },
         sourceRef: null,
         requestId: context.runId,
@@ -689,12 +1040,18 @@ export function createReconciliationWorkflowDefinition(
       let chunks: readonly KnowledgeChunk[] = [];
       if (dependencies.retriever) {
         try {
+          const budgetAccountId = await store.ensureBudgetAccount(
+            context.sandboxId,
+            context.runId,
+          );
           const search = await dependencies.retriever.search({
             sandboxId: context.sandboxId,
             query:
               'invoice reconciliation duplicate tolerance finance approval hold no payment',
             limit: 6,
             policyId: policy.bundle.policyId,
+            budgetAccountId,
+            workflowRunId: context.runId,
           });
           chunks = search.chunks;
         } catch {
@@ -726,6 +1083,17 @@ export function createReconciliationWorkflowDefinition(
       if (!evidence) {
         return failure('REPORT_EVIDENCE_MISSING');
       }
+      if (
+        (evidence.capturedFacts as { readonly artifact?: string }).artifact ===
+        'delivery_note_receipt'
+      ) {
+        return output({
+          verified: true,
+          reportHash: String(evidence.capturedFacts['receiptHash'] ?? ''),
+          outcome: 'reconciled',
+          reviewStatus: 'not_required',
+        });
+      }
       const facts = evidence.capturedFacts as {
         readonly snapshot: ReconciliationSnapshot;
         readonly reportHash: string;
@@ -738,16 +1106,28 @@ export function createReconciliationWorkflowDefinition(
       ) {
         return failure('RECONCILIATION_CHANGED');
       }
+      // Replay keeps the deterministic report as the authority; a configured
+      // independent reviewer (live composition) must actually support the
+      // disposition. An absent reviewer is recorded as `not_required`, never
+      // as a fabricated `supported` verdict.
       let reviewStatus: ReconciliationDraftArtifact['reviewStatus'] =
         'not_required';
       if (dependencies.reviewer) {
+        const budgetAccountId = await store.ensureBudgetAccount(
+          context.sandboxId,
+          context.runId,
+        );
         const review = await dependencies.reviewer.review({
           report: recomputed.report,
           reportEvidenceId,
           allowedEvidenceIds: [reportEvidenceId],
+          workflowRunId: context.runId,
+          budgetAccountId,
         });
         reviewStatus = review.status;
-        if (review.status !== 'supported') {
+        if (review.status === 'not_required') {
+          reviewStatus = 'not_required';
+        } else if (review.status !== 'supported') {
           return wait(reviewBlockedPrompt(review));
         }
       }
@@ -779,13 +1159,6 @@ export function createReconciliationWorkflowDefinition(
         if (!evidence) {
           return failure('REPORT_EVIDENCE_MISSING');
         }
-        const facts = evidence.capturedFacts as {
-          readonly report: ReconciliationReport;
-          readonly reportHash: string;
-          readonly inputHash: string;
-          readonly invoiceId: string;
-          readonly invoiceVersion: number;
-        };
         const invoiceEvidenceId = String(
           context.dependencies['match_enterprise']?.['invoiceEvidenceId'] ?? '',
         );
@@ -794,7 +1167,92 @@ export function createReconciliationWorkflowDefinition(
         )
           .split(',')
           .filter((value) => value !== '');
+        if (
+          (evidence.capturedFacts as { readonly artifact?: string }).artifact ===
+          'delivery_note_receipt'
+        ) {
+          const receipt = evidence.capturedFacts as {
+            readonly receiptHash: string;
+            readonly deliveryNoteNumber: string;
+            readonly purchaseOrderId: string;
+            readonly purchaseOrderVersion: number;
+            readonly purchaseOrderEvidenceId?: string;
+            readonly documentVersionId: string;
+            readonly extractionEvidenceIds: readonly string[];
+            readonly receiptLines: ReadonlyArray<{
+              readonly lineId: string;
+              readonly quantity: number;
+            }>;
+          };
+          const reviewStatus = String(
+            context.dependencies['verify']?.['reviewStatus'] ?? 'unavailable',
+          );
+          if (reviewStatus !== 'supported' && reviewStatus !== 'not_required') {
+            return failure('REVIEW_STATUS_UNSUPPORTED');
+          }
+          const draft: GoodsReceiptDraftArtifact = {
+            artifact: 'goods_receipt_draft',
+            receiptEvidenceId: reportEvidenceId,
+            receiptHash: receipt.receiptHash,
+            purchaseOrderId: receipt.purchaseOrderId,
+            purchaseOrderVersion: receipt.purchaseOrderVersion,
+            deliveryNoteNumber: receipt.deliveryNoteNumber,
+            purchaseOrderEvidenceId: receipt.purchaseOrderEvidenceId ?? null,
+            documentVersionId: receipt.documentVersionId,
+            evidenceIds: [
+              ...new Set([
+                reportEvidenceId,
+                invoiceEvidenceId,
+                receipt.purchaseOrderEvidenceId ?? '',
+                ...receipt.extractionEvidenceIds,
+              ]),
+            ]
+              .filter((id) => id !== '')
+              .slice(0, 20),
+            lines: receipt.receiptLines,
+          };
+          const draftEvidenceId = await store.saveArtifact({
+            sandboxId: context.sandboxId,
+            caseId: context.caseId,
+            runId: context.runId,
+            kind: 'ai_recommendation',
+            capturedFacts: { ...draft },
+            sourceRef: null,
+            requestId: context.runId,
+            correlationId: context.runId,
+            actor: {
+              kind: 'workflow',
+              id: RECONCILIATION_WORKFLOW_NAME,
+              roles: [],
+            },
+          });
+          return output(
+            {
+              draftEvidenceId,
+              reportEvidenceId,
+              outcome: 'reconciled',
+              recommendedAction: 'post_goods_receipt',
+              reportHash: receipt.receiptHash,
+            },
+            [draftEvidenceId],
+          );
+        }
+        const facts = evidence.capturedFacts as {
+          readonly report: ReconciliationReport;
+          readonly reportHash: string;
+          readonly inputHash: string;
+          readonly invoiceId: string;
+          readonly invoiceVersion: number;
+          readonly extractionRevisionId?: string;
+          readonly extractionEvidenceIds?: readonly string[];
+        };
         const report = facts.report;
+        const reviewStatus = String(
+          context.dependencies['verify']?.['reviewStatus'] ?? 'unavailable',
+        );
+        if (reviewStatus !== 'supported' && reviewStatus !== 'not_required') {
+          return failure('REVIEW_STATUS_UNSUPPORTED');
+        }
         const recommendedAction =
           report.outcome === 'reconciled' ? 'mark_reconciled' : 'hold_invoice';
         const payload = reconciliationPayload({
@@ -811,13 +1269,15 @@ export function createReconciliationWorkflowDefinition(
           inputHash: facts.inputHash,
           invoiceEvidenceId,
           invoiceVersion: facts.invoiceVersion,
+          extractionRevisionId: facts.extractionRevisionId ?? null,
+          extractionEvidenceIds: [...(facts.extractionEvidenceIds ?? [])],
           policyEvidenceIds: policyIds,
           outcome: report.outcome,
           recommendedAction,
           holdReason:
             payload?.kind === 'enterprise.hold_invoice' ? payload.reason : null,
           missingReceipt: missingReceiptOnly(report),
-          reviewStatus: 'supported',
+          reviewStatus: reviewStatus as ReconciliationDraftArtifact['reviewStatus'],
           discrepancyCount: report.discrepancies.length,
           missingFields: report.missingFields,
         };
@@ -911,7 +1371,89 @@ export function createReconciliationWorkflowDefinition(
       if (!draftArtifact) {
         return failure('DRAFT_MISSING');
       }
-      const draft = draftArtifact.capturedFacts as unknown as ReconciliationDraftArtifact;
+      const draft = draftArtifact.capturedFacts as unknown as
+        | ReconciliationDraftArtifact
+        | GoodsReceiptDraftArtifact;
+      if (draft.artifact === 'goods_receipt_draft') {
+        const payload: PostGoodsReceiptPayload = {
+          kind: 'enterprise.post_goods_receipt',
+          purchaseOrderId: draft.purchaseOrderId,
+          deliveryReference: draft.deliveryNoteNumber,
+          documentVersionId: draft.documentVersionId,
+          lines: [...draft.lines],
+        };
+        let detail;
+        try {
+          detail = await proposals.createWorkflow({
+            caseId: context.caseId,
+            items: [
+              {
+                target: {
+                  system: 'enterprise',
+                  type: 'purchase_order',
+                  id: draft.purchaseOrderId,
+                  version: draft.purchaseOrderVersion,
+                },
+                evidenceIds: [...new Set(draft.evidenceIds)].slice(0, 20),
+                payload,
+                dependsOn: [],
+              },
+            ],
+            rationale: `Post the approved goods receipt for delivery ${draft.deliveryNoteNumber} from receipt ${draft.receiptHash}`,
+            idempotencyKey: deterministicUuid(
+              `${context.runId}:${context.stepKey}:${draft.receiptHash}`,
+            ),
+            actor: {
+              kind: 'workflow',
+              id: RECONCILIATION_WORKFLOW_NAME,
+              roles: ['operator'],
+            },
+            requestId: context.runId,
+            correlationId: context.runId,
+          });
+        } catch {
+          return failure('PROPOSE_FAILED');
+        }
+        const proposal: ReconciliationProposalArtifact = {
+          artifact: 'reconciliation_proposal',
+          proposalId: detail.proposal.id,
+          actionRevisionId: detail.revision.id,
+          planHash: detail.revision.planHash,
+          actionKind: payload.kind,
+          itemCount: 1,
+        };
+        const proposalEvidenceId = await store.saveArtifact({
+          sandboxId: context.sandboxId,
+          caseId: context.caseId,
+          runId: context.runId,
+          kind: 'ai_recommendation',
+          capturedFacts: { ...proposal },
+          sourceRef: null,
+          requestId: context.runId,
+          correlationId: context.runId,
+          actor: {
+            kind: 'workflow',
+            id: RECONCILIATION_WORKFLOW_NAME,
+            roles: [],
+          },
+        });
+        return {
+          status: 'waiting',
+          wait: {
+            kind: 'approval',
+            proposalId: detail.proposal.id,
+            actionRevisionId: detail.revision.id,
+          },
+          output: {
+            proposalId: detail.proposal.id,
+            actionRevisionId: detail.revision.id,
+            action: 'waiting',
+            itemCount: 1,
+            proposalEvidenceId,
+          },
+          evidenceRefs: [proposalEvidenceId],
+        };
+      }
       const reportArtifact = await store.loadArtifact(
         context.sandboxId,
         draft.reportEvidenceId,
@@ -924,12 +1466,37 @@ export function createReconciliationWorkflowDefinition(
         readonly invoiceId: string;
         readonly invoiceVersion: number;
       };
+      const invoiceEvidence = await store.loadArtifact(
+        context.sandboxId,
+        draft.invoiceEvidenceId,
+      );
+      const authoritativeInvoice = (
+        invoiceEvidence?.capturedFacts as
+          | {
+              readonly invoice?: {
+                readonly currency: string;
+                readonly netMinor: string;
+                readonly taxMinor: string;
+                readonly grossMinor: string;
+              };
+            }
+          | undefined
+      )?.invoice;
       const payload = reconciliationPayload({
         report: reportFacts.report,
         reportId: draft.reportEvidenceId,
         reportHash: draft.reportHash,
         invoiceId: reportFacts.invoiceId,
         invoiceVersion: reportFacts.invoiceVersion,
+        authority:
+          authoritativeInvoice === undefined
+            ? null
+            : {
+                currency: authoritativeInvoice.currency,
+                netMinor: authoritativeInvoice.netMinor,
+                taxMinor: authoritativeInvoice.taxMinor,
+                grossMinor: authoritativeInvoice.grossMinor,
+              },
       });
       if (payload === null) {
         return wait(
@@ -949,7 +1516,13 @@ export function createReconciliationWorkflowDefinition(
                 id: reportFacts.invoiceId,
                 version: reportFacts.invoiceVersion,
               },
-              evidenceIds: [draft.reportEvidenceId, draft.invoiceEvidenceId],
+              evidenceIds: [
+                ...new Set([
+                  draft.reportEvidenceId,
+                  draft.invoiceEvidenceId,
+                  ...draft.extractionEvidenceIds,
+                ]),
+              ].slice(0, 20),
               payload,
               dependsOn: [],
             },

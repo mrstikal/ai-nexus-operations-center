@@ -593,7 +593,43 @@ describe('F13A sequential executor', () => {
         caseId: fixture.caseId,
       }),
     ).toBe(60000n);
-    expect(orders[0]?.authorizationValidUntil).toBe(orders[0]?.executeBefore);
+    expect(
+      new Date(orders[0]!.authorizationValidUntil).getTime(),
+    ).toBeGreaterThan(new Date(orders[0]!.executeBefore).getTime());
+  });
+
+  it('does not dispatch while an approving user is deactivated', async () => {
+    const fixture = await createFixture();
+    const port = new FakeCommandPort();
+    const executor = new ActionExecutor(executionStore, port, {
+      async load() {
+        return {
+          bundle: policy.bundle,
+          contentHash: policy.contentHash,
+          canonicalTextPath: policy.bundle.canonicalText.path,
+          canonicalTextHash: policy.bundle.canonicalText.sha256,
+        };
+      },
+    });
+    await superuser.query(
+      `UPDATE nexus.users SET is_active = false WHERE id = $1`,
+      [FINANCE_USER_ID],
+    );
+    try {
+      await executor.processOnce();
+      expect(port.requests).toHaveLength(0);
+      const execution = await dbAll<{ state: string }>(
+        `SELECT state FROM nexus.action_executions
+         WHERE sandbox_id = $1 AND action_revision_id = $2`,
+        [SANDBOX_ID, fixture.revisionId],
+      );
+      expect(execution.every((row) => row.state === 'pending')).toBe(true);
+    } finally {
+      await superuser.query(
+        `UPDATE nexus.users SET is_active = true WHERE id = $1`,
+        [FINANCE_USER_ID],
+      );
+    }
   });
 
   it('keeps own-origin changes valid and expires the plan on an unrelated external change', async () => {
@@ -632,6 +668,36 @@ describe('F13A sequential executor', () => {
       correlationId: 'f13a-own',
     });
     expect(own.expiredProposalIds).toEqual([]);
+
+    // A lost HTTP response leaves the attempt unknown locally even though the
+    // simulator committed the event. The matching own event must not expire
+    // the plan until the receipt reconciler proves the outcome.
+    await superuser.query(
+      `UPDATE nexus.action_executions
+       SET state = 'unknown'
+       WHERE sandbox_id = $1 AND action_revision_id = $2`,
+      [SANDBOX_ID, fixture.revisionId],
+    );
+    const pendingOwn = await invalidateAffectedProposals(workerActionStore, {
+      sandboxId: SANDBOX_ID,
+      entityRef: {
+        system: 'enterprise',
+        type: 'purchase_order',
+        id: firstReceipt.entityChanges[1]?.id ?? randomUUID(),
+        version: 2,
+      },
+      changedFields: ['inbound'],
+      originatingRevisionId: fixture.revisionId,
+      origin: {
+        itemId: fixture.poItemId,
+        receiptKey: firstReceipt.idempotencyKey,
+      },
+      requestId: 'f13a-own-pending',
+      correlationId: 'f13a-own-pending',
+    });
+    expect(pendingOwn.expiredProposalIds).toEqual([]);
+    expect(pendingOwn.deferred).toBe(true);
+
     const external = await invalidateAffectedProposals(workerActionStore, {
       sandboxId: SANDBOX_ID,
       entityRef: {

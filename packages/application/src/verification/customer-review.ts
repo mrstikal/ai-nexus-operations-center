@@ -88,7 +88,11 @@ export class CustomerReviewService implements CustomerReviewPort {
     readonly allowedEvidenceIds: readonly string[];
   }): Promise<{
     readonly status: 'supported' | 'disputed' | 'insufficient' | 'unavailable';
-    readonly findings: readonly { readonly code: string }[];
+    readonly findings: readonly {
+      readonly code: string;
+      readonly evidenceIds: readonly string[];
+    }[];
+    readonly evidenceIds: readonly string[];
     readonly blockedReason: string | null;
   }> {
     const request: GatewayRequest = {
@@ -97,6 +101,9 @@ export class CustomerReviewService implements CustomerReviewPort {
       messages: buildCustomerReviewMessages(input),
       outputSchemaId: 'verification.review.v1',
       allowedToolNames: [],
+      ...(input.allowedEvidenceIds.length === 0
+        ? {}
+        : { evidenceScope: [...input.allowedEvidenceIds].slice(0, 100) }),
       workflowRunId: input.runId,
       budgetAccountId: input.budgetAccountId,
       maxOutputTokens: 600,
@@ -109,6 +116,7 @@ export class CustomerReviewService implements CustomerReviewPort {
       return {
         status: 'unavailable',
         findings: [],
+        evidenceIds: [],
         blockedReason: 'Reviewer gateway invocation failed',
       };
     }
@@ -116,6 +124,7 @@ export class CustomerReviewService implements CustomerReviewPort {
       return {
         status: 'unavailable',
         findings: [],
+        evidenceIds: [],
         blockedReason: `Reviewer unavailable (${result.code})`,
       };
     }
@@ -124,12 +133,34 @@ export class CustomerReviewService implements CustomerReviewPort {
       return {
         status: 'unavailable',
         findings: [],
+        evidenceIds: [],
         blockedReason: 'Reviewer output did not validate',
+      };
+    }
+    const allowed = new Set(input.allowedEvidenceIds);
+    const cited = [
+      ...new Set(parsed.data.findings.flatMap((finding) => finding.evidenceIds)),
+    ];
+    const forged = cited.filter((evidenceId) => !allowed.has(evidenceId));
+    const findings = parsed.data.findings.map((finding) => ({
+      code: finding.code,
+      evidenceIds: [...finding.evidenceIds],
+    }));
+    if (forged.length > 0) {
+      return {
+        status: 'insufficient',
+        findings: [
+          ...findings,
+          { code: 'FORGED_EVIDENCE', evidenceIds: forged.slice(0, 20) },
+        ],
+        evidenceIds: [],
+        blockedReason: 'FORGED_EVIDENCE',
       };
     }
     return {
       status: parsed.data.verdict,
-      findings: parsed.data.findings.map((finding) => ({ code: finding.code })),
+      findings,
+      evidenceIds: cited.filter((evidenceId) => allowed.has(evidenceId)),
       blockedReason:
         parsed.data.verdict === 'supported'
           ? null

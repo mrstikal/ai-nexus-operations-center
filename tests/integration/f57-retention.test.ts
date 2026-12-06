@@ -303,6 +303,196 @@ describe('F57 reference-safe retention', () => {
     expect(await usedBytes()).toBe(afterFirst);
   });
 
+  it('rechecks eligibility inside the tombstone transaction when a hold appears late', async () => {
+    const scenario = await createScenario({ withCase: false });
+    const store = createRetentionRunStore(createNexusDb(workerPool));
+    const cutoff = '2100-01-01T00:00:00.000Z';
+    const candidate = (
+      await store.listExpiredBlobCandidates(cutoff, 100)
+    ).find((entry) => entry.blobId === scenario.blobId);
+    if (!candidate) {
+      throw new Error('The test blob was not selected as an eligible candidate');
+    }
+    const run = await service.request({
+      idempotencyKey: randomUUID(),
+      mode: 'execute',
+      batchSize: 50,
+      actorId: 'f57-recheck',
+    });
+    await holds.create({
+      subjectType: 'blob',
+      subjectId: scenario.blobId,
+      reason: 'created after candidate selection',
+      createdBy: 'f57-recheck',
+    });
+    try {
+      const recorded = await store.recordTombstone(
+        run.id,
+        candidate,
+        cutoff,
+      );
+      expect(recorded.eligible).toBe(false);
+      expect(recorded.inserted).toBe(false);
+      expect(await blobState(scenario.blobId)).toBe('available');
+    } finally {
+      await superuser.query(
+        `DELETE FROM nexus.retention_holds WHERE subject_id = $1`,
+        [scenario.blobId],
+      );
+      await superuser.query(
+        `DELETE FROM nexus.retention_runs WHERE id = $1`,
+        [run.id],
+      );
+      await superuser.query(
+        `DELETE FROM nexus.document_versions WHERE blob_id = $1`,
+        [scenario.blobId],
+      );
+      await superuser.query(
+        `DELETE FROM nexus.documents WHERE id = $1`,
+        [scenario.documentId],
+      );
+      await superuser.query(
+        `DELETE FROM nexus.blobs WHERE id = $1`,
+        [scenario.blobId],
+      );
+      await adjustUsedBytes(-scenario.sizeBytes);
+    }
+  });
+
+  it('rechecks holds and finalizes a tombstone on the deletion-lock connection', async () => {
+    const scenarios: DocScenario[] = [];
+    let runId: string | null = null;
+    let blockedTombstoneId: string | null = null;
+    let allowedTombstoneId: string | null = null;
+    let allowedFinalized = false;
+    try {
+      const blocked = await createScenario({ withCase: false });
+      scenarios.push(blocked);
+      const allowed = await createScenario({ withCase: false });
+      scenarios.push(allowed);
+      const store = createRetentionRunStore(createNexusDb(workerPool));
+      const acquireLock = store.acquireDeletionLock?.bind(store);
+      if (!acquireLock) {
+        throw new Error('The retention store does not expose a deletion lock');
+      }
+      const cutoff = '2100-01-01T00:00:00.000Z';
+      const candidates = await store.listExpiredBlobCandidates(cutoff, 100);
+      const blockedCandidate = candidates.find(
+        (entry) => entry.blobId === blocked.blobId,
+      );
+      const allowedCandidate = candidates.find(
+        (entry) => entry.blobId === allowed.blobId,
+      );
+      if (!blockedCandidate || !allowedCandidate) {
+        throw new Error(
+          'The test blobs were not selected as eligible candidates',
+        );
+      }
+      const run = await service.request({
+        idempotencyKey: randomUUID(),
+        mode: 'execute',
+        batchSize: 50,
+        actorId: 'f57-lock',
+      });
+      runId = run.id;
+      const blockedTombstone = await store.recordTombstone(
+        run.id,
+        blockedCandidate,
+        cutoff,
+      );
+      blockedTombstoneId = blockedTombstone.tombstoneId;
+      const allowedTombstone = await store.recordTombstone(
+        run.id,
+        allowedCandidate,
+        cutoff,
+      );
+      allowedTombstoneId = allowedTombstone.tombstoneId;
+      if (!blockedTombstoneId || !allowedTombstoneId) {
+        throw new Error('The test tombstones were not created');
+      }
+      await holds.create({
+        subjectType: 'blob',
+        subjectId: blocked.blobId,
+        reason: 'late lock hold',
+        createdBy: 'f57-lock',
+      });
+      const blockedLock = await acquireLock(SANDBOX_ID);
+      try {
+        expect(await blockedLock.isAllowed(blocked.blobId)).toBe(false);
+        await blockedLock.markAttempt(blockedTombstoneId);
+      } finally {
+        await blockedLock.release();
+      }
+      const attempt = await superuser.query<{
+        attempt_count: number;
+        last_attempt_at: Date | null;
+      }>(
+        `SELECT attempt_count, last_attempt_at
+         FROM nexus.retention_tombstones WHERE id = $1`,
+        [blockedTombstoneId],
+      );
+      expect(attempt.rows[0]?.attempt_count).toBeGreaterThan(0);
+      expect(attempt.rows[0]?.last_attempt_at).not.toBeNull();
+
+      const usedBefore = await usedBytes();
+      const allowedLock = await acquireLock(SANDBOX_ID);
+      try {
+        expect(await allowedLock.isAllowed(allowed.blobId)).toBe(true);
+        const finalized = await allowedLock.finalizeTombstone(
+          allowedTombstoneId,
+        );
+        expect(finalized.alreadyDeleted).toBe(false);
+      } finally {
+        await allowedLock.release();
+      }
+      allowedFinalized = true;
+      expect(await usedBytes()).toBe(usedBefore - allowed.sizeBytes);
+    } finally {
+      if (scenarios[0]) {
+        await superuser.query(
+          `DELETE FROM nexus.retention_holds WHERE subject_id = $1`,
+          [scenarios[0].blobId],
+        );
+      }
+      if (blockedTombstoneId !== null || allowedTombstoneId !== null) {
+        await superuser.query(
+          `DELETE FROM nexus.retention_tombstones WHERE id = ANY($1::uuid[])`,
+          [
+            [
+              blockedTombstoneId ?? '00000000-0000-4000-8000-000000000000',
+              allowedTombstoneId ?? '00000000-0000-4000-8000-000000000000',
+            ],
+          ],
+        );
+      }
+      if (runId !== null) {
+        await superuser.query(`DELETE FROM nexus.retention_runs WHERE id = $1`, [
+          runId,
+        ]);
+      }
+      for (const scenario of scenarios) {
+        await superuser.query(
+          `DELETE FROM nexus.document_versions WHERE blob_id = $1`,
+          [scenario.blobId],
+        );
+        await superuser.query(`DELETE FROM nexus.documents WHERE id = $1`, [
+          scenario.documentId,
+        ]);
+        await superuser.query(`DELETE FROM nexus.blobs WHERE id = $1`, [
+          scenario.blobId,
+        ]);
+      }
+      const createdBytes = scenarios.reduce(
+        (total, scenario) => total + scenario.sizeBytes,
+        0,
+      );
+      const blockedBytes = scenarios[0]?.sizeBytes ?? 0;
+      await adjustUsedBytes(
+        allowedFinalized ? -blockedBytes : -createdBytes,
+      );
+    }
+  });
+
   it('holds open cases, unknown executions, active holds and unprocessed documents', async () => {
     const openCase = await createScenario({ caseStatus: 'investigating' });
     const unknownCase = await createScenario({ caseStatus: 'resolved' });

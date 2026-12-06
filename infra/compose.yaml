@@ -207,7 +207,6 @@ services:
       NEXUS_COOKIE_SECURE: "false"
       NEXUS_ALLOWED_ORIGINS: http://127.0.0.1:${NEXUS_WEB_PORT:-3000},http://localhost:${NEXUS_WEB_PORT:-3000}
       NEXUS_BLOB_ROOT: /data/blobs
-      NEXUS_ASSISTANT_MODE: replay
     depends_on:
       postgres:
         condition: service_healthy
@@ -267,7 +266,6 @@ services:
       ENTERPRISE_SIM_LIFECYCLE_TOKEN: ${ENTERPRISE_SIM_LIFECYCLE_TOKEN:?}
       NEXUS_EXTRACTOR_URL: http://extractor:8091
       NEXUS_BLOB_ROOT: /data/blobs
-      NEXUS_ASSISTANT_MODE: replay
     depends_on:
       postgres:
         condition: service_healthy

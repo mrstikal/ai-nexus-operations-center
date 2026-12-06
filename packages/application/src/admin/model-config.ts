@@ -282,7 +282,7 @@ function routeFor(
     );
   }
   return {
-    provider: snapshot.providerConstraint,
+    provider: 'openrouter',
     model: modelId,
     capabilities: [...model.capabilities],
     promptVersion: 'v1',
@@ -337,7 +337,7 @@ export function buildModelRevision(
       );
     }
     fallback = {
-      provider: snapshot.providerConstraint,
+      provider: 'openrouter',
       model: request.fallbackModel,
       capabilities: [...model.capabilities],
       pricing: {

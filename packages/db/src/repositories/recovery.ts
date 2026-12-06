@@ -377,9 +377,10 @@ export function createReconciliationStore(
                 AND decision.state = 'active'
                 AND decision.role = required_role
                 AND EXISTS (
-                  SELECT 1 FROM nexus.user_roles AS user_role
-                  WHERE user_role.user_id = decision.actor_id::uuid
-                    AND user_role.role = decision.role
+                  SELECT 1 FROM nexus.approver_role_view AS approver
+                  WHERE approver.user_id = decision.actor_id::uuid
+                    AND approver.is_active = true
+                    AND decision.role = ANY(approver.roles)
                 )
             )
           )
@@ -953,9 +954,10 @@ async function reissueAllowed(
             AND decision.state = 'active'
             AND decision.role = required_role
             AND EXISTS (
-              SELECT 1 FROM nexus.user_roles AS user_role
-              WHERE user_role.user_id = decision.actor_id::uuid
-                AND user_role.role = decision.role
+              SELECT 1 FROM nexus.approver_role_view AS approver
+              WHERE approver.user_id = decision.actor_id::uuid
+                AND approver.is_active = true
+                AND decision.role = ANY(approver.roles)
             )
         )
       )

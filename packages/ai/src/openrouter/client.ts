@@ -54,6 +54,12 @@ function mapMessageContent(
     const messages: ChatMessage[] = [
       { role: 'system', content: route.prompt.instructions },
     ];
+    if (request.evidenceScope !== undefined && request.evidenceScope.length > 0) {
+      messages.push({
+        role: 'system',
+        content: `Allowed evidence ids; cite only these ids: ${request.evidenceScope.join(', ')}`,
+      });
+    }
     for (const message of request.messages) {
       const parts: Array<
         | { readonly type: 'text'; readonly text: string }

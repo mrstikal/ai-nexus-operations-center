@@ -20,7 +20,6 @@ import { actionProposals, actionRevisions } from '../schema/actions.js';
 import { actionRevisionEvidence } from '../schema/actions.js';
 import { approvalDecisions } from '../schema/approvals.js';
 import { cases } from '../schema/cases.js';
-import { userRoles } from '../schema/identity.js';
 import { evidence } from '../schema/evidence.js';
 import {
   actionExecutionAttempts,
@@ -99,17 +98,20 @@ async function activeRoles(
   sandboxId: string,
   revisionId: string,
 ): Promise<Role[]> {
-  const rows = await db
-    .select({ role: approvalDecisions.role })
-    .from(approvalDecisions)
-    .where(
-      and(
-        eq(approvalDecisions.sandboxId, sandboxId),
-        eq(approvalDecisions.actionRevisionId, revisionId),
-        eq(approvalDecisions.decision, 'approve'),
-        eq(approvalDecisions.state, 'active'),
-      ),
-    );
+  const rows = asRows<{ role: string }>(
+    await db.execute(sql`
+      SELECT decision.role
+      FROM nexus.approval_decisions AS decision
+      JOIN nexus.approver_role_view AS approver
+        ON approver.user_id = decision.actor_id::uuid
+      WHERE decision.sandbox_id = ${sandboxId}
+        AND decision.action_revision_id = ${revisionId}
+        AND decision.decision = 'approve'
+        AND decision.state = 'active'
+        AND approver.is_active = true
+        AND decision.role = ANY(approver.roles)
+    `),
+  );
   return RoleSchema.array().parse(rows.map((row) => row.role));
 }
 
@@ -429,16 +431,16 @@ export function createExecutionStore(db: NexusDb): ExecutionRuntimeStore {
               ),
             );
           for (const decision of decisionRoles) {
-            const current = await tx
-              .select({ userId: userRoles.userId })
-              .from(userRoles)
-              .where(
-                and(
-                  eq(userRoles.userId, decision.actorId),
-                  eq(userRoles.role, decision.role),
-                ),
-              )
-              .limit(1);
+            const current = asRows<{ user_id: string }>(
+              await tx.execute(sql`
+                SELECT approver.user_id
+                FROM nexus.approver_role_view AS approver
+                WHERE approver.user_id = ${decision.actorId}::uuid
+                  AND approver.is_active = true
+                  AND ${decision.role} = ANY(approver.roles)
+                LIMIT 1
+              `),
+            );
             if (!current[0]) {
               return null;
             }

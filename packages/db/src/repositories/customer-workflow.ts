@@ -89,8 +89,8 @@ function timestamp(value: unknown): number {
  * Scenario-C persistence. The claim is operator-authored intake data stored as
  * evidence (either an explicit `customer_claim` artifact or the shared human
  * input fields); the workflow never invents it. Billing evidence must be a
- * persisted reconciliation report on a same-sandbox case linked to the exact
- * customer or sales order.
+ * current, non-superseded reconciliation report on a same-sandbox case linked
+ * to the exact sales order, never merely another order of the same customer.
  */
 export function createCustomerWorkflowStore(
   db: NexusDb,
@@ -156,11 +156,13 @@ export function createCustomerWorkflowStore(
             ON l.sandbox_id = e.sandbox_id AND l.case_id = e.case_id
           WHERE e.sandbox_id = ${input.sandboxId}
             AND e.kind = 'reconciliation_report'
+            AND e.source_status = 'available'
+            AND e.superseded_at IS NULL
             AND l.system = 'enterprise'
-            AND (
-              (l.entity_type = 'sales_order' AND l.entity_id = ${input.salesOrderId})
-              OR (l.entity_type = 'customer' AND l.entity_id = ${input.customerId})
-            )
+            AND l.entity_type = 'sales_order'
+            AND l.entity_id = ${input.salesOrderId}
+            AND e.captured_facts->>'invoiceId' IS NOT NULL
+            AND e.captured_facts->>'reportHash' IS NOT NULL
           ORDER BY e.captured_at DESC, e.id DESC
           LIMIT 1
         `),

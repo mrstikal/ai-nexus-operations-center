@@ -236,7 +236,7 @@ async function main() {
     return;
   }
   console.log(
-    'Doctor passed. Next: pnpm demo:init (host flow) or docker compose -f infra/compose.yaml --profile app up --build --wait (packaged flow).',
+    'Doctor passed. Next: pnpm demo:init (host flow) or docker compose --env-file .env -f infra/compose.yaml --profile app up --build --wait (packaged flow).',
   );
 }
 

@@ -35,9 +35,15 @@ nvm use 26.13.1
 pnpm install --frozen-lockfile
 pnpm infra:up          # generates ignored .env credentials
 pnpm doctor            # preflight without printing secrets
-docker compose -f infra/compose.yaml --profile app up --build --wait
-# open http://127.0.0.1:3000
+docker compose --env-file .env -f infra/compose.yaml --profile app up --build --wait
+# open http://127.0.0.1:3000 and sign in as operator
 ```
+
+Sign in with one of the seeded local accounts: `operator`, `ops.approver` or `finance.admin`.
+Their passwords are the `NEXUS_LOCAL_PASSWORD_OPERATOR`, `NEXUS_LOCAL_PASSWORD_OPS_APPROVER` and
+`NEXUS_LOCAL_PASSWORD_FINANCE_ADMIN` values in the ignored `.env`; list the keys with
+`grep '^NEXUS_LOCAL_PASSWORD_' .env`. Passwords stay local and are never printed into logs or
+evidence.
 
 The packaged `app` profile starts PostgreSQL, RabbitMQ, Valkey, a one-shot idempotent migration/seed
 service, the private simulator, the isolated extractor, the API, the worker and the web shell. Only

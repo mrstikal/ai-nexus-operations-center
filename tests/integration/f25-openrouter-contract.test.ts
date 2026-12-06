@@ -27,6 +27,7 @@ import {
   buildLiveModelConfig,
   conservativeMicrousdPerToken,
   EndpointValidationError,
+  fetchEndpointCatalog,
   loadPricingSnapshot,
   OpenRouterClient,
   parseEndpointCatalog,
@@ -573,6 +574,36 @@ describe('F25 OpenRouter adapter and live preflight', () => {
       }),
     ).toThrow(/price/);
     expect(() => parseEndpointCatalog({ bad: true })).toThrow(EndpointValidationError);
+  });
+
+  it('fetches the provider endpoint catalog used by worker preflight', async () => {
+    handler = (request, response) => {
+      if (!request.url?.includes('/models/anthropic/claude-haiku-5.5/endpoints')) {
+        response.writeHead(404);
+        response.end();
+        return;
+      }
+      json(response, 200, {
+        data: {
+          id: 'anthropic/claude-haiku-5.5',
+          endpoints: [
+            {
+              name: 'Azure',
+              provider_name: 'Azure',
+              context_length: 200000,
+              pricing: { prompt: '0.0000001', completion: '0.0000005' },
+              supported_parameters: ['response_format', 'stream', 'tools'],
+              architecture: { input_modalities: ['text', 'image'] },
+            },
+          ],
+        },
+      });
+    };
+    const catalog = await fetchEndpointCatalog({
+      baseUrl,
+      model: 'anthropic/claude-haiku-5.5',
+    });
+    expect(selectEndpoint(catalog, 'azure').provider_name).toBe('Azure');
   });
 
   it('builds a live config from the snapshot and rejects expired or under-priced routes', () => {

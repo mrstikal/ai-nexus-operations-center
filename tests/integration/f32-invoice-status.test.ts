@@ -300,6 +300,14 @@ beforeAll(async () => {
   });
   db = migratorClient();
   await db.connect();
+  // INV-2026-3009 is a second staged invoice on PO-1001. Leaving it non-void
+  // would make the cumulative received-quantity rule reject INV-2026-3001 in
+  // this command-focused suite even though the receipt is correct.
+  await db.query(
+    `UPDATE enterprise.invoices SET status = 'void'
+     WHERE sandbox_id = $1 AND id = $2`,
+    [SANDBOX_ID, '62000000-0000-4000-8000-000000000009'],
+  );
 
   const spawned = spawnApp(simulatorEntry, {
     PORT: '0',
@@ -501,7 +509,7 @@ describe('F32 invoice reconciled and hold commands', () => {
          (id, sandbox_id, purchase_order_id, line_number, product_id,
           ordered_quantity, received_quantity, unit_price_minor, currency,
           confirmed_arrival_at, version, created_at, updated_at)
-       VALUES ($1, $2, $3, 1, $4, 5, 0, 1000, 'EUR', now(), 1, now(), now())`,
+       VALUES ($1, $2, $3, 1, $4, 5, 5, 1000, 'EUR', now(), 1, now(), now())`,
       [purchaseOrderLineId, SANDBOX_ID, purchaseOrderId, productId],
     );
     await database().query(

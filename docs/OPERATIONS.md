@@ -411,7 +411,7 @@ local account credentials present), app-profile Compose validation, replay asset
 ### Offline/replay app profile
 
 ```bash
-docker compose -f infra/compose.yaml --profile app up --build --wait
+docker compose --env-file .env -f infra/compose.yaml --profile app up --build --wait
 # open http://127.0.0.1:3000
 ```
 
@@ -439,7 +439,7 @@ Local accounts are seeded by the `migrate` service from `NEXUS_LOCAL_PASSWORD_OP
 Local passwords are **write-once**: the seed creates an account only when the username does not
 exist and never rewrites the stored hash. Changing a password value in `.env` later does not change
 the stored credential. To rotate local passwords, recreate the disposable local environment
-(`docker compose -f infra/compose.yaml --profile app down --volumes` on the owned local project,
+(`docker compose --env-file .env -f infra/compose.yaml --profile app down --volumes` on the owned local project,
 remove `.env`, then rerun `pnpm infra:up` and the app profile) or perform a reviewed identity
 administration change; do not assume an `.env` edit rotates the account.
 
@@ -455,10 +455,10 @@ not validate live quality or cost.
 
 ```bash
 # restart one service without deleting data
-docker compose -f infra/compose.yaml --profile app restart api worker rabbitmq
+docker compose --env-file .env -f infra/compose.yaml --profile app restart api worker rabbitmq
 # non-destructive business sandbox reset (admin session, exact origin and CSRF required)
 # POST /api/v1/demo/reset with a bounded reason; poll GET /api/v1/demo/reset/<id>
-docker compose -f infra/compose.yaml --profile app down
+docker compose --env-file .env -f infra/compose.yaml --profile app down
 ```
 
 `down` keeps the named volumes. `docker compose ... down --volumes` deletes data and is not routine

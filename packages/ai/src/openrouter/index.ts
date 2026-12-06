@@ -6,6 +6,7 @@ export {
 export {
   assertEndpointSupports,
   EndpointValidationError,
+  fetchEndpointCatalog,
   parseEndpointCatalog,
   selectEndpoint,
   type EndpointCapabilityReport,

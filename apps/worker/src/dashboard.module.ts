@@ -5,8 +5,7 @@ import {
   type OnModuleDestroy,
   type OnModuleInit,
 } from '@nestjs/common';
-import { SharedModelGateway } from '@nexus/ai/gateway';
-import { loadModelConfig, loadGatewayLimits } from '@nexus/ai/router';
+import { loadGatewayLimits } from '@nexus/ai/router';
 import { RunModelCaps } from '@nexus/ai/budgets';
 import { loadReplayManifest } from '@nexus/ai/replay';
 import {
@@ -16,6 +15,7 @@ import {
   type BriefingGenerator,
   type BriefingGeneratorInput,
 } from '@nexus/application/dashboard/briefing';
+import type { ModelGatewayPort } from '@nexus/application/ports/model-gateway';
 import {
   DashboardBriefingV1Schema,
   type DashboardSnapshot,
@@ -23,6 +23,10 @@ import {
 } from '@nexus/contracts';
 import { canonicalizeJson } from '@nexus/domain/canonical-json';
 import { createNexusDb, createNexusPool } from '@nexus/db/connection';
+import {
+  RefreshingWorkerGateway,
+  selectWorkerModelConfig,
+} from './model-runtime.js';
 import { createDashboardStore } from '@nexus/db/repositories/dashboard';
 import { createModelCallLedger } from '@nexus/db/repositories/model-calls';
 
@@ -58,7 +62,7 @@ class LiveBriefingGenerator implements BriefingGenerator {
   readonly requiresBudget = true;
 
   constructor(
-    private readonly createGateway: () => SharedModelGateway,
+    private readonly createGateway: () => ModelGatewayPort,
   ) {}
 
   async generate(input: BriefingGeneratorInput) {
@@ -94,6 +98,21 @@ class LiveBriefingGenerator implements BriefingGenerator {
   }
 }
 
+class AutoBriefingGenerator implements BriefingGenerator {
+  readonly requiresBudget = true;
+
+  constructor(
+    private readonly gateway: RefreshingWorkerGateway,
+    private readonly createGateway: () => ModelGatewayPort,
+  ) {}
+
+  async generate(input: BriefingGeneratorInput) {
+    return this.gateway.isLive()
+      ? new LiveBriefingGenerator(this.createGateway).generate(input)
+      : new ReplayBriefingGenerator().generate(input);
+  }
+}
+
 @Injectable()
 export class DashboardBriefingRuntime implements OnModuleInit, OnModuleDestroy {
   #running = false;
@@ -108,7 +127,7 @@ export class DashboardBriefingRuntime implements OnModuleInit, OnModuleDestroy {
     });
   }
 
-  onModuleInit(): void {
+  async onModuleInit(): Promise<void> {
     let pool: ReturnType<typeof createNexusPool>;
     try {
       pool = createNexusPool('worker');
@@ -116,33 +135,35 @@ export class DashboardBriefingRuntime implements OnModuleInit, OnModuleDestroy {
       return;
     }
     try {
-      const config = loadModelConfig(path.resolve('config/models.default.json'));
       const limits = loadGatewayLimits(path.resolve('config/limits.json'));
       const db = createNexusDb(pool);
+      const model = await selectWorkerModelConfig(db, {
+        purpose: 'briefing',
+      });
       const ledger = createModelCallLedger(db);
       const replay = loadReplayManifest(
         path.resolve('fixtures/replay/v1/manifest.json'),
       ).adapter;
-      const createGateway = (): SharedModelGateway =>
-        new SharedModelGateway({
-          config,
-          limits,
-          ledger,
-          replay,
-          provider: null,
-          caps: new RunModelCaps({
-            maxPhysicalAttempts: 2,
-            maxToolRounds: 1,
-            maxToolCalls: 1,
-          }),
-        });
+      const gateway = new RefreshingWorkerGateway(db, {
+        purpose: 'briefing',
+        initialSelection: model,
+        limits,
+        ledger,
+        replay,
+        caps: new RunModelCaps({
+          maxPhysicalAttempts: 2,
+          maxToolRounds: 1,
+          maxToolCalls: 1,
+        }),
+      });
+      const createGateway = () => gateway;
       const processor = new DashboardBriefingProcessor(
         createDashboardStore(db),
       );
-      const generator: BriefingGenerator =
-        config.mode === 'replay'
-          ? new ReplayBriefingGenerator()
-          : new LiveBriefingGenerator(createGateway);
+      const generator: BriefingGenerator = new AutoBriefingGenerator(
+        gateway,
+        createGateway,
+      );
       this.#pool = pool;
       this.#running = true;
       this.#loop = this.#run(processor, generator);

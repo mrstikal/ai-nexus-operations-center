@@ -54,7 +54,7 @@ pnpm exec playwright install chromium
 | `pnpm security:scan` | Image pin/secret configuration scan and redacted repository secret scan |
 | `pnpm openapi:generate` | Regenerate `docs/openapi.json` from the shared contracts |
 | `pnpm doctor` | Preflight Node/pnpm/Docker/.env/app-profile Compose/replay assets/disk/ports without printing secrets |
-| `docker compose -f infra/compose.yaml --profile app up --build --wait` | Build and start the packaged local stack (web, API, worker, simulator, extractor, infrastructure) |
+| `docker compose --env-file .env -f infra/compose.yaml --profile app up --build --wait` | Build and start the packaged local stack (web, API, worker, simulator, extractor, infrastructure) |
 | `pnpm dev` | Foreground API, worker, and web development processes |
 
 Phase selectors accept exact IDs such as `F11A` or manifest-order ranges such as

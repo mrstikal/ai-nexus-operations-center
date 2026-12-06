@@ -128,7 +128,9 @@ export class AssistantService {
   constructor(
     private readonly store: AssistantStore,
     private readonly gateway: ModelGatewayPort | null,
-    private readonly runtimeMode: AssistantMode,
+    private readonly runtimeMode:
+      | AssistantMode
+      | (() => AssistantMode | Promise<AssistantMode>),
   ) {
     this.tools = new AssistantToolRunner(store);
   }
@@ -191,8 +193,12 @@ export class AssistantService {
         throw new AssistantNotFoundError('Case was not found');
       }
     }
-    const mode = request.mode ?? this.runtimeMode;
-    if (mode !== this.runtimeMode) {
+    const runtimeMode =
+      typeof this.runtimeMode === 'function'
+        ? await this.runtimeMode()
+        : this.runtimeMode;
+    const mode = request.mode ?? runtimeMode;
+    if (mode !== runtimeMode) {
       throw new AssistantConflictError(
         `The ${mode} assistant mode is not active in this runtime`,
       );

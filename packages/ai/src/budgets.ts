@@ -81,6 +81,8 @@ export interface ReserveModelCallInput {
   readonly gatewayInvocationId: string;
   readonly physicalAttempt: number;
   readonly workflowRunId: string | null;
+  /** Durable per-run physical-attempt ceiling; null/absent disables the DB check. */
+  readonly maxPhysicalAttempts?: number | null;
   readonly role: string;
   readonly outputSchemaId: string;
   readonly schemaVersion: number;
