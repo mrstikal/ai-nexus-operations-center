@@ -96,6 +96,10 @@
       "types": "./dist/repositories/actions.d.ts",
       "default": "./dist/repositories/actions.js"
     },
+    "./repositories/action-progress": {
+      "types": "./dist/repositories/action-progress.d.ts",
+      "default": "./dist/repositories/action-progress.js"
+    },
     "./schema/approvals": {
       "types": "./dist/schema/approvals.d.ts",
       "default": "./dist/schema/approvals.js"

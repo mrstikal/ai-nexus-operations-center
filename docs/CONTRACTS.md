@@ -391,6 +391,19 @@ Routes are `GET /api/v1/approvals`,
 `Idempotency-Key`; decision/request routes use the server-selected role and current database roles.
 The OpenAPI paths and components are generated from these schemas. See [ACTIONS.md](ACTIONS.md).
 
+F73 adds a viewer-scoped observational projection:
+`ActionProposalProgress` (`packages/contracts/src/action-progress.ts`) carries the active sandbox
+ID, the database `asOf`, the current `ActionProposalDetail` verbatim, canonical filled and missing
+roles, a separate `approvalExpired` flag and up to six planned item summaries with an optional
+persisted receipt ID, time and enterprise result. Filled roles come from active approve decisions
+matching the current sandbox, proposal, revision ID and plan hash; queue membership is never
+evidence of a role or an effect. Receipt entries exclude full receipt bodies, approval actor
+identities and evidence payloads. The route
+`GET /api/v1/proposals/{proposalId}/progress` requires a viewer session and an active sandbox,
+returns the standard 400/401/403/404/503 problems and `Cache-Control: no-store`, and is a
+read-only snapshot: it performs no expiry, audit, trace, model or command write. The projection is
+information, never execution authorization.
+
 ## Structured extraction additions (F17)
 
 `packages/contracts/src/documents.ts` adds the closed extraction vocabulary: document kinds,

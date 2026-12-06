@@ -16220,6 +16220,1212 @@
         ],
         "additionalProperties": false
       },
+      "ActionProposalProgress": {
+        "type": "object",
+        "properties": {
+          "sandboxId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+          },
+          "asOf": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,9})?Z$"
+          },
+          "detail": {
+            "type": "object",
+            "properties": {
+              "proposal": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                  },
+                  "caseId": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                  },
+                  "sandboxId": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                  },
+                  "currentRevisionId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "draft",
+                      "pending_approval",
+                      "approved",
+                      "rejected",
+                      "superseded",
+                      "expired"
+                    ]
+                  },
+                  "createdAt": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,9})?Z$"
+                  },
+                  "updatedAt": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,9})?Z$"
+                  }
+                },
+                "required": [
+                  "id",
+                  "caseId",
+                  "sandboxId",
+                  "currentRevisionId",
+                  "status",
+                  "createdAt",
+                  "updatedAt"
+                ],
+                "additionalProperties": false
+              },
+              "revision": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                  },
+                  "proposalId": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                  },
+                  "revisionNumber": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 2147483647
+                  },
+                  "planHash": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "state": {
+                    "type": "string",
+                    "enum": [
+                      "draft",
+                      "pending_approval",
+                      "approved",
+                      "rejected",
+                      "superseded",
+                      "expired"
+                    ]
+                  },
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "target": {
+                          "type": "object",
+                          "properties": {
+                            "system": {
+                              "type": "string",
+                              "enum": [
+                                "nexus",
+                                "enterprise"
+                              ]
+                            },
+                            "type": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64,
+                              "pattern": "^[a-z][a-z0-9_]*$"
+                            },
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                            },
+                            "version": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 2147483647
+                            }
+                          },
+                          "required": [
+                            "system",
+                            "type",
+                            "id",
+                            "version"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "evidenceIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                          },
+                          "maxItems": 20
+                        },
+                        "payload": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "case.add_internal_note"
+                                  ]
+                                },
+                                "caseId": {
+                                  "type": "string",
+                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                },
+                                "text": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 2000
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "caseId",
+                                "text"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "enterprise.create_purchase_order"
+                                  ]
+                                },
+                                "supplierId": {
+                                  "type": "string",
+                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                },
+                                "sourcePurchaseOrderId": {
+                                  "type": "string",
+                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                },
+                                "lines": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "productId": {
+                                        "type": "string",
+                                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                      },
+                                      "quantity": {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 1000000
+                                      },
+                                      "agreementId": {
+                                        "type": "string",
+                                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                      },
+                                      "unitPriceMinor": {
+                                        "type": "string",
+                                        "maxLength": 14,
+                                        "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                      },
+                                      "arrivalAt": {
+                                        "type": "string",
+                                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,9})?Z$"
+                                      }
+                                    },
+                                    "required": [
+                                      "productId",
+                                      "quantity",
+                                      "agreementId",
+                                      "unitPriceMinor",
+                                      "arrivalAt"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "minItems": 1,
+                                  "maxItems": 20
+                                },
+                                "expediteChargeMinor": {
+                                  "type": "string",
+                                  "maxLength": 14,
+                                  "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "supplierId",
+                                "sourcePurchaseOrderId",
+                                "lines",
+                                "expediteChargeMinor"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "enterprise.send_message"
+                                  ]
+                                },
+                                "recipient": {
+                                  "type": "object",
+                                  "properties": {
+                                    "system": {
+                                      "type": "string",
+                                      "enum": [
+                                        "nexus",
+                                        "enterprise"
+                                      ]
+                                    },
+                                    "type": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 64,
+                                      "pattern": "^[a-z][a-z0-9_]*$"
+                                    },
+                                    "id": {
+                                      "type": "string",
+                                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                    },
+                                    "version": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 2147483647
+                                    }
+                                  },
+                                  "required": [
+                                    "system",
+                                    "type",
+                                    "id",
+                                    "version"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "subject": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                },
+                                "parts": {
+                                  "type": "array",
+                                  "items": {
+                                    "oneOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "enum": [
+                                              "text"
+                                            ]
+                                          },
+                                          "text": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 2000
+                                          }
+                                        },
+                                        "required": [
+                                          "kind",
+                                          "text"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "enum": [
+                                              "verified_claim"
+                                            ]
+                                          },
+                                          "claimId": {
+                                            "type": "string",
+                                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                          },
+                                          "text": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 2000
+                                          }
+                                        },
+                                        "required": [
+                                          "kind",
+                                          "claimId",
+                                          "text"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "enum": [
+                                              "receipt_fact"
+                                            ]
+                                          },
+                                          "binding": {
+                                            "type": "object",
+                                            "properties": {
+                                              "fromItemId": {
+                                                "type": "string",
+                                                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                              },
+                                              "output": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "purchaseOrderId",
+                                                  "shipmentId",
+                                                  "returnAuthorizationId",
+                                                  "creditDraftId"
+                                                ]
+                                              }
+                                            },
+                                            "required": [
+                                              "fromItemId",
+                                              "output"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          "label": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 200
+                                          }
+                                        },
+                                        "required": [
+                                          "kind",
+                                          "binding",
+                                          "label"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    ]
+                                  },
+                                  "minItems": 1,
+                                  "maxItems": 20
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "recipient",
+                                "subject",
+                                "parts"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "enterprise.mark_invoice_reconciled"
+                                  ]
+                                },
+                                "invoiceId": {
+                                  "type": "string",
+                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                },
+                                "reportId": {
+                                  "type": "string",
+                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                },
+                                "reportHash": {
+                                  "type": "string",
+                                  "pattern": "^[a-f0-9]{64}$"
+                                },
+                                "report": {
+                                  "type": "object",
+                                  "properties": {
+                                    "supplierId": {
+                                      "type": "string",
+                                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                    },
+                                    "purchaseOrderId": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                    },
+                                    "invoiceVersion": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 2147483647
+                                    },
+                                    "currency": {
+                                      "type": "string",
+                                      "enum": [
+                                        "EUR"
+                                      ]
+                                    },
+                                    "netMinor": {
+                                      "type": "string",
+                                      "maxLength": 14,
+                                      "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                    },
+                                    "taxMinor": {
+                                      "type": "string",
+                                      "maxLength": 14,
+                                      "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                    },
+                                    "grossMinor": {
+                                      "type": "string",
+                                      "maxLength": 14,
+                                      "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                    },
+                                    "lineCount": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 999
+                                    }
+                                  },
+                                  "required": [
+                                    "supplierId",
+                                    "purchaseOrderId",
+                                    "invoiceVersion",
+                                    "currency",
+                                    "netMinor",
+                                    "taxMinor",
+                                    "grossMinor",
+                                    "lineCount"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "invoiceId",
+                                "reportId",
+                                "reportHash",
+                                "report"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "enterprise.hold_invoice"
+                                  ]
+                                },
+                                "invoiceId": {
+                                  "type": "string",
+                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                },
+                                "reason": {
+                                  "type": "string",
+                                  "enum": [
+                                    "duplicate",
+                                    "price_mismatch",
+                                    "missing_receipt",
+                                    "quantity_mismatch",
+                                    "tax_mismatch",
+                                    "other"
+                                  ]
+                                },
+                                "reportId": {
+                                  "type": "string",
+                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                },
+                                "reportHash": {
+                                  "type": "string",
+                                  "pattern": "^[a-f0-9]{64}$"
+                                },
+                                "report": {
+                                  "type": "object",
+                                  "properties": {
+                                    "supplierId": {
+                                      "type": "string",
+                                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                    },
+                                    "purchaseOrderId": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                    },
+                                    "invoiceVersion": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 2147483647
+                                    },
+                                    "currency": {
+                                      "type": "string",
+                                      "enum": [
+                                        "EUR"
+                                      ]
+                                    },
+                                    "netMinor": {
+                                      "type": "string",
+                                      "maxLength": 14,
+                                      "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                    },
+                                    "taxMinor": {
+                                      "type": "string",
+                                      "maxLength": 14,
+                                      "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                    },
+                                    "grossMinor": {
+                                      "type": "string",
+                                      "maxLength": 14,
+                                      "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                    },
+                                    "lineCount": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 999
+                                    }
+                                  },
+                                  "required": [
+                                    "supplierId",
+                                    "purchaseOrderId",
+                                    "invoiceVersion",
+                                    "currency",
+                                    "netMinor",
+                                    "taxMinor",
+                                    "grossMinor",
+                                    "lineCount"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "invoiceId",
+                                "reason",
+                                "reportId",
+                                "reportHash",
+                                "report"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "enterprise.post_goods_receipt"
+                                  ]
+                                },
+                                "purchaseOrderId": {
+                                  "type": "string",
+                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                },
+                                "deliveryReference": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 100
+                                },
+                                "documentVersionId": {
+                                  "type": "string",
+                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                },
+                                "lines": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "lineId": {
+                                        "type": "string",
+                                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                      },
+                                      "quantity": {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 1000000
+                                      }
+                                    },
+                                    "required": [
+                                      "lineId",
+                                      "quantity"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "minItems": 1,
+                                  "maxItems": 32
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "purchaseOrderId",
+                                "deliveryReference",
+                                "documentVersionId",
+                                "lines"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "enterprise.create_replacement_shipment"
+                                  ]
+                                },
+                                "orderId": {
+                                  "type": "string",
+                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                },
+                                "deliveryId": {
+                                  "type": "string",
+                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                },
+                                "lines": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "lineId": {
+                                        "type": "string",
+                                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                      },
+                                      "quantity": {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 1000000
+                                      }
+                                    },
+                                    "required": [
+                                      "lineId",
+                                      "quantity"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "minItems": 1,
+                                  "maxItems": 100
+                                },
+                                "verifiedAddressRef": {
+                                  "type": "string",
+                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "orderId",
+                                "deliveryId",
+                                "lines",
+                                "verifiedAddressRef"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "enterprise.create_return_authorization"
+                                  ]
+                                },
+                                "orderId": {
+                                  "type": "string",
+                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                },
+                                "deliveryId": {
+                                  "type": "string",
+                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                },
+                                "lines": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "lineId": {
+                                        "type": "string",
+                                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                      },
+                                      "quantity": {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 1000000
+                                      },
+                                      "reason": {
+                                        "type": "string",
+                                        "enum": [
+                                          "damaged",
+                                          "wrong_item",
+                                          "not_needed",
+                                          "other"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "lineId",
+                                      "quantity",
+                                      "reason"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "minItems": 1,
+                                  "maxItems": 100
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "orderId",
+                                "deliveryId",
+                                "lines"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "enterprise.create_credit_note_draft"
+                                  ]
+                                },
+                                "invoiceId": {
+                                  "type": "string",
+                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                },
+                                "reportId": {
+                                  "type": "string",
+                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                },
+                                "reportHash": {
+                                  "type": "string",
+                                  "pattern": "^[a-f0-9]{64}$"
+                                },
+                                "amountMinor": {
+                                  "type": "string",
+                                  "maxLength": 14,
+                                  "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                },
+                                "reason": {
+                                  "type": "string",
+                                  "enum": [
+                                    "return",
+                                    "damage",
+                                    "overcharge",
+                                    "other"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "invoiceId",
+                                "reportId",
+                                "reportHash",
+                                "amountMinor",
+                                "reason"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "enterprise.change_delivery_address"
+                                  ]
+                                },
+                                "orderId": {
+                                  "type": "string",
+                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                },
+                                "address": {
+                                  "type": "object",
+                                  "properties": {
+                                    "line1": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 200
+                                    },
+                                    "line2": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "minLength": 1,
+                                      "maxLength": 200
+                                    },
+                                    "city": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 100
+                                    },
+                                    "postalCode": {
+                                      "type": "string",
+                                      "minLength": 2,
+                                      "maxLength": 20,
+                                      "pattern": "^[A-Za-z0-9][A-Za-z0-9 -]*$"
+                                    },
+                                    "countryCode": {
+                                      "type": "string",
+                                      "pattern": "^[A-Z]{2}$"
+                                    }
+                                  },
+                                  "required": [
+                                    "line1",
+                                    "line2",
+                                    "city",
+                                    "postalCode",
+                                    "countryCode"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "orderId",
+                                "address"
+                              ],
+                              "additionalProperties": false
+                            }
+                          ]
+                        },
+                        "itemId": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                        },
+                        "dependsOnItemIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                          },
+                          "maxItems": 5
+                        },
+                        "baseExpectedVersions": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "system": {
+                                "type": "string",
+                                "enum": [
+                                  "nexus",
+                                  "enterprise"
+                                ]
+                              },
+                              "type": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "pattern": "^[a-z][a-z0-9_]*$"
+                              },
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                              },
+                              "version": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 2147483647
+                              }
+                            },
+                            "required": [
+                              "system",
+                              "type",
+                              "id",
+                              "version"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 50
+                        }
+                      },
+                      "required": [
+                        "target",
+                        "evidenceIds",
+                        "payload",
+                        "itemId",
+                        "dependsOnItemIds",
+                        "baseExpectedVersions"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 1,
+                    "maxItems": 6
+                  },
+                  "requiredRoles": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "viewer",
+                        "operator",
+                        "approver_ops",
+                        "approver_finance",
+                        "admin"
+                      ]
+                    },
+                    "maxItems": 5
+                  },
+                  "policyRevision": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "policyContentHash": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "aggregateImpact": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "amountMinor": {
+                        "type": "string",
+                        "maxLength": 14,
+                        "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                      },
+                      "currency": {
+                        "type": "string",
+                        "enum": [
+                          "EUR"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "amountMinor",
+                      "currency"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "createdBy": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "human",
+                          "workflow",
+                          "service"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128
+                      },
+                      "roles": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "viewer",
+                            "operator",
+                            "approver_ops",
+                            "approver_finance",
+                            "admin"
+                          ]
+                        },
+                        "maxItems": 10
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "id",
+                      "roles"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "createdAt": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,9})?Z$"
+                  },
+                  "expiresAt": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,9})?Z$"
+                  }
+                },
+                "required": [
+                  "id",
+                  "proposalId",
+                  "revisionNumber",
+                  "planHash",
+                  "state",
+                  "items",
+                  "requiredRoles",
+                  "policyRevision",
+                  "policyContentHash",
+                  "aggregateImpact",
+                  "createdBy",
+                  "createdAt",
+                  "expiresAt"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "proposal",
+              "revision"
+            ],
+            "additionalProperties": false
+          },
+          "filledRoles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "viewer",
+                "operator",
+                "approver_ops",
+                "approver_finance",
+                "admin"
+              ]
+            },
+            "maxItems": 5
+          },
+          "missingRoles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "viewer",
+                "operator",
+                "approver_ops",
+                "approver_finance",
+                "admin"
+              ]
+            },
+            "maxItems": 5
+          },
+          "approvalExpired": {
+            "type": "boolean"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "itemId": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "case.add_internal_note",
+                    "enterprise.create_purchase_order",
+                    "enterprise.send_message",
+                    "enterprise.mark_invoice_reconciled",
+                    "enterprise.hold_invoice",
+                    "enterprise.post_goods_receipt",
+                    "enterprise.create_replacement_shipment",
+                    "enterprise.create_return_authorization",
+                    "enterprise.create_credit_note_draft",
+                    "enterprise.change_delivery_address"
+                  ]
+                },
+                "status": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "pending",
+                    "in_progress",
+                    "succeeded",
+                    "retryable_failure",
+                    "unknown",
+                    "permanent_failure",
+                    "cancelled",
+                    null
+                  ]
+                },
+                "receipt": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                    },
+                    "recordedAt": {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,9})?Z$"
+                    },
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "system": {
+                          "type": "string",
+                          "enum": [
+                            "nexus",
+                            "enterprise"
+                          ]
+                        },
+                        "type": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64,
+                          "pattern": "^[a-z][a-z0-9_]*$"
+                        },
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                        },
+                        "version": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 2147483647
+                        }
+                      },
+                      "required": [
+                        "system",
+                        "type",
+                        "id",
+                        "version"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "recordedAt",
+                    "result"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "itemId",
+                "kind",
+                "status",
+                "receipt"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 6
+          }
+        },
+        "required": [
+          "sandboxId",
+          "asOf",
+          "detail",
+          "filledRoles",
+          "missingRoles",
+          "approvalExpired",
+          "items"
+        ],
+        "additionalProperties": false
+      },
       "PolicyBundle": {
         "type": "object",
         "properties": {
@@ -42269,6 +43475,1464 @@
           },
           "503": {
             "description": "Proposal storage or policy bundle unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[A-Z][A-Z0-9_]*$"
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {},
+                      "maxItems": 50
+                    },
+                    "retryAfterMs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 86400000
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/proposals/{proposalId}/progress": {
+      "get": {
+        "tags": [
+          "proposals"
+        ],
+        "summary": "Read revision-scoped approval roles and persisted receipt summaries",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "proposalId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current revision detail, filled/missing roles, expiry and planned item receipts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sandboxId": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                    },
+                    "asOf": {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,9})?Z$"
+                    },
+                    "detail": {
+                      "type": "object",
+                      "properties": {
+                        "proposal": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                            },
+                            "caseId": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                            },
+                            "sandboxId": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                            },
+                            "currentRevisionId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "draft",
+                                "pending_approval",
+                                "approved",
+                                "rejected",
+                                "superseded",
+                                "expired"
+                              ]
+                            },
+                            "createdAt": {
+                              "type": "string",
+                              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,9})?Z$"
+                            },
+                            "updatedAt": {
+                              "type": "string",
+                              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,9})?Z$"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "caseId",
+                            "sandboxId",
+                            "currentRevisionId",
+                            "status",
+                            "createdAt",
+                            "updatedAt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "revision": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                            },
+                            "proposalId": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                            },
+                            "revisionNumber": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0,
+                              "maximum": 2147483647
+                            },
+                            "planHash": {
+                              "type": "string",
+                              "pattern": "^[a-f0-9]{64}$"
+                            },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "draft",
+                                "pending_approval",
+                                "approved",
+                                "rejected",
+                                "superseded",
+                                "expired"
+                              ]
+                            },
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "target": {
+                                    "type": "object",
+                                    "properties": {
+                                      "system": {
+                                        "type": "string",
+                                        "enum": [
+                                          "nexus",
+                                          "enterprise"
+                                        ]
+                                      },
+                                      "type": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 64,
+                                        "pattern": "^[a-z][a-z0-9_]*$"
+                                      },
+                                      "id": {
+                                        "type": "string",
+                                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                      },
+                                      "version": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 2147483647
+                                      }
+                                    },
+                                    "required": [
+                                      "system",
+                                      "type",
+                                      "id",
+                                      "version"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "evidenceIds": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                    },
+                                    "maxItems": 20
+                                  },
+                                  "payload": {
+                                    "oneOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "enum": [
+                                              "case.add_internal_note"
+                                            ]
+                                          },
+                                          "caseId": {
+                                            "type": "string",
+                                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                          },
+                                          "text": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 2000
+                                          }
+                                        },
+                                        "required": [
+                                          "kind",
+                                          "caseId",
+                                          "text"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "enum": [
+                                              "enterprise.create_purchase_order"
+                                            ]
+                                          },
+                                          "supplierId": {
+                                            "type": "string",
+                                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                          },
+                                          "sourcePurchaseOrderId": {
+                                            "type": "string",
+                                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                          },
+                                          "lines": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "productId": {
+                                                  "type": "string",
+                                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                                },
+                                                "quantity": {
+                                                  "type": "integer",
+                                                  "exclusiveMinimum": 0,
+                                                  "maximum": 1000000
+                                                },
+                                                "agreementId": {
+                                                  "type": "string",
+                                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                                },
+                                                "unitPriceMinor": {
+                                                  "type": "string",
+                                                  "maxLength": 14,
+                                                  "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                                },
+                                                "arrivalAt": {
+                                                  "type": "string",
+                                                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,9})?Z$"
+                                                }
+                                              },
+                                              "required": [
+                                                "productId",
+                                                "quantity",
+                                                "agreementId",
+                                                "unitPriceMinor",
+                                                "arrivalAt"
+                                              ],
+                                              "additionalProperties": false
+                                            },
+                                            "minItems": 1,
+                                            "maxItems": 20
+                                          },
+                                          "expediteChargeMinor": {
+                                            "type": "string",
+                                            "maxLength": 14,
+                                            "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                          }
+                                        },
+                                        "required": [
+                                          "kind",
+                                          "supplierId",
+                                          "sourcePurchaseOrderId",
+                                          "lines",
+                                          "expediteChargeMinor"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "enum": [
+                                              "enterprise.send_message"
+                                            ]
+                                          },
+                                          "recipient": {
+                                            "type": "object",
+                                            "properties": {
+                                              "system": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "nexus",
+                                                  "enterprise"
+                                                ]
+                                              },
+                                              "type": {
+                                                "type": "string",
+                                                "minLength": 1,
+                                                "maxLength": 64,
+                                                "pattern": "^[a-z][a-z0-9_]*$"
+                                              },
+                                              "id": {
+                                                "type": "string",
+                                                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                              },
+                                              "version": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 2147483647
+                                              }
+                                            },
+                                            "required": [
+                                              "system",
+                                              "type",
+                                              "id",
+                                              "version"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          "subject": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 200
+                                          },
+                                          "parts": {
+                                            "type": "array",
+                                            "items": {
+                                              "oneOf": [
+                                                {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "kind": {
+                                                      "type": "string",
+                                                      "enum": [
+                                                        "text"
+                                                      ]
+                                                    },
+                                                    "text": {
+                                                      "type": "string",
+                                                      "minLength": 1,
+                                                      "maxLength": 2000
+                                                    }
+                                                  },
+                                                  "required": [
+                                                    "kind",
+                                                    "text"
+                                                  ],
+                                                  "additionalProperties": false
+                                                },
+                                                {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "kind": {
+                                                      "type": "string",
+                                                      "enum": [
+                                                        "verified_claim"
+                                                      ]
+                                                    },
+                                                    "claimId": {
+                                                      "type": "string",
+                                                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                                    },
+                                                    "text": {
+                                                      "type": "string",
+                                                      "minLength": 1,
+                                                      "maxLength": 2000
+                                                    }
+                                                  },
+                                                  "required": [
+                                                    "kind",
+                                                    "claimId",
+                                                    "text"
+                                                  ],
+                                                  "additionalProperties": false
+                                                },
+                                                {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "kind": {
+                                                      "type": "string",
+                                                      "enum": [
+                                                        "receipt_fact"
+                                                      ]
+                                                    },
+                                                    "binding": {
+                                                      "type": "object",
+                                                      "properties": {
+                                                        "fromItemId": {
+                                                          "type": "string",
+                                                          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                                        },
+                                                        "output": {
+                                                          "type": "string",
+                                                          "enum": [
+                                                            "purchaseOrderId",
+                                                            "shipmentId",
+                                                            "returnAuthorizationId",
+                                                            "creditDraftId"
+                                                          ]
+                                                        }
+                                                      },
+                                                      "required": [
+                                                        "fromItemId",
+                                                        "output"
+                                                      ],
+                                                      "additionalProperties": false
+                                                    },
+                                                    "label": {
+                                                      "type": "string",
+                                                      "minLength": 1,
+                                                      "maxLength": 200
+                                                    }
+                                                  },
+                                                  "required": [
+                                                    "kind",
+                                                    "binding",
+                                                    "label"
+                                                  ],
+                                                  "additionalProperties": false
+                                                }
+                                              ]
+                                            },
+                                            "minItems": 1,
+                                            "maxItems": 20
+                                          }
+                                        },
+                                        "required": [
+                                          "kind",
+                                          "recipient",
+                                          "subject",
+                                          "parts"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "enum": [
+                                              "enterprise.mark_invoice_reconciled"
+                                            ]
+                                          },
+                                          "invoiceId": {
+                                            "type": "string",
+                                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                          },
+                                          "reportId": {
+                                            "type": "string",
+                                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                          },
+                                          "reportHash": {
+                                            "type": "string",
+                                            "pattern": "^[a-f0-9]{64}$"
+                                          },
+                                          "report": {
+                                            "type": "object",
+                                            "properties": {
+                                              "supplierId": {
+                                                "type": "string",
+                                                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                              },
+                                              "purchaseOrderId": {
+                                                "type": [
+                                                  "string",
+                                                  "null"
+                                                ],
+                                                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                              },
+                                              "invoiceVersion": {
+                                                "type": "integer",
+                                                "exclusiveMinimum": 0,
+                                                "maximum": 2147483647
+                                              },
+                                              "currency": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "EUR"
+                                                ]
+                                              },
+                                              "netMinor": {
+                                                "type": "string",
+                                                "maxLength": 14,
+                                                "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                              },
+                                              "taxMinor": {
+                                                "type": "string",
+                                                "maxLength": 14,
+                                                "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                              },
+                                              "grossMinor": {
+                                                "type": "string",
+                                                "maxLength": 14,
+                                                "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                              },
+                                              "lineCount": {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 999
+                                              }
+                                            },
+                                            "required": [
+                                              "supplierId",
+                                              "purchaseOrderId",
+                                              "invoiceVersion",
+                                              "currency",
+                                              "netMinor",
+                                              "taxMinor",
+                                              "grossMinor",
+                                              "lineCount"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        },
+                                        "required": [
+                                          "kind",
+                                          "invoiceId",
+                                          "reportId",
+                                          "reportHash",
+                                          "report"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "enum": [
+                                              "enterprise.hold_invoice"
+                                            ]
+                                          },
+                                          "invoiceId": {
+                                            "type": "string",
+                                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                          },
+                                          "reason": {
+                                            "type": "string",
+                                            "enum": [
+                                              "duplicate",
+                                              "price_mismatch",
+                                              "missing_receipt",
+                                              "quantity_mismatch",
+                                              "tax_mismatch",
+                                              "other"
+                                            ]
+                                          },
+                                          "reportId": {
+                                            "type": "string",
+                                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                          },
+                                          "reportHash": {
+                                            "type": "string",
+                                            "pattern": "^[a-f0-9]{64}$"
+                                          },
+                                          "report": {
+                                            "type": "object",
+                                            "properties": {
+                                              "supplierId": {
+                                                "type": "string",
+                                                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                              },
+                                              "purchaseOrderId": {
+                                                "type": [
+                                                  "string",
+                                                  "null"
+                                                ],
+                                                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                              },
+                                              "invoiceVersion": {
+                                                "type": "integer",
+                                                "exclusiveMinimum": 0,
+                                                "maximum": 2147483647
+                                              },
+                                              "currency": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "EUR"
+                                                ]
+                                              },
+                                              "netMinor": {
+                                                "type": "string",
+                                                "maxLength": 14,
+                                                "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                              },
+                                              "taxMinor": {
+                                                "type": "string",
+                                                "maxLength": 14,
+                                                "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                              },
+                                              "grossMinor": {
+                                                "type": "string",
+                                                "maxLength": 14,
+                                                "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                              },
+                                              "lineCount": {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 999
+                                              }
+                                            },
+                                            "required": [
+                                              "supplierId",
+                                              "purchaseOrderId",
+                                              "invoiceVersion",
+                                              "currency",
+                                              "netMinor",
+                                              "taxMinor",
+                                              "grossMinor",
+                                              "lineCount"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        },
+                                        "required": [
+                                          "kind",
+                                          "invoiceId",
+                                          "reason",
+                                          "reportId",
+                                          "reportHash",
+                                          "report"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "enum": [
+                                              "enterprise.post_goods_receipt"
+                                            ]
+                                          },
+                                          "purchaseOrderId": {
+                                            "type": "string",
+                                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                          },
+                                          "deliveryReference": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 100
+                                          },
+                                          "documentVersionId": {
+                                            "type": "string",
+                                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                          },
+                                          "lines": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "lineId": {
+                                                  "type": "string",
+                                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                                },
+                                                "quantity": {
+                                                  "type": "integer",
+                                                  "exclusiveMinimum": 0,
+                                                  "maximum": 1000000
+                                                }
+                                              },
+                                              "required": [
+                                                "lineId",
+                                                "quantity"
+                                              ],
+                                              "additionalProperties": false
+                                            },
+                                            "minItems": 1,
+                                            "maxItems": 32
+                                          }
+                                        },
+                                        "required": [
+                                          "kind",
+                                          "purchaseOrderId",
+                                          "deliveryReference",
+                                          "documentVersionId",
+                                          "lines"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "enum": [
+                                              "enterprise.create_replacement_shipment"
+                                            ]
+                                          },
+                                          "orderId": {
+                                            "type": "string",
+                                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                          },
+                                          "deliveryId": {
+                                            "type": "string",
+                                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                          },
+                                          "lines": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "lineId": {
+                                                  "type": "string",
+                                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                                },
+                                                "quantity": {
+                                                  "type": "integer",
+                                                  "exclusiveMinimum": 0,
+                                                  "maximum": 1000000
+                                                }
+                                              },
+                                              "required": [
+                                                "lineId",
+                                                "quantity"
+                                              ],
+                                              "additionalProperties": false
+                                            },
+                                            "minItems": 1,
+                                            "maxItems": 100
+                                          },
+                                          "verifiedAddressRef": {
+                                            "type": "string",
+                                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                          }
+                                        },
+                                        "required": [
+                                          "kind",
+                                          "orderId",
+                                          "deliveryId",
+                                          "lines",
+                                          "verifiedAddressRef"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "enum": [
+                                              "enterprise.create_return_authorization"
+                                            ]
+                                          },
+                                          "orderId": {
+                                            "type": "string",
+                                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                          },
+                                          "deliveryId": {
+                                            "type": "string",
+                                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                          },
+                                          "lines": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "lineId": {
+                                                  "type": "string",
+                                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                                },
+                                                "quantity": {
+                                                  "type": "integer",
+                                                  "exclusiveMinimum": 0,
+                                                  "maximum": 1000000
+                                                },
+                                                "reason": {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "damaged",
+                                                    "wrong_item",
+                                                    "not_needed",
+                                                    "other"
+                                                  ]
+                                                }
+                                              },
+                                              "required": [
+                                                "lineId",
+                                                "quantity",
+                                                "reason"
+                                              ],
+                                              "additionalProperties": false
+                                            },
+                                            "minItems": 1,
+                                            "maxItems": 100
+                                          }
+                                        },
+                                        "required": [
+                                          "kind",
+                                          "orderId",
+                                          "deliveryId",
+                                          "lines"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "enum": [
+                                              "enterprise.create_credit_note_draft"
+                                            ]
+                                          },
+                                          "invoiceId": {
+                                            "type": "string",
+                                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                          },
+                                          "reportId": {
+                                            "type": "string",
+                                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                          },
+                                          "reportHash": {
+                                            "type": "string",
+                                            "pattern": "^[a-f0-9]{64}$"
+                                          },
+                                          "amountMinor": {
+                                            "type": "string",
+                                            "maxLength": 14,
+                                            "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                          },
+                                          "reason": {
+                                            "type": "string",
+                                            "enum": [
+                                              "return",
+                                              "damage",
+                                              "overcharge",
+                                              "other"
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "kind",
+                                          "invoiceId",
+                                          "reportId",
+                                          "reportHash",
+                                          "amountMinor",
+                                          "reason"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "enum": [
+                                              "enterprise.change_delivery_address"
+                                            ]
+                                          },
+                                          "orderId": {
+                                            "type": "string",
+                                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                          },
+                                          "address": {
+                                            "type": "object",
+                                            "properties": {
+                                              "line1": {
+                                                "type": "string",
+                                                "minLength": 1,
+                                                "maxLength": 200
+                                              },
+                                              "line2": {
+                                                "type": [
+                                                  "string",
+                                                  "null"
+                                                ],
+                                                "minLength": 1,
+                                                "maxLength": 200
+                                              },
+                                              "city": {
+                                                "type": "string",
+                                                "minLength": 1,
+                                                "maxLength": 100
+                                              },
+                                              "postalCode": {
+                                                "type": "string",
+                                                "minLength": 2,
+                                                "maxLength": 20,
+                                                "pattern": "^[A-Za-z0-9][A-Za-z0-9 -]*$"
+                                              },
+                                              "countryCode": {
+                                                "type": "string",
+                                                "pattern": "^[A-Z]{2}$"
+                                              }
+                                            },
+                                            "required": [
+                                              "line1",
+                                              "line2",
+                                              "city",
+                                              "postalCode",
+                                              "countryCode"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        },
+                                        "required": [
+                                          "kind",
+                                          "orderId",
+                                          "address"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    ]
+                                  },
+                                  "itemId": {
+                                    "type": "string",
+                                    "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                  },
+                                  "dependsOnItemIds": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                    },
+                                    "maxItems": 5
+                                  },
+                                  "baseExpectedVersions": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "system": {
+                                          "type": "string",
+                                          "enum": [
+                                            "nexus",
+                                            "enterprise"
+                                          ]
+                                        },
+                                        "type": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 64,
+                                          "pattern": "^[a-z][a-z0-9_]*$"
+                                        },
+                                        "id": {
+                                          "type": "string",
+                                          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                        },
+                                        "version": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 2147483647
+                                        }
+                                      },
+                                      "required": [
+                                        "system",
+                                        "type",
+                                        "id",
+                                        "version"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    "maxItems": 50
+                                  }
+                                },
+                                "required": [
+                                  "target",
+                                  "evidenceIds",
+                                  "payload",
+                                  "itemId",
+                                  "dependsOnItemIds",
+                                  "baseExpectedVersions"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "minItems": 1,
+                              "maxItems": 6
+                            },
+                            "requiredRoles": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "viewer",
+                                  "operator",
+                                  "approver_ops",
+                                  "approver_finance",
+                                  "admin"
+                                ]
+                              },
+                              "maxItems": 5
+                            },
+                            "policyRevision": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100
+                            },
+                            "policyContentHash": {
+                              "type": "string",
+                              "pattern": "^[a-f0-9]{64}$"
+                            },
+                            "aggregateImpact": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "amountMinor": {
+                                  "type": "string",
+                                  "maxLength": 14,
+                                  "pattern": "^(?:0|-[1-9]\\d{0,11}|-1000000000000|[1-9]\\d{0,11}|1000000000000)$"
+                                },
+                                "currency": {
+                                  "type": "string",
+                                  "enum": [
+                                    "EUR"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "amountMinor",
+                                "currency"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "createdBy": {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "human",
+                                    "workflow",
+                                    "service"
+                                  ]
+                                },
+                                "id": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 128
+                                },
+                                "roles": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "enum": [
+                                      "viewer",
+                                      "operator",
+                                      "approver_ops",
+                                      "approver_finance",
+                                      "admin"
+                                    ]
+                                  },
+                                  "maxItems": 10
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "id",
+                                "roles"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "createdAt": {
+                              "type": "string",
+                              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,9})?Z$"
+                            },
+                            "expiresAt": {
+                              "type": "string",
+                              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,9})?Z$"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "proposalId",
+                            "revisionNumber",
+                            "planHash",
+                            "state",
+                            "items",
+                            "requiredRoles",
+                            "policyRevision",
+                            "policyContentHash",
+                            "aggregateImpact",
+                            "createdBy",
+                            "createdAt",
+                            "expiresAt"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "proposal",
+                        "revision"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "filledRoles": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "viewer",
+                          "operator",
+                          "approver_ops",
+                          "approver_finance",
+                          "admin"
+                        ]
+                      },
+                      "maxItems": 5
+                    },
+                    "missingRoles": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "viewer",
+                          "operator",
+                          "approver_ops",
+                          "approver_finance",
+                          "admin"
+                        ]
+                      },
+                      "maxItems": 5
+                    },
+                    "approvalExpired": {
+                      "type": "boolean"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "itemId": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "case.add_internal_note",
+                              "enterprise.create_purchase_order",
+                              "enterprise.send_message",
+                              "enterprise.mark_invoice_reconciled",
+                              "enterprise.hold_invoice",
+                              "enterprise.post_goods_receipt",
+                              "enterprise.create_replacement_shipment",
+                              "enterprise.create_return_authorization",
+                              "enterprise.create_credit_note_draft",
+                              "enterprise.change_delivery_address"
+                            ]
+                          },
+                          "status": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "pending",
+                              "in_progress",
+                              "succeeded",
+                              "retryable_failure",
+                              "unknown",
+                              "permanent_failure",
+                              "cancelled",
+                              null
+                            ]
+                          },
+                          "receipt": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                              },
+                              "recordedAt": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,9})?Z$"
+                              },
+                              "result": {
+                                "type": "object",
+                                "properties": {
+                                  "system": {
+                                    "type": "string",
+                                    "enum": [
+                                      "nexus",
+                                      "enterprise"
+                                    ]
+                                  },
+                                  "type": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64,
+                                    "pattern": "^[a-z][a-z0-9_]*$"
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                                  },
+                                  "version": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 2147483647
+                                  }
+                                },
+                                "required": [
+                                  "system",
+                                  "type",
+                                  "id",
+                                  "version"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "recordedAt",
+                              "result"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "itemId",
+                          "kind",
+                          "status",
+                          "receipt"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 6
+                    }
+                  },
+                  "required": [
+                    "sandboxId",
+                    "asOf",
+                    "detail",
+                    "filledRoles",
+                    "missingRoles",
+                    "approvalExpired",
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed identifier",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[A-Z][A-Z0-9_]*$"
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {},
+                      "maxItems": 50
+                    },
+                    "retryAfterMs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 86400000
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session missing or expired",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[A-Z][A-Z0-9_]*$"
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {},
+                      "maxItems": 50
+                    },
+                    "retryAfterMs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 86400000
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Viewer role denied",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[A-Z][A-Z0-9_]*$"
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {},
+                      "maxItems": 50
+                    },
+                    "retryAfterMs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 86400000
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Proposal or active sandbox not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[A-Z][A-Z0-9_]*$"
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {},
+                      "maxItems": 50
+                    },
+                    "retryAfterMs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 86400000
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Proposal progress storage unavailable",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -72329,9 +74993,9 @@
   },
   "webhooks": {},
   "x-nexus-implementation-status": {
-    "stage": "F53",
+    "stage": "F73",
     "contracts": "declared-and-frozen",
-    "httpControllers": "auth, case reads, durable case intake, proposal create/edit/read, human decisions/clarification/reanalysis, no-action control, run control and run read/SSE, document upload/list/detail/content, extraction read/pages and extraction corrections, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, admin sandbox reset request/status/resume, verification review read and disagreement, runtime capabilities and model configuration admin, bounded model-revision, usage and runtime-limit administration, admin failure inspection with safe dead-letter retry, admin storage retention/holds status and run request, and versioned offline evaluation catalog/run/report reads and offline-run start",
-    "openapiPaths": "auth, sandbox, case/evidence reads, case intake, proposal create/edit/read, human decision/clarification/reanalysis/no-action control, run control, run detail/event pages and persisted SSE, document upload/list/detail/content, extraction read/pages and extraction correction, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, admin sandbox reset request/status/resume, verification review read and disagreement, runtime capabilities and model configuration admin, bounded model-revision, usage and runtime-limit administration, admin failure inspection/retry, admin storage retention/holds status and run request, and evaluation catalog/detail/offline start; later controllers are declared in their owner stages"
+    "httpControllers": "auth, case reads, durable case intake, proposal create/edit/read and progress read, human decisions/clarification/reanalysis, no-action control, run control and run read/SSE, document upload/list/detail/content, extraction read/pages and extraction corrections, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, admin sandbox reset request/status/resume, verification review read and disagreement, runtime capabilities and model configuration admin, bounded model-revision, usage and runtime-limit administration, admin failure inspection with safe dead-letter retry, admin storage retention/holds status and run request, and versioned offline evaluation catalog/run/report reads and offline-run start",
+    "openapiPaths": "auth, sandbox, case/evidence reads, case intake, proposal create/edit/read and progress read, human decision/clarification/reanalysis/no-action control, run control, run detail/event pages and persisted SSE, document upload/list/detail/content, extraction read/pages and extraction correction, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, admin sandbox reset request/status/resume, verification review read and disagreement, runtime capabilities and model configuration admin, bounded model-revision, usage and runtime-limit administration, admin failure inspection/retry, admin storage retention/holds status and run request, and evaluation catalog/detail/offline start; later controllers are declared in their owner stages"
   }
 }

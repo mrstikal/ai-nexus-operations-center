@@ -1,1 +1,2 @@
 export const NEXUS_PROPOSALS = Symbol('NEXUS_PROPOSALS');
+export const NEXUS_ACTION_PROGRESS = Symbol('NEXUS_ACTION_PROGRESS');

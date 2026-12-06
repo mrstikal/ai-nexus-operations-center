@@ -211,6 +211,9 @@
       "@nexus/application/actions/proposals": [
         "./packages/application/src/actions/proposals.ts"
       ],
+      "@nexus/application/actions/progress": [
+        "./packages/application/src/actions/progress.ts"
+      ],
       "@nexus/application/actions/revision-hash": [
         "./packages/application/src/actions/revision-hash.ts"
       ],
@@ -228,6 +231,9 @@
       ],
       "@nexus/db/repositories/actions": [
         "./packages/db/src/repositories/actions.ts"
+      ],
+      "@nexus/db/repositories/action-progress": [
+        "./packages/db/src/repositories/action-progress.ts"
       ],
       "@nexus/db/schema/approvals": [
         "./packages/db/src/schema/approvals.ts"

@@ -88,6 +88,10 @@
       "types": "./dist/actions/proposals.d.ts",
       "default": "./dist/actions/proposals.js"
     },
+    "./actions/progress": {
+      "types": "./dist/actions/progress.d.ts",
+      "default": "./dist/actions/progress.js"
+    },
     "./actions/revision-hash": {
       "types": "./dist/actions/revision-hash.d.ts",
       "default": "./dist/actions/revision-hash.js"

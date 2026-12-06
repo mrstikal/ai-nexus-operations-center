@@ -21,6 +21,7 @@ const {
   ActionProposalDetailSchema,
   ActionProposalEditInputSchema,
   ActionProposalListResponseSchema,
+  ActionProposalProgressSchema,
   ActionProposalSchema,
   ActionRevisionRequestInputSchema,
   ActionRevisionRequestResponseSchema,
@@ -253,6 +254,7 @@ const COMPONENTS = [
   ['ActionProposalEditInput', ActionProposalEditInputSchema],
   ['ActionProposalDetail', ActionProposalDetailSchema],
   ['ActionProposalListResponse', ActionProposalListResponseSchema],
+  ['ActionProposalProgress', ActionProposalProgressSchema],
   ['PolicyBundle', PolicyBundleSchema],
   ['ApprovalDecision', ApprovalDecisionSchema],
   ['ApprovalDecisionRequest', ApprovalDecisionRequestSchema],
@@ -1088,6 +1090,40 @@ function registerProposalPaths(registry) {
       },
       503: {
         description: 'Proposal storage unavailable',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/proposals/{proposalId}/progress',
+    tags: ['proposals'],
+    summary: 'Read revision-scoped approval roles and persisted receipt summaries',
+    security: [{ sessionCookie: [] }],
+    request: { params: z.object({ proposalId: z.string() }) },
+    responses: {
+      200: {
+        description: 'Current revision detail, filled/missing roles, expiry and planned item receipts',
+        content: { 'application/json': { schema: ActionProposalProgressSchema } },
+      },
+      400: {
+        description: 'Malformed identifier',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      403: {
+        description: 'Viewer role denied',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      404: {
+        description: 'Proposal or active sandbox not found',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      503: {
+        description: 'Proposal progress storage unavailable',
         content: { 'application/problem+json': { schema: ProblemSchema } },
       },
     },
@@ -2916,10 +2952,10 @@ export function generateOpenApiDocument() {
   }
 
   document['x-nexus-implementation-status'] = {
-    stage: 'F53',
+    stage: 'F73',
     contracts: 'declared-and-frozen',
-    httpControllers: 'auth, case reads, durable case intake, proposal create/edit/read, human decisions/clarification/reanalysis, no-action control, run control and run read/SSE, document upload/list/detail/content, extraction read/pages and extraction corrections, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, admin sandbox reset request/status/resume, verification review read and disagreement, runtime capabilities and model configuration admin, bounded model-revision, usage and runtime-limit administration, admin failure inspection with safe dead-letter retry, admin storage retention/holds status and run request, and versioned offline evaluation catalog/run/report reads and offline-run start',
-    openapiPaths: 'auth, sandbox, case/evidence reads, case intake, proposal create/edit/read, human decision/clarification/reanalysis/no-action control, run control, run detail/event pages and persisted SSE, document upload/list/detail/content, extraction read/pages and extraction correction, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, admin sandbox reset request/status/resume, verification review read and disagreement, runtime capabilities and model configuration admin, bounded model-revision, usage and runtime-limit administration, admin failure inspection/retry, admin storage retention/holds status and run request, and evaluation catalog/detail/offline start; later controllers are declared in their owner stages',
+    httpControllers: 'auth, case reads, durable case intake, proposal create/edit/read and progress read, human decisions/clarification/reanalysis, no-action control, run control and run read/SSE, document upload/list/detail/content, extraction read/pages and extraction corrections, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, admin sandbox reset request/status/resume, verification review read and disagreement, runtime capabilities and model configuration admin, bounded model-revision, usage and runtime-limit administration, admin failure inspection with safe dead-letter retry, admin storage retention/holds status and run request, and versioned offline evaluation catalog/run/report reads and offline-run start',
+    openapiPaths: 'auth, sandbox, case/evidence reads, case intake, proposal create/edit/read and progress read, human decision/clarification/reanalysis/no-action control, run control, run detail/event pages and persisted SSE, document upload/list/detail/content, extraction read/pages and extraction correction, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, admin sandbox reset request/status/resume, verification review read and disagreement, runtime capabilities and model configuration admin, bounded model-revision, usage and runtime-limit administration, admin failure inspection/retry, admin storage retention/holds status and run request, and evaluation catalog/detail/offline start; later controllers are declared in their owner stages',
   };
 
   return document;
