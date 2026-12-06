@@ -158,7 +158,7 @@ HTTP fake-provider suite.
   (`tests/e2e/f50-admin.spec.ts:451-507`). Its activation-oriented title is insufficient evidence.
 - **Remediation:** supported guarded lifecycle commands/UI, immutable hash/version binding, atomic
   replacement, audit actor/result and safe DB authority boundary. Do not grant general API UPDATE.
-- **Affected phases / acceptance:** F25/F50/F66; proposed F71–F72. Browser create → preflight →
+- **Affected phases / acceptance:** F25/F50/F66; proposed F81–F82. Browser create → preflight →
   attest → activate, denied operator/viewer/CSRF, stale/expired/rejected activation, concurrent
   replacement, rollback and old-run pin retention must pass.
 
@@ -175,7 +175,7 @@ HTTP fake-provider suite.
   (`tests/integration/f66-clean-start.test.ts:180-208`); they cannot detect missing worker key wiring.
 - **Remediation:** optional worker-only environment/secret wiring, secure template/runbook,
   recreated-worker behavior and redacted readiness. Keep the key absent from API/web/parser/simulator.
-- **Affected phases / acceptance:** F25/F66; F71/F79/F81. Fresh no-key replay and fake-key live
+- **Affected phases / acceptance:** F25/F66; F81/F89/F91. Fresh no-key replay and fake-key live
   packaging tests must exercise the actual app profile; assert secret absence in other services,
   browser assets, logs and evidence. No real key is required for software tests.
 
@@ -201,7 +201,7 @@ HTTP fake-provider suite.
   immutable config identity, caller-lowered cap and specific consent bound to input/idempotency.
   Recheck before queueing and provider I/O; propagate to preprocessing and linked work. Preserve
   replay even while live is available. Replace static live catalog status with actual prerequisites.
-- **Affected phases / acceptance:** F14/F20/F23/F25/F34/F42/F46/F49/F50/F55; F73–F77/F79.
+- **Affected phases / acceptance:** F14/F20/F23/F25/F34/F42/F46/F49/F50/F55; F83–F87/F89.
   In a live-ready installation, explicit replay makes zero provider calls; live without consent or
   admission makes zero calls; authorized live reaches provider under the displayed cap.
 
@@ -228,7 +228,7 @@ HTTP fake-provider suite.
   row; retain config/price/prompt identity through waits/restarts. Revalidate key/privacy/revocation
   safety without selecting replay. Missing pinned prerequisites produce a typed live-unavailable
   outcome. Cached readiness must never change execution identity.
-- **Affected phases / acceptance:** F11/F14/F25/F28/F50/F60; F73/F74/F77/F79. Activate R2 while R1
+- **Affected phases / acceptance:** F11/F14/F25/F28/F50/F60; F83/F84/F87/F89. Activate R2 while R1
   is queued/waiting, revoke/remove key/expire validation/restart workers/lose DB, and assert all R1
   calls retain R1+mode or block visibly; never replay or bill R2.
 
@@ -256,7 +256,7 @@ HTTP fake-provider suite.
   role/provider selection from validated catalogs, complete primary/fallback/embedding checks,
   explicit unavailable capabilities. Preserve configured fallbacks; do not enable implicit provider
   fallback or silently remove roles. Reuse existing snapshot/parser types with scoped extensions.
-- **Affected phases / acceptance:** F25/F27/F50; F72/F78/F79. Fake catalogs cover stale/missing prices,
+- **Affected phases / acceptance:** F25/F27/F50; F82/F88/F89. Fake catalogs cover stale/missing prices,
   context, JSON/tool/image support, embedding dimensions, fallback incompatibility, no paid probe,
   revision conflicts and operation-specific readiness.
 
@@ -279,7 +279,7 @@ HTTP fake-provider suite.
 - **Remediation:** upload/document-to-case creation for A/B, meaningful source/title/scenario fields,
   exact attachment checks and shared admission; keep C's existing editable form. Reuse normal intake,
   journal and workbench rather than add another scenario engine.
-- **Affected phases / acceptance:** F10/F20/F21/F34/F35/F42/F44/F55; F74/F79. Browser creates A/B/C
+- **Affected phases / acceptance:** F10/F20/F21/F34/F35/F42/F44/F55; F84/F89. Browser creates A/B/C
   from new synthetic inputs, no replay fixtures; provider receives their distinguishing content,
   outputs validate, human approval and persistent simulator outcomes follow.
 
@@ -301,7 +301,7 @@ HTTP fake-provider suite.
   visible deterministic parsing vs AI progress; dedicated capped standalone owner or child of the
   admitting case run. Show reused artifact provenance and earlier spend separately without duplicate
   calls/ledger totals.
-- **Affected phases / acceptance:** F15–F17/F20/F34/F35; F75/F79. Novel standalone upload generates
+- **Affected phases / acceptance:** F15–F17/F20/F34/F35; F85/F89. Novel standalone upload generates
   classification and validated fields via fake HTTP, costs ≤ USD 0.05; no paid request without consent,
   case-owned work respects parent cap, and attach/reuse does not recharge.
 
@@ -321,7 +321,7 @@ HTTP fake-provider suite.
 - **Remediation:** concrete bounded crop access through existing isolated extractor boundary;
   service composition in admitted document processing, inherited consent/budget, field provenance,
   strict image limits, meaningful disabled/unknown-price/human-review states.
-- **Affected phases / acceptance:** F25/F26/F35/F63; F75/F79. Real product upload with poor OCR
+- **Affected phases / acceptance:** F25/F26/F35/F63; F85/F89. Real product upload with poor OCR
   invokes fake provider with actual bounded crop bytes, validates source fields, respects cap,
   handles unsupported vision and never substitutes replay. Good digital text needs no vision call.
 
@@ -344,7 +344,7 @@ HTTP fake-provider suite.
 - **Remediation:** durable admitted index/rebuild/query jobs on existing worker boundary; never put
   the key in API. Refresh composition by admitted pinned model identity, retain dimension/generation
   checks, scope indexing accounts per admitted batch. Derive search/index mode from actual runtime.
-- **Affected phases / acceptance:** F27/F45/F48; F76/F79. UI-admitted rebuild, novel synonym query,
+- **Affected phases / acceptance:** F27/F45/F48; F86/F89. UI-admitted rebuild, novel synonym query,
   provider embedding calls, real vectors/RRF, revoke/model-change rebuild, budget failure with honest
   lexical label; flag/key alone makes zero calls. Approved memory projection participates normally.
 
@@ -363,7 +363,7 @@ HTTP fake-provider suite.
   activation → product briefing. Existing replay UI coverage cannot detect this.
 - **Remediation:** select pinned generator from admitted briefing mode/config; preserve deterministic
   replay generation with its truthful label. Remove global cached mode as dispatch authority.
-- **Affected phases / acceptance:** F49/F50/F66; F77/F79. Start worker with no active live config,
+- **Affected phases / acceptance:** F49/F50/F66; F87/F89. Start worker with no active live config,
   activate through UI, request explicit live briefing without restart and assert HTTP invocation;
   request replay afterward and assert zero provider calls.
 
@@ -383,7 +383,7 @@ HTTP fake-provider suite.
 - **Remediation:** durable attempt scope by admitted operation/owner ID, with each request sharing
   its own retry budget across gateway refreshes and workers. A new gateway per attempt would reset
   bounds and is not sufficient. Preserve reservation/uncertain-cost behavior.
-- **Affected phases / acceptance:** F14/F46/F49/F60; F73/F77/F79. At least three successive assistant
+- **Affected phases / acceptance:** F14/F46/F49/F60; F83/F87/F89. At least three successive assistant
   and briefing requests plus retries/concurrent workers: independent success, per-operation limit
   failure, no cap reset by refresh/restart and no provider call after bound exhaustion.
 
@@ -401,7 +401,7 @@ HTTP fake-provider suite.
   creation and the hard ceiling. Current UI does not disclose/select this cap.
 - **Remediation:** centralize bounded account creation, validate all direct SQL owner caps, safely
   handle existing reservations/used amounts without erasing charges, and show admitted cap.
-- **Affected phases / acceptance:** F14/F49/F50; F73/F77/F79. With fake provider, every reservation
+- **Affected phases / acceptance:** F14/F49/F50; F83/F87/F89. With fake provider, every reservation
   stays under USD 0.03 or lower operator cap, concurrent attempts cannot exceed it, and over-cap or
   uncertain legacy accounts cannot obtain additional unapproved allowance.
 
@@ -422,7 +422,7 @@ HTTP fake-provider suite.
 - **Remediation:** preserve requested route, routing constraint, returned serving model/provider
   when supplied, provider request ID, revision and price snapshot. Label absent reported identity
   unknown; enforce unexpected identity according to the validated allowlist.
-- **Affected phases / acceptance:** F14/F25/F27/F50/F51; F78/F79. Fake provider returns distinct
+- **Affected phases / acceptance:** F14/F25/F27/F50/F51; F88/F89. Fake provider returns distinct
   requested/served IDs and usage; inspect persisted ledger and ordinary run/usage UI, including
   missing/mismatched identity, fallback, estimates and uncertain attempts.
 
@@ -443,7 +443,7 @@ HTTP fake-provider suite.
   exposed by the gateway contract; serialize trusted tool schemas, validate arguments/permissions,
   cap rounds/results/attempts and return results to the same pinned model. No browser/SQL/shell/
   privileged business-write tools. Keep existing scenario tool sequencing where it is sufficient.
-- **Affected phases / acceptance:** F09/F14/F25/F46; F78/F79. Production gateway with fake HTTP tool
+- **Affected phases / acceptance:** F09/F14/F25/F46; F88/F89. Production gateway with fake HTTP tool
   responses dispatches one allowed tool, rejects unknown/foreign/write attempts, enforces two-round
   limit and accounts every physical request without replacing the registry with a mock.
 
@@ -469,7 +469,7 @@ HTTP fake-provider suite.
   all feature/mode gates, non-fixture inputs and ordinary approvals/execution; revise requirement
   traceability and final labels. F54's narrow CLI and paid quality NOT RUN remain separate.
 - **Affected phases / acceptance:** F24/F25/F27/F28/F35/F44/F50/F54/F55/F66/F68–F70;
-  F79–F81. Every mandatory gate in the addendum must pass without direct activation SQL, injected
+  F89–F91. Every mandatory gate in the addendum must pass without direct activation SQL, injected
   production modes, service replacement or preapproved business proposals.
 
 ### LA-16 — Medium: readiness and validation feedback are incomplete and can be misleading
@@ -492,7 +492,7 @@ HTTP fake-provider suite.
 - **Remediation:** operation-specific read capabilities and typed blocker list, worker health/key
   availability without exposing key, validation attempt history/retry with version control, visible
   per-route diagnostics and current active/candidate separation. Refresh at relevant UI transitions.
-- **Affected phases / acceptance:** F25/F27/F28/F50; F71/F72/F79. Active replay never reports live;
+- **Affected phases / acceptance:** F25/F27/F28/F50; F81/F82/F89. Active replay never reports live;
   missing/expired/rejected/keyless/disabled capabilities have precise reasons; retry after a fake
   transient failure succeeds without creating a misleading activation or spending on inference.
 

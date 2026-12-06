@@ -269,7 +269,7 @@ export function planTourReads(
   if (
     completion.kind === 'launch_recorded' ||
     step.target.screen === 'demo.catalog' ||
-    (bindings.scenarioId !== null && bindings.caseId === null)
+    (bindings.caseId === null && completion.kind !== 'manual')
   ) {
     kinds.add('catalog');
   }

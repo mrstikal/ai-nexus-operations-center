@@ -203,10 +203,10 @@ test('discovers every family, cost mode and guided path at 360px with the keyboa
   await expect(page.getByRole('button', { name: /launch live/i })).toHaveCount(0);
 
   for (const guided of ['overview-60s', 'supply-5m', 'reconciliation-5m', 'customer-5m']) {
-    await expect(page.getByTestId(`demo-guided-${guided}`)).toBeVisible();
+    await expect(page.getByTestId(`tour-card-${guided}`)).toBeVisible();
   }
-  await expect(page.getByTestId('demo-guided-supply-5m')).toContainText('Supply exception');
-  await expect(page.getByTestId('demo-guided-supply-5m')).toContainText('Operations approval');
+  await expect(page.getByTestId('tour-steps-supply-5m')).toHaveText('9');
+  await expect(page.getByTestId('tour-card-supply-5m')).toContainText('approver_ops');
 
   const overflowing = await page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>('body *')]
@@ -222,12 +222,14 @@ test('discovers every family, cost mode and guided path at 360px with the keyboa
   );
   expect(overflowing).toEqual([]);
 
-  const overviewLink = page
-    .getByTestId('demo-guided-overview-60s')
-    .getByRole('link', { name: 'Where you are' });
-  await overviewLink.focus();
+  const overviewStart = page.getByTestId('tour-start-overview-60s');
+  await overviewStart.focus();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(`${webOrigin}/`);
+  await expect(page.getByTestId('demo-tour-dock')).toBeVisible();
+  await expect(page.getByTestId('tour-title')).toContainText('Where you are');
+  await page.getByTestId('tour-exit').click();
+  await expect(page.getByTestId('demo-tour-dock')).toHaveCount(0);
 });
 
 test('launches the guided A path with the keyboard and reports the used sandbox', async ({

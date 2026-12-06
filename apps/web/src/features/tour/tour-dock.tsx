@@ -1,0 +1,513 @@
+'use client';
+
+import { useEffect, useMemo, useRef } from 'react';
+import { usePathname, useSearchParams } from 'next/navigation';
+import { CustomerTemplateIdSchema } from '@nexus/contracts';
+import type { DemoTour, DemoTourStep } from '@nexus/contracts';
+import { StatusBadge } from '@nexus/ui';
+import { useTourProvider } from './tour-provider';
+import {
+  emptyTourSnapshot,
+  evaluateApplicability,
+  type TourStepState,
+} from './tour-conditions';
+import { resolveTourTarget, type TourTargetBinding } from './tour-targets';
+
+const STATE_LABEL: Record<TourStepState, string> = {
+  prerequisite_missing: 'Prerequisite missing',
+  role_mismatch: 'Role needed',
+  waiting_system: 'Waiting for the system',
+  ready: 'Ready',
+  done: 'Done',
+  different_outcome: 'Different outcome',
+  status_unavailable: 'Status unavailable',
+};
+
+const STATE_TONE: Record<
+  TourStepState,
+  'success' | 'review' | 'danger' | 'neutral' | 'info'
+> = {
+  prerequisite_missing: 'review',
+  role_mismatch: 'review',
+  waiting_system: 'info',
+  ready: 'info',
+  done: 'success',
+  different_outcome: 'review',
+  status_unavailable: 'neutral',
+};
+
+function bindingFor(tour: DemoTour, bindings: TourTargetBinding): TourTargetBinding {
+  return {
+    ...bindings,
+    customerTemplateIds:
+      tour.binding.kind === 'customer_case'
+        ? tour.binding.customerTemplateIds
+        : [],
+  };
+}
+
+function pathsMatch(
+  targetPath: string,
+  pathname: string,
+  searchParams: URLSearchParams,
+): boolean {
+  const hashIndex = targetPath.indexOf('#');
+  const withoutHash = hashIndex >= 0 ? targetPath.slice(0, hashIndex) : targetPath;
+  const questionIndex = withoutHash.indexOf('?');
+  const targetPathname =
+    questionIndex >= 0 ? withoutHash.slice(0, questionIndex) : withoutHash;
+  if (targetPathname !== pathname) {
+    return false;
+  }
+  const targetParams = new URLSearchParams(
+    questionIndex >= 0 ? withoutHash.slice(questionIndex + 1) : '',
+  );
+  for (const key of ['tab', 'customerTemplate', 'proposal']) {
+    if ((targetParams.get(key) ?? null) !== (searchParams.get(key) ?? null)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function stepIndex(tour: DemoTour, stepId: string): number {
+  return tour.steps.findIndex((candidate) => candidate.id === stepId);
+}
+
+export function TourPlayerHost() {
+  const provider = useTourProvider();
+  const {
+    tour,
+    definitions,
+    snapshot,
+    evaluation,
+    resumeSuggestion,
+    goToStep,
+    back,
+    next,
+    finish,
+    exit,
+    restart,
+    showTarget,
+    setCollapsed,
+    retryStatus,
+    registerScreen,
+    storageAvailable,
+    bindingNotice,
+    captureCustomerNavigation,
+  } = provider;
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const tabParam = searchParams.get('tab');
+  const proposalParam = searchParams.get('proposal');
+  const customerTemplateValues = searchParams.getAll('customerTemplate');
+  const customerTemplateParam =
+    customerTemplateValues.length === 1 ? customerTemplateValues[0] : null;
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
+  const lastStepRef = useRef<string | null>(null);
+
+  const definition = useMemo(() => {
+    if (tour === null) {
+      return null;
+    }
+    return definitions?.find((candidate) => candidate.id === tour.tourId) ?? null;
+  }, [definitions, tour]);
+
+  useEffect(() => {
+    if (tour === null || definition === null) {
+      return;
+    }
+    return registerScreen({
+      screen: pathname,
+      key: tabParam ?? proposalParam,
+    });
+  }, [definition, pathname, registerScreen, tabParam, proposalParam, tour]);
+
+  const customerAwaitsBinding =
+    tour !== null &&
+    definition !== null &&
+    tour.stage === 'playing' &&
+    definition.binding.kind === 'customer_case' &&
+    tour.bindings.caseId === null;
+  useEffect(() => {
+    if (!customerAwaitsBinding || customerTemplateParam === null || pathname === null) {
+      return;
+    }
+    const match =
+      /^\/cases\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/.exec(
+        pathname,
+      );
+    if (match === null) {
+      return;
+    }
+    const caseId = match[1];
+    if (caseId === undefined) {
+      return;
+    }
+    const template = CustomerTemplateIdSchema.safeParse(customerTemplateParam);
+    if (!template.success) {
+      return;
+    }
+    captureCustomerNavigation(caseId, template.data);
+  }, [
+    captureCustomerNavigation,
+    customerAwaitsBinding,
+    customerTemplateParam,
+    pathname,
+  ]);
+
+  useEffect(() => {
+    if (tour === null) {
+      return;
+    }
+    if (lastStepRef.current !== null && lastStepRef.current !== tour.stepId) {
+      headingRef.current?.focus();
+    }
+    lastStepRef.current = tour.stepId;
+  }, [tour]);
+
+  if (tour === null || definition === null) {
+    return null;
+  }
+
+  const currentIndex = stepIndex(definition, tour.stepId);
+  const currentStep: DemoTourStep | undefined = definition.steps[currentIndex];
+  const binding = bindingFor(definition, {
+    caseId: tour.bindings.caseId,
+    documentId: tour.bindings.documentId,
+    proposalId: tour.bindings.proposalId,
+    customerTemplateId: tour.bindings.customerTemplateId,
+  });
+  const target =
+    currentStep === undefined
+      ? null
+      : resolveTourTarget(currentStep, binding);
+  const onTarget =
+    target === null || target.kind === 'unavailable'
+      ? true
+      : pathsMatch(target.path, pathname, searchParams);
+  const applicabilitySnapshot =
+    snapshot ??
+    emptyTourSnapshot({
+      sandboxId: tour.sandboxId,
+      observedAt: new Date().toISOString(),
+    });
+  let doneCount = 0;
+  let skippedCount = 0;
+  for (const step of definition.steps) {
+    if (tour.manualDoneStepIds.includes(step.id)) {
+      doneCount += 1;
+    }
+    if (
+      evaluateApplicability({
+        step,
+        snapshot: applicabilitySnapshot,
+        bindings: tour.bindings,
+        state: tour,
+      }) === 'false'
+    ) {
+      skippedCount += 1;
+    }
+  }
+  const progressText =
+    currentIndex < 0
+      ? 'Step unavailable'
+      : `Step ${currentIndex + 1} of ${definition.steps.length}, ${doneCount} done, ${skippedCount} skipped`;
+  const liveMessage =
+    evaluation === null
+      ? `Tour ${definition.title}. ${progressText}.`
+      : `Tour ${definition.title}. ${progressText}. ${STATE_LABEL[evaluation.state]}.${
+          evaluation.effectiveRequiredRole === null
+            ? ''
+            : ` Required role ${evaluation.effectiveRequiredRole}.`
+        }`;
+  const storageNote = storageAvailable ? null : (
+    <p className="nexus-hint" data-testid="tour-storage-unavailable" role="status">
+      Browser storage is unavailable. This tour continues in memory; progress will not survive a
+      reload.
+    </p>
+  );
+  const captureNote =
+    bindingNotice === null ? null : (
+      <p className="nexus-hint" data-testid="tour-binding-notice">
+        {bindingNotice}
+      </p>
+    );
+
+  if (tour.stage === 'finished') {
+    return (
+      <aside
+        className="nexus-tour-dock nexus-tour-dock--end"
+        aria-label="Demo tour"
+        id="demo-tour-dock"
+        data-testid="demo-tour-dock"
+      >
+        <p
+          className="nexus-sr-only"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          data-testid="tour-live-region"
+        >
+          {liveMessage}
+        </p>
+        <h2 className="nexus-tour-dock__heading" tabIndex={-1} ref={headingRef}>
+          Demo tour complete
+        </h2>
+        {storageNote}
+        <p data-testid="tour-end-card">
+          {definition.title} is finished. You can inspect the current record, restart the walk or
+          exit; no business action runs automatically.
+        </p>
+        <div className="nexus-tour-dock__actions">
+          <button
+            className="nexus-button nexus-button--primary"
+            data-testid="tour-open-target"
+            onClick={showTarget}
+            type="button"
+          >
+            Open current record
+          </button>
+          <button
+            className="nexus-button"
+            data-testid="tour-restart"
+            onClick={() => void restart()}
+            type="button"
+          >
+            Restart
+          </button>
+          <button
+            className="nexus-button nexus-button--quiet"
+            data-testid="tour-exit"
+            onClick={exit}
+            type="button"
+          >
+            Exit tour
+          </button>
+        </div>
+      </aside>
+    );
+  }
+
+  if (tour.collapsed) {
+    return (
+      <aside
+        className="nexus-tour-dock nexus-tour-dock--collapsed"
+        aria-label="Demo tour"
+        id="demo-tour-dock"
+        data-testid="demo-tour-dock"
+      >
+        <p
+          className="nexus-sr-only"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          data-testid="tour-live-region"
+        >
+          {liveMessage}
+        </p>
+        <p className="nexus-eyebrow">Demo tour</p>
+        <p className="nexus-tour-dock__collapsed-title">{definition.title}</p>
+        <p className="nexus-hint" data-testid="tour-collapsed-summary">
+          {progressText}
+          {evaluation ? ` · ${STATE_LABEL[evaluation.state]}` : ''}
+        </p>
+        {storageNote}
+        {captureNote}
+        <button
+          className="nexus-button nexus-button--primary"
+          data-testid="tour-expand"
+          onClick={() => setCollapsed(false)}
+          type="button"
+        >
+          Expand tour
+        </button>
+      </aside>
+    );
+  }
+
+  const waiting = evaluation?.state === 'waiting_system';
+  const canRetry =
+    evaluation?.state === 'status_unavailable' ||
+    evaluation?.state === 'prerequisite_missing';
+
+  return (
+    <aside
+      className="nexus-tour-dock"
+      aria-label="Demo tour"
+      id="demo-tour-dock"
+      data-testid="demo-tour-dock"
+    >
+      <p
+        className="nexus-sr-only"
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        data-testid="tour-live-region"
+      >
+        {liveMessage}
+      </p>
+      <div className="nexus-tour-dock__header">
+        <div>
+          <p className="nexus-eyebrow">Demo tour · {definition.durationLabel}</p>
+          <h2 className="nexus-tour-dock__heading" tabIndex={-1} ref={headingRef}>
+            {definition.title}
+          </h2>
+          <p className="nexus-hint" data-testid="tour-progress-text">
+            {progressText}
+          </p>
+        </div>
+        <div className="nexus-tour-dock__badges">
+          {evaluation ? (
+            <StatusBadge tone={STATE_TONE[evaluation.state]}>
+              {STATE_LABEL[evaluation.state]}
+            </StatusBadge>
+          ) : (
+            <StatusBadge tone="info">Observing</StatusBadge>
+          )}
+          <button
+            className="nexus-button nexus-button--quiet"
+            data-testid="tour-collapse"
+            onClick={() => setCollapsed(true)}
+            type="button"
+          >
+            Collapse
+          </button>
+        </div>
+      </div>
+
+      {currentStep !== undefined ? (
+        <>
+          <p className="nexus-tour-dock__step-title" data-testid="tour-title">
+            {currentIndex + 1}. {currentStep.title}
+          </p>
+          <p className="nexus-tour-dock__status" data-testid="tour-status">
+            {evaluation?.status ?? 'Reading the current checkpoint…'}
+          </p>
+          {storageNote}
+          {captureNote}
+          <p className="nexus-tour-dock__action" data-testid="tour-action">
+            {evaluation?.action ?? 'No action is required yet.'}
+          </p>
+          <div className="nexus-tour-dock__context">
+            <p>{currentStep.context}</p>
+            <p>{currentStep.purpose}</p>
+            <p>
+              <strong>Demonstrates:</strong> {currentStep.demonstrates.text}
+            </p>
+          </div>
+          <ul className="nexus-tour-dock__look-for">
+            {currentStep.lookFor.map((entry) => (
+              <li key={entry}>{entry}</li>
+            ))}
+          </ul>
+
+          {!onTarget ? (
+            <p className="nexus-tour-dock__off-target" data-testid="tour-off-target">
+              This is not the step screen.{' '}
+              <button
+                className="nexus-button nexus-button--quiet"
+                data-testid="tour-off-target-open"
+                onClick={showTarget}
+                type="button"
+              >
+                Go to step screen
+              </button>
+            </p>
+          ) : null}
+
+          {waiting && currentStep.waitHint !== undefined ? (
+            <details className="nexus-tour-dock__details">
+              <summary>If this step stays here</summary>
+              <ul>
+                {currentStep.waitHint.ifStuck.map((hint) => (
+                  <li key={hint}>{hint}</li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
+
+          {resumeSuggestion?.stepId === currentStep.id && resumeSuggestion.reason !== '' ? (
+            <p className="nexus-hint" data-testid="tour-resume-hint">
+              {resumeSuggestion.reason}
+            </p>
+          ) : null}
+
+          <div className="nexus-tour-dock__jump">
+            <label className="nexus-field" htmlFor="tour-jump-select">
+              <span className="nexus-field__label">Jump to step</span>
+              <select
+                className="nexus-field__input"
+                data-testid="tour-jump"
+                id="tour-jump-select"
+                value={tour.stepId}
+                onChange={(event) => goToStep(event.target.value)}
+              >
+                {definition.steps.map((step, index) => (
+                  <option key={step.id} value={step.id}>
+                    {index + 1}. {step.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <div className="nexus-tour-dock__actions">
+            <button
+              className="nexus-button"
+              data-testid="tour-back"
+              onClick={back}
+              type="button"
+            >
+              Back
+            </button>
+            <button
+              className="nexus-button nexus-button--quiet"
+              data-testid="tour-show-target"
+              onClick={showTarget}
+              type="button"
+            >
+              Show me
+            </button>
+            {canRetry ? (
+              <button
+                className="nexus-button"
+                data-testid="tour-retry-status"
+                onClick={retryStatus}
+                type="button"
+              >
+                Retry status
+              </button>
+            ) : null}
+            <button
+              className="nexus-button nexus-button--primary"
+              data-testid="tour-next"
+              onClick={next}
+              type="button"
+            >
+              Next
+            </button>
+            <button
+              className="nexus-button"
+              data-testid="tour-finish"
+              onClick={finish}
+              type="button"
+            >
+              Finish
+            </button>
+            <button
+              className="nexus-button nexus-button--quiet"
+              data-testid="tour-exit"
+              onClick={exit}
+              type="button"
+            >
+              Exit tour
+            </button>
+          </div>
+        </>
+      ) : (
+        <p role="alert">The current tour step is not part of the catalog. Exit or restart.</p>
+      )}
+    </aside>
+  );
+}

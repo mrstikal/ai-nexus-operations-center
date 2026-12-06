@@ -8,7 +8,7 @@ This addendum restores the original brief's Live AI behavior and closes the audi
 It does not replace the business architecture, authorize paid requests, or retrospectively accept
 F70. No stage below has been implemented or verified by this audit.
 
-## 1. Execution and acceptance rules
+## 12. Execution and acceptance rules
 
 - Reuse Nest API, Next UI, PostgreSQL jobs/journal/ledger, existing gateway/OpenRouter clients,
   document extractor, knowledge ports, policy/reviewer/HITL/executor and simulator receipts.
@@ -36,38 +36,38 @@ F70. No stage below has been implemented or verified by this audit.
 
 ### Stage registration and command convention
 
-Use proposed phase IDs **F71–F81** to reuse `tools/lib/phase.mjs`'s existing `Fnn` selectors. Do not
-renumber or relabel historical F01–F70. On authorization, F71 registers its own tests/artifacts and
+Use proposed phase IDs **F81–F91** to reuse `tools/lib/phase.mjs`'s existing `Fnn` selectors. Do not
+renumber or relabel historical F01–F70. On authorization, F81 registers its own tests/artifacts and
 the approved addendum as an additional source of stage definitions; extend phase/docs/coverage
 validation to include this addendum without weakening existing checks. Register each subsequent
 stage before invoking its commands, retaining backward-only dependencies. Commands below referring
-to F71–F81 are **future verification commands**, not available or executed audit commands.
+to F81–F91 are **future verification commands**, not available or executed audit commands.
 
 Use Node/pnpm versions pinned by `.nvmrc` and `package.json`. Run targeted suites for each stage;
 the final checkpoint runs cumulative verification once. Long-running commands use the available
 background process/session facility. Do not set `NEXUS_PHASE_PREBUILT=1` manually. No acceptance
 command loads a real key, public inference endpoint or paid flag.
 
-## 2. Stages, dependencies and closure map
+## 13. Stages, dependencies and closure map
 
 | Stage | Concrete deliverable | Dependencies | Findings / original owners |
 | --- | --- | --- | --- |
-| F71 | Supported lifecycle activation, key packaging and initial readiness | Existing F25/F50/F66 infrastructure | LA-01/02/16; F25/F50/F66 |
-| F72 | Refreshable catalogs, role/provider routes and complete preflight | F71 | LA-05/16; F25/F27/F50 |
-| F73 | Explicit admission, immutable execution context and bounded ownership | F71–F72 | LA-03/04/11/12; F11/F14/F25/F60 |
-| F74 | Ordinary A/B/C live/replay controls and non-fixture intake | F73 | LA-03/06; F20/F23/F34/F35/F42/F44/F55 |
-| F75 | Standalone document AI and bounded vision composition | F73–F74 | LA-07/08; F15–F17/F26/F35/F63 |
-| F76 | Admitted indexing and worker-backed hybrid retrieval | F72–F75 | LA-09; F27/F45/F48 |
-| F77 | Product assistant/briefings, request scopes and honest memory provenance | F73/F76 | LA-03/10/11/12; F45–F49 |
-| F78 | Serving attribution, bounded tool protocol and evaluation boundary | F72–F77 | LA-05/13/14; F09/F14/F25/F50/F51/F54 |
-| F79 | Complete browser-to-provider software gate | F71–F78 | LA-15 and every feature regression |
-| F80 | Correct onboarding, feature documentation and evidence maps | F79 | LA-02/15/16; F55/F66–F70 |
-| F81 | Independent final verification and closure | F79–F80 | All findings; final F68–F70 responsibilities |
+| F81 | Supported lifecycle activation, key packaging and initial readiness | Existing F25/F50/F66 infrastructure | LA-01/02/16; F25/F50/F66 |
+| F82 | Refreshable catalogs, role/provider routes and complete preflight | F81 | LA-05/16; F25/F27/F50 |
+| F83 | Explicit admission, immutable execution context and bounded ownership | F81–F82 | LA-03/04/11/12; F11/F14/F25/F60 |
+| F84 | Ordinary A/B/C live/replay controls and non-fixture intake | F83 | LA-03/06; F20/F23/F34/F35/F42/F44/F55 |
+| F85 | Standalone document AI and bounded vision composition | F83–F84 | LA-07/08; F15–F17/F26/F35/F63 |
+| F86 | Admitted indexing and worker-backed hybrid retrieval | F82–F85 | LA-09; F27/F45/F48 |
+| F87 | Product assistant/briefings, request scopes and honest memory provenance | F83/F86 | LA-03/10/11/12; F45–F49 |
+| F88 | Serving attribution, bounded tool protocol and evaluation boundary | F82–F87 | LA-05/13/14; F09/F14/F25/F50/F51/F54 |
+| F89 | Complete browser-to-provider software gate | F81–F88 | LA-15 and every feature regression |
+| F90 | Correct onboarding, feature documentation and evidence maps | F89 | LA-02/15/16; F55/F66–F70 |
+| F91 | Independent final verification and closure | F89–F90 | All findings; final F68–F70 responsibilities |
 
-Tests are added with their owning stage; F79 consolidates the journey. Metadata-only fake HTTP
-support is first available in F71 and expanded in F72. Do not delay all integration tests until F79.
+Tests are added with their owning stage; F89 consolidates the journey. Metadata-only fake HTTP
+support is first available in F81 and expanded in F82. Do not delay all integration tests until F89.
 
-## 3. F71 — Model lifecycle, worker key packaging and readiness
+## 14. F81 — Model lifecycle, worker key packaging and readiness
 
 **Scope:** close the fresh-install activation break. Implement admin attestation, validation-result
 inspection, supported retry, activation/replacement and retirement. Wire optional server key into
@@ -94,7 +94,7 @@ packaged worker and provide a safe setup entry. Activation itself performs no in
    API/web/extractor/simulator, return key contents or echo Compose's secret-expanded environment.
 6. Make readiness recognize live configuration mode and expose typed blockers/current validation
    identity. Publish a non-secret worker-observed availability signal; do not make API read the key.
-   Capability-specific refinements follow F72. Build a reusable metadata fake HTTP endpoint/harness
+   Capability-specific refinements follow F82. Build a reusable metadata fake HTTP endpoint/harness
    through deployment configuration, without replacing production preflight.
 
 **Tests:** real browser/admin routes create → worker validates metadata → admin attests → activates;
@@ -102,8 +102,8 @@ operator/viewer/CSRF denied; duplicate/stale/concurrent/rejected/expired command
 attestation/preflight races; worker recovery; no-key replay; packaged fake key reaches only worker;
 secret canaries absent from browser/logs. Same rejected config can retry after metadata/key failure.
 
-**Verification commands:** `pnpm verify:phase F71`; `pnpm test:integration F71`;
-`pnpm test:e2e F71`; `pnpm docs:check`. The F71 suite renders packaged Compose with synthetic
+**Verification commands:** `pnpm verify:phase F81`; `pnpm test:integration F81`;
+`pnpm test:e2e F81`; `pnpm docs:check`. The F81 suite renders packaged Compose with synthetic
 credentials and asserts the resulting key scope without printing secret-bearing config.
 
 **Acceptance / completion:** a fresh administrator reaches active status using UI and ordinary
@@ -111,10 +111,10 @@ server key setup alone; API/DB cannot forge validation; existing active config r
 a new candidate is inspected. No direct SQL/source edits and zero inference requests. LA-01/02 and
 the lifecycle portion of LA-16 have regression evidence. This does not yet enable automatic spending.
 
-## 4. F72 — Catalog refresh, role routing and complete validation
+## 15. F82 — Catalog refresh, role routing and complete validation
 
 **Scope:** supported model/provider selection and renewal of metadata; complete readiness for
-the capability an operation will request. Dependencies: F71.
+the capability an operation will request. Dependencies: F81.
 
 **Implementation instructions and owners:**
 
@@ -145,18 +145,18 @@ embedding dimension, incomplete catalog, incompatible fallback, exact role selec
 configuration hash conflicts and no inference on refresh/validate/activate. Derive tests from actual
 adapter requirements; do not fabricate provider capability support just to pass preflight.
 
-**Verification commands:** `pnpm verify:phase F72`; `pnpm test:integration F72`;
-`pnpm test:e2e F72`; `pnpm test:integration F25`; `pnpm docs:check`.
+**Verification commands:** `pnpm verify:phase F82`; `pnpm test:integration F82`;
+`pnpm test:e2e F82`; `pnpm test:integration F25`; `pnpm docs:check`.
 
 **Acceptance / completion:** admin renews a stale catalog and selects suitable model/provider routes
 without source changes; fake-metadata validation produces precise capability results and cannot
 activate invalid required routes. No paid request. LA-05 and readiness diagnostics close subject to
 later execution attribution tests.
 
-## 5. F73 — Explicit operation admission, immutable pins and spending scopes
+## 16. F83 — Explicit operation admission, immutable pins and spending scopes
 
 **Scope:** one reusable execution-admission boundary for workflows and standalone AI jobs.
-Dependencies: F71–F72. This is the prerequisite to exposing Live controls.
+Dependencies: F81–F82. This is the prerequisite to exposing Live controls.
 
 **Implementation instructions and owners:**
 
@@ -199,7 +199,7 @@ cap, duplicate requests, changed preview, concurrent admission, uncertain retrie
 worker restart, expiry/privacy/key/DB failure, legacy rows, linked child accounting, repeated standalone
 owners and no-key replay while live config is active. Assert zero provider calls on rejected admission.
 
-**Verification commands:** `pnpm verify:phase F73`; `pnpm test:integration F73`;
+**Verification commands:** `pnpm verify:phase F83`; `pnpm test:integration F83`;
 `pnpm test:integration F60`; `pnpm test:integration F50`.
 
 **Acceptance / completion:** admitted execution identity determines all inference; no runtime path
@@ -207,9 +207,9 @@ can silently change mode/model/cap. All cost scopes are bounded and disclosed; s
 attempt counts survive recovery. LA-03/04 backend, LA-11 scope primitive and LA-12 account primitive
 have meaningful regressions. Product controls arrive in their next owning stages.
 
-## 6. F74 — User-accessible live A/B/C and non-fixture intake
+## 17. F84 — User-accessible live A/B/C and non-fixture intake
 
-**Scope:** scenario launch and manual case creation through ordinary screens. Dependencies: F73.
+**Scope:** scenario launch and manual case creation through ordinary screens. Dependencies: F83.
 
 **Implementation instructions and owners:**
 
@@ -238,7 +238,7 @@ identity/unsupported field review, structured-output failure/repair, reviewer di
 denial, stale approval and duplicate launch. Inspect actual simulator receipts and state, not only
 success text. Replay selected while live-ready remains network-free.
 
-**Verification commands:** `pnpm verify:phase F74`; `pnpm test:e2e F74`;
+**Verification commands:** `pnpm verify:phase F84`; `pnpm test:e2e F84`;
 `pnpm test:integration F20`; `pnpm test:integration F34`; `pnpm test:integration F42`;
 `pnpm test:e2e F44`; `pnpm test:e2e F55`.
 
@@ -247,10 +247,10 @@ unrecorded synthetic inputs entirely through UI; fake provider receives current 
 review/HITL/execution are ordinary services and persistent effects are inspectable. No hidden costs,
 mode injection or direct SQL setup of a workflow. LA-03 scenario UI and LA-06 close.
 
-## 7. F75 — Standalone document intelligence and bounded vision fallback
+## 18. F85 — Standalone document intelligence and bounded vision fallback
 
 **Scope:** user-admitted document AI, conventional parsing, classification/extraction and vision
-fallback with source provenance. Dependencies: F73–F74.
+fallback with source provenance. Dependencies: F83–F84.
 
 **Implementation instructions and owners:**
 
@@ -275,18 +275,18 @@ requiring vision with actual image bytes reaching fake HTTP; good digital PDF av
 pixel/page/time limits, schema/source mismatch, ambiguity/corrections, privacy/no consent/budget
 denial, duplicate artifacts, crash recovery and case attachment/preprocessing accounting.
 
-**Verification commands:** `pnpm verify:phase F75`; `pnpm test:integration F75`;
-`pnpm test:e2e F75`; `pnpm test:integration F17`; `pnpm test:integration F26`;
+**Verification commands:** `pnpm verify:phase F85`; `pnpm test:integration F85`;
+`pnpm test:e2e F85`; `pnpm test:integration F17`; `pnpm test:integration F26`;
 `pnpm test:e2e F35`; `pnpm test:integration F63`.
 
 **Acceptance / completion:** novel standalone input produces classified/validated structured fields
 with the correct live/replay identity, vision is reachable under its bounds, prior validated work is
 honestly reused, and combined costs cannot exceed the admitted document/run cap. LA-07/08 close.
 
-## 8. F76 — Explicit indexing and actual hybrid product retrieval
+## 19. F86 — Explicit indexing and actual hybrid product retrieval
 
 **Scope:** knowledge embedding/index/rebuild and hybrid query through supported interfaces.
-Dependencies: F72–F75.
+Dependencies: F82–F85.
 
 **Implementation instructions and owners:**
 
@@ -315,8 +315,8 @@ generation; novel hybrid query improves on lexical fixture using actual RRF; mod
 revocation, cache invalidation, cross-sandbox denial, lower/global budget, restart and uncertain billing.
 No-key/explicit replay and unapproved batches produce zero external requests.
 
-**Verification commands:** `pnpm verify:phase F76`; `pnpm test:integration F76`;
-`pnpm test:e2e F76`; `pnpm test:integration F27`; `pnpm retrieval:check -- --dataset retrieval-v1`;
+**Verification commands:** `pnpm verify:phase F86`; `pnpm test:integration F86`;
+`pnpm test:e2e F86`; `pnpm test:integration F27`; `pnpm retrieval:check -- --dataset retrieval-v1`;
 `pnpm test:e2e F48`.
 
 **Acceptance / completion:** a user starts and observes a bounded index job, then ordinary knowledge
@@ -324,10 +324,10 @@ and scenario retrieval can invoke real embedding adapter under their admission. 
 startup works; fallback remains honest and non-replay; generation/provenance survive restart.
 LA-09 closes without keys in API or automatic spend on publication.
 
-## 9. F77 — Assistant, briefings and operational-memory transparency
+## 20. F87 — Assistant, briefings and operational-memory transparency
 
-**Scope:** standalone user-facing AI operations using F73 admission and request scopes.
-Dependencies: F73/F76.
+**Scope:** standalone user-facing AI operations using F83 admission and request scopes.
+Dependencies: F83/F86.
 
 **Implementation instructions and owners:**
 
@@ -338,7 +338,7 @@ Dependencies: F73/F76.
 2. Replace briefing's `isLive()` cached-state branch with dispatch by admitted context. Show replay
    deterministic generator vs actual live generation, snapshot as-of, source sections, mode/config,
    usage and cost basis. Request must carry supported admission fields instead of requiring `{}`.
-3. Use F73 attempt ownership and account creation for each assistant run/briefing. Fix USD 0.03
+3. Use F83 attempt ownership and account creation for each assistant run/briefing. Fix USD 0.03
    briefing hard ceiling; run three or more independent requests in the same worker to guard against
    lifetime exhaustion. No page refresh/autopoll initiates billable generation.
 4. Keep operational-memory candidate construction deterministic unless a separately approved
@@ -351,18 +351,18 @@ without restart, at least three sequential live/replay requests, independent low
 requests/retries, cancellation, citation failure, unsupported briefing metrics, expiry/DB/key outage,
 reviewed-memory revoke and no generated approval/execution control.
 
-**Verification commands:** `pnpm verify:phase F77`; `pnpm test:integration F77`;
-`pnpm test:e2e F77`; `pnpm test:integration F46`; `pnpm test:e2e F47`;
+**Verification commands:** `pnpm verify:phase F87`; `pnpm test:integration F87`;
+`pnpm test:e2e F87`; `pnpm test:integration F46`; `pnpm test:e2e F47`;
 `pnpm test:integration F49`; `pnpm test:e2e F49`.
 
 **Acceptance / completion:** assistant and briefings run actual fake-HTTP inference through ordinary
 screens, each honors its own persistent mode/config/cap and survives a long-lived worker. Deterministic
 memory/replay is visible. LA-10/11/12 and remaining standalone LA-03 controls close.
 
-## 10. F78 — Provider attribution, bounded native tools and evaluation boundary
+## 21. F88 — Provider attribution, bounded native tools and evaluation boundary
 
 **Scope:** complete adapter protocol/inspection rather than infer actual serving identity from config.
-Dependencies: F72–F77.
+Dependencies: F82–F87.
 
 **Implementation instructions and owners:**
 
@@ -384,7 +384,7 @@ Dependencies: F72–F77.
    Any comparison over complete workflows should invoke the same admitted production workflow
    runner and include document/embed/review/retry costs, not seed expected outcome artifacts.
    Implementing/fake-testing such reuse needs no paid run; running real evaluations stays separate.
-5. Ensure model identities/prices remain configuration data. New model selection uses F72 metadata,
+5. Ensure model identities/prices remain configuration data. New model selection uses F82 metadata,
    not business-source edits, and no secret-bearing configuration is serialized in traces.
 
 **Tests:** fake HTTP distinct requested/reported identities; unavailable identity; forbidden mismatch;
@@ -393,8 +393,8 @@ limits; repaired/fallback outputs, missing usage, estimated vs reported cost and
 Use actual production registry/authorization/ledger, not injected fake services. Existing F54 tests
 remain lower-level evidence and make no external requests.
 
-**Verification commands:** `pnpm verify:phase F78`; `pnpm test:integration F78`;
-`pnpm test:e2e F78`; `pnpm test:integration F25`; `pnpm test:integration F54`;
+**Verification commands:** `pnpm verify:phase F88`; `pnpm test:integration F88`;
+`pnpm test:e2e F88`; `pnpm test:integration F25`; `pnpm test:integration F54`;
 `pnpm test:e2e F50`.
 
 **Acceptance / completion:** actual returned model/provider information is inspectable and honestly
@@ -402,13 +402,13 @@ distinguished from requested routing; supported native tools complete the bounde
 the real registry; evaluation scopes cannot substitute for normal workflows. LA-13/14 close and
 LA-05 attribution-related acceptance is satisfied. No paid evaluation is needed.
 
-## 11. F79 — Mandatory browser-to-provider functional acceptance suite
+## 22. F89 — Mandatory browser-to-provider functional acceptance suite
 
-**Scope:** close LA-15 with a reproducible no-paid software gate. Dependencies: F71–F78.
+**Scope:** close LA-15 with a reproducible no-paid software gate. Dependencies: F81–F88.
 
 ### Controlled provider boundary
 
-Extend the metadata fake harness from F71–F72 into a controlled OpenRouter-compatible **HTTP**
+Extend the metadata fake harness from F81–F82 into a controlled OpenRouter-compatible **HTTP**
 service. It implements model/catalog metadata, chat structured/tool/stream responses as needed and
 embeddings. It records bounded requests, model routing, input discriminators, usage and synthetic
 costs; supports deterministic error schedules, timeouts, truncated streams and malformed responses.
@@ -458,8 +458,8 @@ and replay tests must assert zero. Fake prices/costs are synthetic accounting ev
 OpenRouter billing or quality. Native tools are exercised through production gateway infrastructure;
 do not force native model tools into scenarios whose existing deterministic orchestration is correct.
 
-**Verification commands:** `pnpm verify:phase F79`; `pnpm test:integration F79`;
-`pnpm test:e2e F79`; `pnpm test:e2e F70`; `pnpm eval:offline -- --dataset v1`.
+**Verification commands:** `pnpm verify:phase F89`; `pnpm test:integration F89`;
+`pnpm test:e2e F89`; `pnpm test:e2e F70`; `pnpm eval:offline -- --dataset v1`.
 All new suites are registered in the phase manifest with the correct infrastructure requirements;
 record the exact reproducible fake-provider environment and seed recipe in test documentation.
 
@@ -468,10 +468,10 @@ boundary, with trace/call/receipt evidence and no bypasses or Internet inference
 software gates are failures, not NOT RUN exceptions. Lower-level tests remain useful but do not
 substitute for this gate. LA-15's test deficiency is closed; independent verification follows.
 
-## 12. F80 — Documentation and final evidence correction
+## 23. F90 — Documentation and final evidence correction
 
 **Scope:** truthful supported local setup/product behavior and requirement-to-evidence map.
-Dependencies: F79.
+Dependencies: F89.
 
 **Implementation instructions and owners:**
 
@@ -493,29 +493,29 @@ Dependencies: F79.
    NOT RUN/PASS/FAIL, live quality NOT RUN/validated. A fake software pass never means measured live
    accuracy, billed spend, production readiness, paid evaluation approval or final user acceptance.
 6. Verify setup commands and current API shapes without printing secrets. Include the manual smoke
-   procedure in section 14 and keep it opt-in. No commit/push/deployment is implied by documentation.
+   procedure in section 25 and keep it opt-in. No commit/push/deployment is implied by documentation.
 
 **Tests:** link/route/schema/command drift, claimed evidence coverage, secret canaries, supported setup
-recipe and explicit status labels; executable recipe references F79 fresh-start evidence.
+recipe and explicit status labels; executable recipe references F89 fresh-start evidence.
 
-**Verification commands:** `pnpm verify:phase F80`; `pnpm docs:check`;
+**Verification commands:** `pnpm verify:phase F90`; `pnpm docs:check`;
 `pnpm openapi:generate` followed by review of generated changes; `pnpm licenses:check`.
 
 **Acceptance / completion:** an administrator/operator follows only published interfaces and can
 reproduce the no-paid Live AI software journey. Historical evidence is preserved, current gaps and
 empirical NOT RUN states remain visible. LA-15 documentation portion and onboarding corrections close.
 
-## 13. F81 — Independent final functional verification
+## 24. F91 — Independent final functional verification
 
 **Scope:** final closure against original requirements, not another author-test summary.
-Dependencies: F79–F80; all earlier executable criteria complete.
+Dependencies: F89–F90; all earlier executable criteria complete.
 
 **Implementation instructions:**
 
 1. A reviewer independent of the remediation author reads the original brief, relevant final plan/
    ADR, this audit and final sources, then traces each feature from ordinary UI to actual adapter.
    Do not rely on active memory, test names, prior PASS labels or the evaluation CLI as proof.
-2. Repeat F79 in a new owned installation from documented setup, without copying activated database
+2. Repeat F89 in a new owned installation from documented setup, without copying activated database
    state. Inspect browser and server-side traffic/ledger, exact outputs/evidence, authorization,
    approval/receipt identity and persistent simulator effects. Exercise unique non-fixture inputs.
 3. Specifically recheck pinning/races, key isolation, preflight authority, pricing, request-scoped
@@ -528,9 +528,9 @@ Dependencies: F79–F80; all earlier executable criteria complete.
 5. Capture actual-provider smoke and quality as separate statuses. A software pass may coexist with
    both NOT RUN; it may not be described as “only unmeasured quality” if a live software gate failed.
 
-**Verification commands:** `pnpm verify:phase F81` (registered cumulative checkpoint);
-`pnpm test:e2e F79`; `pnpm eval:offline -- --dataset v1`; `pnpm docs:check`;
-`pnpm licenses:check`. The checkpoint's cumulative graph includes F01–F81; run once with existing
+**Verification commands:** `pnpm verify:phase F91` (registered cumulative checkpoint);
+`pnpm test:e2e F89`; `pnpm eval:offline -- --dataset v1`; `pnpm docs:check`;
+`pnpm licenses:check`. The checkpoint's cumulative graph includes F01–F91; run once with existing
 owned infrastructure/teardown practices and preserve exact logs/results. No paid command belongs
 in the checkpoint.
 
@@ -546,16 +546,16 @@ in the checkpoint.
 - Record **LIVE SOFTWARE GATE: PASS (controlled fake HTTP provider)**. Record actual-provider smoke
   and paid empirical quality independently. Preserve pending F70 user acceptance if applicable.
 
-## 14. Separate real OpenRouter product smoke — prepared, NOT RUN
+## 25. Separate real OpenRouter product smoke — prepared, NOT RUN
 
 This is a manual operational validation after software completeness. **The audit and proposed
 implementation authorization do not authorize any paid request.** Before running, obtain explicit
 authorization for selected real models/providers, synthetic input scope, concrete total USD maximum
 and validity window. A key, past F54 approval or a budget example is not that authorization.
 
-### 14.1 Preparation without paid inference
+### 25.1 Preparation without paid inference
 
-1. Complete F81. Use an owned local sandbox with synthetic company data; do not reuse/reset the
+1. Complete F91. Use an owned local sandbox with synthetic company data; do not reuse/reset the
    user's existing work. Record exact application revision, setup recipe and account roles.
 2. Fetch current free OpenRouter catalog/endpoint/pricing metadata and select suitable real routes
    via the supported admin UI. Confirm account/provider privacy controls, context, JSON/vision/
@@ -572,7 +572,7 @@ and validity window. A key, past F54 approval or a budget example is not that au
    a proposal for the authorization request, not permission. If conservative route bounds do not fit,
    stop and revise the proposal before asking. Do not increase limits or pick unpriced free routes.
 
-### 14.2 Authorized execution through ordinary product screens
+### 25.2 Authorized execution through ordinary product screens
 
 Once the exact smoke scope and ceiling are explicitly authorized:
 
@@ -599,7 +599,7 @@ Once the exact smoke scope and ceiling are explicitly authorized:
    confirm visible live unavailability, without deliberately buying a failing external request.
    Use fake-provider G14 for expensive/uncertain failure injection.
 
-### 14.3 Evidence, stop conditions and separate quality work
+### 25.3 Evidence, stop conditions and separate quality work
 
 For each completed operation retain run/job IDs, admitted mode/revision/hash, requested/reported
 model/provider, provider request IDs, validated outputs/citations, tool history, usage, reported/

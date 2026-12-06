@@ -28,6 +28,7 @@ import {
 } from '@nexus/contracts';
 import { Feedback, StatusBadge, Tabs } from '@nexus/ui';
 import { readProblem } from '../../lib/browser';
+import { useTourProvider } from '../tour/tour-provider';
 import { Alternatives } from './alternatives';
 import { caseTone } from './case-table';
 import { EvidencePanel } from './evidence-panel';
@@ -262,6 +263,9 @@ export function CaseWorkbench({
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [verificationNotice, setVerificationNotice] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
+  const tourProvider = useTourProvider();
+  const [bindingTourCase, setBindingTourCase] = useState(false);
+  const [tourBindingError, setTourBindingError] = useState<string | null>(null);
   const eventsRef = useRef<RunEvent[]>([]);
   const lastEventId = useRef(0);
   const sourceRef = useRef<EventSource | null>(null);
@@ -892,6 +896,49 @@ export function CaseWorkbench({
           testId="case-tab-notice"
         >
           {tabNotice}
+        </Feedback>
+      ) : null}
+      {isCustomer &&
+      tourProvider.tour !== null &&
+      tourProvider.tour.tourId === 'customer-5m' &&
+      tourProvider.tour.bindings.caseId === null ? (
+        <Feedback
+          variant="notice"
+          title="Continue the customer tour with this case"
+          testId="tour-bind-customer"
+        >
+          <p>
+            This workbench is a validated customer-v1 case in the active sandbox. Bind it
+            explicitly to the customer tour; the tour never creates or changes the claim.
+          </p>
+          <button
+            className="nexus-button nexus-button--primary"
+            data-testid="tour-use-case"
+            disabled={bindingTourCase}
+            onClick={() => {
+              setBindingTourCase(true);
+              setTourBindingError(null);
+              void tourProvider
+                .confirmCustomerCase(caseId, customerTemplateId)
+                .then((result) => {
+                  if (result !== null && result.kind !== 'bound') {
+                    setTourBindingError(result.reason);
+                  }
+                })
+                .catch(() => {
+                  setTourBindingError('The case could not be bound to the tour.');
+                })
+                .finally(() => setBindingTourCase(false));
+            }}
+            type="button"
+          >
+            {bindingTourCase ? 'Binding…' : 'Use this case for the tour'}
+          </button>
+          {tourBindingError !== null ? (
+            <p className="nexus-error-text" role="alert">
+              {tourBindingError}
+            </p>
+          ) : null}
         </Feedback>
       ) : null}
       <Tabs

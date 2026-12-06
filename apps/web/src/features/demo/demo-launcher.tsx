@@ -11,9 +11,9 @@ import { Feedback } from '@nexus/ui';
 import { readProblem } from '../../lib/browser';
 import { idempotencyKey, loadCsrfToken, parseCommandResponse, sendCommand } from '../../lib/commands';
 import { CustomerRequestLauncher } from '../customer/request-intake';
+import { DemoTourLibrary } from '../tour/tour-library';
 import { DemoCatalogPanel } from './catalog';
 import { DemoCostPreviewPanel } from './cost-preview';
-import { GuidedPathsPanel } from './guided-path';
 import { SandboxResetPanel } from './reset';
 
 export interface DemoLauncherProps {
@@ -156,7 +156,7 @@ export function DemoLauncher({ canLaunch, canReset }: DemoLauncherProps) {
       ) : null}
 
       <DemoCostPreviewPanel cost={data.cost} />
-      <GuidedPathsPanel paths={data.guidedPaths} />
+      <DemoTourLibrary data={data} canReset={canReset} />
       <DemoCatalogPanel
         data={data}
         canLaunch={canLaunch}

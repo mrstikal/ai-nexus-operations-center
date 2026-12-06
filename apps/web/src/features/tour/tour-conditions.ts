@@ -871,6 +871,24 @@ export function evaluateStep(
     });
   }
 
+  const requiresCaseTarget = step.target.screen === 'case';
+  const requiresProposalTarget = step.target.screen === 'approvals.proposal';
+  const requiresDocumentTarget = step.target.screen === 'document';
+  if (
+    (requiresCaseTarget && bindings.caseId === null) ||
+    (requiresProposalTarget && bindings.proposalId === null) ||
+    (requiresDocumentTarget && bindings.documentId === null)
+  ) {
+    return evaluationBase({
+      ...base,
+      applicability,
+      state: 'prerequisite_missing',
+      completed: false,
+      status: 'A required record is not bound to this tour yet.',
+      action: 'Return to the tour start or the matching launch screen.',
+    });
+  }
+
   if (isInteractive(step)) {
     if (effective.kind === 'unknown') {
       return evaluationBase({

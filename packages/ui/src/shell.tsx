@@ -28,6 +28,8 @@ export interface AppShellProps {
   readonly modeLabel?: string;
   readonly modeDescription?: string;
   readonly modeSlot?: ReactNode;
+  readonly overlaySlot?: ReactNode;
+  readonly overlayActive?: boolean;
   readonly children: ReactNode;
   readonly footer?: ReactNode;
 }
@@ -76,12 +78,19 @@ export function AppShell({
   modeSlot,
   children,
   footer,
+  overlaySlot,
+  overlayActive = false,
 }: AppShellProps) {
   return (
-    <div className="nexus-shell">
+    <div className={`nexus-shell${overlayActive ? ' nexus-shell--tour' : ''}`}>
       <a className="nexus-skip-link" href="#nexus-main">
         Skip to content
       </a>
+      {overlayActive ? (
+        <a className="nexus-skip-link nexus-skip-link--tour" href="#demo-tour-dock">
+          Skip to demo tour
+        </a>
+      ) : null}
       <aside className="nexus-rail" data-testid="shell-rail" aria-label="Workspace">
         <div className="nexus-brand">
           <span className="nexus-brand__mark" aria-hidden="true">
@@ -181,6 +190,7 @@ export function AppShell({
         </header>
         <div className="nexus-content">{children}</div>
       </main>
+      {overlaySlot}
     </div>
   );
 }

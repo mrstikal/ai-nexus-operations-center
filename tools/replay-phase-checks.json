@@ -97,6 +97,19 @@
       "e2eTests": [],
       "artifacts": [],
       "requiresInfrastructure": false
+    },
+    {
+      "id": "F77",
+      "name": "Persistent dock, tour library and navigation",
+      "dependencies": ["F76"],
+      "checkpoint": false,
+      "unitTests": [],
+      "integrationTests": [],
+      "e2eTests": [
+        "tests/e2e/f77-tour-player.spec.ts"
+      ],
+      "artifacts": [],
+      "requiresInfrastructure": true
     }
   ]
 }

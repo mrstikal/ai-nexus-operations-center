@@ -1554,3 +1554,159 @@ details > summary {
   font-weight: 700;
   margin: 6px 0;
 }
+
+/* F77 demo tour player. */
+.nexus-sr-only {
+  border: 0;
+  clip: rect(0 0 0 0);
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  padding: 0;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+.nexus-tour-dock {
+  background: var(--nexus-panel);
+  border: 1px solid var(--nexus-border);
+  border-radius: 12px;
+  bottom: 20px;
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: calc(100dvh - 40px);
+  overflow: auto;
+  padding: 16px;
+  position: fixed;
+  right: 20px;
+  width: min(390px, calc(100vw - 40px));
+  z-index: 40;
+}
+
+.nexus-tour-dock--collapsed {
+  width: min(340px, calc(100vw - 40px));
+}
+
+.nexus-tour-dock__header {
+  align-items: flex-start;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.nexus-tour-dock__badges {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.nexus-tour-dock__heading {
+  font-size: 1.1rem;
+  margin: 2px 0 4px;
+}
+
+.nexus-tour-dock__heading:focus-visible {
+  outline: 2px solid var(--nexus-focus, #2563eb);
+  outline-offset: 2px;
+}
+
+.nexus-tour-dock__step-title {
+  font-weight: 600;
+  margin: 0;
+}
+
+.nexus-tour-dock__status {
+  margin: 0;
+}
+
+.nexus-tour-dock__action {
+  background: var(--nexus-panel-soft);
+  border-radius: 8px;
+  margin: 0;
+  padding: 8px 10px;
+}
+
+.nexus-tour-dock__context {
+  color: var(--nexus-text-muted);
+  display: grid;
+  font-size: 0.9rem;
+  gap: 4px;
+}
+
+.nexus-tour-dock__context p,
+.nexus-tour-dock__look-for {
+  margin: 0;
+}
+
+.nexus-tour-dock__look-for {
+  font-size: 0.9rem;
+  padding-left: 18px;
+}
+
+.nexus-tour-dock__off-target {
+  background: var(--nexus-panel-soft);
+  border-radius: 8px;
+  margin: 0;
+  padding: 8px 10px;
+}
+
+.nexus-tour-dock__jump {
+  margin-top: 2px;
+}
+
+.nexus-tour-dock__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.nexus-tour-dock__actions .nexus-button {
+  min-height: 44px;
+}
+
+.nexus-tour-dock__collapsed-title {
+  font-weight: 600;
+  margin: 0;
+}
+
+.nexus-tour-dock--end {
+  border-color: var(--nexus-success, #15803d);
+}
+
+.nexus-skip-link--tour {
+  top: 40px;
+}
+
+.nexus-shell--tour .nexus-content {
+  padding-bottom: 260px;
+}
+
+@media (max-width: 768px) {
+  .nexus-tour-dock {
+    border-radius: 12px 12px 0 0;
+    bottom: 0;
+    left: 0;
+    max-height: 60dvh;
+    right: 0;
+    width: 100%;
+  }
+
+  .nexus-shell--tour .nexus-content {
+    padding-bottom: 180px;
+  }
+
+  .nexus-tour-dock__actions .nexus-button {
+    flex: 1 1 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nexus-tour-dock {
+    transition: none;
+  }
+}

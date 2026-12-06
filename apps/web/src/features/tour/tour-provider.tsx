@@ -10,7 +10,13 @@ import {
   useState,
 } from 'react';
 import type { ReactNode } from 'react';
-import type { DemoTour, SandboxSummary } from '@nexus/contracts';
+import { useRouter } from 'next/navigation';
+import type {
+  CustomerTemplateId,
+  DemoTour,
+  DemoTourId,
+  SandboxSummary,
+} from '@nexus/contracts';
 import {
   clearTourState,
   getSessionStorage,
@@ -19,13 +25,21 @@ import {
   type DemoTourState,
 } from './tour-storage';
 import {
+  completeManualStep,
   createEpochGuard,
+  createTourState,
+  finishTour,
   reconcileStoredTour,
+  restartTour,
   restoredTourMatchesSandbox,
+  setTourCollapsed,
+  visitStep,
   type TourEpochGuard,
 } from './tour-state';
 import { createTourReader, loadTourSnapshot } from './tour-reader';
 import {
+  emptyTourSnapshot,
+  evaluateApplicability,
   evaluateStep,
   findResumeSuggestion,
   pollingIntervalForEvaluation,
@@ -35,6 +49,14 @@ import {
   type TourSnapshot,
 } from './tour-conditions';
 import { createTourPoller, type TourPoller } from './tour-polling';
+import { resolveTourTarget, type TourTargetBinding } from './tour-targets';
+import {
+  bindCustomerCaseExplicit,
+  captureCustomerCandidate,
+  captureLaunchBinding,
+  restartTourBindings,
+  type CustomerCaseBindingResult,
+} from './tour-bindings';
 
 export interface TourSessionAccount {
   readonly displayName: string;
@@ -69,6 +91,25 @@ export interface TourProviderValue {
   readonly bootstrapNotice: string | null;
   readonly registerSession: (session: TourSessionInfo) => () => void;
   readonly registerScreen: (registration: TourScreenRegistration) => () => void;
+  readonly start: (tourId: DemoTourId, tours?: readonly DemoTour[]) => void;
+  readonly resume: () => void;
+  readonly restart: () => Promise<void>;
+  readonly exit: () => void;
+  readonly finish: () => void;
+  readonly goToStep: (stepId: string) => void;
+  readonly back: () => void;
+  readonly next: () => void;
+  readonly showTarget: () => void;
+  readonly setCollapsed: (collapsed: boolean) => void;
+  readonly bindingNotice: string | null;
+  readonly confirmCustomerCase: (
+    caseId: string,
+    customerTemplateId?: CustomerTemplateId | null,
+  ) => Promise<CustomerCaseBindingResult | null>;
+  readonly captureCustomerNavigation: (
+    caseId: string,
+    customerTemplateId: CustomerTemplateId,
+  ) => void;
   readonly retryBootstrap: () => void;
   readonly retryStatus: () => void;
   readonly getEpoch: () => number;
@@ -105,6 +146,7 @@ export function TourProvider({ children }: { readonly children: ReactNode }) {
   const [session, setSession] = useState<TourSessionInfo | null>(null);
   const [activeScreen, setActiveScreen] = useState<TourScreenRegistration | null>(null);
   const [bootstrapNotice, setBootstrapNotice] = useState<string | null>(null);
+  const [bindingNotice, setBindingNotice] = useState<string | null>(null);
   const [bootstrapRetry, setBootstrapRetry] = useState(0);
   const [epochGuard] = useState<TourEpochGuard>(createEpochGuard);
   const sessionRef = useRef<TourSessionInfo | null>(null);
@@ -116,13 +158,20 @@ export function TourProvider({ children }: { readonly children: ReactNode }) {
   const retryTimerRef = useRef<number | null>(null);
   const pollerRef = useRef<TourPoller | null>(null);
   const failuresRef = useRef(0);
+  const evaluationStepRef = useRef<string | null>(null);
+  const customerCandidateRef = useRef<{
+    readonly caseId: string;
+    readonly customerTemplateId: CustomerTemplateId;
+  } | null>(null);
 
   const clearActiveTour = useCallback(() => {
     tourRef.current = null;
+    customerCandidateRef.current = null;
     setTour(null);
     setSnapshot(null);
     setEvaluation(null);
     setResumeSuggestion(null);
+    setBindingNotice(null);
     failuresRef.current = 0;
   }, []);
 
@@ -305,6 +354,19 @@ export function TourProvider({ children }: { readonly children: ReactNode }) {
   );
 
   const registerScreen = useCallback((registration: TourScreenRegistration) => {
+    const previous = screenRef.current;
+    if (
+      previous !== null &&
+      previous.screen === registration.screen &&
+      (previous.key ?? null) === (registration.key ?? null)
+    ) {
+      return () => {
+        if (screenRef.current === registration) {
+          screenRef.current = null;
+          setActiveScreen(null);
+        }
+      };
+    }
     screenRef.current = registration;
     setActiveScreen(registration);
     return () => {
@@ -317,12 +379,369 @@ export function TourProvider({ children }: { readonly children: ReactNode }) {
 
   const getEpoch = useCallback(() => epochGuard.current(), [epochGuard]);
   const advanceEpoch = useCallback(() => epochGuard.advance(), [epochGuard]);
+  const router = useRouter();
+
+  const persistTour = useCallback((next: DemoTourState | null) => {
+    tourRef.current = next;
+    setTour(next);
+    const storage = getSessionStorage();
+    if (next === null) {
+      clearTourState(storage);
+    } else {
+      const written = writeTourState(storage, next);
+      if (!written.ok && written.outcome === 'unavailable') {
+        setStorageAvailable(false);
+      }
+    }
+  }, []);
+
+  const adoptDefinitions = useCallback((tours: readonly DemoTour[]) => {
+    setDefinitions((current) => current ?? tours);
+  }, []);
+
+  const tourBinding = useCallback(
+    (state: DemoTourState, tour: DemoTour): TourTargetBinding => ({
+      caseId: state.bindings.caseId,
+      documentId: state.bindings.documentId,
+      proposalId: state.bindings.proposalId,
+      customerTemplateId: state.bindings.customerTemplateId,
+      customerTemplateIds:
+        tour.binding.kind === 'customer_case'
+          ? tour.binding.customerTemplateIds
+          : [],
+    }),
+    [],
+  );
+
+  const targetPath = useCallback(
+    (state: DemoTourState, tour: DemoTour): string | null => {
+      const step = tour.steps.find((candidate) => candidate.id === state.stepId);
+      if (step === undefined) {
+        return null;
+      }
+      const resolved = resolveTourTarget(step, tourBinding(state, tour));
+      return resolved.kind === 'available' ? resolved.path : null;
+    },
+    [tourBinding],
+  );
+
+  const navigateTo = useCallback(
+    (path: string | null) => {
+      if (path === null) {
+        return;
+      }
+      const hashIndex = path.indexOf('#');
+      if (hashIndex >= 0) {
+        const base = path.slice(0, hashIndex);
+        if (window.location.pathname === base) {
+          window.location.hash = path.slice(hashIndex + 1);
+          return;
+        }
+      }
+      router.push(path);
+    },
+    [router],
+  );
+
+  const activeDefinition = useCallback((): DemoTour | null => {
+    const current = tourRef.current;
+    if (current === null) {
+      return null;
+    }
+    return definitions?.find((candidate) => candidate.id === current.tourId) ?? null;
+  }, [definitions]);
+
+  const start = useCallback(
+    (tourId: DemoTourId, tours?: readonly DemoTour[]) => {
+      const pool = tours ?? definitions;
+      const sandboxId = sessionRef.current?.sandbox?.id;
+      if (pool === null || sandboxId === undefined) {
+        return;
+      }
+      const definition = pool.find((candidate) => candidate.id === tourId);
+      if (definition === undefined) {
+        return;
+      }
+      if (tours !== undefined) {
+        adoptDefinitions(tours);
+      }
+      const next = createTourState({
+        sandboxId,
+        tour: definition,
+        now: new Date().toISOString(),
+      });
+      customerCandidateRef.current = null;
+      setBindingNotice(null);
+      persistTour(next);
+      navigateTo(targetPath(next, definition));
+    },
+    [adoptDefinitions, definitions, navigateTo, persistTour, targetPath],
+  );
+
+  const resume = useCallback(() => {
+    const current = tourRef.current;
+    if (current !== null) {
+      const definition = definitions?.find(
+        (candidate) => candidate.id === current.tourId,
+      );
+      if (definition !== undefined) {
+        navigateTo(targetPath(current, definition));
+      }
+      return;
+    }
+    if (restored !== null) {
+      tourRef.current = restored;
+      setTour(restored);
+      const definition = definitions?.find(
+        (candidate) => candidate.id === restored.tourId,
+      );
+      if (definition !== undefined) {
+        navigateTo(targetPath(restored, definition));
+      }
+    }
+  }, [definitions, navigateTo, restored, targetPath]);
+
+  const restart = useCallback(async () => {
+    const current = tourRef.current;
+    const definition = activeDefinition();
+    if (current === null || definition === null) {
+      return;
+    }
+    const reader = createTourReader();
+    const catalogResult = await reader.readCatalog();
+    const catalog = catalogResult.ok ? catalogResult.value : null;
+    const { bindings } = restartTourBindings({
+      tour: definition,
+      catalog,
+      sandboxId: current.sandboxId,
+      current: current.bindings,
+    });
+    const next = restartTour({
+      state: current,
+      tour: definition,
+      now: new Date().toISOString(),
+      bindings,
+    });
+    persistTour(next);
+    navigateTo(targetPath(next, definition));
+  }, [activeDefinition, navigateTo, persistTour, targetPath]);
+
+  const exit = useCallback(() => {
+    clearTourState(getSessionStorage());
+    clearActiveTour();
+  }, [clearActiveTour]);
+
+  const finish = useCallback(() => {
+    const current = tourRef.current;
+    if (current === null) {
+      return;
+    }
+    persistTour(finishTour(current));
+  }, [persistTour]);
+
+  const goToStep = useCallback(
+    (stepId: string) => {
+      const current = tourRef.current;
+      const definition = activeDefinition();
+      if (current === null || definition === null) {
+        return;
+      }
+      const next = visitStep(current, definition, stepId);
+      if (next === null) {
+        return;
+      }
+      persistTour(next);
+      navigateTo(targetPath(next, definition));
+    },
+    [activeDefinition, navigateTo, persistTour, targetPath],
+  );
+
+  const move = useCallback(
+    (direction: -1 | 1) => {
+      const current = tourRef.current;
+      const definition = activeDefinition();
+      if (current === null || definition === null) {
+        return;
+      }
+      const index = definition.steps.findIndex((step) => step.id === current.stepId);
+      if (index < 0) {
+        return;
+      }
+      let base = current;
+      const step = definition.steps[index];
+      if (
+        direction === 1 &&
+        step !== undefined &&
+        step.completion.kind === 'manual' &&
+        evaluation !== null &&
+        evaluationStepRef.current === current.stepId &&
+        evaluation.state === 'ready'
+      ) {
+        base = completeManualStep(base, definition, step.id);
+      }
+      const snapshotForApplicability =
+        snapshot ??
+        emptyTourSnapshot({
+          sandboxId: base.sandboxId,
+          observedAt: new Date().toISOString(),
+        });
+      for (let cursor = index + direction; cursor >= 0 && cursor < definition.steps.length; cursor += direction) {
+        const candidate = definition.steps[cursor];
+        if (candidate === undefined) {
+          continue;
+        }
+        const applicability = evaluateApplicability({
+          step: candidate,
+          snapshot: snapshotForApplicability,
+          bindings: base.bindings,
+          state: base,
+        });
+        if (applicability === 'false') {
+          continue;
+        }
+        const next = visitStep(base, definition, candidate.id);
+        if (next === null) {
+          continue;
+        }
+        persistTour(next);
+        navigateTo(targetPath(next, definition));
+        return;
+      }
+      if (direction === 1) {
+        persistTour(finishTour(base));
+      }
+    },
+    [
+      activeDefinition,
+      evaluation,
+      navigateTo,
+      persistTour,
+      snapshot,
+      targetPath,
+    ],
+  );
+
+  const back = useCallback(() => move(-1), [move]);
+  const next = useCallback(() => move(1), [move]);
+
+  const showTarget = useCallback(() => {
+    const current = tourRef.current;
+    const definition = activeDefinition();
+    if (current === null || definition === null) {
+      return;
+    }
+    navigateTo(targetPath(current, definition));
+  }, [activeDefinition, navigateTo, targetPath]);
+
+  const setCollapsed = useCallback(
+    (collapsed: boolean) => {
+      const current = tourRef.current;
+      if (current === null) {
+        return;
+      }
+      persistTour(setTourCollapsed(current, collapsed));
+    },
+    [persistTour],
+  );
+
+  const customerReader = useCallback(
+    () => ({
+      readCase: (id: string) =>
+        createTourReader()
+          .readCase(id)
+          .then((read) => (read.ok ? read.value : null)),
+      readCaseRun: (id: string) =>
+        createTourReader()
+          .readRun(id)
+          .then((read) =>
+            read.ok && read.value !== null
+              ? { runId: read.value.id, definitionName: read.value.definitionName }
+              : null,
+          ),
+    }),
+    [],
+  );
+
+  const persistBindingResult = useCallback(
+    (result: Extract<CustomerCaseBindingResult, { kind: 'bound' }>): void => {
+      const current = tourRef.current;
+      if (current === null) {
+        return;
+      }
+      const next = { ...current, bindings: result.bindings };
+      persistTour(next);
+      customerCandidateRef.current = null;
+      setBindingNotice(null);
+    },
+    [persistTour],
+  );
+
+  const confirmCustomerCase = useCallback(
+    async (caseId: string, customerTemplateId?: CustomerTemplateId | null) => {
+      const current = tourRef.current;
+      const definition = activeDefinition();
+      const sandboxId = sessionRef.current?.sandbox?.id;
+      if (current === null || definition === null || sandboxId === undefined) {
+        return null;
+      }
+      const result = await bindCustomerCaseExplicit({
+        tour: definition,
+        sandboxId,
+        caseId,
+        customerTemplateId:
+          customerTemplateId === undefined
+            ? current.bindings.customerTemplateId
+            : customerTemplateId,
+        current: current.bindings,
+        reader: customerReader(),
+      });
+      if (result.kind === 'bound') {
+        persistBindingResult(result);
+        pollerRef.current?.retry();
+      } else {
+        setBindingNotice(result.reason);
+      }
+      return result;
+    },
+    [activeDefinition, customerReader, persistBindingResult],
+  );
+
+  /**
+   * Automatic C capture candidate from the customer launcher navigation. The
+   * candidate is validated by the observation cycle (GET case/run) before the
+   * binding is persisted; it never overrides an existing case binding.
+   */
+  const captureCustomerNavigation = useCallback(
+    (caseId: string, customerTemplateId: CustomerTemplateId) => {
+      const current = tourRef.current;
+      const definition = activeDefinition();
+      if (current === null || definition === null) {
+        return;
+      }
+      if (current.stage !== 'playing' || current.bindings.caseId !== null) {
+        return;
+      }
+      if (definition.binding.kind !== 'customer_case') {
+        return;
+      }
+      customerCandidateRef.current = { caseId, customerTemplateId };
+      setBindingNotice(null);
+      pollerRef.current?.retry();
+    },
+    [activeDefinition],
+  );
 
   const activeTourId = tour?.tourId ?? null;
   const activeStepId = tour?.stepId ?? null;
   const activeSandboxId = tour?.sandboxId ?? null;
   const activeStage = tour?.stage ?? null;
   const sessionKey = session === null ? null : sessionSignature(session);
+
+  useEffect(() => {
+    evaluationStepRef.current = null;
+    setEvaluation(null);
+    setResumeSuggestion(null);
+  }, [activeStepId]);
 
   useEffect(() => {
     if (
@@ -392,10 +811,54 @@ export function TourProvider({ children }: { readonly children: ReactNode }) {
                 consecutiveFailures: failuresRef.current,
               };
         setSnapshot(snapshotWithFailures);
+        let cycleBindings = loaded.bindings;
+        if (
+          tourDefinition.binding.kind === 'launch' &&
+          cycleBindings.caseId === null &&
+          snapshotWithFailures.catalog !== null
+        ) {
+          const captured = captureLaunchBinding({
+            tour: tourDefinition,
+            catalog: snapshotWithFailures.catalog,
+            sandboxId: current.sandboxId,
+            current: cycleBindings,
+          });
+          if (captured.kind === 'bound') {
+            cycleBindings = captured.bindings;
+          }
+        }
+        if (
+          tourDefinition.binding.kind === 'customer_case' &&
+          cycleBindings.caseId === null &&
+          customerCandidateRef.current !== null
+        ) {
+          const candidate = customerCandidateRef.current;
+          const captured = await captureCustomerCandidate({
+            tour: tourDefinition,
+            sandboxId: current.sandboxId,
+            caseId: candidate.caseId,
+            customerTemplateId: candidate.customerTemplateId,
+            current: cycleBindings,
+            reader: customerReader(),
+          });
+          if (disposed || epochGuard.current() !== epoch) {
+            return { ok: true };
+          }
+          if (captured.kind === 'bound') {
+            cycleBindings = captured.bindings;
+            customerCandidateRef.current = null;
+            setBindingNotice(null);
+          } else if (captured.kind === 'waiting') {
+            setBindingNotice(captured.reason);
+          } else {
+            customerCandidateRef.current = null;
+            setBindingNotice(captured.reason);
+          }
+        }
         const stateForCycle =
-          loaded.bindings === current.bindings
+          cycleBindings === current.bindings
             ? current
-            : { ...current, bindings: loaded.bindings };
+            : { ...current, bindings: cycleBindings };
         const roles = sessionRef.current?.account.roles ?? [];
         const nextEvaluation = evaluateStep(
           currentStep,
@@ -404,6 +867,7 @@ export function TourProvider({ children }: { readonly children: ReactNode }) {
           roles,
           observedAt,
         );
+        evaluationStepRef.current = current.stepId;
         setEvaluation(nextEvaluation);
         setResumeSuggestion(
           findResumeSuggestion({
@@ -414,8 +878,8 @@ export function TourProvider({ children }: { readonly children: ReactNode }) {
             now: observedAt,
           }),
         );
-        if (loaded.bindings !== current.bindings) {
-          const next = { ...current, bindings: loaded.bindings };
+        if (cycleBindings !== current.bindings) {
+          const next = { ...current, bindings: cycleBindings };
           tourRef.current = next;
           setTour(next);
           const storage = getSessionStorage();
@@ -423,8 +887,8 @@ export function TourProvider({ children }: { readonly children: ReactNode }) {
             writeTourState(storage, next);
           }
           if (
-            loaded.bindings.runId !== current.bindings.runId ||
-            loaded.bindings.actionRevisionId !==
+            cycleBindings.runId !== current.bindings.runId ||
+            cycleBindings.actionRevisionId !==
               current.bindings.actionRevisionId
           ) {
             failuresRef.current = 0;
@@ -483,6 +947,7 @@ export function TourProvider({ children }: { readonly children: ReactNode }) {
     sessionKey,
     epochGuard,
     clearActiveTour,
+    customerReader,
   ]);
 
   const value = useMemo<TourProviderValue>(
@@ -499,6 +964,19 @@ export function TourProvider({ children }: { readonly children: ReactNode }) {
       bootstrapNotice,
       registerSession,
       registerScreen,
+      start,
+      resume,
+      restart,
+      exit,
+      finish,
+      goToStep,
+      back,
+      next,
+      showTarget,
+      setCollapsed,
+      bindingNotice,
+      confirmCustomerCase,
+      captureCustomerNavigation,
       retryBootstrap,
       retryStatus,
       getEpoch,
@@ -517,6 +995,19 @@ export function TourProvider({ children }: { readonly children: ReactNode }) {
       bootstrapNotice,
       registerSession,
       registerScreen,
+      start,
+      resume,
+      restart,
+      exit,
+      finish,
+      goToStep,
+      back,
+      next,
+      showTarget,
+      setCollapsed,
+      bindingNotice,
+      confirmCustomerCase,
+      captureCustomerNavigation,
       retryBootstrap,
       retryStatus,
       getEpoch,
