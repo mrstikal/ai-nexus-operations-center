@@ -83,6 +83,20 @@
       "e2eTests": [],
       "artifacts": [],
       "requiresInfrastructure": false
+    },
+    {
+      "id": "F76",
+      "name": "Live checkpoints, bounded polling and smart resume",
+      "dependencies": ["F75"],
+      "checkpoint": false,
+      "unitTests": [
+        "tests/unit/f76-tour-conditions.test.ts",
+        "tests/unit/f76-tour-polling.test.ts"
+      ],
+      "integrationTests": [],
+      "e2eTests": [],
+      "artifacts": [],
+      "requiresInfrastructure": false
     }
   ]
 }

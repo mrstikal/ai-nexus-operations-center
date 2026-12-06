@@ -1,0 +1,278 @@
+/**
+ * One cancellable observation scheduler for the active tour step. It never
+ * fetches by itself: the caller supplies a bounded cycle and visibility/
+ * epoch predicates, so tests use a fake clock and no DOM or server.
+ */
+
+export interface TourPollingClock {
+  now(): number;
+  setTimeout(callback: () => void, delayMs: number): unknown;
+  clearTimeout(handle: unknown): void;
+}
+
+export const systemTourPollingClock: TourPollingClock = {
+  now: () => Date.now(),
+  setTimeout: (callback, delayMs) => globalThis.setTimeout(callback, delayMs),
+  clearTimeout: (handle) =>
+    globalThis.clearTimeout(handle as ReturnType<typeof setTimeout>),
+};
+
+export interface TourCycleResult {
+  readonly ok: boolean;
+  readonly loginRequired?: boolean;
+}
+
+export interface TourPollingStats {
+  readonly cycles: number;
+  readonly failures: number;
+  readonly consecutiveFailures: number;
+  readonly visibleWaitMs: number;
+  readonly slow: boolean;
+  readonly timedOut: boolean;
+  readonly statusUnavailable: boolean;
+  readonly loginRequired: boolean;
+}
+
+export interface TourPoller {
+  start(): void;
+  stop(): void;
+  retry(): void;
+  visibilityChanged(): void;
+  suspendForLogin(): void;
+  updateInterval(intervalMs: number): void;
+  isRunning(): boolean;
+  stats(): TourPollingStats;
+  nextDelayMs(): number | null;
+}
+
+export interface TourPollingOptions {
+  readonly runCycle: () => Promise<TourCycleResult>;
+  readonly clock?: TourPollingClock;
+  readonly isVisible?: () => boolean;
+  readonly isCurrent?: () => boolean;
+  readonly intervalMs?: number;
+  readonly maxWaitMs?: number;
+  readonly slowAfterMs?: number;
+  readonly visibilityCheckMs?: number;
+}
+
+const BACKOFF_MS = [8000, 16000, 32000, 60000] as const;
+const MAX_BACKOFF_MS = 60000;
+const DEFAULT_INTERVAL_MS = 4000;
+const DEFAULT_MAX_WAIT_MS = 180_000;
+const DEFAULT_SLOW_AFTER_MS = 30_000;
+const DEFAULT_VISIBILITY_CHECK_MS = 1000;
+
+export function createTourPoller(options: TourPollingOptions): TourPoller {
+  const clock = options.clock ?? systemTourPollingClock;
+  const isVisible = options.isVisible ?? (() => true);
+  const isCurrent = options.isCurrent ?? (() => true);
+  const intervalMs = options.intervalMs ?? DEFAULT_INTERVAL_MS;
+  let currentIntervalMs = intervalMs;
+  const maxWaitMs = options.maxWaitMs ?? DEFAULT_MAX_WAIT_MS;
+  const slowAfterMs = options.slowAfterMs ?? DEFAULT_SLOW_AFTER_MS;
+  const visibilityCheckMs = options.visibilityCheckMs ?? DEFAULT_VISIBILITY_CHECK_MS;
+
+  let timer: unknown = null;
+  let nextDelay: number | null = null;
+  let running = false;
+  let cycleInFlight = false;
+  let retryRequested = false;
+  let stopped = false;
+  let cycles = 0;
+  let failures = 0;
+  let consecutiveFailures = 0;
+  let visibleWaitMs = 0;
+  let lastTickAt: number | null = null;
+  let timedOut = false;
+  let loginRequired = false;
+
+  function clearTimer(): void {
+    if (timer !== null) {
+      clock.clearTimeout(timer);
+      timer = null;
+    }
+    nextDelay = null;
+  }
+
+  function schedule(delayMs: number): void {
+    clearTimer();
+    if (stopped) {
+      return;
+    }
+    nextDelay = delayMs;
+    timer = clock.setTimeout(() => {
+      timer = null;
+      nextDelay = null;
+      void tick();
+    }, delayMs);
+  }
+
+  function scheduleVisibilityCheck(): void {
+    schedule(visibilityCheckMs);
+  }
+
+  function accountWait(): void {
+    const now = clock.now();
+    const visible = isVisible();
+    if (lastTickAt !== null && visible) {
+      visibleWaitMs += Math.max(0, now - lastTickAt);
+    }
+    lastTickAt = now;
+  }
+
+  async function tick(): Promise<void> {
+    if (stopped || !isCurrent()) {
+      stop();
+      return;
+    }
+    if (!isVisible()) {
+      lastTickAt = clock.now();
+      scheduleVisibilityCheck();
+      return;
+    }
+    accountWait();
+    if (visibleWaitMs >= maxWaitMs) {
+      timedOut = true;
+      clearTimer();
+      return;
+    }
+    if (cycleInFlight) {
+      schedule(currentIntervalMs);
+      return;
+    }
+    cycleInFlight = true;
+    cycles += 1;
+    let result: TourCycleResult;
+    try {
+      result = await options.runCycle();
+    } catch {
+      result = { ok: false };
+    }
+    cycleInFlight = false;
+    if (stopped || !isCurrent()) {
+      stop();
+      return;
+    }
+    if (result.loginRequired === true) {
+      suspendForLogin();
+      return;
+    }
+    if (result.ok) {
+      consecutiveFailures = 0;
+    } else {
+      failures += 1;
+      consecutiveFailures += 1;
+    }
+    if (retryRequested) {
+      retryRequested = false;
+      schedule(0);
+      return;
+    }
+    if (visibleWaitMs >= maxWaitMs) {
+      timedOut = true;
+      clearTimer();
+      return;
+    }
+    const delay =
+      result.ok
+        ? currentIntervalMs
+        : BACKOFF_MS[Math.min(consecutiveFailures - 1, BACKOFF_MS.length - 1)] ??
+          MAX_BACKOFF_MS;
+    schedule(delay);
+  }
+
+  function start(): void {
+    if (running) {
+      return;
+    }
+    running = true;
+    stopped = false;
+    timedOut = false;
+    loginRequired = false;
+    visibleWaitMs = 0;
+    lastTickAt = clock.now();
+    if (!isVisible()) {
+      scheduleVisibilityCheck();
+      return;
+    }
+    schedule(0);
+  }
+
+  function stop(): void {
+    stopped = true;
+    running = false;
+    clearTimer();
+  }
+
+  function retry(): void {
+    visibleWaitMs = 0;
+    consecutiveFailures = 0;
+    timedOut = false;
+    loginRequired = false;
+    lastTickAt = clock.now();
+    if (cycleInFlight) {
+      retryRequested = true;
+      return;
+    }
+    if (!running) {
+      start();
+      return;
+    }
+    stopped = false;
+    schedule(0);
+  }
+
+  function visibilityChanged(): void {
+    if (!running || stopped) {
+      return;
+    }
+    if (isVisible()) {
+      lastTickAt = clock.now();
+      schedule(0);
+    } else {
+      clearTimer();
+      scheduleVisibilityCheck();
+    }
+  }
+
+  function suspendForLogin(): void {
+    loginRequired = true;
+    running = false;
+    clearTimer();
+  }
+
+  function updateInterval(nextIntervalMs: number): void {
+    currentIntervalMs = nextIntervalMs;
+    if (
+      running &&
+      !stopped &&
+      !cycleInFlight &&
+      nextDelay !== null &&
+      nextDelay > nextIntervalMs
+    ) {
+      schedule(nextIntervalMs);
+    }
+  }
+
+  return {
+    start,
+    stop,
+    retry,
+    visibilityChanged,
+    suspendForLogin,
+    updateInterval,
+    isRunning: () => running && !stopped,
+    nextDelayMs: () => nextDelay,
+    stats: () => ({
+      cycles,
+      failures,
+      consecutiveFailures,
+      visibleWaitMs,
+      slow: visibleWaitMs >= slowAfterMs,
+      timedOut,
+      statusUnavailable: consecutiveFailures >= 3,
+      loginRequired,
+    }),
+  };
+}
