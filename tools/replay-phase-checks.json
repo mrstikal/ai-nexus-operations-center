@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "stages": [
+    {
+      "id": "F71",
+      "name": "Shared tour contracts and closed registries",
+      "dependencies": [],
+      "checkpoint": false,
+      "unitTests": [
+        "tests/unit/f71-tour-contracts.test.ts"
+      ],
+      "integrationTests": [],
+      "e2eTests": [],
+      "artifacts": [],
+      "requiresInfrastructure": false
+    }
+  ]
+}

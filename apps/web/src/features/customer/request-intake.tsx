@@ -7,6 +7,7 @@ import {
   CaseHumanInputResponseSchema,
   CaseIntakeResponseSchema,
   type CustomerIntent,
+  type CustomerTemplateId,
 } from '@nexus/contracts';
 import { Feedback, StatusBadge, TextAreaField, TextField } from '@nexus/ui';
 import { readProblem } from '../../lib/browser';
@@ -21,7 +22,7 @@ interface TemplateAddress {
 }
 
 export interface CustomerClaimTemplate {
-  readonly id: string;
+  readonly id: CustomerTemplateId;
   readonly title: string;
   readonly description: string;
   readonly customerReference: string;
