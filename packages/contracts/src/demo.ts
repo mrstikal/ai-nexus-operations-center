@@ -631,6 +631,7 @@ export const DemoCatalogResponseSchema = z
     sandbox: SandboxSummarySchema.nullable(),
     scenarios: z.array(DemoCatalogScenarioSchema).max(50),
     variants: z.array(DemoVariantSchema).max(60),
+    tours: z.array(DemoTourSchema).min(1).max(8),
     guidedPaths: z.array(DemoGuidedPathSchema).min(2).max(8),
     cost: DemoCostPreviewSchema,
     fixtureProvenance: DemoFixtureProvenanceSchema,

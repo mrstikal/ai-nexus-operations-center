@@ -6627,6 +6627,1030 @@
             },
             "maxItems": 60
           },
+          "tours": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "enum": [
+                    "overview-60s",
+                    "supply-5m",
+                    "reconciliation-5m",
+                    "customer-5m"
+                  ]
+                },
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "summary": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 400
+                },
+                "durationLabel": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                "binding": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "none"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "launch"
+                          ]
+                        },
+                        "scenarioId": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9-]{0,79}$"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "scenarioId"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "customer_case"
+                          ]
+                        },
+                        "customerTemplateIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "delivery-status",
+                              "late-delivery",
+                              "return",
+                              "damaged-item",
+                              "billing-discrepancy",
+                              "address-change",
+                              "unsupported",
+                              "unknown-customer"
+                            ]
+                          },
+                          "minItems": 1,
+                          "maxItems": 8
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "customerTemplateIds"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "accounts": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "username": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "role": {
+                        "type": "string",
+                        "enum": [
+                          "viewer",
+                          "operator",
+                          "approver_ops",
+                          "approver_finance",
+                          "admin"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "username",
+                      "role"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 5
+                },
+                "prerequisites": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "minItems": 0,
+                  "maxItems": 4
+                },
+                "steps": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9-]{0,59}$"
+                      },
+                      "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "target": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "screen": {
+                                "type": "string",
+                                "enum": [
+                                  "dashboard"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "screen"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "screen": {
+                                "type": "string",
+                                "enum": [
+                                  "demo.catalog"
+                                ]
+                              },
+                              "scenarioId": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9][a-z0-9-]{0,79}$"
+                              }
+                            },
+                            "required": [
+                              "screen"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "screen": {
+                                "type": "string",
+                                "enum": [
+                                  "demo.customer"
+                                ]
+                              },
+                              "customerTemplateId": {
+                                "type": "string",
+                                "enum": [
+                                  "delivery-status",
+                                  "late-delivery",
+                                  "return",
+                                  "damaged-item",
+                                  "billing-discrepancy",
+                                  "address-change",
+                                  "unsupported",
+                                  "unknown-customer"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "screen"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "screen": {
+                                "type": "string",
+                                "enum": [
+                                  "approvals.queue"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "screen"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "screen": {
+                                "type": "string",
+                                "enum": [
+                                  "approvals.proposal"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "screen"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "screen": {
+                                "type": "string",
+                                "enum": [
+                                  "case"
+                                ]
+                              },
+                              "tab": {
+                                "type": "string",
+                                "enum": [
+                                  "overview",
+                                  "alternatives",
+                                  "reconciliation",
+                                  "evidence",
+                                  "verification",
+                                  "memory",
+                                  "history",
+                                  "trace",
+                                  "actions",
+                                  "resolution",
+                                  "communication",
+                                  "links"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "screen",
+                              "tab"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "screen": {
+                                "type": "string",
+                                "enum": [
+                                  "document"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "screen"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "screen": {
+                                "type": "string",
+                                "enum": [
+                                  "cases.list"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "screen"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "screen": {
+                                "type": "string",
+                                "enum": [
+                                  "documents.list"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "screen"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      },
+                      "requiredRole": {
+                        "type": "string",
+                        "enum": [
+                          "viewer",
+                          "operator",
+                          "approver_ops",
+                          "approver_finance",
+                          "admin"
+                        ]
+                      },
+                      "actionKind": {
+                        "type": "string",
+                        "enum": [
+                          "observe",
+                          "click",
+                          "fill",
+                          "approve",
+                          "wait"
+                        ]
+                      },
+                      "action": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300
+                      },
+                      "context": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 500
+                      },
+                      "purpose": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 400
+                      },
+                      "demonstrates": {
+                        "type": "object",
+                        "properties": {
+                          "text": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 400
+                          },
+                          "tags": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "ai",
+                                "deterministic",
+                                "human_control",
+                                "simulated_effect",
+                                "safety"
+                              ]
+                            },
+                            "minItems": 1,
+                            "maxItems": 4
+                          }
+                        },
+                        "required": [
+                          "text",
+                          "tags"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "lookFor": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "minItems": 1,
+                        "maxItems": 4
+                      },
+                      "anchors": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "dashboard.attention",
+                            "dashboard.runtime",
+                            "demo.catalog",
+                            "demo.scenario.launch",
+                            "demo.customer.template",
+                            "case.tab",
+                            "case.evidence.locator",
+                            "case.alternatives.table",
+                            "case.verification.summary",
+                            "case.actions.revision",
+                            "case.input",
+                            "case.resolution",
+                            "case.communication",
+                            "case.links",
+                            "case.history.receipt",
+                            "approvals.queue",
+                            "approvals.decision",
+                            "document.correction",
+                            "document.resume"
+                          ]
+                        },
+                        "minItems": 0,
+                        "maxItems": 4
+                      },
+                      "completion": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "manual"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "launch_recorded"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "customer_case_bound"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "run_status"
+                                ]
+                              },
+                              "in": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "queued",
+                                    "running",
+                                    "waiting_input",
+                                    "waiting_approval",
+                                    "waiting_dependency",
+                                    "blocked",
+                                    "budget_exhausted",
+                                    "completed",
+                                    "failed",
+                                    "cancel_requested",
+                                    "cancelled"
+                                  ]
+                                },
+                                "minItems": 1,
+                                "maxItems": 11
+                              },
+                              "waitReasonKind": {
+                                "type": "string",
+                                "enum": [
+                                  "human_input",
+                                  "approval",
+                                  "dependency",
+                                  "budget"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "in"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "case_status"
+                                ]
+                              },
+                              "in": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "new",
+                                    "investigating",
+                                    "needs_input",
+                                    "needs_approval",
+                                    "executing",
+                                    "resolved",
+                                    "escalated",
+                                    "cancelled"
+                                  ]
+                                },
+                                "minItems": 1,
+                                "maxItems": 8
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "in"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "proposal_status"
+                                ]
+                              },
+                              "in": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "draft",
+                                    "pending_approval",
+                                    "approved",
+                                    "rejected",
+                                    "superseded",
+                                    "expired"
+                                  ]
+                                },
+                                "minItems": 1,
+                                "maxItems": 6
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "in"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "role_filled"
+                                ]
+                              },
+                              "role": {
+                                "type": "string",
+                                "enum": [
+                                  "approver_ops",
+                                  "approver_finance"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "role"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "human_input_recorded"
+                                ]
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "document_correction",
+                                  "case_input"
+                                ]
+                              },
+                              "resumeRequired": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "source",
+                              "resumeRequired"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "execution_recorded"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      },
+                      "entryWhen": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "launch_recorded"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "customer_case_bound"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "run_status"
+                                ]
+                              },
+                              "in": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "queued",
+                                    "running",
+                                    "waiting_input",
+                                    "waiting_approval",
+                                    "waiting_dependency",
+                                    "blocked",
+                                    "budget_exhausted",
+                                    "completed",
+                                    "failed",
+                                    "cancel_requested",
+                                    "cancelled"
+                                  ]
+                                },
+                                "minItems": 1,
+                                "maxItems": 11
+                              },
+                              "waitReasonKind": {
+                                "type": "string",
+                                "enum": [
+                                  "human_input",
+                                  "approval",
+                                  "dependency",
+                                  "budget"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "in"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "case_status"
+                                ]
+                              },
+                              "in": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "new",
+                                    "investigating",
+                                    "needs_input",
+                                    "needs_approval",
+                                    "executing",
+                                    "resolved",
+                                    "escalated",
+                                    "cancelled"
+                                  ]
+                                },
+                                "minItems": 1,
+                                "maxItems": 8
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "in"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "proposal_status"
+                                ]
+                              },
+                              "in": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "draft",
+                                    "pending_approval",
+                                    "approved",
+                                    "rejected",
+                                    "superseded",
+                                    "expired"
+                                  ]
+                                },
+                                "minItems": 1,
+                                "maxItems": 6
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "in"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "role_filled"
+                                ]
+                              },
+                              "role": {
+                                "type": "string",
+                                "enum": [
+                                  "approver_ops",
+                                  "approver_finance"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "role"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "human_input_recorded"
+                                ]
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "document_correction",
+                                  "case_input"
+                                ]
+                              },
+                              "resumeRequired": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "source",
+                              "resumeRequired"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "execution_recorded"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      },
+                      "appliesWhen": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "role_required_by_revision"
+                                ]
+                              },
+                              "role": {
+                                "type": "string",
+                                "enum": [
+                                  "approver_ops",
+                                  "approver_finance"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "role"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "variant_is"
+                                ]
+                              },
+                              "customerTemplateIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "delivery-status",
+                                    "late-delivery",
+                                    "return",
+                                    "damaged-item",
+                                    "billing-discrepancy",
+                                    "address-change",
+                                    "unsupported",
+                                    "unknown-customer"
+                                  ]
+                                },
+                                "minItems": 1,
+                                "maxItems": 8
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "customerTemplateIds"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "link_present"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      },
+                      "waitHint": {
+                        "type": "object",
+                        "properties": {
+                          "text": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 300
+                          },
+                          "slowAfterSeconds": {
+                            "type": "integer",
+                            "minimum": 10,
+                            "maximum": 600
+                          },
+                          "maxWaitSeconds": {
+                            "type": "integer",
+                            "minimum": 30,
+                            "maximum": 1800
+                          },
+                          "ifStuck": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 300
+                            },
+                            "maxItems": 3
+                          }
+                        },
+                        "required": [
+                          "text",
+                          "slowAfterSeconds",
+                          "maxWaitSeconds",
+                          "ifStuck"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "approvalRoleSource": {
+                        "type": "string",
+                        "enum": [
+                          "missing_roles"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "title",
+                      "target",
+                      "requiredRole",
+                      "actionKind",
+                      "action",
+                      "context",
+                      "purpose",
+                      "demonstrates",
+                      "lookFor",
+                      "anchors",
+                      "completion"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "minItems": 2,
+                  "maxItems": 12
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "summary",
+                "durationLabel",
+                "binding",
+                "accounts",
+                "prerequisites",
+                "steps"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 8
+          },
           "guidedPaths": {
             "type": "array",
             "items": {
@@ -6844,6 +7868,7 @@
           "sandbox",
           "scenarios",
           "variants",
+          "tours",
           "guidedPaths",
           "cost",
           "fixtureProvenance",
@@ -57383,6 +58408,1030 @@
                       },
                       "maxItems": 60
                     },
+                    "tours": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "enum": [
+                              "overview-60s",
+                              "supply-5m",
+                              "reconciliation-5m",
+                              "customer-5m"
+                            ]
+                          },
+                          "title": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "summary": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 400
+                          },
+                          "durationLabel": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 60
+                          },
+                          "binding": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "none"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "launch"
+                                    ]
+                                  },
+                                  "scenarioId": {
+                                    "type": "string",
+                                    "pattern": "^[a-z0-9][a-z0-9-]{0,79}$"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "scenarioId"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "customer_case"
+                                    ]
+                                  },
+                                  "customerTemplateIds": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "enum": [
+                                        "delivery-status",
+                                        "late-delivery",
+                                        "return",
+                                        "damaged-item",
+                                        "billing-discrepancy",
+                                        "address-change",
+                                        "unsupported",
+                                        "unknown-customer"
+                                      ]
+                                    },
+                                    "minItems": 1,
+                                    "maxItems": 8
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "customerTemplateIds"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
+                          "accounts": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "username": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 80
+                                },
+                                "role": {
+                                  "type": "string",
+                                  "enum": [
+                                    "viewer",
+                                    "operator",
+                                    "approver_ops",
+                                    "approver_finance",
+                                    "admin"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "username",
+                                "role"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "maxItems": 5
+                          },
+                          "prerequisites": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            },
+                            "minItems": 0,
+                            "maxItems": 4
+                          },
+                          "steps": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "pattern": "^[a-z0-9][a-z0-9-]{0,59}$"
+                                },
+                                "title": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 80
+                                },
+                                "target": {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "screen": {
+                                          "type": "string",
+                                          "enum": [
+                                            "dashboard"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "screen"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "screen": {
+                                          "type": "string",
+                                          "enum": [
+                                            "demo.catalog"
+                                          ]
+                                        },
+                                        "scenarioId": {
+                                          "type": "string",
+                                          "pattern": "^[a-z0-9][a-z0-9-]{0,79}$"
+                                        }
+                                      },
+                                      "required": [
+                                        "screen"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "screen": {
+                                          "type": "string",
+                                          "enum": [
+                                            "demo.customer"
+                                          ]
+                                        },
+                                        "customerTemplateId": {
+                                          "type": "string",
+                                          "enum": [
+                                            "delivery-status",
+                                            "late-delivery",
+                                            "return",
+                                            "damaged-item",
+                                            "billing-discrepancy",
+                                            "address-change",
+                                            "unsupported",
+                                            "unknown-customer"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "screen"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "screen": {
+                                          "type": "string",
+                                          "enum": [
+                                            "approvals.queue"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "screen"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "screen": {
+                                          "type": "string",
+                                          "enum": [
+                                            "approvals.proposal"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "screen"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "screen": {
+                                          "type": "string",
+                                          "enum": [
+                                            "case"
+                                          ]
+                                        },
+                                        "tab": {
+                                          "type": "string",
+                                          "enum": [
+                                            "overview",
+                                            "alternatives",
+                                            "reconciliation",
+                                            "evidence",
+                                            "verification",
+                                            "memory",
+                                            "history",
+                                            "trace",
+                                            "actions",
+                                            "resolution",
+                                            "communication",
+                                            "links"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "screen",
+                                        "tab"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "screen": {
+                                          "type": "string",
+                                          "enum": [
+                                            "document"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "screen"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "screen": {
+                                          "type": "string",
+                                          "enum": [
+                                            "cases.list"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "screen"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "screen": {
+                                          "type": "string",
+                                          "enum": [
+                                            "documents.list"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "screen"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                },
+                                "requiredRole": {
+                                  "type": "string",
+                                  "enum": [
+                                    "viewer",
+                                    "operator",
+                                    "approver_ops",
+                                    "approver_finance",
+                                    "admin"
+                                  ]
+                                },
+                                "actionKind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "observe",
+                                    "click",
+                                    "fill",
+                                    "approve",
+                                    "wait"
+                                  ]
+                                },
+                                "action": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 300
+                                },
+                                "context": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 500
+                                },
+                                "purpose": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 400
+                                },
+                                "demonstrates": {
+                                  "type": "object",
+                                  "properties": {
+                                    "text": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 400
+                                    },
+                                    "tags": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string",
+                                        "enum": [
+                                          "ai",
+                                          "deterministic",
+                                          "human_control",
+                                          "simulated_effect",
+                                          "safety"
+                                        ]
+                                      },
+                                      "minItems": 1,
+                                      "maxItems": 4
+                                    }
+                                  },
+                                  "required": [
+                                    "text",
+                                    "tags"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "lookFor": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 200
+                                  },
+                                  "minItems": 1,
+                                  "maxItems": 4
+                                },
+                                "anchors": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "enum": [
+                                      "dashboard.attention",
+                                      "dashboard.runtime",
+                                      "demo.catalog",
+                                      "demo.scenario.launch",
+                                      "demo.customer.template",
+                                      "case.tab",
+                                      "case.evidence.locator",
+                                      "case.alternatives.table",
+                                      "case.verification.summary",
+                                      "case.actions.revision",
+                                      "case.input",
+                                      "case.resolution",
+                                      "case.communication",
+                                      "case.links",
+                                      "case.history.receipt",
+                                      "approvals.queue",
+                                      "approvals.decision",
+                                      "document.correction",
+                                      "document.resume"
+                                    ]
+                                  },
+                                  "minItems": 0,
+                                  "maxItems": 4
+                                },
+                                "completion": {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "manual"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "kind"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "launch_recorded"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "kind"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "customer_case_bound"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "kind"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "run_status"
+                                          ]
+                                        },
+                                        "in": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string",
+                                            "enum": [
+                                              "queued",
+                                              "running",
+                                              "waiting_input",
+                                              "waiting_approval",
+                                              "waiting_dependency",
+                                              "blocked",
+                                              "budget_exhausted",
+                                              "completed",
+                                              "failed",
+                                              "cancel_requested",
+                                              "cancelled"
+                                            ]
+                                          },
+                                          "minItems": 1,
+                                          "maxItems": 11
+                                        },
+                                        "waitReasonKind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "human_input",
+                                            "approval",
+                                            "dependency",
+                                            "budget"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "in"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "case_status"
+                                          ]
+                                        },
+                                        "in": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string",
+                                            "enum": [
+                                              "new",
+                                              "investigating",
+                                              "needs_input",
+                                              "needs_approval",
+                                              "executing",
+                                              "resolved",
+                                              "escalated",
+                                              "cancelled"
+                                            ]
+                                          },
+                                          "minItems": 1,
+                                          "maxItems": 8
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "in"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "proposal_status"
+                                          ]
+                                        },
+                                        "in": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string",
+                                            "enum": [
+                                              "draft",
+                                              "pending_approval",
+                                              "approved",
+                                              "rejected",
+                                              "superseded",
+                                              "expired"
+                                            ]
+                                          },
+                                          "minItems": 1,
+                                          "maxItems": 6
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "in"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "role_filled"
+                                          ]
+                                        },
+                                        "role": {
+                                          "type": "string",
+                                          "enum": [
+                                            "approver_ops",
+                                            "approver_finance"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "role"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "human_input_recorded"
+                                          ]
+                                        },
+                                        "source": {
+                                          "type": "string",
+                                          "enum": [
+                                            "document_correction",
+                                            "case_input"
+                                          ]
+                                        },
+                                        "resumeRequired": {
+                                          "type": "boolean"
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "source",
+                                        "resumeRequired"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "execution_recorded"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "kind"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                },
+                                "entryWhen": {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "launch_recorded"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "kind"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "customer_case_bound"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "kind"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "run_status"
+                                          ]
+                                        },
+                                        "in": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string",
+                                            "enum": [
+                                              "queued",
+                                              "running",
+                                              "waiting_input",
+                                              "waiting_approval",
+                                              "waiting_dependency",
+                                              "blocked",
+                                              "budget_exhausted",
+                                              "completed",
+                                              "failed",
+                                              "cancel_requested",
+                                              "cancelled"
+                                            ]
+                                          },
+                                          "minItems": 1,
+                                          "maxItems": 11
+                                        },
+                                        "waitReasonKind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "human_input",
+                                            "approval",
+                                            "dependency",
+                                            "budget"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "in"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "case_status"
+                                          ]
+                                        },
+                                        "in": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string",
+                                            "enum": [
+                                              "new",
+                                              "investigating",
+                                              "needs_input",
+                                              "needs_approval",
+                                              "executing",
+                                              "resolved",
+                                              "escalated",
+                                              "cancelled"
+                                            ]
+                                          },
+                                          "minItems": 1,
+                                          "maxItems": 8
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "in"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "proposal_status"
+                                          ]
+                                        },
+                                        "in": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string",
+                                            "enum": [
+                                              "draft",
+                                              "pending_approval",
+                                              "approved",
+                                              "rejected",
+                                              "superseded",
+                                              "expired"
+                                            ]
+                                          },
+                                          "minItems": 1,
+                                          "maxItems": 6
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "in"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "role_filled"
+                                          ]
+                                        },
+                                        "role": {
+                                          "type": "string",
+                                          "enum": [
+                                            "approver_ops",
+                                            "approver_finance"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "role"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "human_input_recorded"
+                                          ]
+                                        },
+                                        "source": {
+                                          "type": "string",
+                                          "enum": [
+                                            "document_correction",
+                                            "case_input"
+                                          ]
+                                        },
+                                        "resumeRequired": {
+                                          "type": "boolean"
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "source",
+                                        "resumeRequired"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "execution_recorded"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "kind"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                },
+                                "appliesWhen": {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "role_required_by_revision"
+                                          ]
+                                        },
+                                        "role": {
+                                          "type": "string",
+                                          "enum": [
+                                            "approver_ops",
+                                            "approver_finance"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "role"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "variant_is"
+                                          ]
+                                        },
+                                        "customerTemplateIds": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string",
+                                            "enum": [
+                                              "delivery-status",
+                                              "late-delivery",
+                                              "return",
+                                              "damaged-item",
+                                              "billing-discrepancy",
+                                              "address-change",
+                                              "unsupported",
+                                              "unknown-customer"
+                                            ]
+                                          },
+                                          "minItems": 1,
+                                          "maxItems": 8
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "customerTemplateIds"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "link_present"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "kind"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                },
+                                "waitHint": {
+                                  "type": "object",
+                                  "properties": {
+                                    "text": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 300
+                                    },
+                                    "slowAfterSeconds": {
+                                      "type": "integer",
+                                      "minimum": 10,
+                                      "maximum": 600
+                                    },
+                                    "maxWaitSeconds": {
+                                      "type": "integer",
+                                      "minimum": 30,
+                                      "maximum": 1800
+                                    },
+                                    "ifStuck": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 300
+                                      },
+                                      "maxItems": 3
+                                    }
+                                  },
+                                  "required": [
+                                    "text",
+                                    "slowAfterSeconds",
+                                    "maxWaitSeconds",
+                                    "ifStuck"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "approvalRoleSource": {
+                                  "type": "string",
+                                  "enum": [
+                                    "missing_roles"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "title",
+                                "target",
+                                "requiredRole",
+                                "actionKind",
+                                "action",
+                                "context",
+                                "purpose",
+                                "demonstrates",
+                                "lookFor",
+                                "anchors",
+                                "completion"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "minItems": 2,
+                            "maxItems": 12
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "title",
+                          "summary",
+                          "durationLabel",
+                          "binding",
+                          "accounts",
+                          "prerequisites",
+                          "steps"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "minItems": 1,
+                      "maxItems": 8
+                    },
                     "guidedPaths": {
                       "type": "array",
                       "items": {
@@ -57600,6 +59649,7 @@
                     "sandbox",
                     "scenarios",
                     "variants",
+                    "tours",
                     "guidedPaths",
                     "cost",
                     "fixtureProvenance",

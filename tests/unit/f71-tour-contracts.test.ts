@@ -573,13 +573,54 @@ describe('F71 action progress contract', () => {
 });
 
 describe('F71 compatibility with existing demo content', () => {
-  it('keeps the version-2 guided-path catalog response valid', () => {
+  it('accepts the version-3 tours and the legacy guided-path projection', () => {
     const manifest = JSON.parse(
       readFileSync(path.join(root, 'fixtures/scenarios/manifest.json'), 'utf8'),
-    ) as { version: number; guidedPaths: unknown[] };
-    expect(manifest.version).toBe(2);
-    expect('tours' in manifest).toBe(false);
-    for (const guidedPath of manifest.guidedPaths) {
+    ) as { version: number; tours: unknown[]; guidedPaths?: unknown[] };
+    expect(manifest.version).toBe(3);
+    expect('guidedPaths' in manifest).toBe(false);
+    expect(manifest.tours).toHaveLength(4);
+    for (const tour of manifest.tours) {
+      expect(DemoTourSchema.safeParse(tour).success).toBe(true);
+    }
+
+    const legacyGuidedPaths = [
+      {
+        id: 'overview-60s',
+        title: '60-second overview',
+        durationLabel: 'About 1 minute',
+        steps: [
+          {
+            label: 'Where you are',
+            href: '/',
+            description: 'The operations dashboard for the replay sandbox.',
+          },
+          {
+            label: 'What can be demonstrated',
+            href: '/demo',
+            description: 'The demo catalog of scenarios and variants.',
+          },
+        ],
+      },
+      {
+        id: 'supply-5m',
+        title: 'Supply exception',
+        durationLabel: 'About 5 minutes',
+        steps: [
+          {
+            label: 'Launch the supplier delay',
+            href: '/demo',
+            description: 'Launch the supplier notice replay.',
+          },
+          {
+            label: 'The simulated effect',
+            href: '/cases',
+            description: 'Confirm the recorded enterprise receipt.',
+          },
+        ],
+      },
+    ];
+    for (const guidedPath of legacyGuidedPaths) {
       expect(DemoGuidedPathSchema.safeParse(guidedPath).success).toBe(true);
     }
 
@@ -589,7 +630,8 @@ describe('F71 compatibility with existing demo content', () => {
       sandbox: null,
       scenarios: [],
       variants: [],
-      guidedPaths: manifest.guidedPaths,
+      tours: manifest.tours,
+      guidedPaths: legacyGuidedPaths,
       cost: {
         replayActualMicrousd: '0',
         replayLabel: 'Replay: zero inference cost',

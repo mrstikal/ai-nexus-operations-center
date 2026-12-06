@@ -205,8 +205,8 @@ test('discovers every family, cost mode and guided path at 360px with the keyboa
   for (const guided of ['overview-60s', 'supply-5m', 'reconciliation-5m', 'customer-5m']) {
     await expect(page.getByTestId(`demo-guided-${guided}`)).toBeVisible();
   }
-  await expect(page.getByTestId('demo-guided-supply-5m')).toContainText('a-supplier-delay');
-  await expect(page.getByTestId('demo-guided-supply-5m')).toContainText('finance.admin');
+  await expect(page.getByTestId('demo-guided-supply-5m')).toContainText('Supply exception');
+  await expect(page.getByTestId('demo-guided-supply-5m')).toContainText('Operations approval');
 
   const overflowing = await page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>('body *')]
@@ -224,7 +224,7 @@ test('discovers every family, cost mode and guided path at 360px with the keyboa
 
   const overviewLink = page
     .getByTestId('demo-guided-overview-60s')
-    .getByRole('link', { name: 'Open the operations dashboard' });
+    .getByRole('link', { name: 'Where you are' });
   await overviewLink.focus();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(`${webOrigin}/`);

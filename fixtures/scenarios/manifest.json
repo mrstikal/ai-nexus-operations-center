@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "businessDate": "2026-11-02T09:00:00.000Z",
   "mode": "replay",
   "fixtureProvenance": {
@@ -1063,107 +1063,1092 @@
       ]
     }
   ],
-  "guidedPaths": [
+  "tours": [
     {
       "id": "overview-60s",
       "title": "60-second overview",
+      "summary": "See the replay sandbox, the demo catalog and the human approval control point.",
       "durationLabel": "About 1 minute",
+      "binding": {
+        "kind": "none"
+      },
+      "accounts": [
+        {
+          "username": "operator",
+          "role": "operator"
+        }
+      ],
+      "prerequisites": [
+        "A signed-in viewer account can browse every overview step."
+      ],
       "steps": [
         {
-          "label": "Open the operations dashboard",
-          "href": "/",
-          "description": "Read the persistent replay badge, sandbox and the attention counts before any demo is launched."
+          "id": "orientation",
+          "title": "Where you are",
+          "target": {
+            "screen": "dashboard"
+          },
+          "requiredRole": "viewer",
+          "actionKind": "observe",
+          "action": "Read the replay badge, the sandbox name, the simulated business date and the attention counts.",
+          "context": "The operations dashboard summarizes the synthetic Northstar sandbox without calling a live model.",
+          "purpose": "Operators start from attention counts and service state, not from raw events.",
+          "demonstrates": {
+            "text": "Everything on this screen is replay evidence with zero inference cost.",
+            "tags": [
+              "safety"
+            ]
+          },
+          "lookFor": [
+            "The Replay badge",
+            "The sandbox name and simulated business date",
+            "The attention counts"
+          ],
+          "anchors": [
+            "dashboard.attention",
+            "dashboard.runtime"
+          ],
+          "completion": {
+            "kind": "manual"
+          }
         },
         {
-          "label": "Compare the three complete paths",
-          "href": "/demo",
-          "description": "The catalog separates supply, reconciliation and customer paths from safety rejections and recovery demonstrations."
+          "id": "catalog",
+          "title": "What can be demonstrated",
+          "target": {
+            "screen": "demo.catalog"
+          },
+          "requiredRole": "viewer",
+          "actionKind": "observe",
+          "action": "Open the demo catalog and compare the supply, reconciliation and customer tours with the safety and recovery variants.",
+          "context": "The catalog lists each scenario with its expected situation and honest outcome, including rejected and infeasible cases.",
+          "purpose": "A demo entry states what it proves and what it does not prove before anything runs.",
+          "demonstrates": {
+            "text": "Outcomes are not pre-scripted successes and live mode is visibly disabled.",
+            "tags": [
+              "safety"
+            ]
+          },
+          "lookFor": [
+            "Supply, reconciliation and customer tours",
+            "Expected situations for safety and recovery variants",
+            "The disabled live mode and the zero replay cost"
+          ],
+          "anchors": [
+            "demo.catalog"
+          ],
+          "completion": {
+            "kind": "manual"
+          }
         },
         {
-          "label": "See the human control point",
-          "href": "/approvals",
-          "description": "Every money, stock, message and status change waits for an exact whole-plan revision and the required roles."
+          "id": "human-control",
+          "title": "The human control point",
+          "target": {
+            "screen": "approvals.queue"
+          },
+          "requiredRole": "viewer",
+          "actionKind": "observe",
+          "action": "Open the approval center and read who can decide a whole-plan revision.",
+          "context": "For an approver the queue lists pending revisions; a viewer sees the existing role-boundary explanation instead of an empty queue.",
+          "purpose": "Every money, stock, message or status change waits for an exact revision and the required roles.",
+          "demonstrates": {
+            "text": "AI proposes, a human approves the whole plan, and the worker executes it.",
+            "tags": [
+              "human_control"
+            ]
+          },
+          "lookFor": [
+            "The queue for an approver or the role-boundary explanation for a viewer",
+            "That one decision never stands in for a missing role"
+          ],
+          "anchors": [
+            "approvals.queue"
+          ],
+          "completion": {
+            "kind": "manual"
+          }
         }
       ]
     },
     {
       "id": "supply-5m",
-      "title": "Five-minute guided supply path (A)",
+      "title": "Supply exception",
+      "summary": "Follow a supplier delay from replay intake through evidence, human approval and a simulated enterprise effect.",
       "durationLabel": "About 5 minutes",
+      "binding": {
+        "kind": "launch",
+        "scenarioId": "a-supplier-delay"
+      },
+      "accounts": [
+        {
+          "username": "operator",
+          "role": "operator"
+        },
+        {
+          "username": "ops.approver",
+          "role": "approver_ops"
+        },
+        {
+          "username": "finance.admin",
+          "role": "approver_finance"
+        }
+      ],
+      "prerequisites": [
+        "A running worker processes the replay after the launch.",
+        "The approval steps need the operations and finance demo accounts."
+      ],
       "steps": [
         {
-          "label": "Launch a supply replay",
-          "href": "/demo",
-          "description": "Choose a-supplier-delay, read the expected situation and the zero replay cost, then launch it with the operator account."
+          "id": "launch",
+          "title": "Launch the supplier delay",
+          "target": {
+            "screen": "demo.catalog",
+            "scenarioId": "a-supplier-delay"
+          },
+          "requiredRole": "operator",
+          "actionKind": "click",
+          "action": "Press Launch replay on the highlighted card.",
+          "context": "The checked-in supplier notice for PO-2026-1001 enters through the ordinary document and case intake path.",
+          "purpose": "The demo uses the production intake path rather than a shortcut.",
+          "demonstrates": {
+            "text": "Replay intake is deterministic and the launch is recorded once per sandbox generation.",
+            "tags": [
+              "deterministic"
+            ]
+          },
+          "lookFor": [
+            "The a-supplier-delay card",
+            "Its expected situation and zero replay cost",
+            "The Launch replay control"
+          ],
+          "anchors": [
+            "demo.scenario.launch"
+          ],
+          "completion": {
+            "kind": "launch_recorded"
+          }
         },
         {
-          "label": "Open the linked case",
-          "href": "/cases",
-          "description": "Use the latest launch link to inspect evidence, the shortage calculation, waiting and alternative options, and the verification panel."
+          "id": "investigate",
+          "title": "The worker investigates",
+          "target": {
+            "screen": "case",
+            "tab": "overview"
+          },
+          "requiredRole": "operator",
+          "actionKind": "observe",
+          "action": "Open the bound case from the dock once the launch is recorded.",
+          "context": "The worker extracts the notice, matches the supplier and purchase order, and computes coverage by deadline.",
+          "purpose": "The workflow journal owns progress while the operator watches real state.",
+          "demonstrates": {
+            "text": "The workflow journal owns progress and the dock only reads it.",
+            "tags": [
+              "deterministic"
+            ]
+          },
+          "lookFor": [
+            "The case status and run status",
+            "The supplier and purchase order references",
+            "The wait reason while the run is still working"
+          ],
+          "anchors": [
+            "case.tab"
+          ],
+          "completion": {
+            "kind": "run_status",
+            "in": [
+              "waiting_approval",
+              "waiting_input",
+              "completed"
+            ]
+          },
+          "entryWhen": {
+            "kind": "run_status",
+            "in": [
+              "queued",
+              "running"
+            ]
+          },
+          "waitHint": {
+            "text": "The worker is extracting the notice, matching the supplier and purchase order, and calculating coverage by deadline.",
+            "slowAfterSeconds": 30,
+            "maxWaitSeconds": 180,
+            "ifStuck": [
+              "Check that the worker process is running.",
+              "The run stays queued while no worker is available."
+            ]
+          }
         },
         {
-          "label": "Approve the whole plan",
-          "href": "/approvals",
-          "description": "Sign in as ops.approver, then finance.admin when the exact revision requires both roles. Approval resumes the worker; it is not execution."
+          "id": "evidence",
+          "title": "Evidence and extraction",
+          "target": {
+            "screen": "case",
+            "tab": "evidence"
+          },
+          "requiredRole": "viewer",
+          "actionKind": "observe",
+          "action": "Open a source entry and compare the highlighted page span with the extracted revised quantity and delivery date.",
+          "context": "The worker stored every extracted field with the exact page and span it came from.",
+          "purpose": "AI extraction is useful only when a person can trace each value back to the document.",
+          "demonstrates": {
+            "text": "Extracted values stay bound to exact source spans.",
+            "tags": [
+              "ai"
+            ]
+          },
+          "lookFor": [
+            "The page and span locator",
+            "The revised quantity",
+            "The new delivery date"
+          ],
+          "anchors": [
+            "case.tab",
+            "case.evidence.locator"
+          ],
+          "completion": {
+            "kind": "manual"
+          }
         },
         {
-          "label": "Inspect the simulated effect",
-          "href": "/cases",
-          "description": "Return to the case history and simulator receipt. A purchase order is created only after approval and no stock is increased on order creation."
+          "id": "alternatives",
+          "title": "Shortage and options",
+          "target": {
+            "screen": "case",
+            "tab": "alternatives"
+          },
+          "requiredRole": "viewer",
+          "actionKind": "observe",
+          "action": "Compare the waiting option and the approved alternatives with their extra commitment.",
+          "context": "Deterministic code computed the shortage and the exact cost of each alternative.",
+          "purpose": "The choice must show its real operational and financial impact.",
+          "demonstrates": {
+            "text": "Numbers come from deterministic calculations, not from model text.",
+            "tags": [
+              "deterministic"
+            ]
+          },
+          "lookFor": [
+            "The shortage by deadline",
+            "The waiting option",
+            "Approved alternatives and their extra commitment"
+          ],
+          "anchors": [
+            "case.tab",
+            "case.alternatives.table"
+          ],
+          "completion": {
+            "kind": "manual"
+          }
+        },
+        {
+          "id": "verification",
+          "title": "Independent verification",
+          "target": {
+            "screen": "case",
+            "tab": "verification"
+          },
+          "requiredRole": "viewer",
+          "actionKind": "observe",
+          "action": "Read the deterministic checks and the recorded reviewer result separately.",
+          "context": "An independent review checks the proposal against the evidence and records disagreements instead of hiding them.",
+          "purpose": "A safe operation surfaces conflicting checks before a person approves.",
+          "demonstrates": {
+            "text": "Verification is recorded evidence and no live reviewer is implied by replay.",
+            "tags": [
+              "safety"
+            ]
+          },
+          "lookFor": [
+            "Deterministic check results",
+            "The recorded reviewer result or its replay label",
+            "Any disagreement and its evidence"
+          ],
+          "anchors": [
+            "case.tab",
+            "case.verification.summary"
+          ],
+          "completion": {
+            "kind": "manual"
+          }
+        },
+        {
+          "id": "proposal",
+          "title": "The whole-plan proposal",
+          "target": {
+            "screen": "case",
+            "tab": "actions"
+          },
+          "requiredRole": "operator",
+          "actionKind": "observe",
+          "action": "Read the revision, plan hash, policy revision and required roles; editing is optional and creates a new revision.",
+          "context": "The proposal groups every typed action into one revision that approval will bind exactly.",
+          "purpose": "Humans approve a complete plan, not an AI suggestion in prose.",
+          "demonstrates": {
+            "text": "The revision hash and required roles pin what will execute.",
+            "tags": [
+              "human_control"
+            ]
+          },
+          "lookFor": [
+            "The plan hash and policy revision",
+            "The required roles",
+            "The typed action items and their evidence"
+          ],
+          "anchors": [
+            "case.tab",
+            "case.actions.revision"
+          ],
+          "completion": {
+            "kind": "proposal_status",
+            "in": [
+              "pending_approval",
+              "approved"
+            ]
+          }
+        },
+        {
+          "id": "operations-approval",
+          "title": "Operations approval",
+          "target": {
+            "screen": "approvals.proposal"
+          },
+          "requiredRole": "approver_ops",
+          "actionKind": "approve",
+          "action": "Sign in as the operations approver, review the selected revision and approve it.",
+          "context": "The API authorizes each role slot separately and reports which required roles remain.",
+          "purpose": "A single role never approves a plan that needs several roles.",
+          "demonstrates": {
+            "text": "Human control is enforced per role and revision.",
+            "tags": [
+              "human_control"
+            ]
+          },
+          "lookFor": [
+            "The selected proposal and revision",
+            "The required and missing roles",
+            "The approval decision and its result"
+          ],
+          "anchors": [
+            "approvals.decision"
+          ],
+          "completion": {
+            "kind": "role_filled",
+            "role": "approver_ops"
+          },
+          "entryWhen": {
+            "kind": "proposal_status",
+            "in": [
+              "pending_approval"
+            ]
+          }
+        },
+        {
+          "id": "finance-approval",
+          "title": "Finance approval",
+          "target": {
+            "screen": "approvals.proposal"
+          },
+          "requiredRole": "approver_finance",
+          "actionKind": "approve",
+          "action": "Sign in as the finance approver and approve the same revision when finance is required.",
+          "context": "Only the complete role set approves the plan; approval resumes the worker but does not execute the actions.",
+          "purpose": "Money-related decisions need the finance role even when operations already agreed.",
+          "demonstrates": {
+            "text": "Approval is a guarded control, not a notification.",
+            "tags": [
+              "human_control"
+            ]
+          },
+          "lookFor": [
+            "The same plan hash and revision",
+            "The remaining required role",
+            "The approved status after the final decision"
+          ],
+          "anchors": [
+            "approvals.decision"
+          ],
+          "completion": {
+            "kind": "proposal_status",
+            "in": [
+              "approved"
+            ]
+          },
+          "entryWhen": {
+            "kind": "proposal_status",
+            "in": [
+              "pending_approval"
+            ]
+          },
+          "appliesWhen": {
+            "kind": "role_required_by_revision",
+            "role": "approver_finance"
+          }
+        },
+        {
+          "id": "effect",
+          "title": "The simulated effect",
+          "target": {
+            "screen": "case",
+            "tab": "history"
+          },
+          "requiredRole": "viewer",
+          "actionKind": "observe",
+          "action": "Open the case history and confirm the persisted execution receipt and the resulting enterprise entity.",
+          "context": "After the full approval the worker performs the simulator command and records a receipt for every planned action.",
+          "purpose": "The final state must be traceable to an executed command, not to a completed run alone.",
+          "demonstrates": {
+            "text": "Enterprise effects are simulated and recorded as receipts.",
+            "tags": [
+              "simulated_effect"
+            ]
+          },
+          "lookFor": [
+            "The persisted receipt and resulting entity",
+            "The run trace after execution",
+            "That creating a purchase order does not increase on-hand stock"
+          ],
+          "anchors": [
+            "case.tab",
+            "case.history.receipt"
+          ],
+          "completion": {
+            "kind": "execution_recorded"
+          },
+          "entryWhen": {
+            "kind": "proposal_status",
+            "in": [
+              "approved"
+            ]
+          }
         }
       ]
     },
     {
       "id": "reconciliation-5m",
-      "title": "Five-minute guided reconciliation path (B)",
+      "title": "Invoice reconciliation",
+      "summary": "Correct a missing invoice value, resume the workflow and follow the deterministic report to a recorded finance disposition.",
       "durationLabel": "About 5 minutes",
+      "binding": {
+        "kind": "launch",
+        "scenarioId": "b-invoice-reconciliation"
+      },
+      "accounts": [
+        {
+          "username": "operator",
+          "role": "operator"
+        },
+        {
+          "username": "finance.admin",
+          "role": "approver_finance"
+        }
+      ],
+      "prerequisites": [
+        "A running worker processes the replay after the correction is saved and resumed.",
+        "The correction needs the operator account and the decision needs finance."
+      ],
       "steps": [
         {
-          "label": "Launch the reconciliation replay",
-          "href": "/demo",
-          "description": "Choose b-invoice-reconciliation. The missing invoice number intentionally makes the workflow wait for a human correction."
+          "id": "launch",
+          "title": "Launch the invoice replay",
+          "target": {
+            "screen": "demo.catalog",
+            "scenarioId": "b-invoice-reconciliation"
+          },
+          "requiredRole": "operator",
+          "actionKind": "click",
+          "action": "Press Launch replay on the highlighted card.",
+          "context": "A synthetic Nordic Peripherals invoice for PO-2026-1004 enters through the ordinary intake path with its invoice number intentionally missing.",
+          "purpose": "The demo starts from a realistic incomplete document.",
+          "demonstrates": {
+            "text": "Replay ingestion follows the production intake path.",
+            "tags": [
+              "deterministic"
+            ]
+          },
+          "lookFor": [
+            "The b-invoice-reconciliation card",
+            "The intentionally missing invoice number",
+            "The Launch replay control"
+          ],
+          "anchors": [
+            "demo.scenario.launch"
+          ],
+          "completion": {
+            "kind": "launch_recorded"
+          }
         },
         {
-          "label": "Correct the extracted field",
-          "href": "/documents",
-          "description": "Open the document center, select the exact page span and record the invoice number as a typed human correction with a reason."
+          "id": "input-wait",
+          "title": "The workflow asks for a human",
+          "target": {
+            "screen": "case",
+            "tab": "overview"
+          },
+          "requiredRole": "operator",
+          "actionKind": "observe",
+          "action": "Open the bound case and read the human-input wait reason.",
+          "context": "Extraction cannot establish the invoice number, so the run asks a person instead of inventing a value.",
+          "purpose": "Missing data is a safe stop, not a reason to fabricate.",
+          "demonstrates": {
+            "text": "Uncertain extraction ends in human control.",
+            "tags": [
+              "safety"
+            ]
+          },
+          "lookFor": [
+            "The waiting input status",
+            "The human-input wait reason",
+            "That the invoice number is absent"
+          ],
+          "anchors": [
+            "case.tab"
+          ],
+          "completion": {
+            "kind": "run_status",
+            "in": [
+              "waiting_input"
+            ],
+            "waitReasonKind": "human_input"
+          },
+          "entryWhen": {
+            "kind": "run_status",
+            "in": [
+              "queued",
+              "running"
+            ]
+          },
+          "waitHint": {
+            "text": "The worker is extracting the invoice and turns a missing value into an explicit human-input wait instead of a guess.",
+            "slowAfterSeconds": 30,
+            "maxWaitSeconds": 180,
+            "ifStuck": [
+              "Check that the worker process is running.",
+              "The wait appears only after extraction records the missing value."
+            ]
+          }
         },
         {
-          "label": "Review the deterministic report",
-          "href": "/cases",
-          "description": "Open the linked case and inspect the three-way report, tolerance evidence and source spans before any finance decision."
+          "id": "correction",
+          "title": "Correct the extracted field",
+          "target": {
+            "screen": "document"
+          },
+          "requiredRole": "operator",
+          "actionKind": "fill",
+          "action": "Select the exact page span, enter the invoice number and a reason, save the correction and then press Resume workflow.",
+          "context": "The correction form records a typed revision of the extracted field with its source and reason; saving alone does not resume the run.",
+          "purpose": "A human correction must be sourced and explicit before the workflow continues.",
+          "demonstrates": {
+            "text": "Corrections are typed, revision-protected evidence under human control.",
+            "tags": [
+              "human_control"
+            ]
+          },
+          "lookFor": [
+            "The exact page and span selection",
+            "The corrected invoice number and reason",
+            "The separate Resume workflow control"
+          ],
+          "anchors": [
+            "document.correction",
+            "document.resume"
+          ],
+          "completion": {
+            "kind": "human_input_recorded",
+            "source": "document_correction",
+            "resumeRequired": true
+          }
         },
         {
-          "label": "Record the finance decision",
-          "href": "/approvals",
-          "description": "Approve the exact revision as finance.admin. Only the simulated invoice disposition changes; no money is transferred."
+          "id": "reconcile",
+          "title": "Reconciliation resumes",
+          "target": {
+            "screen": "case",
+            "tab": "overview"
+          },
+          "requiredRole": "viewer",
+          "actionKind": "observe",
+          "action": "Open the bound case after the resumed run leaves the human-input wait.",
+          "context": "The correction wakes the run and three-way matching runs deterministically.",
+          "purpose": "A report is produced from recorded data, not from a model guess.",
+          "demonstrates": {
+            "text": "Resuming after human input is explicit and traceable.",
+            "tags": [
+              "deterministic"
+            ]
+          },
+          "lookFor": [
+            "The resumed run status",
+            "The reconciliation step or wait reason",
+            "That no new human input is requested"
+          ],
+          "anchors": [
+            "case.tab"
+          ],
+          "completion": {
+            "kind": "run_status",
+            "in": [
+              "waiting_approval",
+              "completed"
+            ]
+          },
+          "entryWhen": {
+            "kind": "run_status",
+            "in": [
+              "queued",
+              "running"
+            ]
+          },
+          "waitHint": {
+            "text": "The resumed run matches the invoice against the purchase order and goods receipt using deterministic tolerances.",
+            "slowAfterSeconds": 30,
+            "maxWaitSeconds": 180,
+            "ifStuck": [
+              "Check that the worker process is running.",
+              "A saved correction without Resume workflow keeps the run waiting."
+            ]
+          }
+        },
+        {
+          "id": "report",
+          "title": "The three-way report",
+          "target": {
+            "screen": "case",
+            "tab": "reconciliation"
+          },
+          "requiredRole": "viewer",
+          "actionKind": "observe",
+          "action": "Compare the purchase order, goods receipt and invoice lines with their tolerance evidence and source spans.",
+          "context": "The report records matched and mismatched lines, tolerances and the exact document sources.",
+          "purpose": "Finance needs an auditable comparison before approving a disposition.",
+          "demonstrates": {
+            "text": "Reconciliation results are deterministic and evidence-linked.",
+            "tags": [
+              "deterministic"
+            ]
+          },
+          "lookFor": [
+            "The purchase order, goods receipt and invoice lines",
+            "Tolerance evidence",
+            "Any mismatch or duplicate that would hold the invoice"
+          ],
+          "anchors": [
+            "case.tab"
+          ],
+          "completion": {
+            "kind": "manual"
+          }
+        },
+        {
+          "id": "finance-approval",
+          "title": "Finance decision",
+          "target": {
+            "screen": "approvals.proposal"
+          },
+          "requiredRole": "approver_finance",
+          "actionKind": "approve",
+          "action": "Sign in as the finance approver, review the selected revision and approve it.",
+          "context": "Approval binds the exact revision and policy; only the simulated invoice disposition changes.",
+          "purpose": "Only finance may release a money-related disposition.",
+          "demonstrates": {
+            "text": "Typed approval and role enforcement guard the effect.",
+            "tags": [
+              "human_control"
+            ]
+          },
+          "lookFor": [
+            "The selected proposal and plan hash",
+            "The finance role requirement",
+            "The approved status after the decision"
+          ],
+          "anchors": [
+            "approvals.decision"
+          ],
+          "completion": {
+            "kind": "proposal_status",
+            "in": [
+              "approved"
+            ]
+          },
+          "entryWhen": {
+            "kind": "proposal_status",
+            "in": [
+              "pending_approval"
+            ]
+          }
+        },
+        {
+          "id": "effect",
+          "title": "The recorded disposition",
+          "target": {
+            "screen": "case",
+            "tab": "history"
+          },
+          "requiredRole": "viewer",
+          "actionKind": "observe",
+          "action": "Open the case history and confirm the persisted disposition receipt and the resulting invoice version.",
+          "context": "The worker executes the approved disposition and records the enterprise receipt.",
+          "purpose": "The final invoice state must be backed by a recorded command result.",
+          "demonstrates": {
+            "text": "The disposition is a simulated, recorded effect.",
+            "tags": [
+              "simulated_effect"
+            ]
+          },
+          "lookFor": [
+            "The persisted receipt",
+            "The resulting invoice entity and version",
+            "The run trace after execution"
+          ],
+          "anchors": [
+            "case.tab",
+            "case.history.receipt"
+          ],
+          "completion": {
+            "kind": "execution_recorded"
+          },
+          "entryWhen": {
+            "kind": "proposal_status",
+            "in": [
+              "approved"
+            ]
+          }
         }
       ]
     },
     {
       "id": "customer-5m",
-      "title": "Five-minute guided customer path (C)",
+      "title": "Customer request",
+      "summary": "Create a customer request from a template, record the exact input and follow the resolution to a whole-plan approval and receipt.",
       "durationLabel": "About 5 minutes",
+      "binding": {
+        "kind": "customer_case",
+        "customerTemplateIds": [
+          "delivery-status",
+          "late-delivery",
+          "return",
+          "damaged-item",
+          "billing-discrepancy",
+          "address-change",
+          "unsupported",
+          "unknown-customer"
+        ]
+      },
+      "accounts": [
+        {
+          "username": "operator",
+          "role": "operator"
+        },
+        {
+          "username": "ops.approver",
+          "role": "approver_ops"
+        },
+        {
+          "username": "finance.admin",
+          "role": "approver_finance"
+        }
+      ],
+      "prerequisites": [
+        "A running worker processes the customer case.",
+        "Approval needs the operations account and, for some plans, finance."
+      ],
       "steps": [
         {
-          "label": "Create a customer request",
-          "href": "/demo",
-          "description": "Choose a C variant such as return or damaged item. The variant creates an ordinary customer case; it does not approve a claim."
+          "id": "create",
+          "title": "Create a customer request",
+          "target": {
+            "screen": "demo.customer",
+            "customerTemplateId": "return"
+          },
+          "requiredRole": "operator",
+          "actionKind": "click",
+          "action": "Choose the return template and press Create customer case, or use any of the eight variants and read its honest expected outcome.",
+          "context": "A template prefills a draft claim and creates an ordinary customer case; it never approves the claim.",
+          "purpose": "The demo starts with a realistic request while identity and eligibility stay server-owned.",
+          "demonstrates": {
+            "text": "Templates are input shortcuts, not authority or policy.",
+            "tags": [
+              "safety"
+            ]
+          },
+          "lookFor": [
+            "The eight customer variants",
+            "The return recommendation",
+            "The Create customer case control"
+          ],
+          "anchors": [
+            "demo.customer.template"
+          ],
+          "completion": {
+            "kind": "customer_case_bound"
+          }
         },
         {
-          "label": "Record the exact request",
-          "href": "/cases",
-          "description": "In the Actions tab, submit the exact customer, order, quantity or address fields. Identity and eligibility are revalidated from enterprise records."
+          "id": "intake",
+          "title": "Record the exact request",
+          "target": {
+            "screen": "case",
+            "tab": "actions"
+          },
+          "requiredRole": "operator",
+          "actionKind": "fill",
+          "action": "Review the prefilled customer, order, quantity and address values, then record the request through the Actions panel.",
+          "context": "The typed fields become human-input evidence for the customer workflow; the template supplies only a prefill.",
+          "purpose": "The workflow revalidates identity and eligibility from enterprise records.",
+          "demonstrates": {
+            "text": "Typed human input is evidence under human control.",
+            "tags": [
+              "human_control"
+            ]
+          },
+          "lookFor": [
+            "The prefilled template values",
+            "The exact customer and order references",
+            "The Record input control"
+          ],
+          "anchors": [
+            "case.tab",
+            "case.input"
+          ],
+          "completion": {
+            "kind": "human_input_recorded",
+            "source": "case_input",
+            "resumeRequired": false
+          }
         },
         {
-          "label": "Inspect eligibility and evidence",
-          "href": "/cases",
-          "description": "Read the Request, Resolution and Links tabs. Insufficient stock or billing evidence must show an explicit escalation or linked case."
+          "id": "revalidate",
+          "title": "Revalidation",
+          "target": {
+            "screen": "case",
+            "tab": "overview"
+          },
+          "requiredRole": "viewer",
+          "actionKind": "observe",
+          "action": "Open the bound case and follow the current run status.",
+          "context": "The request case checks the customer, order, delivery and terms against current enterprise data.",
+          "purpose": "A customer claim is never accepted from message text alone.",
+          "demonstrates": {
+            "text": "Deterministic enterprise reads decide eligibility.",
+            "tags": [
+              "deterministic"
+            ]
+          },
+          "lookFor": [
+            "The customer and order identity",
+            "The wait reason while the run works",
+            "The eligibility outcome once recorded"
+          ],
+          "anchors": [
+            "case.tab"
+          ],
+          "completion": {
+            "kind": "run_status",
+            "in": [
+              "waiting_approval",
+              "waiting_input",
+              "waiting_dependency",
+              "completed"
+            ]
+          },
+          "entryWhen": {
+            "kind": "run_status",
+            "in": [
+              "queued",
+              "running"
+            ]
+          },
+          "waitHint": {
+            "text": "The worker is revalidating identity, eligibility, stock and contract terms from enterprise records.",
+            "slowAfterSeconds": 30,
+            "maxWaitSeconds": 180,
+            "ifStuck": [
+              "Check that the worker process is running.",
+              "The run stays queued while no worker is available."
+            ]
+          }
         },
         {
-          "label": "Approve the typed plan",
-          "href": "/approvals",
-          "description": "Approve the typed whole-plan revision in the approval center. Communication text and business writes are never approved in the workbench."
+          "id": "resolution",
+          "title": "Request and resolution",
+          "target": {
+            "screen": "case",
+            "tab": "resolution"
+          },
+          "requiredRole": "viewer",
+          "actionKind": "observe",
+          "action": "Read the eligibility outcome and the resolution options with their real impacts.",
+          "context": "The resolution panel shows what the workflow can offer and when stock or policy forces an escalation.",
+          "purpose": "Infeasible or unsafe requests must surface as honest alternatives.",
+          "demonstrates": {
+            "text": "Resolution guidance is deterministic and escalation-aware.",
+            "tags": [
+              "safety",
+              "deterministic"
+            ]
+          },
+          "lookFor": [
+            "The eligibility outcome",
+            "Resolution options and their impacts",
+            "Any escalation reason instead of an invented fix"
+          ],
+          "anchors": [
+            "case.tab",
+            "case.resolution"
+          ],
+          "completion": {
+            "kind": "manual"
+          }
+        },
+        {
+          "id": "communication",
+          "title": "Drafted communication",
+          "target": {
+            "screen": "case",
+            "tab": "communication"
+          },
+          "requiredRole": "viewer",
+          "actionKind": "observe",
+          "action": "Compare the cited draft with the recorded facts and the honest absent state.",
+          "context": "The draft cites the deterministic context or the customer case; nothing is sent or approved by this panel.",
+          "purpose": "Customer-facing text must stay tied to recorded facts.",
+          "demonstrates": {
+            "text": "Communication drafting is AI-assisted but never self-approving.",
+            "tags": [
+              "ai",
+              "human_control"
+            ]
+          },
+          "lookFor": [
+            "The cited draft or its absent state",
+            "The linked fact behind each claim",
+            "That no message is sent from the workbench"
+          ],
+          "anchors": [
+            "case.tab",
+            "case.communication"
+          ],
+          "completion": {
+            "kind": "manual"
+          }
+        },
+        {
+          "id": "links",
+          "title": "Linked cases",
+          "target": {
+            "screen": "case",
+            "tab": "links"
+          },
+          "requiredRole": "viewer",
+          "actionKind": "observe",
+          "action": "Open the real linked child case when the customer plan depends on another workflow.",
+          "context": "A billing gap creates or reuses one ordinary child case with a typed causal link; the dock never launches the child automatically.",
+          "purpose": "Dependencies stay visible instead of hiding in workflow prose.",
+          "demonstrates": {
+            "text": "Cross-case dependencies are real records under workflow control.",
+            "tags": [
+              "deterministic"
+            ]
+          },
+          "lookFor": [
+            "The linked child case",
+            "The dependency wait reason",
+            "That no child workflow was started by the tour"
+          ],
+          "anchors": [
+            "case.tab",
+            "case.links"
+          ],
+          "completion": {
+            "kind": "manual"
+          },
+          "entryWhen": {
+            "kind": "run_status",
+            "in": [
+              "waiting_dependency"
+            ]
+          },
+          "appliesWhen": {
+            "kind": "link_present"
+          }
+        },
+        {
+          "id": "operations-approval",
+          "title": "Approve the whole plan",
+          "target": {
+            "screen": "approvals.proposal"
+          },
+          "requiredRole": "approver_ops",
+          "actionKind": "approve",
+          "action": "Sign in with the currently required approval account, review the selected revision and approve your role slot; repeat for any remaining role.",
+          "context": "A return plan normally needs the operations role, while a credit-note plan can also require finance; the live projection decides the next missing role.",
+          "purpose": "The whole typed plan must be approved by every required role, not by one person.",
+          "demonstrates": {
+            "text": "Whole-plan approval and role separation stay server-enforced.",
+            "tags": [
+              "human_control"
+            ]
+          },
+          "lookFor": [
+            "The selected proposal and revision",
+            "The currently missing role and its account",
+            "The approval result after each role slot"
+          ],
+          "anchors": [
+            "approvals.decision"
+          ],
+          "completion": {
+            "kind": "proposal_status",
+            "in": [
+              "approved"
+            ]
+          },
+          "entryWhen": {
+            "kind": "proposal_status",
+            "in": [
+              "pending_approval"
+            ]
+          },
+          "approvalRoleSource": "missing_roles"
+        },
+        {
+          "id": "effect",
+          "title": "Confirm the effect",
+          "target": {
+            "screen": "case",
+            "tab": "history"
+          },
+          "requiredRole": "viewer",
+          "actionKind": "observe",
+          "action": "Open the case history and confirm the persisted receipt for each planned enterprise action.",
+          "context": "After every required role approves, the worker executes the typed plan and records each simulated enterprise effect.",
+          "purpose": "The tour ends on a recorded effect, not on an approval or a completed run.",
+          "demonstrates": {
+            "text": "Customer outcomes are simulated and receipt-backed.",
+            "tags": [
+              "simulated_effect"
+            ]
+          },
+          "lookFor": [
+            "The persisted receipts and resulting entities",
+            "The run trace after execution",
+            "That no action ran before the full approval"
+          ],
+          "anchors": [
+            "case.tab",
+            "case.history.receipt"
+          ],
+          "completion": {
+            "kind": "execution_recorded"
+          },
+          "entryWhen": {
+            "kind": "proposal_status",
+            "in": [
+              "approved"
+            ]
+          }
         }
       ]
     }

@@ -4,6 +4,10 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
   DemoCatalogResponseSchema,
+  DemoGuidedPathSchema,
+  DemoTourSchema,
+  RoleSchema,
+  type CaseTab,
   type DemoCatalogResponse,
   type DemoCatalogScenario,
   type DemoCostPreview,
@@ -12,9 +16,13 @@ import {
   type DemoGuidedPath,
   type DemoLaunchStatus,
   type DemoSecurityVariant,
+  type DemoTour,
+  type DemoTourStep,
   type DemoVariant,
   type DemoVariantKind,
+  type Role,
   type SandboxSummary,
+  type TourTarget,
 } from '@nexus/contracts';
 
 export const DEMO_MANIFEST_PATH = 'fixtures/scenarios/manifest.json';
@@ -58,12 +66,15 @@ export const REQUIRED_DEMO_VARIANT_IDS = [
   'cancel-during-command',
 ] as const;
 
-export const REQUIRED_DEMO_GUIDED_PATH_IDS = [
+export const REQUIRED_DEMO_TOUR_IDS = [
   'overview-60s',
   'supply-5m',
   'reconciliation-5m',
   'customer-5m',
 ] as const;
+
+/** Compatibility name for the temporary guided-path adapter. */
+export const REQUIRED_DEMO_GUIDED_PATH_IDS = REQUIRED_DEMO_TOUR_IDS;
 
 const MAX_USD_MICROUSD = 5_000_000n;
 
@@ -123,6 +134,7 @@ export interface ParsedDemoManifest {
   readonly businessDate: string;
   readonly scenarios: readonly DemoScenarioDefinition[];
   readonly variants: readonly DemoVariantDefinition[];
+  readonly tours: readonly DemoTour[];
   readonly guidedPaths: readonly DemoGuidedPath[];
   readonly cost: DemoCostPreview;
   readonly fixtureProvenance: DemoFixtureProvenance;
@@ -331,6 +343,417 @@ async function verifyPricingSnapshot(root: string, cost: DemoCostPreview): Promi
   }
 }
 
+type TourFamily = 'overview' | 'supply' | 'reconciliation' | 'customer';
+
+const TOUR_ALLOWED_CASE_TABS: Record<TourFamily, ReadonlySet<CaseTab>> = {
+  overview: new Set<CaseTab>(),
+  supply: new Set<CaseTab>([
+    'overview',
+    'alternatives',
+    'evidence',
+    'verification',
+    'memory',
+    'history',
+    'trace',
+    'actions',
+  ]),
+  reconciliation: new Set<CaseTab>([
+    'overview',
+    'alternatives',
+    'reconciliation',
+    'evidence',
+    'verification',
+    'memory',
+    'history',
+    'trace',
+    'actions',
+  ]),
+  customer: new Set<CaseTab>([
+    'overview',
+    'resolution',
+    'communication',
+    'links',
+    'evidence',
+    'verification',
+    'memory',
+    'history',
+    'trace',
+    'actions',
+  ]),
+};
+
+const LEGACY_TARGET_PATHS: Record<TourTarget['screen'], string> = {
+  dashboard: '/',
+  'demo.catalog': '/demo',
+  'demo.customer': '/demo',
+  'approvals.queue': '/approvals',
+  'approvals.proposal': '/approvals',
+  case: '/cases',
+  document: '/documents',
+  'cases.list': '/cases',
+  'documents.list': '/documents',
+};
+
+async function loadRoleCatalog(
+  root: string,
+): Promise<Map<string, ReadonlySet<Role>>> {
+  const rolePath = path.join(root, 'fixtures/users/roles.json');
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(await readFile(rolePath, 'utf8'));
+  } catch {
+    throw new DemoManifestError('The demo role fixture is missing or is not valid JSON');
+  }
+  const fixture = record(parsed, 'demo role fixture');
+  const users = fixture['users'];
+  if (!Array.isArray(users) || users.length === 0 || users.length > 50) {
+    throw new DemoManifestError('The demo role fixture must list bounded users');
+  }
+  const rolesByUsername = new Map<string, ReadonlySet<Role>>();
+  for (const value of users) {
+    const user = record(value, 'demo role user');
+    const username = textValue(user, 'username', 80);
+    if (rolesByUsername.has(username)) {
+      throw new DemoManifestError(`The demo role fixture repeats ${username}`);
+    }
+    const roleValues = user['roles'];
+    if (!Array.isArray(roleValues) || roleValues.length === 0 || roleValues.length > 10) {
+      throw new DemoManifestError(`Demo user ${username} needs a bounded role list`);
+    }
+    const roles = roleValues.map((roleValue) => {
+      const parsedRole = RoleSchema.safeParse(roleValue);
+      if (!parsedRole.success) {
+        throw new DemoManifestError(`Demo user ${username} has an unknown role`);
+      }
+      return parsedRole.data;
+    });
+    rolesByUsername.set(username, new Set(roles));
+  }
+  return rolesByUsername;
+}
+
+function legacyTourDescription(context: string): string {
+  if (context.length <= 400) {
+    return context;
+  }
+  let end = 400;
+  const trailing = context.charCodeAt(end - 1);
+  if (trailing >= 0xd800 && trailing <= 0xdbff) {
+    end -= 1;
+  }
+  return context.slice(0, end);
+}
+
+function buildGuidedPaths(tours: readonly DemoTour[]): DemoGuidedPath[] {
+  return tours.map((tour) => {
+    const parsed = DemoGuidedPathSchema.safeParse({
+      id: tour.id,
+      title: tour.title,
+      durationLabel: tour.durationLabel,
+      steps: tour.steps.map((step) => ({
+        label: step.title,
+        href: LEGACY_TARGET_PATHS[step.target.screen],
+        description: legacyTourDescription(step.context),
+      })),
+    });
+    if (!parsed.success) {
+      throw new DemoManifestError(
+        `Tour ${tour.id} cannot generate a compatible guided path`,
+      );
+    }
+    return parsed.data;
+  });
+}
+
+function tourFamily(
+  tour: DemoTour,
+  scenarioById: ReadonlyMap<string, DemoScenarioDefinition>,
+): TourFamily {
+  if (tour.binding.kind === 'none') {
+    return 'overview';
+  }
+  if (tour.binding.kind === 'customer_case') {
+    return 'customer';
+  }
+  const scenario = scenarioById.get(tour.binding.scenarioId);
+  if (!scenario) {
+    throw new DemoManifestError(`Tour ${tour.id} binds an unknown launch scenario`);
+  }
+  return scenario.family === 'A' ? 'supply' : 'reconciliation';
+}
+
+function validateTourStepTarget(
+  tour: DemoTour,
+  family: TourFamily,
+  step: DemoTourStep,
+  scenarioById: ReadonlyMap<string, DemoScenarioDefinition>,
+): void {
+  const target = step.target;
+  const hasBinding = tour.binding.kind !== 'none';
+  if (
+    !hasBinding &&
+    (target.screen === 'case' ||
+      target.screen === 'document' ||
+      target.screen === 'approvals.proposal')
+  ) {
+    throw new DemoManifestError(
+      `Tour ${tour.id} step ${step.id} targets ${target.screen} without a record binding`,
+    );
+  }
+  if (target.screen === 'case' && !TOUR_ALLOWED_CASE_TABS[family].has(target.tab)) {
+    throw new DemoManifestError(
+      `Tour ${tour.id} step ${step.id} uses the ${target.tab} tab outside its family`,
+    );
+  }
+  if (target.screen === 'document' && family !== 'reconciliation') {
+    throw new DemoManifestError(
+      `Tour ${tour.id} step ${step.id} may not target a document outside the reconciliation tour`,
+    );
+  }
+  if (target.screen === 'demo.catalog') {
+    if (tour.binding.kind === 'launch') {
+      if (
+        target.scenarioId === undefined ||
+        target.scenarioId !== tour.binding.scenarioId
+      ) {
+        throw new DemoManifestError(
+          `Tour ${tour.id} step ${step.id} catalog target does not match its launch binding`,
+        );
+      }
+      if (!scenarioById.has(target.scenarioId)) {
+        throw new DemoManifestError(
+          `Tour ${tour.id} step ${step.id} names an unknown target scenario`,
+        );
+      }
+    } else if (target.scenarioId !== undefined) {
+      throw new DemoManifestError(
+        `Tour ${tour.id} step ${step.id} keyed a demo catalog target without a launch binding`,
+      );
+    }
+  }
+  if (target.screen === 'demo.customer') {
+    if (tour.binding.kind !== 'customer_case') {
+      throw new DemoManifestError(
+        `Tour ${tour.id} step ${step.id} targets the customer launcher without a customer binding`,
+      );
+    }
+    if (
+      target.customerTemplateId !== undefined &&
+      !tour.binding.customerTemplateIds.includes(target.customerTemplateId)
+    ) {
+      throw new DemoManifestError(
+        `Tour ${tour.id} step ${step.id} targets a template outside its binding`,
+      );
+    }
+  }
+  if (step.appliesWhen?.kind === 'variant_is') {
+    if (tour.binding.kind !== 'customer_case') {
+      throw new DemoManifestError(
+        `Tour ${tour.id} step ${step.id} applies a variant outside a customer binding`,
+      );
+    }
+    for (const templateId of step.appliesWhen.customerTemplateIds) {
+      if (!tour.binding.customerTemplateIds.includes(templateId)) {
+        throw new DemoManifestError(
+          `Tour ${tour.id} step ${step.id} references an unbound customer template`,
+        );
+      }
+    }
+  }
+  if (
+    step.appliesWhen?.kind === 'role_required_by_revision' &&
+    tour.binding.kind !== 'launch'
+  ) {
+    throw new DemoManifestError(
+      `Tour ${tour.id} step ${step.id} applies a revision role outside a launch binding`,
+    );
+  }
+  if (step.appliesWhen?.kind === 'link_present' && family !== 'customer') {
+    throw new DemoManifestError(
+      `Tour ${tour.id} step ${step.id} applies a link condition outside the customer tour`,
+    );
+  }
+}
+
+function validateTourCompletions(
+  tour: DemoTour,
+  step: DemoTourStep,
+  family: TourFamily,
+): void {
+  const completions =
+    step.entryWhen === undefined
+      ? [step.completion]
+      : [step.completion, step.entryWhen];
+  for (const completion of completions) {
+    if (tour.binding.kind === 'none' && completion.kind !== 'manual') {
+      throw new DemoManifestError(
+        `Tour ${tour.id} step ${step.id} has a non-manual condition without a binding`,
+      );
+    }
+    if (completion.kind === 'launch_recorded') {
+      if (
+        tour.binding.kind !== 'launch' ||
+        step.target.screen !== 'demo.catalog' ||
+        step.target.scenarioId !== tour.binding.scenarioId
+      ) {
+        throw new DemoManifestError(
+          `Tour ${tour.id} step ${step.id} records a launch that is not its binding`,
+        );
+      }
+    }
+    if (
+      completion.kind === 'customer_case_bound' &&
+      tour.binding.kind !== 'customer_case'
+    ) {
+      throw new DemoManifestError(
+        `Tour ${tour.id} step ${step.id} binds a customer case without a customer binding`,
+      );
+    }
+    if (completion.kind === 'human_input_recorded') {
+      if (
+        completion.source === 'document_correction' &&
+        (family !== 'reconciliation' || !completion.resumeRequired)
+      ) {
+        throw new DemoManifestError(
+          `Tour ${tour.id} step ${step.id} misuses the document correction condition`,
+        );
+      }
+      if (
+        completion.source === 'case_input' &&
+        (family !== 'customer' || completion.resumeRequired)
+      ) {
+        throw new DemoManifestError(
+          `Tour ${tour.id} step ${step.id} misuses the customer input condition`,
+        );
+      }
+    }
+  }
+}
+
+function validateTours(input: {
+  readonly tours: readonly DemoTour[];
+  readonly scenarios: readonly DemoScenarioDefinition[];
+  readonly variants: readonly DemoVariantDefinition[];
+  readonly securityVariants: readonly DemoSecurityDefinition[];
+  readonly rolesByUsername: ReadonlyMap<string, ReadonlySet<Role>>;
+}): void {
+  const scenarioById = new Map(input.scenarios.map((scenario) => [scenario.id, scenario]));
+  const variantIds = new Set(input.variants.map((variant) => variant.id));
+  const securityIds = new Set(input.securityVariants.map((variant) => variant.id));
+  const tourIds = new Set<string>();
+
+  for (const tour of input.tours) {
+    if (tourIds.has(tour.id)) {
+      throw new DemoManifestError(`Duplicate tour id ${tour.id}`);
+    }
+    tourIds.add(tour.id);
+    const family = tourFamily(tour, scenarioById);
+    if (tour.binding.kind === 'launch') {
+      const boundScenario = scenarioById.get(tour.binding.scenarioId);
+      if (!boundScenario) {
+        throw new DemoManifestError(`Tour ${tour.id} binds an unknown launch scenario`);
+      }
+      if (!boundScenario.launchable) {
+        throw new DemoManifestError(
+          `Tour ${tour.id} binds a scenario that is not launchable`,
+        );
+      }
+      if (
+        securityIds.has(tour.binding.scenarioId) ||
+        variantIds.has(tour.binding.scenarioId)
+      ) {
+        throw new DemoManifestError(
+          `Tour ${tour.id} may not launch a non-scenario fixture`,
+        );
+      }
+      if (boundScenario.family !== 'A' && boundScenario.family !== 'B') {
+        throw new DemoManifestError(`Tour ${tour.id} may only launch an A or B scenario`);
+      }
+    }
+
+    const declaredRoles = new Set<Role>();
+    for (const account of tour.accounts) {
+      if (declaredRoles.has(account.role)) {
+        throw new DemoManifestError(
+          `Tour ${tour.id} declares the role ${account.role} twice`,
+        );
+      }
+      declaredRoles.add(account.role);
+      const userRoles = input.rolesByUsername.get(account.username);
+      if (!userRoles) {
+        throw new DemoManifestError(
+          `Tour ${tour.id} names unknown account ${account.username}`,
+        );
+      }
+      if (!userRoles.has(account.role)) {
+        throw new DemoManifestError(
+          `Account ${account.username} does not hold ${account.role}`,
+        );
+      }
+    }
+    if (
+      tour.steps.some((step) => step.approvalRoleSource !== undefined) &&
+      (!declaredRoles.has('approver_ops') ||
+        !declaredRoles.has('approver_finance'))
+    ) {
+      throw new DemoManifestError(
+        `Tour ${tour.id} uses a dynamic approval role and must declare both approver accounts`,
+      );
+    }
+
+    for (const step of tour.steps) {
+      if (step.requiredRole === 'viewer') {
+        const operatorRoles = input.rolesByUsername.get('operator');
+        const declaresOperator = tour.accounts.some(
+          (account) =>
+            account.username === 'operator' && account.role === 'operator',
+        );
+        if (!declaresOperator || !operatorRoles?.has('viewer')) {
+          throw new DemoManifestError(
+            `Tour ${tour.id} needs the operator account for viewer steps`,
+          );
+        }
+      } else if (!declaredRoles.has(step.requiredRole)) {
+        throw new DemoManifestError(
+          `Tour ${tour.id} step ${step.id} needs a declared ${step.requiredRole} account`,
+        );
+      }
+
+      validateTourStepTarget(tour, family, step, scenarioById);
+      validateTourCompletions(tour, step, family);
+
+      if (
+        step.anchors.includes('demo.scenario.launch') &&
+        !(
+          step.target.screen === 'demo.catalog' &&
+          step.target.scenarioId !== undefined
+        )
+      ) {
+        throw new DemoManifestError(
+          `Tour ${tour.id} step ${step.id} uses the launch anchor without a scenario target`,
+        );
+      }
+      if (
+        step.anchors.includes('demo.customer.template') &&
+        !(
+          step.target.screen === 'demo.customer' &&
+          step.target.customerTemplateId !== undefined
+        )
+      ) {
+        throw new DemoManifestError(
+          `Tour ${tour.id} step ${step.id} uses the template anchor without a template target`,
+        );
+      }
+    }
+  }
+
+  for (const required of REQUIRED_DEMO_TOUR_IDS) {
+    if (!tourIds.has(required)) {
+      throw new DemoManifestError(`The catalog is missing the tour ${required}`);
+    }
+  }
+}
+
 function parseScenario(input: unknown, seen: Set<string>): Record<string, unknown> {
   const scenario = record(input, 'scenario');
   const id = textValue(scenario, 'id', 80);
@@ -362,7 +785,7 @@ async function loadManifest(root: string): Promise<ParsedDemoManifest> {
     throw new DemoManifestError('The demo manifest is missing or is not valid JSON');
   }
   const manifest = record(parsed, 'demo manifest');
-  if (manifest['version'] !== 2) {
+  if (manifest['version'] !== 3) {
     throw new DemoManifestError('Unsupported demo manifest version');
   }
   if (manifest['mode'] !== 'replay') {
@@ -609,48 +1032,6 @@ async function loadManifest(root: string): Promise<ParsedDemoManifest> {
     }
   }
 
-  const guidedValues = manifest['guidedPaths'];
-  if (!Array.isArray(guidedValues) || guidedValues.length < 2 || guidedValues.length > 8) {
-    throw new DemoManifestError('guidedPaths must contain the overview and complete paths');
-  }
-  const guidedPaths: DemoGuidedPath[] = [];
-  const guidedIds = new Set<string>();
-  for (const value of guidedValues) {
-    const guided = record(value, 'guided path');
-    const id = textValue(guided, 'id', 80);
-    if (!/^[a-z0-9][a-z0-9-]{0,79}$/.test(id) || guidedIds.has(id)) {
-      throw new DemoManifestError(`Invalid or duplicate guided path id ${id}`);
-    }
-    guidedIds.add(id);
-    const stepValues = guided['steps'];
-    if (!Array.isArray(stepValues) || stepValues.length < 2 || stepValues.length > 12) {
-      throw new DemoManifestError(`Guided path ${id} needs bounded steps`);
-    }
-    const steps = stepValues.map((stepValue) => {
-      const step = record(stepValue, `guided path ${id} step`);
-      const href = textValue(step, 'href', 300);
-      if (!/^\/[A-Za-z0-9/_-]*$/.test(href)) {
-        throw new DemoManifestError(`Guided path ${id} has an invalid screen href`);
-      }
-      return {
-        label: textValue(step, 'label', 120),
-        href,
-        description: textValue(step, 'description', 400),
-      };
-    });
-    guidedPaths.push({
-      id,
-      title: textValue(guided, 'title', 200),
-      durationLabel: textValue(guided, 'durationLabel', 60),
-      steps,
-    });
-  }
-  for (const required of REQUIRED_DEMO_GUIDED_PATH_IDS) {
-    if (!guidedIds.has(required)) {
-      throw new DemoManifestError(`The catalog is missing the guided path ${required}`);
-    }
-  }
-
   const securityValues = manifest['securityVariants'];
   if (!Array.isArray(securityValues) || securityValues.length > 20) {
     throw new DemoManifestError('securityVariants must be a bounded array');
@@ -686,10 +1067,46 @@ async function loadManifest(root: string): Promise<ParsedDemoManifest> {
     });
   }
 
+  const tourValues = manifest['tours'];
+  if (
+    !Array.isArray(tourValues) ||
+    tourValues.length !== REQUIRED_DEMO_TOUR_IDS.length
+  ) {
+    throw new DemoManifestError(
+      'tours must contain exactly the four required tour definitions',
+    );
+  }
+  const tours: DemoTour[] = [];
+  const tourIds = new Set<string>();
+  for (const value of tourValues) {
+    const parsedTour = DemoTourSchema.safeParse(value);
+    if (!parsedTour.success) {
+      const issue = parsedTour.error.issues[0];
+      throw new DemoManifestError(
+        `Invalid tour content: ${issue?.message ?? 'schema violation'}`,
+      );
+    }
+    if (tourIds.has(parsedTour.data.id)) {
+      throw new DemoManifestError(`Duplicate tour id ${parsedTour.data.id}`);
+    }
+    tourIds.add(parsedTour.data.id);
+    tours.push(parsedTour.data);
+  }
+  const rolesByUsername = await loadRoleCatalog(root);
+  validateTours({
+    tours,
+    scenarios,
+    variants,
+    securityVariants,
+    rolesByUsername,
+  });
+  const guidedPaths = buildGuidedPaths(tours);
+
   return {
     businessDate,
     scenarios,
     variants,
+    tours,
     guidedPaths,
     cost,
     fixtureProvenance,
@@ -720,6 +1137,10 @@ export class DemoCatalog {
 
   variants(): readonly DemoVariantDefinition[] {
     return this.manifest.variants;
+  }
+
+  tours(): readonly DemoTour[] {
+    return this.manifest.tours;
   }
 
   guidedPaths(): readonly DemoGuidedPath[] {
@@ -855,6 +1276,7 @@ export class DemoCatalog {
       sandbox: input.sandbox,
       scenarios,
       variants,
+      tours: this.manifest.tours.map((tour) => structuredClone(tour)),
       guidedPaths: this.manifest.guidedPaths.map((guided) => ({
         id: guided.id,
         title: guided.title,

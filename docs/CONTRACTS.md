@@ -449,9 +449,23 @@ the closed scenario description: bounded ID/title/description, expected situatio
 `mode: 'replay'`, a `DemoCostLabel` whose basis is `replay` and micro-USD amount is `"0"`, the
 fixture document filename/media type/hash, supplier and purchase-order reference, and an explicit
 launchable/unavailable reason. `DemoCatalogScenario` adds the latest `DemoLaunchStatus`;
-`DemoCatalogResponse` carries the replay mode, simulated business date, active sandbox, scenarios
-and rejection-only `DemoSecurityVariant` entries. The catalog never claims a prewritten
-resolution.
+`DemoCatalogResponse` carries the replay mode, simulated business date, active sandbox, scenarios,
+the validated `tours` and rejection-only `DemoSecurityVariant` entries. The catalog never claims a
+prewritten resolution.
+
+Manifest version 3 owns `tours` instead of authored `guidedPaths`. Each `DemoTour` has one of the
+four stable ids, a launch, customer-case or no binding, declared accounts, prerequisites and 2-12
+steps. A step carries a closed symbolic target, required role, action kind, five bounded
+explanation fields, capability tags, look-for entries, closed anchors, a completion condition and
+optional entry/applicability/wait conditions; tour text rejects HTML, Markdown links and control
+characters. The loader fails closed on unknown ids, roles, tabs, anchors, templates or accounts,
+wrong-family targets, binding mismatches, dynamic-approval tours without both approver accounts,
+and the preserved fixture/pricing checks. Account declarations come from
+`fixtures/users/roles.json`; credentials are never read. Until F80 the response also carries a
+generated `guidedPaths` compatibility projection for the existing panel: labels are step titles,
+descriptions are the bounded step context (at most 400 UTF-16 units without splitting a surrogate
+pair), and hrefs are the static screen fallbacks `/`, `/demo`, `/approvals`, `/cases` and
+`/documents`. That adapter is never authored in the manifest and player navigation never uses it.
 
 `DemoLaunchResponse` returns the launch, scenario, case, document and case-created event IDs,
 current case status, nullable latest run ID/status, a deduplicated flag and the creation time.

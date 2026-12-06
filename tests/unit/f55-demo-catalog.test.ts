@@ -153,7 +153,7 @@ describe('F55 complete demo catalog', () => {
         expect(step.href.startsWith('/')).toBe(true);
       }
     }
-    expect(catalog.guidedPaths().find((guided) => guided.id === 'supply-5m')?.steps).toHaveLength(4);
+    expect(catalog.guidedPaths().find((guided) => guided.id === 'supply-5m')?.steps).toHaveLength(9);
 
     const sandbox = SandboxSummarySchema.parse({
       id: '00000000-0000-4000-8000-000000000001',

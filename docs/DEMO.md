@@ -29,9 +29,11 @@ them into evidence, screenshots or tickets.
 
 ## Complete demo library (F55)
 
-`/demo` is the complete catalog. `fixtures/scenarios/manifest.json` (version 2) is authoritative for
+`/demo` is the complete catalog. `fixtures/scenarios/manifest.json` (version 3) is authoritative for
 all 34 section 8.2 variants, their checked-in fixture or owned harness sources, required AI and
-deterministic capabilities, and the expected business situation. The catalog is grouped into:
+deterministic capabilities, and the expected business situation. The same manifest owns the four
+demo tours; the panel's guided-path list is a temporary compatibility projection generated from
+those tours until the tour player replaces it. The catalog is grouped into:
 
 | Family | Registered variants |
 |---|---|
