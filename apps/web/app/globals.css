@@ -1590,6 +1590,26 @@ details > summary {
   width: min(340px, calc(100vw - 40px));
 }
 
+.nexus-tour-dock__notice {
+  background: var(--nexus-panel-soft);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+}
+
+.nexus-login__tour {
+  background: var(--nexus-panel-soft);
+  border: 1px solid var(--nexus-line);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 16px;
+  padding: 12px;
+}
+
 .nexus-tour-dock__header {
   align-items: flex-start;
   display: flex;

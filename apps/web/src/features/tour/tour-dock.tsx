@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { CustomerTemplateIdSchema } from '@nexus/contracts';
 import type { DemoTour, DemoTourStep } from '@nexus/contracts';
 import { StatusBadge } from '@nexus/ui';
+import { SignOutButton } from '../../../app/sign-out-button';
 import { useTourProvider } from './tour-provider';
 import {
   emptyTourSnapshot,
@@ -95,6 +96,12 @@ export function TourPlayerHost() {
     storageAvailable,
     bindingNotice,
     captureCustomerNavigation,
+    postLoginResume,
+    continueAfterLogin,
+    loginRequired,
+    beginAccountSwitch,
+    endAccountSwitch,
+    session,
   } = provider;
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -330,6 +337,18 @@ export function TourPlayerHost() {
   const canRetry =
     evaluation?.state === 'status_unavailable' ||
     evaluation?.state === 'prerequisite_missing';
+  const sessionRoles = session?.account.roles ?? [];
+  const effectiveRole = evaluation?.effectiveRequiredRole ?? null;
+  // Offer a switch only when the role is the actual blocker. A missing or
+  // deleted record (prerequisite_missing) cannot be fixed by changing
+  // accounts, and terminal states already hide the offer.
+  const needsSwitch =
+    effectiveRole !== null &&
+    evaluation !== null &&
+    evaluation.applicability !== 'false' &&
+    !sessionRoles.includes(effectiveRole) &&
+    (evaluation.state === 'role_mismatch' ||
+      (evaluation.state === 'ready' && evaluation.missingRoles.length > 0));
 
   return (
     <aside
@@ -376,6 +395,38 @@ export function TourPlayerHost() {
         </div>
       </div>
 
+      {postLoginResume ? (
+        <div className="nexus-tour-dock__notice" data-testid="tour-post-login">
+          <p className="nexus-hint">
+            You are signed in. Continue the tour at its exact step screen; nothing navigates
+            automatically.
+          </p>
+          <button
+            className="nexus-button nexus-button--primary"
+            data-testid="tour-post-login-continue"
+            onClick={continueAfterLogin}
+            type="button"
+          >
+            Continue tour
+          </button>
+        </div>
+      ) : null}
+
+      {loginRequired ? (
+        <div className="nexus-tour-dock__notice" data-testid="tour-login-required">
+          <p className="nexus-hint">
+            Your session expired. Sign in again to continue this tour; its id-only progress is
+            kept.
+          </p>
+          <SignOutButton
+            label="Sign in again"
+            onSettled={endAccountSwitch}
+            onStart={beginAccountSwitch}
+            testId="tour-sign-in-again"
+          />
+        </div>
+      ) : null}
+
       {currentStep !== undefined ? (
         <>
           <p className="nexus-tour-dock__step-title" data-testid="tour-title">
@@ -386,6 +437,21 @@ export function TourPlayerHost() {
           </p>
           {storageNote}
           {captureNote}
+
+          {needsSwitch && effectiveRole !== null ? (
+            <div className="nexus-tour-dock__notice" data-testid="tour-switch-account">
+              <p className="nexus-hint">
+                Signed in as {session?.account.username ?? 'an account without this role'}. The
+                server requires {effectiveRole} to complete this step.
+              </p>
+              <SignOutButton
+                label="Switch account"
+                onSettled={endAccountSwitch}
+                onStart={beginAccountSwitch}
+                testId="tour-switch-account-button"
+              />
+            </div>
+          ) : null}
           <p className="nexus-tour-dock__action" data-testid="tour-action">
             {evaluation?.action ?? 'No action is required yet.'}
           </p>

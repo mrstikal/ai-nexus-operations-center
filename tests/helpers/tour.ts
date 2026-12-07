@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Page } from '@playwright/test';
 import { RoleSchema, type Role } from '@nexus/contracts';
+import { createFilePolicySource } from '@nexus/application/actions/policy-source';
 import { hashPassword } from '@nexus/application/identity/passwords';
 import { createNexusDb, createNexusPool } from '@nexus/db/connection';
 import { createIdentityUser } from '@nexus/db/repositories/identity';
@@ -68,6 +69,18 @@ function fixtureUsers(): FixtureUser[] {
     readFileSync(path.join(F65_ROOT, 'fixtures/users/roles.json'), 'utf8'),
   ) as { users: FixtureUser[] };
   return parsed.users;
+}
+
+let policyFactsPromise: Promise<{ revision: string; contentHash: string }> | null = null;
+
+function policyFacts(): Promise<{ revision: string; contentHash: string }> {
+  policyFactsPromise ??= createFilePolicySource({ root: F65_ROOT })
+    .load()
+    .then((policy) => ({
+      revision: policy.bundle.revision,
+      contentHash: policy.contentHash,
+    }));
+  return policyFactsPromise;
 }
 
 async function seedUsers(): Promise<void> {
@@ -203,7 +216,7 @@ export async function prepareTourEnvironment(): Promise<TourEnvironment> {
     },
     async insertProposal(input) {
       const planHash = createHash('sha256').update(`plan:${input.proposalId}`).digest('hex');
-      const policyHash = createHash('sha256').update('f77-tour-policy').digest('hex');
+      const policy = await policyFacts();
       const items = [
         {
           itemId: randomUUID(),
@@ -233,7 +246,7 @@ export async function prepareTourEnvironment(): Promise<TourEnvironment> {
            policy_content_hash, rationale, authored_by_kind, authored_by_id,
            authored_by_roles, expires_at, created_at, updated_at
          ) VALUES ($1, $2, $3, 1, 'pending_approval', $4, $5::jsonb,
-                   $6::jsonb, NULL, false, 'northstar-v1', $7,
+                   $6::jsonb, NULL, false, $7, $8,
                    'F77 tour fixture approval', 'workflow', 'supply-v1',
                    '[]'::jsonb, clock_timestamp() + interval '1 day',
                    clock_timestamp() - interval '1 hour', clock_timestamp())`,
@@ -244,7 +257,8 @@ export async function prepareTourEnvironment(): Promise<TourEnvironment> {
           planHash,
           JSON.stringify(items),
           JSON.stringify(input.requiredRoles),
-          policyHash,
+          policy.revision,
+          policy.contentHash,
         ],
       );
       await environment.superuser.query(

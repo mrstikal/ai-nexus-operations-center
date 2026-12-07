@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import { Feedback, StatusBadge } from '@nexus/ui';
 import { readSessionState } from '../../src/lib/session';
+import { TourLoginBanner } from '../../src/features/tour/tour-login-banner';
 import { LoginForm } from './login-form';
 
 export const dynamic = 'force-dynamic';
@@ -57,6 +58,7 @@ export default async function LoginPage() {
         ) : null}
 
         <LoginForm />
+        <TourLoginBanner />
         <p className="nexus-login__footnote">
           Replay mode is the only available mode in this phase. Live model access is not
           exposed.

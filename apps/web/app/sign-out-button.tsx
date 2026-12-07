@@ -98,14 +98,37 @@ function waitForRetry(): Promise<void> {
   });
 }
 
-export function SignOutButton() {
+export type SignOutSettlement = 'signed-out' | 'failed';
+
+export interface SignOutButtonProps {
+  readonly label?: string;
+  readonly testId?: string;
+  readonly onStart?: () => void;
+  readonly onSettled?: (outcome: SignOutSettlement) => void;
+}
+
+export function SignOutButton({
+  label = 'Sign out',
+  testId,
+  onStart,
+  onSettled,
+}: SignOutButtonProps = {}) {
   const router = useRouter();
   const inFlight = useRef(false);
+  const settled = useRef(false);
   const [pending, setPending] = useState(false);
   const [feedback, setFeedback] = useState<SignOutFeedback | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  function settle(outcome: SignOutSettlement): void {
+    if (!settled.current) {
+      settled.current = true;
+      onSettled?.(outcome);
+    }
+  }
+
   function goToLogin(): void {
+    settle('signed-out');
     router.replace('/login');
     router.refresh();
   }
@@ -115,9 +138,11 @@ export function SignOutButton() {
       return;
     }
     inFlight.current = true;
+    settled.current = false;
     setPending(true);
     setFeedback(null);
     setError(null);
+    onStart?.();
 
     try {
       let logoutResponse: Response | null = null;
@@ -186,6 +211,7 @@ export function SignOutButton() {
     } finally {
       inFlight.current = false;
       setPending(false);
+      settle('failed');
     }
   }
 
@@ -193,13 +219,14 @@ export function SignOutButton() {
     <div className="nexus-signout">
       <button
         className="nexus-button nexus-button--quiet"
+        data-testid={testId}
         disabled={pending}
         onClick={() => {
           void signOut();
         }}
         type="button"
       >
-        {pending ? 'Signing out…' : 'Sign out'}
+        {pending ? 'Signing out…' : label}
       </button>
       {feedback ? (
         <Feedback variant={feedback.variant} title={feedback.title} testId={feedback.testId}>

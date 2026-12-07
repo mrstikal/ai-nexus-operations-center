@@ -10,7 +10,7 @@ import {
   useState,
 } from 'react';
 import type { ReactNode } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import type {
   CustomerTemplateId,
   DemoTour,
@@ -110,6 +110,11 @@ export interface TourProviderValue {
     caseId: string,
     customerTemplateId: CustomerTemplateId,
   ) => void;
+  readonly postLoginResume: boolean;
+  readonly continueAfterLogin: () => void;
+  readonly loginRequired: boolean;
+  readonly beginAccountSwitch: () => void;
+  readonly endAccountSwitch: (outcome: 'signed-out' | 'failed') => void;
   readonly retryBootstrap: () => void;
   readonly retryStatus: () => void;
   readonly getEpoch: () => number;
@@ -147,8 +152,13 @@ export function TourProvider({ children }: { readonly children: ReactNode }) {
   const [activeScreen, setActiveScreen] = useState<TourScreenRegistration | null>(null);
   const [bootstrapNotice, setBootstrapNotice] = useState<string | null>(null);
   const [bindingNotice, setBindingNotice] = useState<string | null>(null);
+  const [observationPaused, setObservationPaused] = useState(false);
+  const [postLoginResume, setPostLoginResume] = useState(false);
+  const [loginRequired, setLoginRequired] = useState(false);
+  const [sessionRegistration, setSessionRegistration] = useState(0);
   const [bootstrapRetry, setBootstrapRetry] = useState(0);
   const [epochGuard] = useState<TourEpochGuard>(createEpochGuard);
+  const pathname = usePathname();
   const sessionRef = useRef<TourSessionInfo | null>(null);
   const tourRef = useRef<DemoTourState | null>(null);
   const generationRef = useRef(0);
@@ -163,6 +173,8 @@ export function TourProvider({ children }: { readonly children: ReactNode }) {
     readonly caseId: string;
     readonly customerTemplateId: CustomerTemplateId;
   } | null>(null);
+  const restoredRef = useRef<DemoTourState | null>(null);
+  const pendingLoginResumeRef = useRef(false);
 
   const clearActiveTour = useCallback(() => {
     tourRef.current = null;
@@ -183,7 +195,20 @@ export function TourProvider({ children }: { readonly children: ReactNode }) {
 
   const retryStatus = useCallback(() => {
     failuresRef.current = 0;
+    setLoginRequired(false);
     pollerRef.current?.retry();
+  }, []);
+
+  const beginAccountSwitch = useCallback(() => {
+    setPostLoginResume(false);
+    setObservationPaused(true);
+    pollerRef.current?.stop();
+  }, []);
+
+  const endAccountSwitch = useCallback((outcome: 'signed-out' | 'failed') => {
+    if (outcome === 'failed') {
+      setObservationPaused(false);
+    }
   }, []);
 
   const retryBootstrap = useCallback(() => {
@@ -205,7 +230,21 @@ export function TourProvider({ children }: { readonly children: ReactNode }) {
       return;
     }
     setRestored(read.state);
+    restoredRef.current = read.state;
   }, []);
+
+  // A login page reached while a tour is stored is the only transition that
+  // offers the explicit post-login Continue. Ordinary route changes also
+  // detach and reattach the shell, but they are not logins and must not
+  // resurface the offer or restart the post-login banner.
+  useEffect(() => {
+    if (
+      pathname === '/login' &&
+      (tourRef.current !== null || restoredRef.current !== null)
+    ) {
+      pendingLoginResumeRef.current = true;
+    }
+  }, [pathname, tour, restored]);
 
   useEffect(() => {
     if (restored === null) {
@@ -214,6 +253,7 @@ export function TourProvider({ children }: { readonly children: ReactNode }) {
     const sandboxId = session?.sandbox?.id ?? null;
     if (!restoredTourMatchesSandbox(restored, sandboxId)) {
       clearTourState(getSessionStorage());
+      restoredRef.current = null;
       setRestored(null);
       clearActiveTour();
       epochGuard.advance();
@@ -282,10 +322,12 @@ export function TourProvider({ children }: { readonly children: ReactNode }) {
       });
       if (reconciliation.state === null) {
         clearTourState(getSessionStorage());
+        restoredRef.current = null;
         setRestored(null);
         clearActiveTour();
         epochGuard.advance();
       } else {
+        restoredRef.current = reconciliation.state;
         setRestored(reconciliation.state);
         tourRef.current = reconciliation.state;
         setTour(reconciliation.state);
@@ -323,6 +365,7 @@ export function TourProvider({ children }: { readonly children: ReactNode }) {
         (previous.sandbox?.id ?? null) !== (next.sandbox?.id ?? null);
       if (sandboxChanged) {
         clearTourState(getSessionStorage());
+        restoredRef.current = null;
         setRestored(null);
         clearActiveTour();
         epochGuard.advance();
@@ -335,9 +378,23 @@ export function TourProvider({ children }: { readonly children: ReactNode }) {
         clearPrivateSnapshot();
         epochGuard.advance();
       }
+      setObservationPaused(false);
+      setLoginRequired(false);
+      if (
+        pendingLoginResumeRef.current &&
+        (tourRef.current !== null || restoredRef.current !== null)
+      ) {
+        pendingLoginResumeRef.current = false;
+        setPostLoginResume(true);
+      }
       sessionRef.current = next;
       setSession(next);
+      setSessionRegistration((value) => value + 1);
       return () => {
+        // Invalidate in-flight reads synchronously on shell detach. The
+        // microtask only clears the visible session when no newer bridge
+        // registration superseded this one.
+        epochGuard.advance();
         queueMicrotask(() => {
           if (generationRef.current !== generation) {
             return;
@@ -345,7 +402,6 @@ export function TourProvider({ children }: { readonly children: ReactNode }) {
           generationRef.current += 1;
           sessionRef.current = null;
           clearPrivateSnapshot();
-          epochGuard.advance();
           setSession(null);
         });
       };
@@ -465,6 +521,8 @@ export function TourProvider({ children }: { readonly children: ReactNode }) {
       if (tours !== undefined) {
         adoptDefinitions(tours);
       }
+      setPostLoginResume(false);
+      setLoginRequired(false);
       const next = createTourState({
         sandboxId,
         tour: definition,
@@ -479,6 +537,7 @@ export function TourProvider({ children }: { readonly children: ReactNode }) {
   );
 
   const resume = useCallback(() => {
+    setPostLoginResume(false);
     const current = tourRef.current;
     if (current !== null) {
       const definition = definitions?.find(
@@ -502,6 +561,7 @@ export function TourProvider({ children }: { readonly children: ReactNode }) {
   }, [definitions, navigateTo, restored, targetPath]);
 
   const restart = useCallback(async () => {
+    setPostLoginResume(false);
     const current = tourRef.current;
     const definition = activeDefinition();
     if (current === null || definition === null) {
@@ -527,7 +587,12 @@ export function TourProvider({ children }: { readonly children: ReactNode }) {
   }, [activeDefinition, navigateTo, persistTour, targetPath]);
 
   const exit = useCallback(() => {
+    setPostLoginResume(false);
+    setLoginRequired(false);
+    pendingLoginResumeRef.current = false;
     clearTourState(getSessionStorage());
+    restoredRef.current = null;
+    setRestored(null);
     clearActiveTour();
   }, [clearActiveTour]);
 
@@ -536,11 +601,13 @@ export function TourProvider({ children }: { readonly children: ReactNode }) {
     if (current === null) {
       return;
     }
+    setPostLoginResume(false);
     persistTour(finishTour(current));
   }, [persistTour]);
 
   const goToStep = useCallback(
     (stepId: string) => {
+      setPostLoginResume(false);
       const current = tourRef.current;
       const definition = activeDefinition();
       if (current === null || definition === null) {
@@ -558,6 +625,7 @@ export function TourProvider({ children }: { readonly children: ReactNode }) {
 
   const move = useCallback(
     (direction: -1 | 1) => {
+      setPostLoginResume(false);
       const current = tourRef.current;
       const definition = activeDefinition();
       if (current === null || definition === null) {
@@ -625,6 +693,7 @@ export function TourProvider({ children }: { readonly children: ReactNode }) {
   const next = useCallback(() => move(1), [move]);
 
   const showTarget = useCallback(() => {
+    setPostLoginResume(false);
     const current = tourRef.current;
     const definition = activeDefinition();
     if (current === null || definition === null) {
@@ -632,6 +701,11 @@ export function TourProvider({ children }: { readonly children: ReactNode }) {
     }
     navigateTo(targetPath(current, definition));
   }, [activeDefinition, navigateTo, targetPath]);
+
+  const continueAfterLogin = useCallback(() => {
+    setPostLoginResume(false);
+    showTarget();
+  }, [showTarget]);
 
   const setCollapsed = useCallback(
     (collapsed: boolean) => {
@@ -751,6 +825,7 @@ export function TourProvider({ children }: { readonly children: ReactNode }) {
       activeStage !== 'playing' ||
       definitions === null ||
       sessionKey === null ||
+      observationPaused ||
       sessionRef.current?.sandbox == null
     ) {
       return;
@@ -902,6 +977,7 @@ export function TourProvider({ children }: { readonly children: ReactNode }) {
           poller.updateInterval(interval);
         }
         if (loaded.loginRequired) {
+          setLoginRequired(true);
           return { ok: false, loginRequired: true };
         }
         const requiredFacts = requiredFactsForStep(currentStep);
@@ -945,6 +1021,8 @@ export function TourProvider({ children }: { readonly children: ReactNode }) {
     activeStage,
     definitions,
     sessionKey,
+    sessionRegistration,
+    observationPaused,
     epochGuard,
     clearActiveTour,
     customerReader,
@@ -977,6 +1055,11 @@ export function TourProvider({ children }: { readonly children: ReactNode }) {
       bindingNotice,
       confirmCustomerCase,
       captureCustomerNavigation,
+      postLoginResume,
+      continueAfterLogin,
+      loginRequired,
+      beginAccountSwitch,
+      endAccountSwitch,
       retryBootstrap,
       retryStatus,
       getEpoch,
@@ -1008,6 +1091,11 @@ export function TourProvider({ children }: { readonly children: ReactNode }) {
       bindingNotice,
       confirmCustomerCase,
       captureCustomerNavigation,
+      postLoginResume,
+      continueAfterLogin,
+      loginRequired,
+      beginAccountSwitch,
+      endAccountSwitch,
       retryBootstrap,
       retryStatus,
       getEpoch,

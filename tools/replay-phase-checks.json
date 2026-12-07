@@ -110,6 +110,19 @@
       ],
       "artifacts": [],
       "requiresInfrastructure": true
+    },
+    {
+      "id": "F78",
+      "name": "Role-aware account switching and login continuity",
+      "dependencies": ["F77"],
+      "checkpoint": false,
+      "unitTests": [],
+      "integrationTests": [],
+      "e2eTests": [
+        "tests/e2e/f78-tour-account-switch.spec.ts"
+      ],
+      "artifacts": [],
+      "requiresInfrastructure": true
     }
   ]
 }
