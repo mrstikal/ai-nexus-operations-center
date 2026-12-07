@@ -53,6 +53,14 @@ export interface TourEnvironment extends F65Environment {
     readonly proposalId: string;
     readonly revisionId: string;
     readonly requiredRoles: readonly Role[];
+    readonly status?: 'pending_approval' | 'approved' | 'rejected' | 'expired' | 'superseded';
+    readonly revisionState?:
+      | 'pending_approval'
+      | 'approved'
+      | 'rejected'
+      | 'expired'
+      | 'superseded';
+    readonly expiresAt?: string;
   }): Promise<{ itemId: string }>;
   insertExecutionReceipt(input: {
     readonly caseId: string;
@@ -246,9 +254,14 @@ export async function prepareTourEnvironment(): Promise<TourEnvironment> {
         `INSERT INTO nexus.action_proposals (
            id, sandbox_id, case_id, current_revision_id, status, has_procurement,
            created_by_kind, created_by_id, version, created_at, updated_at
-         ) VALUES ($1, $2, $3, NULL, 'pending_approval', false, 'workflow',
+         ) VALUES ($1, $2, $3, NULL, $4, false, 'workflow',
                    'supply-v1', 1, clock_timestamp(), clock_timestamp())`,
-        [input.proposalId, TOUR_SANDBOX_ID, input.caseId],
+        [
+          input.proposalId,
+          TOUR_SANDBOX_ID,
+          input.caseId,
+          input.status ?? 'pending_approval',
+        ],
       );
       await environment.superuser.query(
         `INSERT INTO nexus.action_revisions (
@@ -256,20 +269,22 @@ export async function prepareTourEnvironment(): Promise<TourEnvironment> {
            required_roles, aggregate_impact_minor, is_procurement, policy_revision,
            policy_content_hash, rationale, authored_by_kind, authored_by_id,
            authored_by_roles, expires_at, created_at, updated_at
-         ) VALUES ($1, $2, $3, 1, 'pending_approval', $4, $5::jsonb,
-                   $6::jsonb, NULL, false, $7, $8,
+         ) VALUES ($1, $2, $3, 1, $4, $5, $6::jsonb,
+                   $7::jsonb, NULL, false, $8, $9,
                    'F77 tour fixture approval', 'workflow', 'supply-v1',
-                   '[]'::jsonb, clock_timestamp() + interval '1 day',
+                   '[]'::jsonb, $10::timestamptz,
                    clock_timestamp() - interval '1 hour', clock_timestamp())`,
         [
           input.revisionId,
           TOUR_SANDBOX_ID,
           input.proposalId,
+          input.revisionState ?? 'pending_approval',
           planHash,
           JSON.stringify(items),
           JSON.stringify(input.requiredRoles),
           policy.revision,
           policy.contentHash,
+          input.expiresAt ?? new Date(Date.now() + 86_400_000).toISOString(),
         ],
       );
       await environment.superuser.query(

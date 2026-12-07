@@ -18,7 +18,6 @@ import {
 } from '@nexus/application/demo/catalog';
 import {
   DemoCatalogResponseSchema,
-  DemoGuidedPathSchema,
   type DemoTour,
   type DemoTourStep,
 } from '@nexus/contracts';
@@ -142,25 +141,12 @@ describe('F72 tour manifest and catalog response', () => {
       'pricing-snapshot-2026-11-26',
     );
 
-    const guidedIds = response.guidedPaths.map((guided) => guided.id);
-    expect(guidedIds).toEqual([...REQUIRED_DEMO_TOUR_IDS]);
-    for (const guided of response.guidedPaths) {
-      expect(DemoGuidedPathSchema.safeParse(guided).success).toBe(true);
-    }
+    const tourIds = response.tours.map((entry) => entry.id);
+    expect(tourIds).toEqual([...REQUIRED_DEMO_TOUR_IDS]);
     const supplyTour = tour(tours, 'supply-5m');
-    const supplyGuided = response.guidedPaths.find(
-      (guided) => guided.id === 'supply-5m',
+    expect(response.tours.find((entry) => entry.id === 'supply-5m')?.steps).toHaveLength(
+      supplyTour.steps.length,
     );
-    expect(supplyGuided?.steps.map((step) => step.label)).toEqual(
-      supplyTour.steps.map((step) => step.title),
-    );
-    expect(supplyGuided?.steps[0]?.href).toBe('/demo');
-    expect(supplyGuided?.steps[1]?.href).toBe('/cases');
-    expect(supplyGuided?.steps[8]?.href).toBe('/cases');
-    expect(
-      response.guidedPaths.find((guided) => guided.id === 'reconciliation-5m')
-        ?.steps[2]?.href,
-    ).toBe('/documents');
   });
 
   it('rejects missing, duplicate or structurally invalid tour content', async () => {
@@ -417,38 +403,18 @@ describe('F72 tour manifest and catalog response', () => {
     });
   });
 
-  it('bounds the compatibility description without splitting surrogate pairs', async () => {
-    const longContext = 'a'.repeat(399) + '😀' + 'b'.repeat(100);
+  it('keeps bounded long tour context without a compatibility projection', async () => {
     const directory = makeTourRoot((manifest) => {
-      const supply = tour(manifest.tours, 'supply-5m');
-      supply.steps[2] = {
-        ...stepOf(supply, 2),
-        context: longContext,
-      };
-    });
-    const catalog = await DemoCatalog.load(directory);
-    const response = catalog.toResponse({ sandbox: null, launches: new Map() });
-    const description = response.guidedPaths.find(
-      (guided) => guided.id === 'supply-5m',
-    )?.steps[2]?.description;
-    expect(description).toBe('a'.repeat(399));
-    expect((description ?? '').length).toBeLessThanOrEqual(400);
-
-    const plainDirectory = makeTourRoot((manifest) => {
       const supply = tour(manifest.tours, 'supply-5m');
       supply.steps[2] = {
         ...stepOf(supply, 2),
         context: 'c'.repeat(500),
       };
     });
-    const plainCatalog = await DemoCatalog.load(plainDirectory);
-    const plainResponse = plainCatalog.toResponse({
-      sandbox: null,
-      launches: new Map(),
-    });
+    const catalog = await DemoCatalog.load(directory);
+    const response = catalog.toResponse({ sandbox: null, launches: new Map() });
     expect(
-      plainResponse.guidedPaths.find((guided) => guided.id === 'supply-5m')
-        ?.steps[2]?.description,
-    ).toBe('c'.repeat(400));
+      response.tours.find((entry) => entry.id === 'supply-5m')?.steps[2]?.context,
+    ).toBe('c'.repeat(500));
   });
 });

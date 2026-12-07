@@ -41,7 +41,7 @@ is derived from the code; it was not re-recorded in a browser session for this d
 | Content | [fixtures/scenarios/manifest.json](../fixtures/scenarios/manifest.json) (`guidedPaths`) | Each step is only `{ label, href, description }`; `href` must match `^/[A-Za-z0-9/_-]*$`, so no query string, no hash, no record id. |
 | Contract | [packages/contracts/src/demo.ts](../packages/contracts/src/demo.ts) (`DemoGuidedStepSchema`, `DemoGuidedPathSchema`) | Strict schema with the three fields; 2–12 steps per path. |
 | Loader | [packages/application/src/demo/catalog.ts](../packages/application/src/demo/catalog.ts) | Validates ids/href; `REQUIRED_DEMO_GUIDED_PATH_IDS` = `overview-60s`, `supply-5m`, `reconciliation-5m`, `customer-5m`. |
-| UI | [apps/web/src/features/demo/guided-path.tsx](../apps/web/src/features/demo/guided-path.tsx) | Static `<ol>` of `next/link` elements plus the description; no state, no progress, no context outside `/demo`. |
+| UI | `apps/web/src/features/demo/guided-path.tsx` (removed in F80; replaced by the tour library) | Static `<ol>` of `next/link` elements plus the description; no state, no progress, no context outside `/demo`. |
 | Page | [apps/web/src/features/demo/demo-launcher.tsx](../apps/web/src/features/demo/demo-launcher.tsx) | Renders cost preview, guided paths, catalog, customer launcher, reset and provenance on one long page. |
 | Tests | [tests/unit/f55-demo-catalog.test.ts](../tests/unit/f55-demo-catalog.test.ts), [tests/e2e/f55-demo-library.spec.ts](../tests/e2e/f55-demo-library.spec.ts) | Assert that the four paths exist, steps start with `/`, `supply-5m` has 4 steps, and the overview's first link navigates to `/`. |
 

@@ -158,6 +158,42 @@ hand-drawn.
   bundle/source map containing server secrets or server-only environment names, and on
   any session token in browser storage.
 
+## Demo tour player (F71–F80)
+
+The root layout mounts one non-modal tour provider inside `RuntimeModeProvider`; `RuntimeShell`
+replaces the static guided-path panel with a four-card library on `/demo` and renders the player as
+an `<aside aria-label="Demo tour">`. It is not a dialog: there is no backdrop or focus trap, the real
+controls stay operable, and the shell adds an active-tour skip link and reserved bottom space.
+
+- **Dock states.** The dock shows the tour title, step title, text progress (done/skipped/current),
+  a single polite live region (state, step or role changes only), the current status/action, the
+  five explanation areas, a jump scrubber with skipped reasons, Back/Next/Finish/Exit and Show me.
+  All seven evaluator states are rendered honestly; completion never changes the route by itself.
+- **Deep links and anchors.** Symbolic targets resolve to validated paths (`?tab=`, `?proposal=`,
+  optional `customerTemplate`) that survive reload; browser history only changes the off-target
+  indicator. On the current screen, Show me scrolls to and outlines the exact control through the
+  closed anchor registry, retries a delayed anchor for at most 10 s, and clears the outline on step,
+  route or tab changes, Exit and unmount. Missing anchors show retry guidance, not an error.
+- **Storage and continuity.** Progress is per-tab `sessionStorage` under `nexus.demoTour.v1`
+  (validated against the catalog after authentication, 16 KiB cap, id-only). It survives ordinary
+  route changes and one-tab account switching through the existing sign-out component; logout keeps
+  the validated ids for the `/login` banner, a sandbox change discards them, and storage failure
+  falls back to memory with a visible note. Server observations are never persisted.
+- **Roles and receipts.** Required/missing roles come from the revision-scoped progress projection,
+  not from the queue. The dock offers **Switch account** only when the effective role is the actual
+  blocker and keeps already completed steps done across account changes. The History tab shows
+  persisted execution receipts (id, command kind, resulting entity/version, recorded time) with
+  explicit absent/partial/error states; it never infers receipts from run or history prose.
+- **Read-only exception.** Observation is GET-only. The only non-GET requests the player causes are
+  the existing user-triggered logout/login; every business action comes from the real screen
+  controls. The player starts no launch, reset, approval, input, simulator or model call.
+- **Responsive and accessible layout.** Desktop keeps the dock in the bottom-right; at ≤768 px it is
+  a bottom sheet capped at 60dvh with internal scrolling, safe-area padding and 44 px targets. It
+  collapses after step navigation on narrow phones and shifts left of the assistant panel on desktop
+  or into a bar above it on mobile. Escape collapses only while focus is inside the dock, long ids
+  wrap, and reduced motion disables smooth scrolling. Human screen-reader judgment remains a manual,
+  NOT RUN check rather than a WCAG certification.
+
 ## Assistant panel and closed descriptors (F47)
 
 The case workbench offers an **Assistant** control to operators. It opens a non-modal side panel that

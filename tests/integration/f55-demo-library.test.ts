@@ -12,7 +12,7 @@ import { DocumentIntakeService } from '@nexus/application/documents/upload';
 import {
   DemoCatalog,
   DemoFixtureUnavailableError,
-  REQUIRED_DEMO_GUIDED_PATH_IDS,
+  REQUIRED_DEMO_TOUR_IDS,
   REQUIRED_DEMO_VARIANT_IDS,
 } from '@nexus/application/demo/catalog';
 import {
@@ -162,12 +162,12 @@ afterAll(async () => {
 });
 
 describe('F55 complete demo catalog', () => {
-  it('lists every section 8.2 variant and guided path with existing sources', () => {
+  it('lists every section 8.2 variant and tour with existing sources', () => {
     expect(catalog.variants().map((variant) => variant.id).sort()).toEqual(
       [...REQUIRED_DEMO_VARIANT_IDS].sort(),
     );
-    expect(catalog.guidedPaths().map((guided) => guided.id)).toEqual(
-      expect.arrayContaining([...REQUIRED_DEMO_GUIDED_PATH_IDS]),
+    expect(catalog.tours().map((tour) => tour.id)).toEqual(
+      expect.arrayContaining([...REQUIRED_DEMO_TOUR_IDS]),
     );
     expect(
       catalog

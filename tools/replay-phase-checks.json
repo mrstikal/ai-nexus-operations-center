@@ -138,6 +138,24 @@
       ],
       "artifacts": [],
       "requiresInfrastructure": true
+    },
+    {
+      "id": "F80",
+      "name": "Complete replay walks, final content and regression gate",
+      "dependencies": ["F79"],
+      "checkpoint": false,
+      "unitTests": [],
+      "integrationTests": [],
+      "e2eTests": [
+        "tests/e2e/f80-tour-replay.spec.ts"
+      ],
+      "artifacts": [
+        {
+          "path": "docs/openapi.json",
+          "minBytes": 1
+        }
+      ],
+      "requiresInfrastructure": true
     }
   ]
 }

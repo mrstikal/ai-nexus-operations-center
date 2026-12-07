@@ -4658,8 +4658,8 @@
           "minBytes": 8000
         },
         {
-          "path": "apps/web/src/features/demo/guided-path.tsx",
-          "minBytes": 1200
+          "path": "apps/web/src/features/tour/tour-library.tsx",
+          "minBytes": 4000
         },
         {
           "path": "apps/web/src/features/demo/cost-preview.tsx",

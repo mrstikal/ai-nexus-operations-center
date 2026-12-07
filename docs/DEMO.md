@@ -14,15 +14,19 @@ them into evidence, screenshots or tickets.
    `NEXUS_LOCAL_PASSWORD_OPERATOR` value from the ignored `.env`
    (`grep '^NEXUS_LOCAL_PASSWORD_' .env`); `ops.approver` and `finance.admin` unlock the approval
    slots.
-2. Open `/demo` and launch scenario A (`a-supplier-delay`). The catalog shows the zero replay cost;
-   live mode is disabled.
-3. In the case workbench, open the evidence/source panel and compare the source locator with the
-   in-page extraction. Continue through the deterministic calculation and the whole-plan proposal.
-4. Open `/approvals`, sign in as the `ops.approver` role slot and approve the exact revision, then
-   sign in as `finance.admin` and complete the finance slot. Open the execution trace and confirm
-   the simulated receipts and case history.
-5. Repeat with scenario B (`b-invoice-reconciliation`) to see the extraction correction and finance
-   three-way reconciliation, then create a C customer intake case and inspect its linked context.
+2. Open `/demo` and press **Start** on the supply tour (`supply-5m`). The catalog shows the zero
+   replay cost; live mode is disabled. The tour player docks at the edge of every authenticated
+   screen and names the current step, state and action; it never launches or approves anything for
+   you.
+3. In the case workbench, follow the dock: open the evidence/source panel, compare the source
+   locator with the in-page extraction, and continue through the deterministic calculation and the
+   whole-plan proposal. **Show me** scrolls to and highlights the control the step describes.
+4. The approval dock offers **Switch account** when the next role slot is not yours. Sign in as the
+   `ops.approver` role slot and approve the exact revision, then as `finance.admin` for the finance
+   slot. Open the History tab and confirm the persisted execution receipts and case history.
+5. Repeat with the reconciliation tour (`reconciliation-5m`) to see the extraction correction and
+   the real **Resume workflow** control, then run the customer tour (`customer-5m`) from the C
+   request variants and inspect its linked context.
 6. Optional: run the documented sandbox reset and repeat step 2; the packaged API re-seeds the replay
    policy for the new sandbox generation. Full instructions are in
    [OPERATIONS.md](OPERATIONS.md#restart-reset-and-shutdown).
@@ -32,8 +36,8 @@ them into evidence, screenshots or tickets.
 `/demo` is the complete catalog. `fixtures/scenarios/manifest.json` (version 3) is authoritative for
 all 34 section 8.2 variants, their checked-in fixture or owned harness sources, required AI and
 deterministic capabilities, and the expected business situation. The same manifest owns the four
-demo tours; the panel's guided-path list is a temporary compatibility projection generated from
-those tours until the tour player replaces it. The catalog is grouped into:
+demo tours rendered by the tour library on `/demo`; no guided path is authored separately. The
+catalog is grouped into:
 
 | Family | Registered variants |
 |---|---|
@@ -63,12 +67,35 @@ to a digital replay.
   an independent reviewer and the privacy preflight. There is no live button and no silent
   live-to-replay substitution.
 
-### Guided paths
+### Demo tours
 
-The catalog renders the 60-second overview and three five-minute walks (A, B and C). Each step links
-to a real screen: `/demo`, `/cases`, `/documents`, `/approvals` or the dashboard. There are no
-disconnected slides. The five-minute A path launches `a-supplier-delay`, opens the linked case,
-approves the exact whole revision in the approval center and inspects the simulated receipt.
+The `/demo` library offers four validated tours whose content comes only from the manifest:
+`overview-60s` (3 steps), `supply-5m` (9), `reconciliation-5m` (7) and `customer-5m` (8). Each step
+names its exact screen, tab or record, explains the operation and lists what to look for; the
+player never runs a business action, never approves a revision and never navigates automatically on
+a polling result.
+
+- **Start/Resume/Restart.** Start enters step 1 and navigates to its symbolic target. Resume restores
+  the stored step and offers a smart suggestion computed from current server facts; Restart clears
+  visit/manual state but keeps only revalidated same-launch bindings. Finish shows an end card that
+  leaves the record inspectable.
+- **Back/Next/Jump and Show me.** Navigation uses only applicable steps; known-false steps are
+  skipped with a reason. Show me either navigates to the step screen or, on the current screen,
+  scrolls to and outlines the real control. Missing or delayed anchors show bounded retry guidance.
+- **Prerequisites and accounts.** Tour cards show required accounts, launch bindings and
+  prerequisites. The dock renders **Switch account** through the existing sign-out component only
+  when the effective role is the blocker; a viewer can browse the whole sequence without write
+  controls. Login, logout and a full `/login` reload keep only the validated tour/step ids and the
+  generic sign-in banner.
+- **Progress storage.** Progress is per-tab `sessionStorage` under `nexus.demoTour.v1`, scoped to the
+  active sandbox and validated after login; it contains record ids and observations only — never
+  passwords, tokens, evidence text, customer data or server completion caches. Invalid or
+  other-sandbox state is discarded with a short notice; storage failure falls back to in-memory
+  progress without claiming reload survival. A sandbox change discards the stored tour.
+- **Read-only exception.** Observation is GET-only. The only other requests are the user-triggered
+  existing logout/login and the real controls on each screen; the player starts no launch, reset,
+  approval, input or simulator command. Deep links are validated (`?tab=`, `?proposal=`), keep the
+  bound customer template on C case destinations, and never carry arbitrary URLs or selectors.
 
 Guided fault variants (`worker-crash`, `receipt-timeout`, `partial-action`,
 `cancel-during-command`) are deliberately not browser buttons. Use the owned integration harness on
@@ -197,10 +224,17 @@ last-editor self-approval block; the distributed demo accounts above do not incl
   order to a real case, attaches the document, schedules the ordinary `supply-v1` journal run and
   leaves zero inference/execution rows.
 - `tests/unit/f55-demo-catalog.test.ts` proves the manifest registers all 34 section 8.2 variants
-  with existing sources, keeps replay cost and the disabled live maximum distinct, and renders real
-  guided screen links.
+  with existing sources, keeps replay cost and the disabled live maximum distinct, and exposes the
+  four tours without a legacy projection.
 - `tests/integration/f55-demo-library.test.ts` proves the exact fresh section 3.4 seed counts and
   links, separates seed from runtime effects, and reports the used-sandbox state after a launch.
 - `tests/e2e/f55-demo-library.spec.ts` drives the complete catalog at 360 CSS pixels with the
-  keyboard, discovers every family and guided path, launches the A path, verifies the used-sandbox
+  keyboard, discovers every family and tour card, launches the A path, verifies the used-sandbox
   message and viewer denial.
+- `tests/e2e/f79-tour-accessibility.spec.ts` verifies every reachable anchor and keyed selection,
+  Show me highlight/cleanup, delayed and missing-anchor retry, persisted History receipts,
+  assistant/mobile layout, 44 px targets, overflow and automated axe checks.
+- `tests/e2e/f80-tour-replay.spec.ts` is the final real-service gate: one A launch with the worker
+  stopped, the same owned worker starting the same case, real approvals/receipts, the B correction
+  plus real resume walk, the C return walk with honest billing/damaged alternatives, and controlled
+  terminal proposal diagnostics.

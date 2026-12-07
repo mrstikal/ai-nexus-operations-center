@@ -13,7 +13,6 @@ import {
   DemoTourSchema,
   DemoTourStepIdSchema,
   DemoCatalogResponseSchema,
-  DemoGuidedPathSchema,
   TOUR_ANCHOR_IDS,
   TourAnchorIdSchema,
   TourCompletionSchema,
@@ -573,7 +572,7 @@ describe('F71 action progress contract', () => {
 });
 
 describe('F71 compatibility with existing demo content', () => {
-  it('accepts the version-3 tours and the legacy guided-path projection', () => {
+  it('accepts the version-3 tours without a guided-path projection', () => {
     const manifest = JSON.parse(
       readFileSync(path.join(root, 'fixtures/scenarios/manifest.json'), 'utf8'),
     ) as { version: number; tours: unknown[]; guidedPaths?: unknown[] };
@@ -584,46 +583,6 @@ describe('F71 compatibility with existing demo content', () => {
       expect(DemoTourSchema.safeParse(tour).success).toBe(true);
     }
 
-    const legacyGuidedPaths = [
-      {
-        id: 'overview-60s',
-        title: '60-second overview',
-        durationLabel: 'About 1 minute',
-        steps: [
-          {
-            label: 'Where you are',
-            href: '/',
-            description: 'The operations dashboard for the replay sandbox.',
-          },
-          {
-            label: 'What can be demonstrated',
-            href: '/demo',
-            description: 'The demo catalog of scenarios and variants.',
-          },
-        ],
-      },
-      {
-        id: 'supply-5m',
-        title: 'Supply exception',
-        durationLabel: 'About 5 minutes',
-        steps: [
-          {
-            label: 'Launch the supplier delay',
-            href: '/demo',
-            description: 'Launch the supplier notice replay.',
-          },
-          {
-            label: 'The simulated effect',
-            href: '/cases',
-            description: 'Confirm the recorded enterprise receipt.',
-          },
-        ],
-      },
-    ];
-    for (const guidedPath of legacyGuidedPaths) {
-      expect(DemoGuidedPathSchema.safeParse(guidedPath).success).toBe(true);
-    }
-
     const response = {
       mode: 'replay',
       businessDate: '2026-11-02T09:00:00.000Z',
@@ -631,7 +590,6 @@ describe('F71 compatibility with existing demo content', () => {
       scenarios: [],
       variants: [],
       tours: manifest.tours,
-      guidedPaths: legacyGuidedPaths,
       cost: {
         replayActualMicrousd: '0',
         replayLabel: 'Replay: zero inference cost',

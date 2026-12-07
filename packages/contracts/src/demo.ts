@@ -92,25 +92,6 @@ export const DemoCostPreviewSchema = z
   .strict();
 export type DemoCostPreview = z.infer<typeof DemoCostPreviewSchema>;
 
-export const DemoGuidedStepSchema = z
-  .object({
-    label: z.string().min(1).max(120),
-    href: z.string().regex(/^\/[A-Za-z0-9/_-]*$/).max(300),
-    description: z.string().min(1).max(400),
-  })
-  .strict();
-export type DemoGuidedStep = z.infer<typeof DemoGuidedStepSchema>;
-
-export const DemoGuidedPathSchema = z
-  .object({
-    id: DemoScenarioIdSchema,
-    title: z.string().min(1).max(200),
-    durationLabel: z.string().min(1).max(60),
-    steps: z.array(DemoGuidedStepSchema).min(2).max(12),
-  })
-  .strict();
-export type DemoGuidedPath = z.infer<typeof DemoGuidedPathSchema>;
-
 export const DEMO_TOUR_IDS = [
   'overview-60s',
   'supply-5m',
@@ -632,7 +613,6 @@ export const DemoCatalogResponseSchema = z
     scenarios: z.array(DemoCatalogScenarioSchema).max(50),
     variants: z.array(DemoVariantSchema).max(60),
     tours: z.array(DemoTourSchema).min(1).max(8),
-    guidedPaths: z.array(DemoGuidedPathSchema).min(2).max(8),
     cost: DemoCostPreviewSchema,
     fixtureProvenance: DemoFixtureProvenanceSchema,
     securityVariants: z.array(DemoSecurityVariantSchema).max(20),

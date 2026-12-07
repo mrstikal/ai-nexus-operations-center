@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   DemoCatalog,
-  REQUIRED_DEMO_GUIDED_PATH_IDS,
+  REQUIRED_DEMO_TOUR_IDS,
   REQUIRED_DEMO_VARIANT_IDS,
 } from '@nexus/application/demo/catalog';
 import {
@@ -139,21 +139,18 @@ describe('F55 complete demo catalog', () => {
     ) as { revision: string; checkedAt: string };
     expect(snapshot.revision).toBe(cost.live.pricingSnapshotRevision);
     expect(snapshot.checkedAt).toBe(cost.live.tariffDate);
-    expect(catalog.guidedPaths().map((guided) => guided.id)).toEqual(
-      expect.arrayContaining([...REQUIRED_DEMO_GUIDED_PATH_IDS]),
+    expect(catalog.tours().map((tour) => tour.id)).toEqual(
+      expect.arrayContaining([...REQUIRED_DEMO_TOUR_IDS]),
     );
   });
 
-  it('serves guided paths on real screens and an honest used-sandbox state', async () => {
+  it('serves the four tours without a legacy projection and an honest used-sandbox state', async () => {
     const catalog = await DemoCatalog.load(root);
     expect(catalog.variants().length).toBe(34);
-    for (const guided of catalog.guidedPaths()) {
-      expect(guided.steps.length).toBeGreaterThanOrEqual(2);
-      for (const step of guided.steps) {
-        expect(step.href.startsWith('/')).toBe(true);
-      }
+    for (const tour of catalog.tours()) {
+      expect(tour.steps.length).toBeGreaterThanOrEqual(2);
     }
-    expect(catalog.guidedPaths().find((guided) => guided.id === 'supply-5m')?.steps).toHaveLength(9);
+    expect(catalog.tours().find((tour) => tour.id === 'supply-5m')?.steps).toHaveLength(9);
 
     const sandbox = SandboxSummarySchema.parse({
       id: '00000000-0000-4000-8000-000000000001',

@@ -7651,68 +7651,6 @@
             "minItems": 1,
             "maxItems": 8
           },
-          "guidedPaths": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "pattern": "^[a-z0-9][a-z0-9-]{0,79}$"
-                },
-                "title": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 200
-                },
-                "durationLabel": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 60
-                },
-                "steps": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "label": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 120
-                      },
-                      "href": {
-                        "type": "string",
-                        "maxLength": 300,
-                        "pattern": "^\\/[A-Za-z0-9/_-]*$"
-                      },
-                      "description": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 400
-                      }
-                    },
-                    "required": [
-                      "label",
-                      "href",
-                      "description"
-                    ],
-                    "additionalProperties": false
-                  },
-                  "minItems": 2,
-                  "maxItems": 12
-                }
-              },
-              "required": [
-                "id",
-                "title",
-                "durationLabel",
-                "steps"
-              ],
-              "additionalProperties": false
-            },
-            "minItems": 2,
-            "maxItems": 8
-          },
           "cost": {
             "type": "object",
             "properties": {
@@ -7869,7 +7807,6 @@
           "scenarios",
           "variants",
           "tours",
-          "guidedPaths",
           "cost",
           "fixtureProvenance",
           "securityVariants"
@@ -62096,68 +62033,6 @@
                       "minItems": 1,
                       "maxItems": 8
                     },
-                    "guidedPaths": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "string",
-                            "pattern": "^[a-z0-9][a-z0-9-]{0,79}$"
-                          },
-                          "title": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          "durationLabel": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 60
-                          },
-                          "steps": {
-                            "type": "array",
-                            "items": {
-                              "type": "object",
-                              "properties": {
-                                "label": {
-                                  "type": "string",
-                                  "minLength": 1,
-                                  "maxLength": 120
-                                },
-                                "href": {
-                                  "type": "string",
-                                  "maxLength": 300,
-                                  "pattern": "^\\/[A-Za-z0-9/_-]*$"
-                                },
-                                "description": {
-                                  "type": "string",
-                                  "minLength": 1,
-                                  "maxLength": 400
-                                }
-                              },
-                              "required": [
-                                "label",
-                                "href",
-                                "description"
-                              ],
-                              "additionalProperties": false
-                            },
-                            "minItems": 2,
-                            "maxItems": 12
-                          }
-                        },
-                        "required": [
-                          "id",
-                          "title",
-                          "durationLabel",
-                          "steps"
-                        ],
-                        "additionalProperties": false
-                      },
-                      "minItems": 2,
-                      "maxItems": 8
-                    },
                     "cost": {
                       "type": "object",
                       "properties": {
@@ -62314,7 +62189,6 @@
                     "scenarios",
                     "variants",
                     "tours",
-                    "guidedPaths",
                     "cost",
                     "fixtureProvenance",
                     "securityVariants"

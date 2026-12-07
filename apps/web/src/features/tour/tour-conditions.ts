@@ -871,6 +871,23 @@ export function evaluateStep(
     });
   }
 
+  if (
+    step.completion.kind === 'run_status' &&
+    bindings.runId === null &&
+    bindings.caseId !== null
+  ) {
+    // A verified launch can exist before the worker schedules its run. That is
+    // an honest system wait, never a ready or completed checkpoint.
+    return evaluationBase({
+      ...base,
+      applicability,
+      state: 'waiting_system',
+      completed: false,
+      status: waitCopy(step, 'The workflow run has not been scheduled yet.'),
+      action: 'No action is required yet.',
+    });
+  }
+
   const requiresCaseTarget = step.target.screen === 'case';
   const requiresProposalTarget = step.target.screen === 'approvals.proposal';
   const requiresDocumentTarget = step.target.screen === 'document';

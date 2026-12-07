@@ -62,6 +62,26 @@ Phase selectors accept exact IDs such as `F11A` or manifest-order ranges such as
 `pnpm verify:phase -- F01`. Unknown IDs, empty selectors, missing test files, and
 unregistered future dependencies fail closed.
 
+### Supplemental demo-tour suites
+
+The demo-tour plan (F71–F80) registers its own supplemental manifest,
+`tools/replay-phase-checks.json`; `tools/phase-checks.json` and the original 74-stage plan stay
+unchanged. Run the supplemental suites standalone with the manifest argument:
+
+```bash
+pnpm test:unit tests/unit/f79-tour-anchors.test.ts
+pnpm test:integration F73 --manifest tools/replay-phase-checks.json
+pnpm test:e2e F80 --manifest tools/replay-phase-checks.json
+```
+
+The standalone runners build the workspace first and own their isolated infrastructure and teardown.
+Do not set `NEXUS_PHASE_PREBUILT` by hand, and do not run `pnpm verify:phase F71 --manifest …`:
+the generic gate's child commands do not propagate an alternate manifest. The expensive cumulative
+original checkpoint is not used for these stages; run the affected original suites (for example
+`pnpm test:e2e F55`, `F65`, `F70`) separately as listed in the final acceptance matrix. The
+real-service tour suites start their own simulator, extractor and worker; stop only those owned
+processes and never reset a developer's sandbox.
+
 ### Checkpoint gates
 
 A stage marked `"checkpoint": true` (F24, F35, F44, F58-F64, F69, F70) runs every
@@ -88,8 +108,10 @@ own suite passes.
 - Never start a second gate while one is running: both runs rebuild the same `dist/`
   and compete for Docker resources.
 
-`tools/phase-checks.json` is the single ordered phase manifest. Register a real test
-path or artifact assertion in the owning phase; an empty selector never passes.
+`tools/phase-checks.json` is the single ordered phase manifest for the original implementation plan.
+Register a real test path or artifact assertion in the owning phase; an empty selector never passes.
+The demo-tour plan uses the additional `tools/replay-phase-checks.json` with the same validation
+rules and standalone `--manifest` runner commands described above.
 
 ## Local runtime behavior
 

@@ -4,7 +4,6 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
   DemoCatalogResponseSchema,
-  DemoGuidedPathSchema,
   DemoTourSchema,
   RoleSchema,
   type CaseTab,
@@ -13,7 +12,6 @@ import {
   type DemoCostPreview,
   type DemoFamily,
   type DemoFixtureProvenance,
-  type DemoGuidedPath,
   type DemoLaunchStatus,
   type DemoSecurityVariant,
   type DemoTour,
@@ -22,7 +20,6 @@ import {
   type DemoVariantKind,
   type Role,
   type SandboxSummary,
-  type TourTarget,
 } from '@nexus/contracts';
 
 export const DEMO_MANIFEST_PATH = 'fixtures/scenarios/manifest.json';
@@ -72,9 +69,6 @@ export const REQUIRED_DEMO_TOUR_IDS = [
   'reconciliation-5m',
   'customer-5m',
 ] as const;
-
-/** Compatibility name for the temporary guided-path adapter. */
-export const REQUIRED_DEMO_GUIDED_PATH_IDS = REQUIRED_DEMO_TOUR_IDS;
 
 const MAX_USD_MICROUSD = 5_000_000n;
 
@@ -135,7 +129,6 @@ export interface ParsedDemoManifest {
   readonly scenarios: readonly DemoScenarioDefinition[];
   readonly variants: readonly DemoVariantDefinition[];
   readonly tours: readonly DemoTour[];
-  readonly guidedPaths: readonly DemoGuidedPath[];
   readonly cost: DemoCostPreview;
   readonly fixtureProvenance: DemoFixtureProvenance;
   readonly securityVariants: readonly DemoSecurityDefinition[];
@@ -382,18 +375,6 @@ const TOUR_ALLOWED_CASE_TABS: Record<TourFamily, ReadonlySet<CaseTab>> = {
   ]),
 };
 
-const LEGACY_TARGET_PATHS: Record<TourTarget['screen'], string> = {
-  dashboard: '/',
-  'demo.catalog': '/demo',
-  'demo.customer': '/demo',
-  'approvals.queue': '/approvals',
-  'approvals.proposal': '/approvals',
-  case: '/cases',
-  document: '/documents',
-  'cases.list': '/cases',
-  'documents.list': '/documents',
-};
-
 async function loadRoleCatalog(
   root: string,
 ): Promise<Map<string, ReadonlySet<Role>>> {
@@ -430,39 +411,6 @@ async function loadRoleCatalog(
     rolesByUsername.set(username, new Set(roles));
   }
   return rolesByUsername;
-}
-
-function legacyTourDescription(context: string): string {
-  if (context.length <= 400) {
-    return context;
-  }
-  let end = 400;
-  const trailing = context.charCodeAt(end - 1);
-  if (trailing >= 0xd800 && trailing <= 0xdbff) {
-    end -= 1;
-  }
-  return context.slice(0, end);
-}
-
-function buildGuidedPaths(tours: readonly DemoTour[]): DemoGuidedPath[] {
-  return tours.map((tour) => {
-    const parsed = DemoGuidedPathSchema.safeParse({
-      id: tour.id,
-      title: tour.title,
-      durationLabel: tour.durationLabel,
-      steps: tour.steps.map((step) => ({
-        label: step.title,
-        href: LEGACY_TARGET_PATHS[step.target.screen],
-        description: legacyTourDescription(step.context),
-      })),
-    });
-    if (!parsed.success) {
-      throw new DemoManifestError(
-        `Tour ${tour.id} cannot generate a compatible guided path`,
-      );
-    }
-    return parsed.data;
-  });
 }
 
 function tourFamily(
@@ -1100,14 +1048,12 @@ async function loadManifest(root: string): Promise<ParsedDemoManifest> {
     securityVariants,
     rolesByUsername,
   });
-  const guidedPaths = buildGuidedPaths(tours);
 
   return {
     businessDate,
     scenarios,
     variants,
     tours,
-    guidedPaths,
     cost,
     fixtureProvenance,
     securityVariants,
@@ -1141,10 +1087,6 @@ export class DemoCatalog {
 
   tours(): readonly DemoTour[] {
     return this.manifest.tours;
-  }
-
-  guidedPaths(): readonly DemoGuidedPath[] {
-    return this.manifest.guidedPaths;
   }
 
   costPreview(): DemoCostPreview {
@@ -1277,12 +1219,6 @@ export class DemoCatalog {
       scenarios,
       variants,
       tours: this.manifest.tours.map((tour) => structuredClone(tour)),
-      guidedPaths: this.manifest.guidedPaths.map((guided) => ({
-        id: guided.id,
-        title: guided.title,
-        durationLabel: guided.durationLabel,
-        steps: guided.steps.map((step) => ({ ...step })),
-      })),
       cost: {
         replayActualMicrousd: '0',
         replayLabel: this.manifest.cost.replayLabel,

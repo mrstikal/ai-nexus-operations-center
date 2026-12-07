@@ -474,11 +474,14 @@ optional entry/applicability/wait conditions; tour text rejects HTML, Markdown l
 characters. The loader fails closed on unknown ids, roles, tabs, anchors, templates or accounts,
 wrong-family targets, binding mismatches, dynamic-approval tours without both approver accounts,
 and the preserved fixture/pricing checks. Account declarations come from
-`fixtures/users/roles.json`; credentials are never read. Until F80 the response also carries a
-generated `guidedPaths` compatibility projection for the existing panel: labels are step titles,
-descriptions are the bounded step context (at most 400 UTF-16 units without splitting a surrogate
-pair), and hrefs are the static screen fallbacks `/`, `/demo`, `/approvals`, `/cases` and
-`/documents`. That adapter is never authored in the manifest and player navigation never uses it.
+`fixtures/users/roles.json`; credentials are never read. The response carries `tours` only: the
+temporary `guidedPaths` compatibility projection and its old schemas were removed in F80, so no
+guided path is authored or generated separately. Tour targets are closed symbolic screens (no href,
+URL, selector or query key in manifest data); the browser resolves them to exact `/`, `/demo#…`,
+`/approvals?proposal=`, `/cases/:id?tab=…` and `/documents/:id` destinations from validated IDs.
+Anchors are a closed `TourAnchorId` registry with a per-screen/per-tab allowed map, and all
+placement goes through the shared `data-tour-anchor`/`data-tour-anchor-key` attributes rather than
+prose or parameterized CSS.
 
 `DemoLaunchResponse` returns the launch, scenario, case, document and case-created event IDs,
 current case status, nullable latest run ID/status, a deduplicated flag and the creation time.

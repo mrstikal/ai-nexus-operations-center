@@ -174,7 +174,7 @@ test.afterAll(async () => {
 
 test.describe.configure({ mode: 'serial' });
 
-test('discovers every family, cost mode and guided path at 360px with the keyboard', async ({
+test('discovers every family, cost mode and tour at 360px with the keyboard', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 800 });
@@ -202,8 +202,8 @@ test('discovers every family, cost mode and guided path at 360px with the keyboa
   await expect(costPreview.getByTestId('demo-live-disabled')).toContainText('independent reviewer');
   await expect(page.getByRole('button', { name: /launch live/i })).toHaveCount(0);
 
-  for (const guided of ['overview-60s', 'supply-5m', 'reconciliation-5m', 'customer-5m']) {
-    await expect(page.getByTestId(`tour-card-${guided}`)).toBeVisible();
+  for (const tourId of ['overview-60s', 'supply-5m', 'reconciliation-5m', 'customer-5m']) {
+    await expect(page.getByTestId(`tour-card-${tourId}`)).toBeVisible();
   }
   await expect(page.getByTestId('tour-steps-supply-5m')).toHaveText('9');
   await expect(page.getByTestId('tour-card-supply-5m')).toContainText('approver_ops');
@@ -232,7 +232,7 @@ test('discovers every family, cost mode and guided path at 360px with the keyboa
   await expect(page.getByTestId('demo-tour-dock')).toHaveCount(0);
 });
 
-test('launches the guided A path with the keyboard and reports the used sandbox', async ({
+test('launches scenario A with the keyboard and reports the used sandbox', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 800 });

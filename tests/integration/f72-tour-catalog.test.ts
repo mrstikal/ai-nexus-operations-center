@@ -57,16 +57,7 @@ describe('F72 demo catalog API tour response', () => {
       'reconciliation-5m': 7,
       'customer-5m': 8,
     });
-    expect(catalog.guidedPaths.map((guided) => guided.id)).toEqual([
-      'overview-60s',
-      'supply-5m',
-      'reconciliation-5m',
-      'customer-5m',
-    ]);
-    expect(
-      catalog.guidedPaths.find((guided) => guided.id === 'supply-5m')
-        ?.steps,
-    ).toHaveLength(9);
+    expect(catalog).not.toHaveProperty('guidedPaths');
 
     expect(catalog.scenarios).toHaveLength(4);
     expect(catalog.scenarios.map((scenario) => scenario.id).sort()).toEqual([
