@@ -1,7 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import {
   ActionProposalDetailSchema,
   ApprovalQueueResponseSchema,
@@ -13,6 +14,7 @@ import {
 import { DataTable, Feedback, StatusBadge } from '@nexus/ui';
 import { readProblem } from '../../lib/browser';
 import { tourAnchorProps } from '../tour/tour-anchor-attributes';
+import { useTourProvider } from '../tour/tour-provider';
 import { formatMinor, formatUtcTimestamp } from '../cases/format';
 import { ProposalReview } from './proposal-review';
 
@@ -75,6 +77,32 @@ export function ApprovalCenter({ roles, initialProposalId = null }: ApprovalCent
   const [detailError, setDetailError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [conflict, setConflict] = useState<string | null>(null);
+  const pathname = usePathname();
+  const tourProvider = useTourProvider();
+  const lastTargetSelectionRef = useRef(0);
+  const tourActive =
+    tourProvider.tour !== null || tourProvider.restored !== null;
+
+  useEffect(() => {
+    tourProvider.reportScreenView({ screen: pathname, proposalId: selectedId });
+    return () => tourProvider.reportScreenView(null);
+  }, [pathname, selectedId, tourActive, tourProvider.reportScreenView]);
+
+  useEffect(() => {
+    const selection = tourProvider.targetSelection;
+    if (selection === null || selection.pathname !== pathname) {
+      return;
+    }
+    if (selection.nonce === lastTargetSelectionRef.current) {
+      return;
+    }
+    lastTargetSelectionRef.current = selection.nonce;
+    if (selection.proposalId !== null) {
+      setSelectedId(selection.proposalId);
+      setNotice(null);
+      setConflict(null);
+    }
+  }, [pathname, tourProvider.targetSelection]);
 
   const loadQueue = useCallback(
     async (signal: AbortSignal) => {

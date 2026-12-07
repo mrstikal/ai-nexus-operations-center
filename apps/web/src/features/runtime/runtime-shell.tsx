@@ -18,14 +18,14 @@ export interface RuntimeShellProps
 }
 
 export function RuntimeShell({ children, sandbox, account, ...props }: RuntimeShellProps) {
-  const { tour } = useTourProvider();
+  const { tour, restored } = useTourProvider();
   return (
     <AppShell
       {...props}
       account={account}
       sandbox={sandbox}
       modeSlot={<RuntimeModeBadge />}
-      overlayActive={tour !== null}
+      overlayActive={tour !== null || restored !== null}
       overlaySlot={<TourPlayerHost />}
     >
       <TourSessionBridge account={account} sandbox={sandbox} />

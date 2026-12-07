@@ -344,12 +344,25 @@ export async function loadTourSnapshot(input: {
   readonly reader: TourReader;
   readonly now: string;
   readonly consecutiveFailures?: number;
+  /** Facts needed by the progress summary beyond this step's own read plan. */
+  readonly progressFacts?: readonly TourFact[];
   readonly signal?: AbortSignal;
 }): Promise<LoadedTourSnapshot> {
   const { step, state, reader, now } = input;
   const failedFacts: TourFact[] = [];
   const failedStatuses: Array<{ fact: TourFact; status: number | null }> = [];
   const kinds = new Set(planTourReads(step, state));
+  for (const fact of input.progressFacts ?? []) {
+    if (fact === 'sandbox' || fact === 'links' || fact === 'catalog') {
+      if (fact === 'catalog') {
+        kinds.add('catalog');
+      } else if (fact === 'links') {
+        kinds.add('case');
+      }
+      continue;
+    }
+    kinds.add(fact);
+  }
   let bindings = state.bindings;
 
   const sandbox = await reader.readSandbox(input.signal);
@@ -450,7 +463,8 @@ export async function loadTourSnapshot(input: {
   }
 
   let progress: ActionProposalProgress | null = null;
-  let terminalProposal: TerminalProposalDiagnostic | null = null;
+  let terminalProposal: TerminalProposalDiagnostic | null;
+  let boundTerminal: TerminalProposalDiagnostic | null = null;
   const needsProposalRead = kinds.has('proposal');
   if (needsProposalRead && bindings.proposalId !== null) {
     const result = await reader.readProposalProgress(
@@ -458,35 +472,51 @@ export async function loadTourSnapshot(input: {
       input.signal,
     );
     if (result.ok) {
-      progress = result.value;
-      const status = progress?.detail.proposal.status;
+      const candidate = result.value;
       if (
-        progress !== null &&
-        (status === 'rejected' || status === 'superseded' || status === 'expired')
+        candidate !== null &&
+        bindings.caseId !== null &&
+        candidate.detail.proposal.caseId !== bindings.caseId
       ) {
-        terminalProposal = {
-          proposalId: progress.detail.proposal.id,
-          actionRevisionId: progress.detail.revision.id,
-          planHash: progress.detail.revision.planHash,
-          status,
-        };
+        // A stored proposal may only describe the bound case. Drop an
+        // inconsistent derived identity and rediscover from the case itself.
         bindings = { ...bindings, proposalId: null, actionRevisionId: null };
-      } else if (
-        progress !== null &&
-        progress.detail.proposal.id === bindings.proposalId &&
-        progress.detail.revision.id !== bindings.actionRevisionId
-      ) {
-        // A replaced current revision must never keep the old identity.
-        bindings = {
-          ...bindings,
-          actionRevisionId: progress.detail.revision.id,
-        };
+      } else {
+        progress = candidate;
+        const status = progress?.detail.proposal.status;
+        if (
+          progress !== null &&
+          (status === 'rejected' || status === 'superseded' || status === 'expired')
+        ) {
+          boundTerminal = {
+            proposalId: progress.detail.proposal.id,
+            actionRevisionId: progress.detail.revision.id,
+            planHash: progress.detail.revision.planHash,
+            status,
+          };
+          bindings = { ...bindings, proposalId: null, actionRevisionId: null };
+        } else if (
+          progress !== null &&
+          progress.detail.proposal.id === bindings.proposalId &&
+          progress.detail.revision.id !== bindings.actionRevisionId
+        ) {
+          // A replaced current revision must never keep the old identity.
+          bindings = {
+            ...bindings,
+            actionRevisionId: progress.detail.revision.id,
+          };
+        }
       }
     } else {
       failedFacts.push('proposal');
       failedStatuses.push({ fact: 'proposal', status: result.status });
     }
-  } else if (needsProposalRead && bindings.caseId !== null) {
+  }
+  if (
+    needsProposalRead &&
+    bindings.proposalId === null &&
+    bindings.caseId !== null
+  ) {
     const approvalWait =
       run?.waitReason?.kind === 'approval'
         ? {
@@ -506,6 +536,13 @@ export async function loadTourSnapshot(input: {
     if (discovery.failed) {
       failedFacts.push('proposal');
       failedStatuses.push({ fact: 'proposal', status: null });
+      // The bound proposal is already proven terminal; a failed replacement
+      // search keeps that honest diagnostic until a later read can verify it.
+      terminalProposal = boundTerminal;
+    } else if (discovery.incomplete) {
+      failedFacts.push('proposal');
+      failedStatuses.push({ fact: 'proposal', status: null });
+      terminalProposal = null;
     } else if (discovery.active !== null) {
       bindings = applyProposalDiscovery(bindings, discovery);
       const result = await reader.readProposalProgress(
@@ -518,11 +555,12 @@ export async function loadTourSnapshot(input: {
         failedFacts.push('proposal');
         failedStatuses.push({ fact: 'proposal', status: result.status });
       }
-    } else if (discovery.incomplete) {
-      failedFacts.push('proposal');
-      failedStatuses.push({ fact: 'proposal', status: null });
+      terminalProposal = null;
+    } else {
+      terminalProposal = discovery.terminal ?? boundTerminal;
     }
-    terminalProposal = discovery.terminal;
+  } else {
+    terminalProposal = boundTerminal;
   }
 
   const snapshot: TourSnapshot = {

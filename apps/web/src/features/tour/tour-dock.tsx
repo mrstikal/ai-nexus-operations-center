@@ -11,6 +11,7 @@ import { useTourHighlight } from './tour-anchors';
 import { useTourProvider } from './tour-provider';
 import {
   emptyTourSnapshot,
+  completionHolds,
   evaluateApplicability,
   type TourStepState,
 } from './tour-conditions';
@@ -53,6 +54,7 @@ function pathsMatch(
   targetPath: string,
   pathname: string,
   searchParams: URLSearchParams,
+  actual: { readonly tab: string | null; readonly proposalId: string | null },
 ): boolean {
   const hashIndex = targetPath.indexOf('#');
   const withoutHash = hashIndex >= 0 ? targetPath.slice(0, hashIndex) : targetPath;
@@ -65,10 +67,22 @@ function pathsMatch(
   const targetParams = new URLSearchParams(
     questionIndex >= 0 ? withoutHash.slice(questionIndex + 1) : '',
   );
-  for (const key of ['tab', 'customerTemplate', 'proposal']) {
-    if ((targetParams.get(key) ?? null) !== (searchParams.get(key) ?? null)) {
-      return false;
-    }
+  const targetTab = targetParams.get('tab');
+  if (targetTab !== null && targetTab !== (actual.tab ?? searchParams.get('tab'))) {
+    return false;
+  }
+  const targetProposal = targetParams.get('proposal');
+  if (
+    targetProposal !== null &&
+    targetProposal !== (actual.proposalId ?? searchParams.get('proposal'))
+  ) {
+    return false;
+  }
+  if (
+    (targetParams.get('customerTemplate') ?? null) !==
+    (searchParams.get('customerTemplate') ?? null)
+  ) {
+    return false;
   }
   return true;
 }
@@ -81,6 +95,7 @@ export function TourPlayerHost() {
   const provider = useTourProvider();
   const {
     tour,
+    restored,
     definitions,
     snapshot,
     evaluation,
@@ -105,6 +120,13 @@ export function TourPlayerHost() {
     endAccountSwitch,
     assistantOpen,
     session,
+    activeScreen,
+    bootstrapNotice,
+    observationStatus,
+    highlightRequest,
+    requestHighlight,
+    acknowledgeHighlight,
+    retryBootstrap,
   } = provider;
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -193,26 +215,47 @@ export function TourPlayerHost() {
     currentStep === undefined || binding === null
       ? null
       : resolveTourTarget(currentStep, binding);
+  const actualTab = activeScreen?.tab ?? null;
+  const actualProposal = activeScreen?.proposalId ?? null;
   const onTarget =
     target === null || target.kind === 'unavailable'
       ? true
-      : pathsMatch(target.path, pathname, searchParams);
+      : pathsMatch(target.path, pathname, searchParams, {
+          tab: actualTab,
+          proposalId: actualProposal,
+        });
   const { status: highlightStatus, show: showHighlight } = useTourHighlight({
     anchorId:
       target !== null && target.kind === 'available' ? target.anchorId : null,
     anchorKey:
       target !== null && target.kind === 'available' ? target.anchorKey : null,
-    scopeKey: `${tour?.stepId ?? ''}:${pathname}:${tabParam ?? ''}:${proposalParam ?? ''}`,
+    scopeKey: `${tour?.stepId ?? ''}:${pathname}`,
   });
-  const pendingShowRef = useRef(false);
   const previousStepIdRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (pendingShowRef.current && onTarget) {
-      pendingShowRef.current = false;
+    if (highlightRequest === null) {
+      return;
+    }
+    if (highlightRequest.stepId !== tour?.stepId) {
+      acknowledgeHighlight();
+      return;
+    }
+    if (highlightStatus === 'found' || highlightStatus === 'missing') {
+      acknowledgeHighlight();
+      return;
+    }
+    if (onTarget && highlightStatus === 'idle') {
       showHighlight();
     }
-  }, [onTarget, showHighlight]);
+  }, [
+    acknowledgeHighlight,
+    highlightRequest,
+    highlightStatus,
+    onTarget,
+    showHighlight,
+    tour?.stepId,
+  ]);
 
   useEffect(() => {
     const stepId = tour?.stepId ?? null;
@@ -234,12 +277,45 @@ export function TourPlayerHost() {
     }
   }, [assistantOpen, setCollapsed]);
 
+  useEffect(() => {
+    const element = document.getElementById('demo-tour-dock');
+    if (element === null) {
+      return;
+    }
+    const writeHeight = (): void => {
+      const height = Math.ceil(element.getBoundingClientRect().height);
+      document.documentElement.style.setProperty(
+        '--nexus-tour-dock-height',
+        `${height}px`,
+      );
+    };
+    writeHeight();
+    if (typeof ResizeObserver !== 'function') {
+      return () => {
+        document.documentElement.style.removeProperty('--nexus-tour-dock-height');
+      };
+    }
+    const observer = new ResizeObserver(writeHeight);
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      document.documentElement.style.removeProperty('--nexus-tour-dock-height');
+    };
+  }, [
+    assistantOpen,
+    bootstrapNotice,
+    restored,
+    tour?.collapsed,
+    tour?.stage,
+    tour?.stepId,
+  ]);
+
   const showMe = (): void => {
     if (onTarget) {
       showHighlight();
       return;
     }
-    pendingShowRef.current = true;
+    requestHighlight();
     showTarget();
   };
 
@@ -252,7 +328,54 @@ export function TourPlayerHost() {
 
   const dockModifier = assistantOpen ? ' nexus-tour-dock--assistant' : '';
 
-  if (tour === null || definition === null) {
+  if (tour === null) {
+    if (restored === null) {
+      return null;
+    }
+    return (
+      <aside
+        className={`nexus-tour-dock${dockModifier}`}
+        aria-label="Demo tour"
+        id="demo-tour-dock"
+        data-testid="demo-tour-dock"
+        onKeyDown={onDockKeyDown}
+      >
+        <p className="nexus-eyebrow">Demo tour</p>
+        <h2 className="nexus-tour-dock__heading" tabIndex={-1} ref={headingRef}>
+          Restoring your tour
+        </h2>
+        {bootstrapNotice === null ? (
+          <p className="nexus-hint" data-testid="tour-restore-pending">
+            Your saved tour progress is being checked against the catalog.
+          </p>
+        ) : (
+          <p className="nexus-hint" data-testid="tour-bootstrap-notice" role="alert">
+            {bootstrapNotice}
+          </p>
+        )}
+        <div className="nexus-tour-dock__actions">
+          <button
+            className="nexus-button nexus-button--primary"
+            data-testid="tour-bootstrap-retry"
+            disabled={bootstrapNotice === null}
+            onClick={retryBootstrap}
+            type="button"
+          >
+            Retry
+          </button>
+          <button
+            className="nexus-button nexus-button--quiet"
+            data-testid="tour-bootstrap-exit"
+            onClick={exit}
+            type="button"
+          >
+            Exit tour
+          </button>
+        </div>
+      </aside>
+    );
+  }
+  if (definition === null) {
     return null;
   }
   const applicabilitySnapshot =
@@ -261,23 +384,41 @@ export function TourPlayerHost() {
       sandboxId: tour.sandboxId,
       observedAt: new Date().toISOString(),
     });
-  let doneCount = 0;
-  let skippedCount = 0;
-  for (const step of definition.steps) {
-    if (tour.manualDoneStepIds.includes(step.id)) {
-      doneCount += 1;
-    }
-    if (
-      evaluateApplicability({
-        step,
-        snapshot: applicabilitySnapshot,
-        bindings: tour.bindings,
-        state: tour,
-      }) === 'false'
-    ) {
-      skippedCount += 1;
-    }
-  }
+  const sessionRoles = session?.account.roles ?? [];
+  const doneStepIds = new Set(
+    definition.steps
+      .filter(
+        (step) =>
+          completionHolds({
+            step,
+            snapshot: applicabilitySnapshot,
+            state: tour,
+            bindings: tour.bindings,
+          }).holds,
+      )
+      .map((step) => step.id),
+  );
+  const skippedStepIds = new Set(
+    definition.steps
+      .filter(
+        (step) =>
+          evaluateApplicability({
+            step,
+            snapshot: applicabilitySnapshot,
+            bindings: tour.bindings,
+            state: tour,
+          }) === 'false',
+      )
+      .map((step) => step.id),
+  );
+  const doneCount = doneStepIds.size;
+  const skippedCount = skippedStepIds.size;
+  const suggestedStep =
+    resumeSuggestion?.stepId === null || resumeSuggestion?.stepId === undefined
+      ? null
+      : (definition.steps.find(
+          (step) => step.id === resumeSuggestion.stepId,
+        ) ?? null);
   const progressText =
     currentIndex < 0
       ? 'Step unavailable'
@@ -398,10 +539,21 @@ export function TourPlayerHost() {
   }
 
   const waiting = evaluation?.state === 'waiting_system';
+  const paused =
+    observationStatus.timedOut &&
+    evaluation !== null &&
+    evaluation.state !== 'done' &&
+    evaluation.state !== 'different_outcome';
+  const slow =
+    observationStatus.slow &&
+    !paused &&
+    evaluation !== null &&
+    evaluation.state !== 'done' &&
+    evaluation.state !== 'different_outcome';
   const canRetry =
     evaluation?.state === 'status_unavailable' ||
-    evaluation?.state === 'prerequisite_missing';
-  const sessionRoles = session?.account.roles ?? [];
+    evaluation?.state === 'prerequisite_missing' ||
+    paused;
   const effectiveRole = evaluation?.effectiveRequiredRole ?? null;
   // Offer a switch only when the role is the actual blocker. A missing or
   // deleted record (prerequisite_missing) cannot be fixed by changing
@@ -500,6 +652,17 @@ export function TourPlayerHost() {
           <p className="nexus-tour-dock__status" data-testid="tour-status">
             {evaluation?.status ?? 'Reading the current checkpoint…'}
           </p>
+          {paused ? (
+            <p className="nexus-hint" data-testid="tour-polling-paused">
+              {waiting
+                ? 'Status updates paused after the wait window — the worker may still be running. Retry status when ready.'
+                : 'Status updates paused — Retry status when ready.'}
+            </p>
+          ) : slow ? (
+            <p className="nexus-hint" data-testid="tour-polling-slow">
+              This is taking longer than usual; status is still being checked.
+            </p>
+          ) : null}
           {storageNote}
           {captureNote}
 
@@ -572,10 +735,20 @@ export function TourPlayerHost() {
             </details>
           ) : null}
 
-          {resumeSuggestion?.stepId === currentStep.id && resumeSuggestion.reason !== '' ? (
-            <p className="nexus-hint" data-testid="tour-resume-hint">
-              {resumeSuggestion.reason}
-            </p>
+          {resumeSuggestion !== null && resumeSuggestion.reason !== '' ? (
+            <div className="nexus-tour-dock__notice" data-testid="tour-resume-hint">
+              <p className="nexus-hint">{resumeSuggestion.reason}</p>
+              {suggestedStep !== null && suggestedStep.id !== currentStep.id ? (
+                <button
+                  className="nexus-button"
+                  data-testid="tour-resume-accept"
+                  onClick={() => goToStep(suggestedStep.id)}
+                  type="button"
+                >
+                  Go to “{suggestedStep.title}”
+                </button>
+              ) : null}
+            </div>
           ) : null}
 
           <div className="nexus-tour-dock__jump">
@@ -591,6 +764,11 @@ export function TourPlayerHost() {
                 {definition.steps.map((step, index) => (
                   <option key={step.id} value={step.id}>
                     {index + 1}. {step.title}
+                    {doneStepIds.has(step.id)
+                      ? ' — done'
+                      : skippedStepIds.has(step.id)
+                        ? ' — skipped'
+                        : ''}
                   </option>
                 ))}
               </select>

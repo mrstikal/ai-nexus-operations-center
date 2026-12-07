@@ -178,6 +178,8 @@ function matchesBindingProposal(
   if (
     progress === null ||
     progress.sandboxId !== sandboxId ||
+    (bindings.caseId !== null &&
+      progress.detail.proposal.caseId !== bindings.caseId) ||
     (bindings.proposalId !== null &&
       progress.detail.proposal.id !== bindings.proposalId) ||
     (bindings.actionRevisionId !== null &&

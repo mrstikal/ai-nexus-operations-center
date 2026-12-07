@@ -557,6 +557,94 @@ describe('tour reader request paths', () => {
     expect(evaluation.completed).toBe(false);
   });
 
+  it('discovers an eligible replacement when the bound proposal became terminal', async () => {
+    const terminal = progressJson();
+    const rejected = ActionProposalProgressSchema.parse({
+      ...terminal,
+      detail: {
+        proposal: { ...terminal.detail.proposal, status: 'rejected' },
+        revision: { ...terminal.detail.revision, state: 'rejected' },
+      },
+    });
+    const replacementProposalId = uuid(41);
+    const replacementRevisionId = uuid(42);
+    const replacement = ActionProposalProgressSchema.parse({
+      ...terminal,
+      detail: {
+        proposal: {
+          ...terminal.detail.proposal,
+          id: replacementProposalId,
+          currentRevisionId: replacementRevisionId,
+        },
+        revision: {
+          ...terminal.detail.revision,
+          id: replacementRevisionId,
+          proposalId: replacementProposalId,
+        },
+      },
+    });
+    const { fetchImpl } = fakeFetch({
+      '/api/v1/sandbox': {
+        status: 200,
+        body: { id: SANDBOX, name: 'Sandbox', status: 'active', businessEffectiveAt: NOW },
+      },
+      [`/api/v1/cases/${uuid(20)}`]: { status: 200, body: caseJson() },
+      [`/api/v1/cases/${uuid(20)}/run`]: { status: 200, body: runJson() },
+      [`/api/v1/proposals/${uuid(31)}/progress`]: {
+        status: 200,
+        body: rejected,
+      },
+      [`/api/v1/cases/${uuid(20)}/proposals?limit=50`]: {
+        status: 200,
+        body: { items: [replacement.detail], nextCursor: null },
+      },
+      [`/api/v1/proposals/${replacementProposalId}/progress`]: {
+        status: 200,
+        body: replacement,
+      },
+    });
+    const loaded = await loadTourSnapshot({
+      step: OPS_STEP,
+      state: stateFor('effect'),
+      reader: createTourReader({ fetchImpl }),
+      now: NOW,
+    });
+    expect(loaded.snapshot.terminalProposal).toBeNull();
+    expect(loaded.snapshot.proposal?.detail.proposal.id).toBe(replacementProposalId);
+    expect(loaded.bindings.proposalId).toBe(replacementProposalId);
+    expect(loaded.bindings.actionRevisionId).toBe(replacementRevisionId);
+  });
+
+  it('reads the progress-union facts needed by other tour steps', async () => {
+    const { fetchImpl, calls } = fakeFetch({
+      '/api/v1/sandbox': {
+        status: 200,
+        body: { id: SANDBOX, name: 'Sandbox', status: 'active', businessEffectiveAt: NOW },
+      },
+      [`/api/v1/cases/${uuid(20)}`]: { status: 200, body: caseJson() },
+      [`/api/v1/cases/${uuid(20)}/run`]: { status: 200, body: runJson() },
+      [`/api/v1/proposals/${uuid(31)}/progress`]: {
+        status: 200,
+        body: progressJson(),
+      },
+    });
+    const loaded = await loadTourSnapshot({
+      step: MANUAL_STEP,
+      state: stateFor('launch'),
+      reader: createTourReader({ fetchImpl }),
+      now: NOW,
+      progressFacts: ['run', 'proposal'],
+    });
+    expect(loaded.snapshot.run?.id).toBe(uuid(21));
+    expect(loaded.snapshot.proposal?.detail.proposal.id).toBe(uuid(31));
+    expect(calls.map((call) => call.path)).toEqual(
+      expect.arrayContaining([
+        `/api/v1/cases/${uuid(20)}/run`,
+        `/api/v1/proposals/${uuid(31)}/progress`,
+      ]),
+    );
+  });
+
   it('surfaces a 401 so the poller can suspend instead of retrying silently', async () => {
     const { fetchImpl } = fakeFetch({
       '/api/v1/sandbox': {
@@ -712,6 +800,40 @@ describe('tour polling scheduler', () => {
     expect(pollerInstance.stats().cycles).toBe(3);
     expect(pollerInstance.stats().timedOut).toBe(false);
     expect(pollerInstance.stats().visibleWaitMs).toBe(0);
+    pollerInstance.stop();
+  });
+
+  it('projects slow and timed-out stats and refreshes once after a stopped poll', async () => {
+    const clock = new FakeClock();
+    const projected: Array<{ slow: boolean; timedOut: boolean }> = [];
+    const pollerInstance = poller(clock, async () => ({ ok: true }), {
+      maxWaitMs: 8000,
+      slowAfterMs: 4000,
+      onStats: (stats) =>
+        projected.push({ slow: stats.slow, timedOut: stats.timedOut }),
+    });
+    pollerInstance.start();
+    await advance(clock, 0);
+    await advance(clock, 4000);
+    await advance(clock, 4000);
+    expect(projected).toContainEqual({ slow: true, timedOut: false });
+    expect(projected.at(-1)).toEqual({ slow: true, timedOut: true });
+
+    pollerInstance.stop();
+    pollerInstance.refreshOnce();
+    await advance(clock, 0);
+    expect(pollerInstance.stats().cycles).toBe(3);
+    expect(pollerInstance.nextDelayMs()).toBeNull();
+  });
+
+  it('re-arms a stopped poller when a refresh needs a periodic cadence', async () => {
+    const clock = new FakeClock();
+    const pollerInstance = poller(clock, async () => ({ ok: true }));
+    pollerInstance.stop();
+    pollerInstance.updateInterval(4000);
+    await advance(clock, 0);
+    expect(pollerInstance.stats().cycles).toBe(1);
+    expect(pollerInstance.nextDelayMs()).toBe(4000);
     pollerInstance.stop();
   });
 

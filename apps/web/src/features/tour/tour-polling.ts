@@ -37,6 +37,8 @@ export interface TourPoller {
   start(): void;
   stop(): void;
   retry(): void;
+  /** One observation on demand; it never schedules a periodic follow-up. */
+  refreshOnce(): void;
   visibilityChanged(): void;
   suspendForLogin(): void;
   updateInterval(intervalMs: number): void;
@@ -50,6 +52,7 @@ export interface TourPollingOptions {
   readonly clock?: TourPollingClock;
   readonly isVisible?: () => boolean;
   readonly isCurrent?: () => boolean;
+  readonly onStats?: (stats: TourPollingStats) => void;
   readonly intervalMs?: number;
   readonly maxWaitMs?: number;
   readonly slowAfterMs?: number;
@@ -86,6 +89,38 @@ export function createTourPoller(options: TourPollingOptions): TourPoller {
   let lastTickAt: number | null = null;
   let timedOut = false;
   let loginRequired = false;
+  let lastStatsKey = '';
+
+  function stats(): TourPollingStats {
+    return {
+      cycles,
+      failures,
+      consecutiveFailures,
+      visibleWaitMs,
+      slow: visibleWaitMs >= slowAfterMs,
+      timedOut,
+      statusUnavailable: consecutiveFailures >= 3,
+      loginRequired,
+    };
+  }
+
+  function notify(): void {
+    const current = stats();
+    const key = [
+      running,
+      stopped,
+      current.visibleWaitMs,
+      current.slow,
+      current.timedOut,
+      current.statusUnavailable,
+      current.loginRequired,
+    ].join('|');
+    if (key === lastStatsKey) {
+      return;
+    }
+    lastStatsKey = key;
+    options.onStats?.(current);
+  }
 
   function clearTimer(): void {
     if (timer !== null) {
@@ -98,6 +133,7 @@ export function createTourPoller(options: TourPollingOptions): TourPoller {
   function schedule(delayMs: number): void {
     clearTimer();
     if (stopped) {
+      notify();
       return;
     }
     nextDelay = delayMs;
@@ -106,6 +142,7 @@ export function createTourPoller(options: TourPollingOptions): TourPoller {
       nextDelay = null;
       void tick();
     }, delayMs);
+    notify();
   }
 
   function scheduleVisibilityCheck(): void {
@@ -135,8 +172,10 @@ export function createTourPoller(options: TourPollingOptions): TourPoller {
     if (visibleWaitMs >= maxWaitMs) {
       timedOut = true;
       clearTimer();
+      notify();
       return;
     }
+    notify();
     if (cycleInFlight) {
       schedule(currentIntervalMs);
       return;
@@ -172,6 +211,7 @@ export function createTourPoller(options: TourPollingOptions): TourPoller {
     if (visibleWaitMs >= maxWaitMs) {
       timedOut = true;
       clearTimer();
+      notify();
       return;
     }
     const delay =
@@ -180,6 +220,35 @@ export function createTourPoller(options: TourPollingOptions): TourPoller {
         : BACKOFF_MS[Math.min(consecutiveFailures - 1, BACKOFF_MS.length - 1)] ??
           MAX_BACKOFF_MS;
     schedule(delay);
+  }
+
+  async function refreshOnce(): Promise<void> {
+    if (!isCurrent() || cycleInFlight || !isVisible()) {
+      return;
+    }
+    cycleInFlight = true;
+    cycles += 1;
+    let result: TourCycleResult;
+    try {
+      result = await options.runCycle();
+    } catch {
+      result = { ok: false };
+    }
+    cycleInFlight = false;
+    const shouldRestart = retryRequested;
+    retryRequested = false;
+    if (!isCurrent()) {
+      return;
+    }
+    if (result.loginRequired === true) {
+      suspendForLogin();
+      return;
+    }
+    if (shouldRestart) {
+      retry();
+      return;
+    }
+    notify();
   }
 
   function start(): void {
@@ -203,6 +272,7 @@ export function createTourPoller(options: TourPollingOptions): TourPoller {
     stopped = true;
     running = false;
     clearTimer();
+    notify();
   }
 
   function retry(): void {
@@ -217,6 +287,7 @@ export function createTourPoller(options: TourPollingOptions): TourPoller {
     }
     if (!running) {
       start();
+      notify();
       return;
     }
     stopped = false;
@@ -225,6 +296,7 @@ export function createTourPoller(options: TourPollingOptions): TourPoller {
 
   function visibilityChanged(): void {
     if (!running || stopped) {
+      notify();
       return;
     }
     if (isVisible()) {
@@ -240,13 +312,19 @@ export function createTourPoller(options: TourPollingOptions): TourPoller {
     loginRequired = true;
     running = false;
     clearTimer();
+    notify();
   }
 
   function updateInterval(nextIntervalMs: number): void {
     currentIntervalMs = nextIntervalMs;
+    if (stopped) {
+      // A one-shot visibility refresh may have found a state that needs a
+      // periodic cadence again (for example a completed step that reopened).
+      start();
+      return;
+    }
     if (
       running &&
-      !stopped &&
       !cycleInFlight &&
       nextDelay !== null &&
       nextDelay > nextIntervalMs
@@ -259,20 +337,14 @@ export function createTourPoller(options: TourPollingOptions): TourPoller {
     start,
     stop,
     retry,
+    refreshOnce: () => {
+      void refreshOnce();
+    },
     visibilityChanged,
     suspendForLogin,
     updateInterval,
     isRunning: () => running && !stopped,
     nextDelayMs: () => nextDelay,
-    stats: () => ({
-      cycles,
-      failures,
-      consecutiveFailures,
-      visibleWaitMs,
-      slow: visibleWaitMs >= slowAfterMs,
-      timedOut,
-      statusUnavailable: consecutiveFailures >= 3,
-      loginRequired,
-    }),
+    stats,
   };
 }

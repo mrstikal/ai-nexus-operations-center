@@ -463,6 +463,29 @@ describe('tour checkpoint evaluation', () => {
     expect(escalated.state).toBe('different_outcome');
   });
 
+  it('rejects proposal facts whose case does not match the binding', () => {
+    const state = stateWith(SUPPLY_TOUR, SUPPLY_BINDING, 'approve');
+    const foreign = progress();
+    const evaluation = evaluateStep(
+      APPROVE_STEP,
+      snapshot({
+        caseDetail: caseDetail(),
+        proposal: {
+          ...foreign,
+          detail: {
+            ...foreign.detail,
+            proposal: { ...foreign.detail.proposal, caseId: uuid(99) },
+          },
+        },
+      }),
+      state,
+      OPS_ROLES,
+      NOW,
+    );
+    expect(evaluation.completed).toBe(false);
+    expect(evaluation.state).toBe('ready');
+  });
+
   it('never treats absent or failed proposal reads as a false condition', () => {
     const state = stateWith(SUPPLY_TOUR, SUPPLY_BINDING, 'approve');
     const failedOnce = evaluateStep(

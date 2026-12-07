@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import {
   ActionProposalListResponseSchema,
   CaseDetailSchema,
@@ -264,6 +265,7 @@ export function CaseWorkbench({
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [verificationNotice, setVerificationNotice] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
+  const pathname = usePathname();
   const tourProvider = useTourProvider();
   const [bindingTourCase, setBindingTourCase] = useState(false);
   const [tourBindingError, setTourBindingError] = useState<string | null>(null);
@@ -272,6 +274,12 @@ export function CaseWorkbench({
   const sourceRef = useRef<EventSource | null>(null);
   const pollTimer = useRef<number | null>(null);
   const dataRef = useRef<LoadedData | null>(null);
+  const skipNextTabReloadRef = useRef(
+    initialTab !== null || initialEvidenceId !== null,
+  );
+  const lastTargetSelectionRef = useRef(0);
+  const tourActive =
+    tourProvider.tour !== null || tourProvider.restored !== null;
 
   useEffect(() => {
     const request = initialEvidenceId !== null ? 'evidence' : initialTab;
@@ -286,6 +294,28 @@ export function CaseWorkbench({
       setSelectedEvidence(initialEvidenceId);
     }
   }, [initialEvidenceId]);
+
+  useEffect(() => {
+    tourProvider.reportScreenView({ screen: pathname, tab });
+    return () => tourProvider.reportScreenView(null);
+  }, [pathname, tab, tourActive, tourProvider.reportScreenView]);
+
+  useEffect(() => {
+    const selection = tourProvider.targetSelection;
+    if (selection === null || selection.pathname !== pathname) {
+      return;
+    }
+    if (selection.nonce === lastTargetSelectionRef.current) {
+      return;
+    }
+    lastTargetSelectionRef.current = selection.nonce;
+    if (selection.tab !== null) {
+      setRequestedTab(selection.tab);
+      if (selection.tab !== 'evidence') {
+        setSelectedEvidence(null);
+      }
+    }
+  }, [pathname, tourProvider.targetSelection]);
 
   const availableTabs = useMemo(
     () => availableCaseTabs(data, canOperate),
@@ -308,6 +338,13 @@ export function CaseWorkbench({
       setTabNotice(
         `The requested ${CASE_TAB_LABELS[requestedTab]} panel is not available for this case yet. Showing Overview instead.`,
       );
+    }
+    if (skipNextTabReloadRef.current) {
+      skipNextTabReloadRef.current = false;
+    } else {
+      // An explicit tour transition must show freshly read workflow facts,
+      // not the snapshot that was loaded before the panel became available.
+      setReloadToken((value) => value + 1);
     }
     setRequestedTab(null);
   }, [availableTabs, data, requestedTab]);
@@ -493,6 +530,11 @@ export function CaseWorkbench({
             return;
           }
           mergeEvents([{ ...parsed, id } as RunEvent]);
+          if (parsed.event === 'status' || parsed.event === 'final') {
+            // Workflow transitions change evidence, proposal and wait facts;
+            // reload the bounded read model instead of appending only events.
+            setReloadToken((value) => value + 1);
+          }
           if (parsed.event === 'final' || parsed.event === 'error') {
             source.close();
             setConnection('closed');

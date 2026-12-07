@@ -1746,6 +1746,12 @@ details > summary {
     z-index: 70;
   }
 
+  .nexus-shell--tour .nexus-assistant {
+    padding-bottom: calc(
+      20px + var(--nexus-tour-dock-height, 0px) + env(safe-area-inset-bottom)
+    );
+  }
+
   .nexus-tour-dock .nexus-button {
     min-height: 44px;
     min-width: 44px;
