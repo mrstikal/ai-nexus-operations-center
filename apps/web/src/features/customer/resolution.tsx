@@ -1,5 +1,6 @@
 import type { CustomerInvestigation, CustomerResolutionOption } from '@nexus/contracts';
 import { DataTable, Feedback, StatusBadge, type StatusTone } from '@nexus/ui';
+import { tourAnchorProps } from '../tour/tour-anchor-attributes';
 import { formatMinor, formatUtcTimestamp } from '../cases/format';
 
 function statusTone(status: CustomerInvestigation['status']): StatusTone {
@@ -33,15 +34,17 @@ export interface ResolutionProps {
 export function Resolution({ investigation }: ResolutionProps) {
   if (investigation === null) {
     return (
-      <Feedback variant="empty" title="No investigation result yet" testId="customer-resolution-empty">
-        The deterministic customer investigation has not produced a result. The workflow will
-        request exact identity or more facts instead of guessing.
-      </Feedback>
+      <div {...tourAnchorProps('case.resolution')}>
+        <Feedback variant="empty" title="No investigation result yet" testId="customer-resolution-empty">
+          The deterministic customer investigation has not produced a result. The workflow will
+          request exact identity or more facts instead of guessing.
+        </Feedback>
+      </div>
     );
   }
   const impacts = investigation.impacts;
   return (
-    <div className="nexus-stack" data-testid="customer-resolution">
+    <div className="nexus-stack" data-testid="customer-resolution" {...tourAnchorProps('case.resolution')}>
       <section className="nexus-panel" aria-labelledby="resolution-heading">
         <div className="nexus-panel__header">
           <h2 id="resolution-heading">Deterministic resolution</h2>

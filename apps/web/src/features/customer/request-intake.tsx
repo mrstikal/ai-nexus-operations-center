@@ -10,6 +10,7 @@ import {
   type CustomerTemplateId,
 } from '@nexus/contracts';
 import { Feedback, StatusBadge, TextAreaField, TextField } from '@nexus/ui';
+import { tourAnchorProps } from '../tour/tour-anchor-attributes';
 import { readProblem } from '../../lib/browser';
 import { idempotencyKey, loadCsrfToken, parseCommandResponse, sendCommand } from '../../lib/commands';
 
@@ -520,6 +521,7 @@ export function CustomerRequestLauncher({ canLaunch }: { readonly canLaunch: boo
       aria-labelledby="customer-launch-heading"
       data-testid="customer-launch-panel"
       id="customer-launch-panel"
+      {...tourAnchorProps('demo.customer.template')}
     >
       <div className="nexus-panel__header">
         <div>
@@ -547,7 +549,7 @@ export function CustomerRequestLauncher({ canLaunch }: { readonly canLaunch: boo
       ) : null}
       <div className="nexus-card-grid">
         {CUSTOMER_CLAIM_TEMPLATES.map((template) => (
-          <article className="nexus-card" key={template.id} data-testid={`customer-variant-${template.id}`}>
+          <article className="nexus-card" key={template.id} data-testid={`customer-variant-${template.id}`} {...tourAnchorProps('demo.customer.template', template.id)}>
             <div className="nexus-card__header">
               <h3>{template.title}</h3>
             </div>

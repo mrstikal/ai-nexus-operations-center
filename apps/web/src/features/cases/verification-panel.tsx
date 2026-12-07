@@ -2,6 +2,7 @@
 
 import type { Evidence, VerificationReviewReason, VerificationView } from '@nexus/contracts';
 import { Feedback, StatusBadge } from '@nexus/ui';
+import { tourAnchorProps } from '../tour/tour-anchor-attributes';
 import { DisagreementForm } from './disagreement-form';
 
 const REASON_LABELS: Record<VerificationReviewReason, string> = {
@@ -58,7 +59,7 @@ export function VerificationPanel({
   const evidenceById = new Map(evidence.map((entry) => [entry.id, entry]));
   const reviewed = verification.status !== 'not_required';
   return (
-    <div className="nexus-stack" data-testid="verification-panel">
+    <div className="nexus-stack" data-testid="verification-panel" {...tourAnchorProps('case.verification.summary')}>
       <section className="nexus-panel" aria-labelledby="verification-heading">
         <div className="nexus-panel__header">
           <h2 id="verification-heading">Independent verification</h2>

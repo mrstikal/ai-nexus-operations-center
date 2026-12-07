@@ -37,6 +37,8 @@ export interface AssistantPanelProps {
   readonly reconciliation: ReconciliationReport | null;
   readonly canOperate: boolean;
   readonly onClarificationSubmitted: (message: string) => void;
+  /** Reports only the local panel lifecycle; the tour never opens the assistant. */
+  readonly onOpenChange?: (open: boolean) => void;
 }
 
 interface ConversationBinding {
@@ -97,6 +99,7 @@ export function AssistantPanel({
   reconciliation,
   canOperate,
   onClarificationSubmitted,
+  onOpenChange,
 }: AssistantPanelProps) {
   const [open, setOpen] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -117,6 +120,11 @@ export function AssistantPanel({
   const toggleRef = useRef<HTMLButtonElement | null>(null);
   const stream = useAssistantStream(activeRunId);
   const question = useAssistantQuestion();
+
+  useEffect(() => {
+    onOpenChange?.(open);
+    return () => onOpenChange?.(false);
+  }, [onOpenChange, open]);
 
   const focusQuestion = useCallback(() => {
     window.setTimeout(() => {

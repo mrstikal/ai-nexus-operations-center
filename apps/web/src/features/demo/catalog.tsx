@@ -6,6 +6,7 @@ import type {
   DemoVariant,
 } from '@nexus/contracts';
 import { Feedback, StatusBadge } from '@nexus/ui';
+import { tourAnchorProps } from '../tour/tour-anchor-attributes';
 import { formatUtcTimestamp } from '../cases/format';
 
 const FAMILY_ORDER: readonly DemoFamily[] = ['A', 'B', 'C', 'Safety', 'Recovery'];
@@ -79,6 +80,7 @@ function ScenarioCard({
       data-testid={`demo-scenario-${scenario.id}`}
       id={`demo-scenario-${scenario.id}`}
       aria-labelledby={`demo-${scenario.id}-title`}
+      {...tourAnchorProps('demo.scenario.launch', scenario.id)}
     >
       <div className="nexus-card__header">
         <h2 id={`demo-${scenario.id}-title`}>{scenario.title}</h2>
@@ -302,6 +304,7 @@ export function DemoCatalogPanel({
       aria-labelledby="demo-catalog-heading"
       data-testid="demo-launcher"
       id="demo-catalog"
+      {...tourAnchorProps('demo.catalog')}
     >
       <div className="nexus-page-heading">
         <p className="nexus-eyebrow">Replay catalog</p>

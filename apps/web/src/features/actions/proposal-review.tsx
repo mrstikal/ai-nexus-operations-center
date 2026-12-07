@@ -7,6 +7,7 @@ import type {
   Evidence,
 } from '@nexus/contracts';
 import { SourceLocator, StatusBadge } from '@nexus/ui';
+import { tourAnchorProps } from '../tour/tour-anchor-attributes';
 import { formatMinor, formatUtcTimestamp } from '../cases/format';
 import { DecisionForm } from './decision-form';
 
@@ -124,7 +125,7 @@ export function ProposalReview({
   const revision = detail.revision;
   const evidenceById = new Map(evidence.map((entry) => [entry.id, entry]));
   return (
-    <div className="nexus-stack" data-testid="proposal-review">
+    <div className="nexus-stack" data-testid="proposal-review" {...tourAnchorProps('approvals.decision')}>
       <dl className="nexus-detail-list">
         <div>
           <dt>Proposal</dt>

@@ -28,6 +28,7 @@ import {
 } from '@nexus/contracts';
 import { Feedback, StatusBadge, Tabs } from '@nexus/ui';
 import { readProblem } from '../../lib/browser';
+import { tourAnchorProps } from '../tour/tour-anchor-attributes';
 import { useTourProvider } from '../tour/tour-provider';
 import { Alternatives } from './alternatives';
 import { caseTone } from './case-table';
@@ -787,7 +788,7 @@ export function CaseWorkbench({
           },
         ]
       : []),
-    { key: 'history', label: 'History', panel: <History history={data.history} run={data.run} /> },
+    { key: 'history', label: 'History', panel: <History history={data.history} run={data.run} proposalId={latest?.proposal.id ?? null} revisionId={latest?.revision.id ?? null} /> },
     {
       key: 'trace',
       label: 'Run trace',
@@ -819,33 +820,39 @@ export function CaseWorkbench({
                   </Feedback>
                 ) : null}
                 {waitPrompt ? (
-                  isCustomer ? (
-                    <CustomerRequestIntake
-                      caseId={caseId}
-                      prompt={waitPrompt}
-                      templateId={customerTemplateId}
-                      onSubmitted={refreshAfterAction}
-                    />
-                  ) : (
-                    <InputForm
-                      caseId={caseId}
-                      prompt={waitPrompt}
-                      onSubmitted={refreshAfterAction}
-                    />
-                  )
+                  <div {...tourAnchorProps('case.input')}>
+                    {isCustomer ? (
+                      <CustomerRequestIntake
+                        caseId={caseId}
+                        prompt={waitPrompt}
+                        templateId={customerTemplateId}
+                        onSubmitted={refreshAfterAction}
+                      />
+                    ) : (
+                      <InputForm
+                        caseId={caseId}
+                        prompt={waitPrompt}
+                        onSubmitted={refreshAfterAction}
+                      />
+                    )}
+                  </div>
                 ) : null}
                 {latest ? (
-                  <ProposalEditor
-                    key={latest.revision.id}
-                    detail={latest}
-                    onChanged={(_detail, message) => refreshAfterAction(message)}
-                    onConflict={refreshAfterAction}
-                  />
+                  <div {...tourAnchorProps('case.actions.revision')}>
+                    <ProposalEditor
+                      key={latest.revision.id}
+                      detail={latest}
+                      onChanged={(_detail, message) => refreshAfterAction(message)}
+                      onConflict={refreshAfterAction}
+                    />
+                  </div>
                 ) : (
-                  <Feedback variant="empty" title="No editable proposal">
-                    This case has no current proposal. Edit, clarification and reanalysis require an
-                    existing revision.
-                  </Feedback>
+                  <div {...tourAnchorProps('case.actions.revision')}>
+                    <Feedback variant="empty" title="No editable proposal">
+                      This case has no current proposal. Edit, clarification and reanalysis require an
+                      existing revision.
+                    </Feedback>
+                  </div>
                 )}
                 <NoActionControl
                   caseId={caseId}
@@ -882,6 +889,7 @@ export function CaseWorkbench({
               caseId={caseId}
               caseTitle={data.caseDetail.title}
               onClarificationSubmitted={refreshAfterAction}
+              onOpenChange={tourProvider.reportAssistantOpen}
               proposal={latest}
               reconciliation={reconciliation?.report ?? null}
               run={data.run}
@@ -941,19 +949,21 @@ export function CaseWorkbench({
           ) : null}
         </Feedback>
       ) : null}
-      <Tabs
-        tabs={tabs}
-        activeKey={tab}
-        onChange={(key) => {
-          const parsed = CaseTabSchema.safeParse(key);
-          if (parsed.success) {
-            setTab(parsed.data);
-            setTabNotice(null);
-          }
-        }}
-        label="Case detail"
-        testId="case-tabs"
-      />
+      <div {...tourAnchorProps('case.tab', tab)}>
+        <Tabs
+          tabs={tabs}
+          activeKey={tab}
+          onChange={(key) => {
+            const parsed = CaseTabSchema.safeParse(key);
+            if (parsed.success) {
+              setTab(parsed.data);
+              setTabNotice(null);
+            }
+          }}
+          label="Case detail"
+          testId="case-tabs"
+        />
+      </div>
     </div>
   );
 }

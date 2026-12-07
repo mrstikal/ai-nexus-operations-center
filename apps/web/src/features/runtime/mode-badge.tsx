@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { StatusBadge } from '@nexus/ui';
+import { tourAnchorProps } from '../tour/tour-anchor-attributes';
 import { useRuntimeMode } from './mode-context';
 
 export function RuntimeModeBadge() {
@@ -16,7 +17,7 @@ export function RuntimeModeBadge() {
 
   if (error) {
     return (
-      <div className="nexus-mode" data-testid="mode-badge">
+      <div className="nexus-mode" data-testid="mode-badge" {...tourAnchorProps('dashboard.runtime')}>
         <StatusBadge tone="danger">Runtime unknown</StatusBadge>
         <span className="nexus-mode__detail">{error}</span>
       </div>
@@ -24,7 +25,7 @@ export function RuntimeModeBadge() {
   }
   if (!capabilities) {
     return (
-      <div className="nexus-mode" data-testid="mode-badge">
+      <div className="nexus-mode" data-testid="mode-badge" {...tourAnchorProps('dashboard.runtime')}>
         <StatusBadge tone="neutral">Runtime</StatusBadge>
         <span className="nexus-mode__detail">Checking live prerequisites</span>
       </div>
@@ -44,7 +45,7 @@ export function RuntimeModeBadge() {
         ? 'Live model calls enabled'
         : 'No live model calls');
   return (
-    <div className="nexus-mode" data-testid="mode-badge">
+    <div className="nexus-mode" data-testid="mode-badge" {...tourAnchorProps('dashboard.runtime')}>
       <StatusBadge tone={capabilities.mode === 'live' ? 'success' : 'info'}>
         {label}
       </StatusBadge>

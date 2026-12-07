@@ -12,6 +12,7 @@ import {
 } from '@nexus/contracts';
 import { DataTable, Feedback, StatusBadge } from '@nexus/ui';
 import { readProblem } from '../../lib/browser';
+import { tourAnchorProps } from '../tour/tour-anchor-attributes';
 import { formatMinor, formatUtcTimestamp } from '../cases/format';
 import { ProposalReview } from './proposal-review';
 
@@ -246,7 +247,7 @@ export function ApprovalCenter({ roles, initialProposalId = null }: ApprovalCent
       ) : null}
 
       <div className="nexus-approval-layout">
-        <section className="nexus-panel" aria-labelledby="approval-queue-heading">
+        <section className="nexus-panel" aria-labelledby="approval-queue-heading" {...tourAnchorProps('approvals.queue')}>
           <div className="nexus-panel__header">
             <h2 id="approval-queue-heading">Your queue</h2>
             <StatusBadge tone="info">{items.length}</StatusBadge>

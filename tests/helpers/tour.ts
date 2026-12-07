@@ -53,7 +53,18 @@ export interface TourEnvironment extends F65Environment {
     readonly proposalId: string;
     readonly revisionId: string;
     readonly requiredRoles: readonly Role[];
-  }): Promise<void>;
+  }): Promise<{ itemId: string }>;
+  insertExecutionReceipt(input: {
+    readonly caseId: string;
+    readonly proposalId: string;
+    readonly revisionId: string;
+    readonly itemId: string;
+    readonly commandKind?: string;
+  }): Promise<{ executionId: string; receiptId: string }>;
+  seedDocument(input: {
+    readonly caseId: string;
+    readonly filename?: string;
+  }): Promise<{ documentId: string; versionId: string }>;
 }
 
 export interface TourReplayServices {
@@ -265,6 +276,93 @@ export async function prepareTourEnvironment(): Promise<TourEnvironment> {
         `UPDATE nexus.action_proposals SET current_revision_id = $1 WHERE id = $2`,
         [input.revisionId, input.proposalId],
       );
+      return { itemId: items[0]!.itemId };
+    },
+    async insertExecutionReceipt(input) {
+      const planHash = createHash('sha256').update(`plan:${input.proposalId}`).digest('hex');
+      const executionId = randomUUID();
+      const receiptId = randomUUID();
+      const receiptKey = `f79-receipt-${randomUUID()}`;
+      const itemHash = createHash('sha256').update(`item:${input.itemId}`).digest('hex');
+      const resultEntityId = randomUUID();
+      const commandKind = input.commandKind ?? 'case.add_internal_note';
+      await environment.superuser.query(
+        `INSERT INTO nexus.action_executions
+           (id, sandbox_id, case_id, proposal_id, action_revision_id, item_id,
+            command_kind, execution_key, plan_hash, item_hash, state,
+            authorization_basis, policy_revision, policy_content_hash,
+            committed_minor, receipt_key, receipt_id, result_entity_type,
+            result_entity_id, result_entity_version, attempt_count, created_at,
+            updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'succeeded',
+                 'human', 'northstar-v1', NULL, NULL, $11, $12, 'note', $13, 1, 1,
+                 clock_timestamp(), clock_timestamp())`,
+        [
+          executionId,
+          TOUR_SANDBOX_ID,
+          input.caseId,
+          input.proposalId,
+          input.revisionId,
+          input.itemId,
+          commandKind,
+          `f79-execution-${randomUUID()}`,
+          planHash,
+          itemHash,
+          receiptKey,
+          receiptId,
+          resultEntityId,
+        ],
+      );
+      await environment.superuser.query(
+        `INSERT INTO nexus.action_execution_receipts
+           (id, sandbox_id, execution_id, receipt_key, command_kind,
+            action_revision_id, item_id, plan_hash, item_hash, result_entity_type,
+            result_entity_id, result_entity_version, receipt, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'note', $10, 1,
+                 $11::jsonb, clock_timestamp())`,
+        [
+          receiptId,
+          TOUR_SANDBOX_ID,
+          executionId,
+          receiptKey,
+          commandKind,
+          input.revisionId,
+          input.itemId,
+          planHash,
+          itemHash,
+          resultEntityId,
+          JSON.stringify({ note: 'F79 receipt fixture' }),
+        ],
+      );
+      return { executionId, receiptId };
+    },
+    async seedDocument(input) {
+      const documentId = randomUUID();
+      const versionId = randomUUID();
+      const blobId = randomUUID();
+      const sha256 = createHash('sha256').update(`f79:${documentId}`).digest('hex');
+      const filename = input.filename ?? 'f79-receipt.txt';
+      await environment.superuser.query(
+        `INSERT INTO nexus.blobs
+           (id, sandbox_id, sha256, size_bytes, media_type, storage_key, state, created_at)
+         VALUES ($1, $2, $3, 24, 'text/plain', $4, 'available', clock_timestamp())`,
+        [blobId, TOUR_SANDBOX_ID, sha256, blobId],
+      );
+      await environment.superuser.query(
+        `INSERT INTO nexus.documents
+           (id, sandbox_id, case_id, status, version, created_at, updated_at)
+         VALUES ($1, $2, $3, 'ready', 1, clock_timestamp(), clock_timestamp())`,
+        [documentId, TOUR_SANDBOX_ID, input.caseId],
+      );
+      await environment.superuser.query(
+        `INSERT INTO nexus.document_versions
+           (id, sandbox_id, document_id, version_no, blob_id, filename, media_type,
+            size_bytes, sha256, status, page_count, parser_version, created_at)
+         VALUES ($1, $2, $3, 1, $4, $5, 'text/plain', 24, $6, 'ready', 1,
+                 'f16-v1', clock_timestamp())`,
+        [versionId, TOUR_SANDBOX_ID, documentId, blobId, filename, sha256],
+      );
+      return { documentId, versionId };
     },
   };
 }

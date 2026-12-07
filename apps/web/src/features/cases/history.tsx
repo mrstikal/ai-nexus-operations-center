@@ -1,15 +1,19 @@
 import type { CaseHistoryItem, RunDetail } from '@nexus/contracts';
 import { DataTable, Feedback, StatusBadge } from '@nexus/ui';
+import { ExecutionReceipts } from './execution-receipts';
 import { formatUtcTimestamp } from './format';
 
 export interface HistoryProps {
   readonly history: readonly CaseHistoryItem[];
   readonly run: RunDetail | null;
+  readonly proposalId: string | null;
+  readonly revisionId: string | null;
 }
 
-export function History({ history, run }: HistoryProps) {
+export function History({ history, run, proposalId, revisionId }: HistoryProps) {
   return (
     <div className="nexus-stack" data-testid="case-history">
+      <ExecutionReceipts proposalId={proposalId} revisionId={revisionId} />
       <section className="nexus-panel" aria-labelledby="case-history-heading">
         <div className="nexus-panel__header">
           <h2 id="case-history-heading">Case history</h2>

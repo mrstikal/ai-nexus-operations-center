@@ -1,5 +1,6 @@
 import type { SupplyCalculationResult } from '@nexus/contracts';
 import { DataTable, Feedback, StatusBadge } from '@nexus/ui';
+import { tourAnchorProps } from '../tour/tour-anchor-attributes';
 import { formatMinor, formatUtcTimestamp } from './format';
 
 export interface AlternativesProps {
@@ -10,14 +11,16 @@ export interface AlternativesProps {
 export function Alternatives({ calculation, recommendedOptionId }: AlternativesProps) {
   if (calculation === null) {
     return (
-      <Feedback variant="empty" title="No calculation evidence" testId="alternatives-empty">
-        This case has no persisted calculation evidence, so no option comparison can be shown.
-      </Feedback>
+      <div {...tourAnchorProps('case.alternatives.table')}>
+        <Feedback variant="empty" title="No calculation evidence" testId="alternatives-empty">
+          This case has no persisted calculation evidence, so no option comparison can be shown.
+        </Feedback>
+      </div>
     );
   }
 
   return (
-    <div className="nexus-stack" data-testid="alternatives">
+    <div className="nexus-stack" data-testid="alternatives" {...tourAnchorProps('case.alternatives.table')}>
       <section className="nexus-panel" aria-labelledby="option-heading">
         <div className="nexus-panel__header">
           <h2 id="option-heading">Procurement options</h2>

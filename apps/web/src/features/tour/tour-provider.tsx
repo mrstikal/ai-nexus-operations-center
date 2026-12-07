@@ -113,6 +113,8 @@ export interface TourProviderValue {
   readonly postLoginResume: boolean;
   readonly continueAfterLogin: () => void;
   readonly loginRequired: boolean;
+  readonly assistantOpen: boolean;
+  readonly reportAssistantOpen: (open: boolean) => void;
   readonly beginAccountSwitch: () => void;
   readonly endAccountSwitch: (outcome: 'signed-out' | 'failed') => void;
   readonly retryBootstrap: () => void;
@@ -155,6 +157,7 @@ export function TourProvider({ children }: { readonly children: ReactNode }) {
   const [observationPaused, setObservationPaused] = useState(false);
   const [postLoginResume, setPostLoginResume] = useState(false);
   const [loginRequired, setLoginRequired] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(false);
   const [sessionRegistration, setSessionRegistration] = useState(0);
   const [bootstrapRetry, setBootstrapRetry] = useState(0);
   const [epochGuard] = useState<TourEpochGuard>(createEpochGuard);
@@ -197,6 +200,10 @@ export function TourProvider({ children }: { readonly children: ReactNode }) {
     failuresRef.current = 0;
     setLoginRequired(false);
     pollerRef.current?.retry();
+  }, []);
+
+  const reportAssistantOpen = useCallback((open: boolean) => {
+    setAssistantOpen(open);
   }, []);
 
   const beginAccountSwitch = useCallback(() => {
@@ -1058,6 +1065,8 @@ export function TourProvider({ children }: { readonly children: ReactNode }) {
       postLoginResume,
       continueAfterLogin,
       loginRequired,
+      assistantOpen,
+      reportAssistantOpen,
       beginAccountSwitch,
       endAccountSwitch,
       retryBootstrap,
@@ -1094,6 +1103,8 @@ export function TourProvider({ children }: { readonly children: ReactNode }) {
       postLoginResume,
       continueAfterLogin,
       loginRequired,
+      assistantOpen,
+      reportAssistantOpen,
       beginAccountSwitch,
       endAccountSwitch,
       retryBootstrap,

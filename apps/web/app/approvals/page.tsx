@@ -4,6 +4,7 @@ import { Feedback, StatusBadge } from '@nexus/ui';
 import { RuntimeShell } from '../../src/features/runtime/runtime-shell';
 import { readSessionState } from '../../src/lib/session';
 import { NAVIGATION } from '../../src/lib/navigation';
+import { tourAnchorProps } from '../../src/features/tour/tour-anchor-attributes';
 import { SignOutButton } from '../sign-out-button';
 import { ApprovalCenter } from '../../src/features/actions/approval-table';
 
@@ -75,14 +76,16 @@ export default async function ApprovalsPage({
         sandbox={state.sandbox}
         footer={<SignOutButton />}
       >
-        <Feedback
-          variant="read-only"
-          title="Approval center requires an approval role"
-          testId="approvals-forbidden"
-        >
-          Your account holds no approver_ops or approver_finance role. You can still inspect cases and
-          evidence, but decisions are made only by the exact role slots shown on each revision.
-        </Feedback>
+        <div {...tourAnchorProps('approvals.queue')}>
+          <Feedback
+            variant="read-only"
+            title="Approval center requires an approval role"
+            testId="approvals-forbidden"
+          >
+            Your account holds no approver_ops or approver_finance role. You can still inspect cases and
+            evidence, but decisions are made only by the exact role slots shown on each revision.
+          </Feedback>
+        </div>
       </RuntimeShell>
     );
   }

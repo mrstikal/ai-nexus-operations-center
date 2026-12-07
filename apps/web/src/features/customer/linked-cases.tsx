@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { CaseDetail, RunDetail } from '@nexus/contracts';
 import { Feedback, StatusBadge } from '@nexus/ui';
+import { tourAnchorProps } from '../tour/tour-anchor-attributes';
 import type { CustomerModel } from './model';
 
 export interface LinkedCasesProps {
@@ -35,7 +36,7 @@ export function LinkedCases({ caseDetail, model, run }: LinkedCasesProps) {
   const activeChild = wait !== null && wait.kind === 'dependency' ? wait : null;
   const dependency = model.investigation?.dependency ?? null;
   return (
-    <div className="nexus-stack" data-testid="customer-links">
+    <div className="nexus-stack" data-testid="customer-links" {...tourAnchorProps('case.links')}>
       <section className="nexus-panel" aria-labelledby="linked-cases-heading">
         <div className="nexus-panel__header">
           <h2 id="linked-cases-heading">Cross-case links</h2>

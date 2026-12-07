@@ -1,11 +1,13 @@
 'use client';
 
 import { useEffect, useMemo, useRef } from 'react';
+import type { KeyboardEvent } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { CustomerTemplateIdSchema } from '@nexus/contracts';
 import type { DemoTour, DemoTourStep } from '@nexus/contracts';
 import { StatusBadge } from '@nexus/ui';
 import { SignOutButton } from '../../../app/sign-out-button';
+import { useTourHighlight } from './tour-anchors';
 import { useTourProvider } from './tour-provider';
 import {
   emptyTourSnapshot,
@@ -101,6 +103,7 @@ export function TourPlayerHost() {
     loginRequired,
     beginAccountSwitch,
     endAccountSwitch,
+    assistantOpen,
     session,
   } = provider;
   const pathname = usePathname();
@@ -173,26 +176,85 @@ export function TourPlayerHost() {
     lastStepRef.current = tour.stepId;
   }, [tour]);
 
-  if (tour === null || definition === null) {
-    return null;
-  }
-
-  const currentIndex = stepIndex(definition, tour.stepId);
-  const currentStep: DemoTourStep | undefined = definition.steps[currentIndex];
-  const binding = bindingFor(definition, {
-    caseId: tour.bindings.caseId,
-    documentId: tour.bindings.documentId,
-    proposalId: tour.bindings.proposalId,
-    customerTemplateId: tour.bindings.customerTemplateId,
-  });
+  const currentIndex =
+    tour === null || definition === null ? -1 : stepIndex(definition, tour.stepId);
+  const currentStep: DemoTourStep | undefined =
+    definition === null || currentIndex < 0 ? undefined : definition.steps[currentIndex];
+  const binding =
+    tour === null || definition === null
+      ? null
+      : bindingFor(definition, {
+          caseId: tour.bindings.caseId,
+          documentId: tour.bindings.documentId,
+          proposalId: tour.bindings.proposalId,
+          customerTemplateId: tour.bindings.customerTemplateId,
+        });
   const target =
-    currentStep === undefined
+    currentStep === undefined || binding === null
       ? null
       : resolveTourTarget(currentStep, binding);
   const onTarget =
     target === null || target.kind === 'unavailable'
       ? true
       : pathsMatch(target.path, pathname, searchParams);
+  const { status: highlightStatus, show: showHighlight } = useTourHighlight({
+    anchorId:
+      target !== null && target.kind === 'available' ? target.anchorId : null,
+    anchorKey:
+      target !== null && target.kind === 'available' ? target.anchorKey : null,
+    scopeKey: `${tour?.stepId ?? ''}:${pathname}:${tabParam ?? ''}:${proposalParam ?? ''}`,
+  });
+  const pendingShowRef = useRef(false);
+  const previousStepIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (pendingShowRef.current && onTarget) {
+      pendingShowRef.current = false;
+      showHighlight();
+    }
+  }, [onTarget, showHighlight]);
+
+  useEffect(() => {
+    const stepId = tour?.stepId ?? null;
+    const previous = previousStepIdRef.current;
+    previousStepIdRef.current = stepId;
+    if (
+      previous !== null &&
+      stepId !== null &&
+      previous !== stepId &&
+      window.matchMedia('(max-width: 480px)').matches
+    ) {
+      setCollapsed(true);
+    }
+  }, [tour?.stepId, setCollapsed]);
+
+  useEffect(() => {
+    if (assistantOpen && window.matchMedia('(max-width: 768px)').matches) {
+      setCollapsed(true);
+    }
+  }, [assistantOpen, setCollapsed]);
+
+  const showMe = (): void => {
+    if (onTarget) {
+      showHighlight();
+      return;
+    }
+    pendingShowRef.current = true;
+    showTarget();
+  };
+
+  const onDockKeyDown = (event: KeyboardEvent<HTMLElement>): void => {
+    if (event.key === 'Escape' && tour !== null && !tour.collapsed) {
+      event.stopPropagation();
+      setCollapsed(true);
+    }
+  };
+
+  const dockModifier = assistantOpen ? ' nexus-tour-dock--assistant' : '';
+
+  if (tour === null || definition === null) {
+    return null;
+  }
   const applicabilitySnapshot =
     snapshot ??
     emptyTourSnapshot({
@@ -244,10 +306,11 @@ export function TourPlayerHost() {
   if (tour.stage === 'finished') {
     return (
       <aside
-        className="nexus-tour-dock nexus-tour-dock--end"
+        className={`nexus-tour-dock nexus-tour-dock--end${dockModifier}`}
         aria-label="Demo tour"
         id="demo-tour-dock"
         data-testid="demo-tour-dock"
+        onKeyDown={onDockKeyDown}
       >
         <p
           className="nexus-sr-only"
@@ -299,10 +362,11 @@ export function TourPlayerHost() {
   if (tour.collapsed) {
     return (
       <aside
-        className="nexus-tour-dock nexus-tour-dock--collapsed"
+        className={`nexus-tour-dock nexus-tour-dock--collapsed${dockModifier}`}
         aria-label="Demo tour"
         id="demo-tour-dock"
         data-testid="demo-tour-dock"
+        onKeyDown={onDockKeyDown}
       >
         <p
           className="nexus-sr-only"
@@ -352,10 +416,11 @@ export function TourPlayerHost() {
 
   return (
     <aside
-      className="nexus-tour-dock"
+      className={`nexus-tour-dock${dockModifier}`}
       aria-label="Demo tour"
       id="demo-tour-dock"
       data-testid="demo-tour-dock"
+      onKeyDown={onDockKeyDown}
     >
       <p
         className="nexus-sr-only"
@@ -474,10 +539,24 @@ export function TourPlayerHost() {
               <button
                 className="nexus-button nexus-button--quiet"
                 data-testid="tour-off-target-open"
-                onClick={showTarget}
+                onClick={showMe}
                 type="button"
               >
                 Go to step screen
+              </button>
+            </p>
+          ) : null}
+
+          {highlightStatus === 'missing' ? (
+            <p className="nexus-tour-dock__notice" data-testid="tour-highlight-missing">
+              The control for this step is not on this screen yet.{' '}
+              <button
+                className="nexus-button nexus-button--quiet"
+                data-testid="tour-highlight-retry"
+                onClick={showHighlight}
+                type="button"
+              >
+                Retry highlight
               </button>
             </p>
           ) : null}
@@ -530,7 +609,7 @@ export function TourPlayerHost() {
             <button
               className="nexus-button nexus-button--quiet"
               data-testid="tour-show-target"
-              onClick={showTarget}
+              onClick={showMe}
               type="button"
             >
               Show me

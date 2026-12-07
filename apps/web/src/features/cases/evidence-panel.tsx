@@ -5,6 +5,7 @@ import type { DocumentVersion, Evidence } from '@nexus/contracts';
 import { EvidenceSchema } from '@nexus/contracts';
 import { Feedback, SourceLocator, StatusBadge } from '@nexus/ui';
 import { readProblem } from '../../lib/browser';
+import { tourAnchorProps } from '../tour/tour-anchor-attributes';
 import { formatUtcTimestamp } from './format';
 
 const MAX_SOURCE_CHARS = 4000;
@@ -194,7 +195,7 @@ export function EvidencePanel({
         );
 
   return (
-    <div className="nexus-evidence-layout" data-testid="evidence-panel">
+    <div className="nexus-evidence-layout" data-testid="evidence-panel" {...tourAnchorProps('case.evidence.locator')}>
       <section className="nexus-panel" aria-labelledby="evidence-list-heading">
         <div className="nexus-panel__header">
           <h2 id="evidence-list-heading">Evidence</h2>

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { DashboardSnapshot } from '@nexus/contracts';
 import { Feedback, StatusBadge } from '@nexus/ui';
+import { tourAnchorProps } from '../tour/tour-anchor-attributes';
 
 export interface DashboardAttentionProps {
   readonly snapshot: DashboardSnapshot;
@@ -14,7 +15,7 @@ const SEVERITY_TONE = {
 
 export function DashboardAttention({ snapshot }: DashboardAttentionProps) {
   return (
-    <section className="nexus-panel" aria-labelledby="dashboard-attention-heading" data-testid="dashboard-attention">
+    <section className="nexus-panel" aria-labelledby="dashboard-attention-heading" data-testid="dashboard-attention" {...tourAnchorProps('dashboard.attention')}>
       <div className="nexus-panel__header">
         <h2 id="dashboard-attention-heading">Attention queue</h2>
         <span className="nexus-hint">{snapshot.attention.length} item(s)</span>

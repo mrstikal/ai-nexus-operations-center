@@ -769,6 +769,12 @@ code {
   gap: 8px;
 }
 
+.nexus-controlled-field--confirm input[type='checkbox'] {
+  height: 24px;
+  margin: 0;
+  width: 24px;
+}
+
 .nexus-form-grid {
   display: grid;
   gap: 12px;
@@ -1698,6 +1704,19 @@ details > summary {
   border-color: var(--nexus-success, #15803d);
 }
 
+.nexus-tour-dock__step-title,
+.nexus-tour-dock__status,
+.nexus-tour-dock__action,
+.nexus-tour-dock code {
+  overflow-wrap: anywhere;
+}
+
+.nexus-tour-highlight {
+  outline: 3px solid #d97706;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
 .nexus-skip-link--tour {
   top: 40px;
 }
@@ -1706,14 +1725,30 @@ details > summary {
   padding-bottom: 260px;
 }
 
+@media (min-width: 1024px) {
+  .nexus-tour-dock--assistant {
+    right: min(480px, calc(100vw - 420px));
+  }
+}
+
 @media (max-width: 768px) {
   .nexus-tour-dock {
     border-radius: 12px 12px 0 0;
     bottom: 0;
     left: 0;
     max-height: 60dvh;
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
     right: 0;
     width: 100%;
+  }
+
+  .nexus-tour-dock--assistant {
+    z-index: 70;
+  }
+
+  .nexus-tour-dock .nexus-button {
+    min-height: 44px;
+    min-width: 44px;
   }
 
   .nexus-shell--tour .nexus-content {
@@ -1727,6 +1762,10 @@ details > summary {
 
 @media (prefers-reduced-motion: reduce) {
   .nexus-tour-dock {
+    transition: none;
+  }
+
+  .nexus-tour-highlight {
     transition: none;
   }
 }

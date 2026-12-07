@@ -7,6 +7,7 @@ import {
 } from '@nexus/contracts';
 import { Feedback, TextAreaField, TextField } from '@nexus/ui';
 import { loadCsrfToken, parseCommandResponse, sendCommand } from '../../lib/commands';
+import { tourAnchorProps } from '../tour/tour-anchor-attributes';
 
 export interface CorrectionFormProps {
   readonly documentId: string;
@@ -102,7 +103,7 @@ export function CorrectionForm({
   }
 
   return (
-    <section className="nexus-panel nexus-panel--nested" aria-labelledby="correction-heading" data-testid="correction-form">
+    <section className="nexus-panel nexus-panel--nested" aria-labelledby="correction-heading" data-testid="correction-form" {...tourAnchorProps('document.correction')}>
       <div className="nexus-panel__header">
         <h3 id="correction-heading">Correct the extraction</h3>
         <span className="nexus-hint">If-Match revision {revision.revisionNumber}</span>

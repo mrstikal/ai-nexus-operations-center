@@ -1,5 +1,6 @@
 import type { ActionProposalDetail, RunDetail } from '@nexus/contracts';
 import { Feedback, StatusBadge } from '@nexus/ui';
+import { tourAnchorProps } from '../tour/tour-anchor-attributes';
 import type { CustomerModel } from './model';
 
 interface MessagePartView {
@@ -80,14 +81,16 @@ export function ResponseDraft({ model, proposal, run }: ResponseDraftProps) {
   const message = messagePlanFrom(proposal);
   if (draft === null && message === null) {
     return (
-      <Feedback variant="empty" title="No response draft yet" testId="customer-response-empty">
-        The workflow has not composed a response. Missing context stays a visible wait or
-        escalation; the browser does not draft or approve a substitute message.
-      </Feedback>
+      <div {...tourAnchorProps('case.communication')}>
+        <Feedback variant="empty" title="No response draft yet" testId="customer-response-empty">
+          The workflow has not composed a response. Missing context stays a visible wait or
+          escalation; the browser does not draft or approve a substitute message.
+        </Feedback>
+      </div>
     );
   }
   return (
-    <div className="nexus-stack" data-testid="customer-communication">
+    <div className="nexus-stack" data-testid="customer-communication" {...tourAnchorProps('case.communication')}>
       {draft !== null ? (
         <section className="nexus-panel" aria-labelledby="customer-draft-heading">
           <div className="nexus-panel__header">

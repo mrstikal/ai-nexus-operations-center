@@ -123,6 +123,21 @@
       ],
       "artifacts": [],
       "requiresInfrastructure": true
+    },
+    {
+      "id": "F79",
+      "name": "Anchors, receipts, responsive and accessible integration",
+      "dependencies": ["F78"],
+      "checkpoint": false,
+      "unitTests": [
+        "tests/unit/f79-tour-anchors.test.ts"
+      ],
+      "integrationTests": [],
+      "e2eTests": [
+        "tests/e2e/f79-tour-accessibility.spec.ts"
+      ],
+      "artifacts": [],
+      "requiresInfrastructure": true
     }
   ]
 }

@@ -17,6 +17,7 @@ import {
 import { Feedback, StatusBadge } from '@nexus/ui';
 import { readProblem } from '../../lib/browser';
 import { loadCsrfToken } from '../../lib/commands';
+import { tourAnchorProps } from '../tour/tour-anchor-attributes';
 import { formatUtcTimestamp } from '../cases/format';
 import { CorrectionForm } from './correction';
 import { ExtractedFields } from './extracted-fields';
@@ -290,10 +291,12 @@ export function DocumentDetail({ documentId, canOperate }: DocumentDetailProps) 
 
       {extraction === null || latest === null ? (
         <>
-          <Feedback variant="empty" title="No structured extraction" testId="extraction-empty">
-            The document has no structured extraction yet. Wait for processing, or review a scan
-            whose OCR produced no usable text. The stored page text remains inspectable below.
-          </Feedback>
+          <div {...tourAnchorProps('document.correction')}>
+            <Feedback variant="empty" title="No structured extraction" testId="extraction-empty">
+              The document has no structured extraction yet. Wait for processing, or review a scan
+              whose OCR produced no usable text. The stored page text remains inspectable below.
+            </Feedback>
+          </div>
           <SourceViewer pages={pages} selected={selected} />
         </>
       ) : (
@@ -323,7 +326,7 @@ export function DocumentDetail({ documentId, canOperate }: DocumentDetailProps) 
       )}
 
       {run !== null && run.status === 'waiting_input' ? (
-        <section className="nexus-panel" aria-labelledby="resume-heading" data-testid="resume-panel">
+        <section className="nexus-panel" aria-labelledby="resume-heading" data-testid="resume-panel" {...tourAnchorProps('document.resume')}>
           <div className="nexus-panel__header">
             <h3 id="resume-heading">Resume the waiting reconciliation</h3>
             <StatusBadge tone="review">{run.waitReason?.kind ?? 'waiting'}</StatusBadge>
