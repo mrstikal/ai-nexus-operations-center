@@ -87,10 +87,18 @@ export interface OperationAdmissionStore {
     readonly admissionId: string;
     readonly budgetAccountId: string;
   }): Promise<void>;
+  /**
+   * Resolve the admission bound to a standalone owner account. More than one
+   * admitted row is an inconsistent legacy state and must block dispatch
+   * instead of selecting an arbitrary context.
+   */
   findAdmissionForBudgetAccount(
     sandboxId: string,
     budgetAccountId: string,
-  ): Promise<StoredAdmission | null>;
+  ): Promise<{
+    readonly admission: StoredAdmission | null;
+    readonly ambiguous: boolean;
+  }>;
   liveConfigState(sandboxId: string, revisionId: string): Promise<{
     readonly status: string;
     readonly privacyZdrOnly: boolean;
@@ -107,6 +115,16 @@ export interface OperationAdmissionStore {
   }>;
   loadExecutionContextForRun(runId: string): Promise<ExecutionContext | null>;
   loadExecutionContext(admissionId: string): Promise<ExecutionContext | null>;
+  /**
+   * Exact standalone binding: the durable owner supplies its admission id and
+   * dispatch verifies the admission is the one bound to the owner account.
+   */
+  loadAdmissionExecutionContext(admissionId: string): Promise<{
+    readonly context: ExecutionContext;
+    readonly budgetAccountId: string | null;
+  } | null>;
+  /** The operation kind of any persisted preview/admission, for authorization. */
+  operationKind(admissionId: string): Promise<OperationKind | null>;
 }
 
 export class ExecutionAdmissionError extends Error {
@@ -390,6 +408,16 @@ export class OperationAdmissionService {
       );
     }
     return storedToAdmission(stored, false);
+  }
+
+  /** The persisted operation kind is used to align admission authorization. */
+  async operationKind(admissionId: string): Promise<OperationKind | null> {
+    const sandbox = await this.store.resolveActiveSandbox();
+    if (sandbox === null) {
+      return null;
+    }
+    const stored = await this.store.findById(sandbox.id, admissionId);
+    return stored?.operationKind ?? null;
   }
 
   async bindBudgetAccount(input: {

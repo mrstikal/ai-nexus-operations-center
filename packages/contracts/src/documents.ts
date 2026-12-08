@@ -6,6 +6,7 @@ import {
   UuidSchema,
 } from './common.js';
 import { BoundingBoxSchema, FieldSourceSchema } from './evidence.js';
+import { MAX_VISION_CROP_BASE64_CHARS } from './models.js';
 
 export const MAX_DOCUMENT_BYTES = 15 * 1024 * 1024;
 export const MAX_DOCUMENT_FILENAME_LENGTH = 200;
@@ -271,6 +272,42 @@ export type DocumentExtractionResult = z.infer<
 
 export const EXTRACTOR_JOB_TOKEN_HEADER = 'x-nexus-job-token';
 export const EXTRACTOR_MEDIA_TYPE_HEADER = 'x-nexus-media-type';
+export const EXTRACTOR_PAGES_HEADER = 'x-nexus-pages';
+
+/** Bounded page rasterization for the isolated vision crop path. */
+export const MAX_RASTER_PAGES = 3;
+export const DocumentRasterizedPageSchema = z
+  .object({
+    page: z.number().int().positive().max(MAX_EXTRACTED_PAGES),
+    mediaType: z.literal('image/png'),
+    contentBase64: z.string().min(1).max(MAX_VISION_CROP_BASE64_CHARS),
+    width: z.number().int().positive().max(10_000),
+    height: z.number().int().positive().max(10_000),
+  })
+  .strict();
+export const DocumentRasterizeResultSchema = z
+  .object({
+    jobToken: UuidSchema,
+    parserVersion: z.string().min(1).max(100),
+    pages: z.array(DocumentRasterizedPageSchema).min(1).max(MAX_RASTER_PAGES),
+  })
+  .strict()
+  .superRefine((result, context) => {
+    const pages = new Set<number>();
+    for (const page of result.pages) {
+      if (pages.has(page.page)) {
+        context.addIssue({
+          code: 'custom',
+          message: 'Rasterized page numbers must be unique',
+          path: ['pages'],
+        });
+      }
+      pages.add(page.page);
+    }
+  });
+export type DocumentRasterizeResult = z.infer<
+  typeof DocumentRasterizeResultSchema
+>;
 
 export const DOCUMENT_KINDS = [
   'supply_exception',
@@ -323,6 +360,8 @@ export const DocumentExtractionFieldSchema = z
     source: FieldSourceSchema.nullable(),
     status: ExtractionFieldStatusSchema,
     alternatives: z.array(z.string().min(1).max(5000)).max(10).optional(),
+    /** Crop page for a source-unverified vision alternative. */
+    visionPage: z.number().int().positive().max(1000).nullable().optional(),
     evidenceId: UuidSchema.nullable(),
   })
   .strict();
@@ -491,9 +530,24 @@ export type StructuredExtractionResponse = z.infer<
   typeof StructuredExtractionResponseSchema
 >;
 
+export const StructuredExtractionUsageSchema = z
+  .object({
+    calls: z.number().int().nonnegative(),
+    settledMicrousd: z.string().regex(/^(?:0|[1-9]\d{0,15})$/),
+    reservedMicrousd: z.string().regex(/^(?:0|[1-9]\d{0,15})$/),
+    uncertainMicrousd: z.string().regex(/^(?:0|[1-9]\d{0,15})$/),
+    model: z.string().min(1).max(200).nullable(),
+    configRevision: z.string().min(1).max(100).nullable(),
+  })
+  .strict();
+export type StructuredExtractionUsage = z.infer<
+  typeof StructuredExtractionUsageSchema
+>;
+
 export const StructuredExtractionLatestResponseSchema = z
   .object({
     job: StructuredExtractionJobSchema.nullable(),
+    usage: StructuredExtractionUsageSchema.nullable(),
   })
   .strict();
 export type StructuredExtractionLatestResponse = z.infer<
@@ -509,11 +563,22 @@ export class StructuredExtractionValidationError extends Error {
 
 export class StructuredExtractionConflictError extends Error {
   constructor(
-    readonly code: 'DOCUMENT_OWNED_BY_CASE' | 'DUPLICATE_JOB' | 'IDEMPOTENCY_MISMATCH',
+    readonly code:
+      | 'DOCUMENT_OWNED_BY_CASE'
+      | 'DUPLICATE_JOB'
+      | 'IDEMPOTENCY_MISMATCH'
+      | 'ADMISSION_ALREADY_USED',
     message: string,
   ) {
     super(message);
     this.name = 'StructuredExtractionConflictError';
+  }
+}
+
+export class StructuredExtractionLeaseLostError extends Error {
+  constructor(message = 'The structured extraction job lease is no longer held') {
+    super(message);
+    this.name = 'StructuredExtractionLeaseLostError';
   }
 }
 

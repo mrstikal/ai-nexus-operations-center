@@ -28,6 +28,7 @@ export interface RunUsageRow {
   readonly replayCalls: number;
   readonly settledMicrousd: string;
   readonly reservedMicrousd: string;
+  readonly uncertainMicrousd: string;
   readonly uncertainCalls: number;
   readonly requestedModels?: readonly string[];
   readonly requestedTransports?: readonly string[];
@@ -274,6 +275,7 @@ export class RunQueryService {
         replayCalls: row.usage.replayCalls,
         settledMicrousd: row.usage.settledMicrousd,
         reservedMicrousd: row.usage.reservedMicrousd,
+        uncertainMicrousd: row.usage.uncertainMicrousd,
         uncertainCalls: row.usage.uncertainCalls,
         ...(row.usage.requestedModels === undefined
           ? {}

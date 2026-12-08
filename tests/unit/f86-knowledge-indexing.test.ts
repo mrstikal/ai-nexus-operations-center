@@ -1,5 +1,10 @@
+import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import type { KnowledgeIndexBatch } from '@nexus/contracts';
+import {
+  knowledgeIndexAdmissionParts,
+  knowledgeQueryAdmissionParts,
+  type KnowledgeIndexBatch,
+} from '@nexus/contracts';
 import {
   KnowledgeIndexBatchRunner,
   KnowledgeIndexBatchService,
@@ -78,6 +83,37 @@ function liveConfig(embedModel = LIVE_EMBEDDING_MODEL): Record<string, unknown> 
   };
 }
 
+function inputHashFor(parts: readonly string[]): string {
+  return createHash('sha256')
+    .update(JSON.stringify({ kind: 'nexus.ui.execution.input.v1', parts }), 'utf8')
+    .digest('hex');
+}
+
+function batchAdmission(
+  input: { readonly rebuild?: boolean; readonly documentIds?: readonly string[] } = {},
+  overrides: Partial<KnowledgeAdmissionRecord> = {},
+): KnowledgeAdmissionRecord {
+  return admission({
+    inputHash: inputHashFor(
+      knowledgeIndexAdmissionParts({
+        rebuild: input.rebuild === true,
+        documentIds: input.documentIds,
+      }),
+    ),
+    ...overrides,
+  });
+}
+
+function queryAdmission(
+  input: { readonly query: string; readonly limit?: number } = { query: 'supplier delay' },
+  overrides: Partial<KnowledgeAdmissionRecord> = {},
+): KnowledgeAdmissionRecord {
+  return admission({
+    inputHash: inputHashFor(knowledgeQueryAdmissionParts(input)),
+    ...overrides,
+  });
+}
+
 function admission(overrides: Partial<KnowledgeAdmissionRecord> = {}): KnowledgeAdmissionRecord {
   const configContent = (overrides.config?.configContent ?? liveConfig()) as Record<
     string,
@@ -93,7 +129,7 @@ function admission(overrides: Partial<KnowledgeAdmissionRecord> = {}): Knowledge
     inputHash: 'a'.repeat(64),
     provenance: 'explicit-live-admission',
     admittedAt: '2026-12-08T00:00:00.000Z',
-    expiresAt: '2026-12-08T12:00:00.000Z',
+    expiresAt: '2030-01-01T00:00:00.000Z',
     config: {
       revisionId: '00000000-0000-4000-8000-0000000000c1',
       configRevision: 'models-live-f86',
@@ -111,6 +147,7 @@ function replayAdmission(): KnowledgeAdmissionRecord {
   return admission({
     mode: 'replay',
     maxMicrousd: '0',
+    inputHash: inputHashFor(knowledgeIndexAdmissionParts({ rebuild: false })),
     config: {
       revisionId: null,
       configRevision: 'models-default-2026-11-26',
@@ -224,6 +261,7 @@ function publishedSourceStore(
 function batchService(
   options: {
     readonly admission?: KnowledgeAdmissionRecord | null;
+    readonly input?: { readonly rebuild?: boolean; readonly documentIds?: readonly string[] };
     readonly published?: Record<string, readonly string[]>;
     readonly createBatch?: KnowledgeIndexBatchStore['createBatch'];
   } = {},
@@ -233,7 +271,9 @@ function batchService(
       return SANDBOX_ID;
     },
     async findAdmission() {
-      return options.admission === undefined ? admission() : options.admission;
+      return options.admission === undefined
+        ? batchAdmission(options.input)
+        : options.admission;
     },
     ...publishedSourceStore(options.published ?? { '00000000-0000-4000-8000-0000000000d1': ['chunk'] }),
     async latestBatch() {
@@ -293,7 +333,7 @@ function batchService(
 
 describe('F86 explicit indexing command', () => {
   it('queues a durable batch with the pinned identity and admitted maximum', async () => {
-    const response = await batchService().create({
+    const response = await batchService({ input: { rebuild: true } }).create({
       body: { admissionId: ADMISSION_ID, rebuild: true },
       idempotencyKey: 'f86-batch-1',
     });
@@ -313,7 +353,9 @@ describe('F86 explicit indexing command', () => {
       }),
     ).rejects.toBeInstanceOf(KnowledgeNotFoundError);
     await expect(
-      batchService().create({
+      batchService({
+        input: { documentIds: ['00000000-0000-4000-8000-0000000000ff'] },
+      }).create({
         body: {
           admissionId: ADMISSION_ID,
           documentIds: ['00000000-0000-4000-8000-0000000000ff'],
@@ -340,7 +382,7 @@ describe('F86 explicit indexing command', () => {
     expect(replay.batch.identity).toEqual(REPLAY_INDEX_IDENTITY);
     await expect(
       batchService({
-        admission: { ...admission(), operationKind: 'assistant' },
+        admission: { ...batchAdmission(), operationKind: 'assistant' },
       }).create({
         body: { admissionId: ADMISSION_ID },
         idempotencyKey: 'f86-batch-6',
@@ -350,7 +392,12 @@ describe('F86 explicit indexing command', () => {
 
   it('rejects a partial source selection for a full rebuild', async () => {
     await expect(
-      batchService().create({
+      batchService({
+        input: {
+          rebuild: true,
+          documentIds: ['00000000-0000-4000-8000-0000000000d1'],
+        },
+      }).create({
         body: {
           admissionId: ADMISSION_ID,
           rebuild: true,
@@ -598,14 +645,19 @@ describe('F86 admitted batch runner', () => {
 });
 
 function queryService(
-  options: { readonly admission?: KnowledgeAdmissionRecord | null } = {},
+  options: {
+    readonly admission?: KnowledgeAdmissionRecord | null;
+    readonly input?: { readonly query: string; readonly limit?: number };
+  } = {},
 ): KnowledgeQueryJobService {
   const store: KnowledgeQueryJobStore = {
     async resolveActiveSandboxId() {
       return SANDBOX_ID;
     },
     async findAdmission() {
-      return options.admission === undefined ? admission() : options.admission;
+      return options.admission === undefined
+        ? queryAdmission(options.input)
+        : options.admission;
     },
     async createJob(input) {
       return {
@@ -747,6 +799,9 @@ describe('F86 admitted hybrid query jobs', () => {
       },
       async searchVector() {
         return [];
+      },
+      async visibleChunkIds(input: { readonly ids: readonly string[] }) {
+        return [...input.ids];
       },
     };
     const runner = new KnowledgeQueryJobRunner({

@@ -54,12 +54,13 @@ export class DocumentRuntime implements OnModuleInit, OnModuleDestroy {
       process.env['NEXUS_EXTRACTOR_TIMEOUT_MS'],
       120_000,
     );
+    const extractor = new HttpDocumentExtractor(extractorUrl, timeoutMs);
     const service = new DocumentProcessingService(
       createDocumentProcessingStore(createNexusDb(pool), {
         blobAdmissionBytes: blobAdmissionBytesFromEnv(),
       }),
       FileBlobStore.fromEnv(),
-      new HttpDocumentExtractor(extractorUrl, timeoutMs),
+      extractor,
       {
         ownerId: `document-worker-${process.pid}`,
         leaseMs: timeoutMs + 30_000,
@@ -126,6 +127,17 @@ export class StructuredExtractionRuntime implements OnModuleInit, OnModuleDestro
         { adapterInstalled: true },
       );
       const extractionStore = createDocumentExtractionStore(db);
+      const extractorUrl = process.env['NEXUS_EXTRACTOR_URL'];
+      const extractor =
+        typeof extractorUrl === 'string' && extractorUrl.trim() !== ''
+          ? new HttpDocumentExtractor(
+              extractorUrl,
+              positiveInteger(
+                process.env['NEXUS_EXTRACTOR_TIMEOUT_MS'],
+                120_000,
+              ),
+            )
+          : null;
       const gateway = new PinnedWorkerGateway(db, {
         limits: loadGatewayLimits(path.resolve('config/limits.json')),
         ledger: createModelCallLedger(db),
@@ -144,7 +156,11 @@ export class StructuredExtractionRuntime implements OnModuleInit, OnModuleDestro
         store,
         extractionStore,
         gateway,
-        crops: new DocumentCropProvider(store, FileBlobStore.fromEnv()),
+        crops: new DocumentCropProvider(
+          store,
+          FileBlobStore.fromEnv(),
+          extractor,
+        ),
         visionReadiness: async () => {
           const snapshot = await capabilities.get();
           const readiness = snapshot.operations.find(

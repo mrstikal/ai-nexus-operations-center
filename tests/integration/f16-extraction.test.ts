@@ -144,6 +144,9 @@ class CountingExtractor implements DocumentExtractor {
     this.calls += 1;
     return this.inner.extract(request);
   }
+  async rasterize(): Promise<never> {
+    throw new Error('rasterization is not used by this test extractor');
+  }
 }
 
 function serviceFor(extractorClient: DocumentExtractor): DocumentProcessingService {
@@ -893,6 +896,9 @@ describe('F16 isolated digital extraction', () => {
           pages: [{ page: 1, text: ' \n\t ', charCount: 4 }],
           attachments: [],
         };
+      }
+      async rasterize(): Promise<never> {
+        throw new Error('rasterization is not used by this test extractor');
       }
     }
     const seeded = await seedDocument({

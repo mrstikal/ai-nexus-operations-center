@@ -118,6 +118,7 @@ export interface CustomerReviewPort {
     readonly draft: CustomerResponseDraftOutput;
     readonly claimIds: readonly string[];
     readonly allowedEvidenceIds: readonly string[];
+    readonly signal?: AbortSignal | undefined;
   }): Promise<{
     readonly status: 'supported' | 'disputed' | 'insufficient' | 'unavailable';
     readonly findings: readonly {
@@ -947,6 +948,7 @@ export function createCustomerWorkflowDefinition(
               draftEvidenceId,
             ]),
           ],
+          signal: context.signal,
         });
         reviewStatus = review.status;
         if (review.status !== 'supported') {

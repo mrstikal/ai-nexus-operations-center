@@ -200,8 +200,11 @@ export interface SupplyDocumentExtractionPort {
     readonly documentId: string;
     readonly budgetAccountId: string;
     readonly workflowRunId: string | null;
+    readonly admissionId?: string | null;
     readonly requestId: string;
     readonly correlationId: string;
+    readonly signal?: AbortSignal | undefined;
+    readonly allowNeedsReview?: boolean;
   }): Promise<unknown>;
 }
 
@@ -484,6 +487,8 @@ export function createSupplyWorkflowDefinition(
                 workflowRunId: context.runId,
                 requestId: `${context.runId}:${context.stepKey}`,
                 correlationId: context.runId,
+                signal: context.signal,
+                allowNeedsReview: true,
               });
             } catch (error) {
               if (!isDocumentNotReady(error)) {
@@ -1786,6 +1791,7 @@ export function createSupplyWorkflowDefinition(
           policyTexts,
           documentFields,
           allowedEvidenceIds,
+          signal: context.signal,
         });
         const reviewEvidenceId = await store.saveArtifact({
           sandboxId: context.sandboxId,

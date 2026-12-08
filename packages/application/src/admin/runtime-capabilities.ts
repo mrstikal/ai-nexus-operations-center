@@ -58,6 +58,8 @@ export type RuntimeBlockerCode =
   | 'EXPIRED'
   | 'FEATURE_DISABLED'
   | 'WORKER_UNAVAILABLE'
+  | 'WORKER_CONFIG_MISMATCH'
+  | 'WORKER_NOT_READY'
   | 'ROUTE_CHECK_FAILED'
   | 'CAPABILITY_ROUTE_MISSING'
   | 'EMBEDDING_DIMENSION';
@@ -133,6 +135,7 @@ export interface RuntimeValidationRow {
   readonly privacyZdrOnly: boolean;
   readonly privacyAttestedAt?: string | null;
   readonly privacyAttestedConfigHash?: string | null;
+  readonly activatedAt?: string | null;
   readonly routeChecks?: unknown;
   readonly catalogRevision?: string | null;
   readonly catalogHash?: string | null;
@@ -238,6 +241,39 @@ export class RuntimeCapabilitiesService {
         'WORKER_UNAVAILABLE',
         'No recent worker availability signal has been observed',
       );
+    } else if (signal !== null && !signal.keyConfigured) {
+      // The worker's current observation wins over the validation row's
+      // historical key presence. Removing the worker key must block admission.
+      blockOn(
+        baseBlockers,
+        'KEY_MISSING',
+        'The worker reports that no OpenRouter key is configured',
+      );
+    } else if (
+      signal !== null &&
+      validation !== null &&
+      (signal.configRevision !== validation.configRevision ||
+        signal.configHash !== validation.configHash)
+    ) {
+      blockOn(
+        baseBlockers,
+        'WORKER_CONFIG_MISMATCH',
+        'The worker signal does not match the selected model configuration identity',
+      );
+    } else if (
+      signal !== null &&
+      validation !== null &&
+      validation.activatedAt !== null &&
+      validation.activatedAt !== undefined &&
+      new Date(signal.observedAt).getTime() >=
+        new Date(validation.activatedAt).getTime() &&
+      !signal.liveReady
+    ) {
+      blockOn(
+        baseBlockers,
+        'WORKER_NOT_READY',
+        'The worker reports that the configured live execution is not ready',
+      );
     }
 
     const routeChecks = parseRouteChecks(validation?.routeChecks);
@@ -300,6 +336,11 @@ export class RuntimeCapabilitiesService {
       visionBlockers.push(
         routeBlocker('vision', 'The vision route has no known image price'),
       );
+    } else if (vision.imagePriceKnown !== true) {
+      visionBlockers.push({
+        code: 'ROUTE_CHECK_FAILED',
+        message: 'The vision route has no reviewed image price',
+      });
     }
     const embeddingBlockers = [...baseBlockers];
     if (!this.features.liveEmbeddings) {
@@ -380,6 +421,7 @@ interface RouteCheckView {
   readonly code: string | null;
   readonly message: string | null;
   readonly embeddingDimensions: number | null;
+  readonly imagePriceKnown: boolean | null;
 }
 
 function parseRouteChecks(value: unknown): RouteCheckView[] {
@@ -404,6 +446,10 @@ function parseRouteChecks(value: unknown): RouteCheckView[] {
         embeddingDimensions:
           typeof record['embeddingDimensions'] === 'number'
             ? record['embeddingDimensions']
+            : null,
+        imagePriceKnown:
+          typeof record['imagePriceKnown'] === 'boolean'
+            ? record['imagePriceKnown']
             : null,
       },
     ];

@@ -78,6 +78,7 @@ export class LiveBriefingGenerator implements BriefingGenerator {
     }
     const result = await this.createGateway().invoke(
       buildBriefingRequest(input.snapshot, input.budgetAccountId),
+      { admissionId: input.executionContext.admissionId },
     );
     if (!result.ok) {
       throw new BriefingGenerationError(

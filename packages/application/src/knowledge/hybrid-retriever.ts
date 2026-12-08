@@ -47,6 +47,15 @@ export interface KnowledgeHybridStore {
     readonly policyId?: string;
     readonly kind?: KnowledgeDocumentKind;
   }): Promise<KnowledgeSearchRow[]>;
+  /** Recheck time-sensitive visibility of cached chunks on a cache hit. */
+  visibleChunkIds(input: {
+    readonly sandboxId: string;
+    readonly ids: readonly string[];
+    readonly effectiveAt: string;
+    readonly now: string;
+    readonly policyId?: string;
+    readonly kind?: KnowledgeDocumentKind;
+  }): Promise<readonly string[]>;
 }
 
 export interface RetrievalCache {
@@ -227,7 +236,22 @@ export class HybridKnowledgeRetriever implements KnowledgeRetriever {
             KnowledgeSearchOutcome,
             'queryId'
           >;
-          return { ...payload, queryId: randomUUID() };
+          const visible =
+            payload.chunks.length === 0
+              ? []
+              : await this.store.visibleChunkIds({
+                  sandboxId: input.sandboxId,
+                  ids: payload.chunks.map((chunk) => chunk.id),
+                  effectiveAt,
+                  now: new Date().toISOString(),
+                  ...(input.policyId === undefined
+                    ? {}
+                    : { policyId: input.policyId }),
+                  ...(input.kind === undefined ? {} : { kind: input.kind }),
+                });
+          if (visible.length === payload.chunks.length) {
+            return { ...payload, queryId: randomUUID() };
+          }
         }
       }
     }

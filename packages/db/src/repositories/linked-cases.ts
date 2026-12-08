@@ -140,6 +140,20 @@ export function createLinkedCaseStore(db: NexusDb): LinkedCaseStore {
         if (existing !== null) {
           return existing;
         }
+        const parentRows = asRows<{ execution_context: unknown }>(
+          await tx.execute(sql`
+            SELECT execution_context FROM nexus.workflow_runs
+            WHERE sandbox_id = ${input.sandboxId} AND id = ${input.parentRunId}
+            LIMIT 1
+          `),
+        );
+        const parentContext = parentRows[0]?.execution_context as
+          | { readonly mode?: unknown }
+          | undefined;
+        const inheritedMode =
+          parentContext?.mode === 'live' ? 'live' : 'replay';
+        const childBudgetMicrousd =
+          input.childType === 'A' ? '200000' : '150000';
         const intake = input.intake;
         const caseId = randomUUID();
         await tx.execute(sql`
@@ -183,6 +197,8 @@ export function createLinkedCaseStore(db: NexusDb): LinkedCaseStore {
           reason: input.dependency.reason,
           proposedIntake: input.dependency.proposedIntake,
           sourceIdentity: intake.sourceIdentity,
+          inheritedExecutionMode: inheritedMode,
+          childBudgetMicrousd,
         };
         await tx.execute(sql`
           INSERT INTO nexus.evidence (
@@ -231,6 +247,9 @@ export function createLinkedCaseStore(db: NexusDb): LinkedCaseStore {
               caseId,
               title: intake.title,
               scenario: intake.scenario,
+              parentRunId: input.parentRunId,
+              inheritedExecutionMode: inheritedMode,
+              childBudgetMicrousd,
             })}::jsonb,
             'pending', 0, clock_timestamp(), NULL, 0,
             clock_timestamp(), clock_timestamp()

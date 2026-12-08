@@ -14,12 +14,14 @@ import {
 } from '@nestjs/common';
 import {
   ActorSchema,
+  ExecutionPreviewRequestSchema,
   IdempotencyKeySchema,
   UuidSchema,
   type Actor,
   type ErrorCode,
   type ExecutionAdmission,
   type ExecutionPreview,
+  type OperationKind,
 } from '@nexus/contracts';
 import {
   ExecutionAdmissionError,
@@ -113,6 +115,24 @@ function requireService(
   return service;
 }
 
+/**
+ * Operator authorization covers the operations operators own. Indexing is an
+ * administrator capability, so an administrator may preview and admit that
+ * operation without receiving unrelated operator permissions.
+ */
+export function assertOperationAuthorization(
+  actor: Actor,
+  operationKind: OperationKind | null,
+): void {
+  if (actor.roles.includes('operator')) {
+    return;
+  }
+  if (operationKind === 'indexing' && actor.roles.includes('admin')) {
+    return;
+  }
+  throw new ProblemException('FORBIDDEN', 'Required role is missing');
+}
+
 @Controller('api/v1/execution')
 export class ExecutionController {
   constructor(
@@ -124,14 +144,19 @@ export class ExecutionController {
   @HttpCode(201)
   @Header('Cache-Control', 'no-store')
   @UseGuards(SessionAuthGuard, SessionCsrfGuard, RolesGuard)
-  @Roles('operator')
   async preview(
     @Req() request: RequestLike,
     @Body() body: unknown,
   ): Promise<ExecutionPreview> {
     const admission = requireService(this.service);
+    const actor = requiredActor(request);
+    const parsed = ExecutionPreviewRequestSchema.safeParse(body);
+    assertOperationAuthorization(
+      actor,
+      parsed.success ? parsed.data.operationKind : null,
+    );
     try {
-      return await admission.preview(body, requiredActor(request));
+      return await admission.preview(body, actor);
     } catch (error) {
       problemFor(error);
     }
@@ -141,13 +166,24 @@ export class ExecutionController {
   @HttpCode(201)
   @Header('Cache-Control', 'no-store')
   @UseGuards(SessionAuthGuard, SessionCsrfGuard, RolesGuard)
-  @Roles('operator')
   async admit(
     @Req() request: RequestLike,
     @Body() body: unknown,
     @Headers('idempotency-key') idempotencyKey: string | undefined,
   ): Promise<ExecutionAdmission> {
     const admission = requireService(this.service);
+    const actor = requiredActor(request);
+    const previewId =
+      typeof body === 'object' &&
+      body !== null &&
+      typeof (body as { previewId?: unknown }).previewId === 'string'
+        ? (body as { previewId: string }).previewId
+        : null;
+    const kind =
+      previewId !== null && UuidSchema.safeParse(previewId).success
+        ? await admission.operationKind(previewId)
+        : null;
+    assertOperationAuthorization(actor, kind);
     let key: string;
     try {
       key = IdempotencyKeySchema.parse(idempotencyKey);
@@ -159,7 +195,7 @@ export class ExecutionController {
     }
     try {
       return await admission.admit(body, {
-        actor: requiredActor(request),
+        actor,
         idempotencyKey: key,
       });
     } catch (error) {

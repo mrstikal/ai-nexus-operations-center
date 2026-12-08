@@ -22,6 +22,13 @@ export class ModelConfigError extends Error {
   }
 }
 
+export class ModelCallCancelledError extends Error {
+  constructor(message = 'The operation was cancelled before provider I/O') {
+    super(message);
+    this.name = 'ModelCallCancelledError';
+  }
+}
+
 export class ModelLimitError extends Error {
   constructor(
     readonly kind: 'physical_attempt' | 'tool_round' | 'tool_call',

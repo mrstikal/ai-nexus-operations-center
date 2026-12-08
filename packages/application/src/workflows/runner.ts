@@ -298,6 +298,7 @@ async function executeStep(
   context: WorkflowRunContext,
   claim: WorkflowJobClaim,
   step: WorkflowStepDefinition,
+  runSignal?: AbortSignal,
 ): Promise<ExecutedStep> {
   const row = context.steps.get(step.key);
   if (!row) {
@@ -317,6 +318,13 @@ async function executeStep(
   const startedAt = new Date();
 
   const controller = new AbortController();
+  if (runSignal?.aborted === true) {
+    controller.abort();
+  } else {
+    runSignal?.addEventListener('abort', () => controller.abort(), {
+      once: true,
+    });
+  }
   let timeout: NodeJS.Timeout | null = null;
   const timeoutMs = step.timeoutMs ?? DEFAULT_STEP_TIMEOUT_MS;
   const timeoutPromise = new Promise<never>((_resolve, reject) => {
@@ -537,16 +545,19 @@ export class WorkflowRunner {
       return { status: 'idle', runId: null, stepsExecuted: 0 };
     }
     let heartbeatLost = false;
+    const runAbort = new AbortController();
     const heartbeat = setInterval(() => {
       void this.#options.journal
         .heartbeat(claim, this.#options.leaseMs)
         .then((held) => {
           if (!held) {
             heartbeatLost = true;
+            runAbort.abort();
           }
         })
         .catch(() => {
           heartbeatLost = true;
+          runAbort.abort();
         });
     }, this.#options.heartbeatMs);
     heartbeat.unref();
@@ -626,7 +637,14 @@ export class WorkflowRunner {
 
         const executed = await Promise.all(
           ready.map((step) =>
-            executeStep(this.#options, definition, context, claim, step),
+            executeStep(
+              this.#options,
+              definition,
+              context,
+              claim,
+              step,
+              runAbort.signal,
+            ),
           ),
         );
         const successes = executed.filter(

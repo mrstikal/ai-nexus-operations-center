@@ -10,6 +10,43 @@ import type { ModelGatewayPort } from '../ports/model-gateway.js';
 export const RECONCILIATION_REVIEW_INSTRUCTION =
   'Independently review the reconciliation report disposition against the supplied bounded facts. Return supported, disputed or insufficient with exact evidence ids. Do not approve, execute or change any financial value.';
 
+export interface ReconciliationReceiptReviewFacts {
+  readonly receiptHash: string;
+  readonly deliveryNoteNumber: string;
+  readonly purchaseOrderId: string;
+  readonly purchaseOrderVersion: number;
+  readonly receiptLines: ReadonlyArray<{
+    readonly lineId: string;
+    readonly quantity: number;
+  }>;
+}
+
+export function buildReceiptReviewMessages(input: {
+  readonly receipt: ReconciliationReceiptReviewFacts;
+  readonly allowedEvidenceIds: readonly string[];
+}) {
+  const payload = {
+    artifact: 'delivery_note_receipt',
+    receiptHash: input.receipt.receiptHash,
+    deliveryNoteNumber: input.receipt.deliveryNoteNumber,
+    purchaseOrderId: input.receipt.purchaseOrderId,
+    purchaseOrderVersion: input.receipt.purchaseOrderVersion,
+    receiptLines: input.receipt.receiptLines.slice(0, 100),
+    allowedEvidenceIds: [...input.allowedEvidenceIds].slice(0, 100),
+  };
+  return [
+    {
+      role: 'user' as const,
+      content: [
+        {
+          kind: 'text' as const,
+          text: `${RECONCILIATION_REVIEW_INSTRUCTION}\n${canonicalizeJson(payload as unknown as Record<string, unknown>)}`,
+        },
+      ],
+    },
+  ];
+}
+
 export function buildReconciliationReviewMessages(input: {
   readonly report: ReconciliationReport;
   readonly allowedEvidenceIds: readonly string[];
@@ -41,6 +78,17 @@ export function buildReconciliationReviewMessages(input: {
   ];
 }
 
+export interface ReviewVerdict {
+  readonly status:
+    | 'supported'
+    | 'disputed'
+    | 'insufficient'
+    | 'unavailable'
+    | 'not_required';
+  readonly findings: readonly { readonly code: string }[];
+  readonly blockedReason: string | null;
+}
+
 /**
  * Live-only independent reviewer for a financial reconciliation disposition.
  * Replay compositions keep the deterministic report as authority and record a
@@ -49,7 +97,9 @@ export function buildReconciliationReviewMessages(input: {
 export class ReconciliationReviewService {
   constructor(
     private readonly gateway: ModelGatewayPort,
-    private readonly isLive: (workflowRunId: string | null) => boolean = () => true,
+    private readonly isLive: (
+      workflowRunId: string | null,
+    ) => Promise<boolean> = async () => true,
   ) {}
 
   async review(input: {
@@ -58,23 +108,48 @@ export class ReconciliationReviewService {
     readonly allowedEvidenceIds: readonly string[];
     readonly workflowRunId: string | null;
     readonly budgetAccountId: string;
-  }): Promise<{
-    readonly status:
-      | 'supported'
-      | 'disputed'
-      | 'insufficient'
-      | 'unavailable'
-      | 'not_required';
-    readonly findings: readonly { readonly code: string }[];
-    readonly blockedReason: string | null;
-  }> {
-    if (!this.isLive(input.workflowRunId)) {
+    readonly signal?: AbortSignal | undefined;
+  }): Promise<ReviewVerdict> {
+    return this.#reviewMessages({
+      messages: buildReconciliationReviewMessages(input),
+      allowedEvidenceIds: input.allowedEvidenceIds,
+      workflowRunId: input.workflowRunId,
+      budgetAccountId: input.budgetAccountId,
+      signal: input.signal,
+    });
+  }
+
+  /** A delivery-note receipt is a consequential Live branch of the same policy. */
+  async reviewReceipt(input: {
+    readonly receipt: ReconciliationReceiptReviewFacts;
+    readonly allowedEvidenceIds: readonly string[];
+    readonly workflowRunId: string | null;
+    readonly budgetAccountId: string;
+    readonly signal?: AbortSignal | undefined;
+  }): Promise<ReviewVerdict> {
+    return this.#reviewMessages({
+      messages: buildReceiptReviewMessages(input),
+      allowedEvidenceIds: input.allowedEvidenceIds,
+      workflowRunId: input.workflowRunId,
+      budgetAccountId: input.budgetAccountId,
+      signal: input.signal,
+    });
+  }
+
+  async #reviewMessages(input: {
+    readonly messages: ReturnType<typeof buildReconciliationReviewMessages>;
+    readonly allowedEvidenceIds: readonly string[];
+    readonly workflowRunId: string | null;
+    readonly budgetAccountId: string;
+    readonly signal?: AbortSignal | undefined;
+  }): Promise<ReviewVerdict> {
+    if (!(await this.isLive(input.workflowRunId))) {
       return { status: 'not_required', findings: [], blockedReason: null };
     }
     const request: GatewayRequest = {
       role: 'verify',
       capabilities: ['structured_json'],
-      messages: buildReconciliationReviewMessages(input),
+      messages: input.messages,
       outputSchemaId: 'verification.review.v1',
       allowedToolNames: [],
       evidenceScope: [...input.allowedEvidenceIds].slice(0, 100),
@@ -85,7 +160,9 @@ export class ReconciliationReviewService {
     };
     let result: GatewayResult;
     try {
-      result = await this.gateway.invoke(request);
+      result = await this.gateway.invoke(request, {
+        ...(input.signal === undefined ? {} : { signal: input.signal }),
+      });
     } catch {
       return {
         status: 'unavailable',

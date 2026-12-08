@@ -134,8 +134,11 @@ export interface ReconciliationExtractionPort {
     readonly documentId: string;
     readonly budgetAccountId: string;
     readonly workflowRunId: string | null;
+    readonly admissionId?: string | null;
     readonly requestId: string;
     readonly correlationId: string;
+    readonly signal?: AbortSignal | undefined;
+    readonly allowNeedsReview?: boolean;
   }): Promise<unknown>;
 }
 
@@ -146,16 +149,35 @@ export interface ReconciliationReviewPort {
     readonly allowedEvidenceIds: readonly string[];
     readonly workflowRunId: string | null;
     readonly budgetAccountId: string;
-  }): Promise<{
-    readonly status:
-      | 'supported'
-      | 'disputed'
-      | 'insufficient'
-      | 'unavailable'
-      | 'not_required';
-    readonly findings: readonly { readonly code: string }[];
-    readonly blockedReason: string | null;
-  }>;
+    readonly signal?: AbortSignal | undefined;
+  }): Promise<ReconciliationReviewVerdict>;
+  reviewReceipt?(input: {
+    readonly receipt: {
+      readonly receiptHash: string;
+      readonly deliveryNoteNumber: string;
+      readonly purchaseOrderId: string;
+      readonly purchaseOrderVersion: number;
+      readonly receiptLines: ReadonlyArray<{
+        readonly lineId: string;
+        readonly quantity: number;
+      }>;
+    };
+    readonly allowedEvidenceIds: readonly string[];
+    readonly workflowRunId: string | null;
+    readonly budgetAccountId: string;
+    readonly signal?: AbortSignal | undefined;
+  }): Promise<ReconciliationReviewVerdict>;
+}
+
+export interface ReconciliationReviewVerdict {
+  readonly status:
+    | 'supported'
+    | 'disputed'
+    | 'insufficient'
+    | 'unavailable'
+    | 'not_required';
+  readonly findings: readonly { readonly code: string }[];
+  readonly blockedReason: string | null;
 }
 
 export interface ReconciliationWorkflowDependencies {
@@ -402,6 +424,8 @@ export function createReconciliationWorkflowDefinition(
               workflowRunId: context.runId,
               requestId: `${context.runId}:${context.stepKey}`,
               correlationId: context.runId,
+              signal: context.signal,
+              allowNeedsReview: true,
             });
           } catch (error) {
             if (
@@ -1087,11 +1111,62 @@ export function createReconciliationWorkflowDefinition(
         (evidence.capturedFacts as { readonly artifact?: string }).artifact ===
         'delivery_note_receipt'
       ) {
+        const receipt = evidence.capturedFacts as {
+          readonly receiptHash: string;
+          readonly deliveryNoteNumber: string;
+          readonly purchaseOrderId: string;
+          readonly purchaseOrderVersion: number;
+          readonly purchaseOrderEvidenceId?: string;
+          readonly extractionEvidenceIds: readonly string[];
+          readonly receiptLines: ReadonlyArray<{
+            readonly lineId: string;
+            readonly quantity: number;
+          }>;
+        };
+        let reviewStatus: ReconciliationDraftArtifact['reviewStatus'] =
+          'not_required';
+        if (dependencies.reviewer) {
+          if (!dependencies.reviewer.reviewReceipt) {
+            return failure('REVIEWER_UNAVAILABLE');
+          }
+          const budgetAccountId = await store.ensureBudgetAccount(
+            context.sandboxId,
+            context.runId,
+          );
+          const review = await dependencies.reviewer.reviewReceipt({
+            receipt: {
+              receiptHash: receipt.receiptHash,
+              deliveryNoteNumber: receipt.deliveryNoteNumber,
+              purchaseOrderId: receipt.purchaseOrderId,
+              purchaseOrderVersion: receipt.purchaseOrderVersion,
+              receiptLines: receipt.receiptLines,
+            },
+            allowedEvidenceIds: [
+              ...new Set([
+                reportEvidenceId,
+                receipt.purchaseOrderEvidenceId ?? '',
+                ...receipt.extractionEvidenceIds,
+              ]),
+            ]
+              .filter((id) => id !== '')
+              .slice(0, 100),
+            workflowRunId: context.runId,
+            budgetAccountId,
+            signal: context.signal,
+          });
+          reviewStatus = review.status;
+          if (
+            review.status !== 'supported' &&
+            review.status !== 'not_required'
+          ) {
+            return wait(reviewBlockedPrompt(review));
+          }
+        }
         return output({
           verified: true,
           reportHash: String(evidence.capturedFacts['receiptHash'] ?? ''),
           outcome: 'reconciled',
-          reviewStatus: 'not_required',
+          reviewStatus,
         });
       }
       const facts = evidence.capturedFacts as {
@@ -1123,6 +1198,7 @@ export function createReconciliationWorkflowDefinition(
           allowedEvidenceIds: [reportEvidenceId],
           workflowRunId: context.runId,
           budgetAccountId,
+          signal: context.signal,
         });
         reviewStatus = review.status;
         if (review.status === 'not_required') {

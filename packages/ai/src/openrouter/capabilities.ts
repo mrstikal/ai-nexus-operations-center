@@ -13,6 +13,8 @@ const EndpointSchema = z
       .object({
         prompt: z.string().min(1).max(40),
         completion: z.string().min(1).max(40),
+        /** USD per image input, when the provider publishes it. */
+        image: z.string().min(1).max(40).optional(),
       })
       .passthrough(),
     supported_parameters: z.array(z.string().min(1).max(100)).max(200),
@@ -108,6 +110,7 @@ export interface EndpointCapabilityReport {
   readonly capabilities: readonly ModelCapability[];
   readonly promptPriceUsdPerMillion: string;
   readonly completionPriceUsdPerMillion: string;
+  readonly imageUsdPerImage: string | null;
   readonly embeddingDimensions: number | null;
 }
 
@@ -225,6 +228,27 @@ export function assertEndpointSupports(input: {
       `Endpoint price ${promptPrice}/${completionPrice} USD per million exceeds the snapshot`,
     );
   }
+  let imagePriceUsd: number | null = null;
+  if (input.role === 'vision') {
+    const declaredImage = endpoint.pricing.image;
+    const maxImage = snapshotModel.imageUsdPerImage;
+    const imagePrice = declaredImage === undefined ? null : Number(declaredImage);
+    if (
+      imagePrice !== null &&
+      Number.isFinite(imagePrice) &&
+      imagePrice >= 0 &&
+      maxImage !== undefined &&
+      Number.isFinite(Number(maxImage))
+    ) {
+      if (imagePrice > Number(maxImage) + 1e-9) {
+        throw new EndpointValidationError(
+          'PRICE_TOO_HIGH',
+          `Endpoint image price ${imagePrice} USD exceeds the reviewed bound ${maxImage}`,
+        );
+      }
+      imagePriceUsd = imagePrice;
+    }
+  }
   return {
     model: endpoint.name,
     provider: endpoint.provider_name,
@@ -232,6 +256,7 @@ export function assertEndpointSupports(input: {
     capabilities: [...capabilities],
     promptPriceUsdPerMillion: String(promptPrice),
     completionPriceUsdPerMillion: String(completionPrice),
+    imageUsdPerImage: imagePriceUsd === null ? null : String(imagePriceUsd),
     embeddingDimensions:
       input.role === 'embed' ? (snapshotModel.embeddingDimensions ?? null) : null,
   };

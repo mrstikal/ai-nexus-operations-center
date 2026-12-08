@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import {
   DocumentExtractionRevisionSchema,
+  StructuredExtractionLeaseLostError,
   type DocumentExtractionField,
   type DocumentExtractionRevision,
 } from '@nexus/contracts';
@@ -58,6 +59,7 @@ interface FieldRow {
   source_end: number | null;
   source_bbox: Record<string, number> | null;
   alternatives: string[] | null;
+  vision_page: number | null;
   evidence_id: string | null;
 }
 
@@ -103,6 +105,7 @@ function revisionFromRows(
             },
       status: row.status,
       ...(row.alternatives === null ? {} : { alternatives: row.alternatives }),
+      visionPage: row.vision_page,
       evidenceId: row.evidence_id,
     })),
     reviewRequired: revision.review_required,
@@ -365,7 +368,8 @@ async function insertFields(
     await tx.execute(sql`
       INSERT INTO nexus.document_extraction_fields (
         id, sandbox_id, revision_id, field, value, status, source_page,
-        source_start, source_end, source_bbox, alternatives, evidence_id, created_at
+        source_start, source_end, source_bbox, alternatives, vision_page,
+        evidence_id, created_at
       ) VALUES (
         ${randomUUID()}, ${input.sandboxId}, ${input.revisionId}, ${field.field},
         ${field.value}, ${field.status},
@@ -373,7 +377,7 @@ async function insertFields(
         ${field.source?.end ?? null},
         ${field.source?.bbox === undefined ? null : JSON.stringify(field.source.bbox)}::jsonb,
         ${field.alternatives === undefined ? null : JSON.stringify(field.alternatives)}::jsonb,
-        ${evidenceId}, clock_timestamp()
+        ${field.visionPage ?? null}, ${evidenceId}, clock_timestamp()
       )
     `);
   }
@@ -525,6 +529,22 @@ export function createDocumentExtractionStore(
 
     async saveExtraction(input: SaveExtractionInput): Promise<DocumentExtractionRevision> {
       return db.transaction(async (tx) => {
+        if (input.jobId !== undefined && input.jobId !== null) {
+          const claims = asRows<{ id: string }>(
+            await tx.execute(sql`
+              SELECT id FROM nexus.structured_extraction_jobs
+              WHERE sandbox_id = ${input.sandboxId}
+                AND id = ${input.jobId}
+                AND state = 'running'
+                AND lease_owner = ${input.ownerId ?? null}
+                AND lease_expires_at > clock_timestamp()
+              FOR UPDATE
+            `),
+          );
+          if (claims.length !== 1) {
+            throw new StructuredExtractionLeaseLostError();
+          }
+        }
         await lockExtraction(tx, input.sandboxId, input.documentId);
         const revisionNumber = await nextRevisionNumber(
           tx,
@@ -596,7 +616,7 @@ export function createDocumentExtractionStore(
       const fields = asRows<FieldRow>(
         await db.execute(sql`
           SELECT revision_id, field, value, status, source_page, source_start,
-                 source_end, source_bbox, alternatives, evidence_id
+                 source_end, source_bbox, alternatives, vision_page, evidence_id
           FROM nexus.document_extraction_fields
           WHERE sandbox_id = ${input.sandboxId}
             AND revision_id = ${revision.id}
@@ -641,7 +661,7 @@ export function createDocumentExtractionStore(
       const fields = asRows<FieldRow>(
         await db.execute(sql`
           SELECT revision_id, field, value, status, source_page, source_start,
-                 source_end, source_bbox, alternatives, evidence_id
+                 source_end, source_bbox, alternatives, vision_page, evidence_id
           FROM nexus.document_extraction_fields
           WHERE sandbox_id = ${input.sandboxId}
             AND revision_id = ${revision.id}
@@ -850,7 +870,7 @@ async function readRevision(
   const fields = asRows<FieldRow>(
     await executor.execute(sql`
       SELECT revision_id, field, value, status, source_page, source_start,
-             source_end, source_bbox, alternatives, evidence_id
+             source_end, source_bbox, alternatives, vision_page, evidence_id
       FROM nexus.document_extraction_fields
       WHERE sandbox_id = ${sandboxId} AND revision_id = ${revisionId}
       ORDER BY field ASC

@@ -1,7 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import type { KnowledgeQueryJob } from '@nexus/contracts';
+import {
+  knowledgeQueryAdmissionParts,
+  type KnowledgeQueryJob,
+} from '@nexus/contracts';
 import { Feedback, StatusBadge } from '@nexus/ui';
 import {
   KnowledgeRequestError,
@@ -130,7 +133,7 @@ export function KnowledgeHybridQuery({ canSearch }: KnowledgeHybridQueryProps) {
       <ExecutionAdmissionControls
         defaultMaxMicrousd="50000"
         disabled={!canSearch || query.trim() === ''}
-        inputParts={['knowledge-hybrid-query', query.trim()]}
+        inputParts={knowledgeQueryAdmissionParts({ query: query.trim() })}
         launchTestId="knowledge-hybrid-query-start"
         onLaunch={(input: ExecutionLaunchInput) => start(input)}
         operationKind="indexing"

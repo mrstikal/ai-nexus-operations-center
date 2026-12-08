@@ -20,8 +20,12 @@ import {
 import {
   requiredFieldNames,
   validateExtraction,
+  validateValueFormat,
 } from './validate-fields.js';
-import type { VisionFallbackOutcome } from './vision-fallback.js';
+import {
+  MAX_VISION_CROPS,
+  type VisionFallbackOutcome,
+} from './vision-fallback.js';
 
 export interface DocumentVisionFallbackPort {
   run(input: {
@@ -30,8 +34,10 @@ export interface DocumentVisionFallbackPort {
     readonly fields: readonly string[];
     readonly budgetAccountId: string;
     readonly workflowRunId: string | null;
+    readonly admissionId?: string | null;
     readonly requestId: string;
     readonly correlationId: string;
+    readonly signal?: AbortSignal | undefined;
   }): Promise<VisionFallbackOutcome>;
 }
 
@@ -55,6 +61,9 @@ export interface SaveExtractionInput {
   readonly authoredById: string;
   readonly requestId: string;
   readonly correlationId: string;
+  /** Durable job claim fencing for standalone extraction persistence. */
+  readonly jobId?: string | null;
+  readonly ownerId?: string | null;
 }
 
 export interface DocumentExtractionStore {
@@ -74,9 +83,65 @@ export class DocumentExtractionNotFoundError extends Error {
   }
 }
 
+export class DocumentExtractionCancelledError extends Error {
+  constructor() {
+    super('The document extraction was cancelled');
+    this.name = 'DocumentExtractionCancelledError';
+  }
+}
+
 export interface DetailedExtraction {
   readonly revision: DocumentExtractionRevision;
   readonly vision: VisionFallbackOutcome | null;
+}
+
+const FIELD_PAGE_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
+  supplier_name: ['supplier', 'vendor', 'seller'],
+  purchase_order_number: ['purchase order', 'p.o.', 'po number', 'order'],
+  invoice_number: ['invoice', 'invoice no', 'invoice number'],
+  delivery_note_number: ['delivery note', 'delivery', 'note number'],
+  currency: ['currency', 'eur', 'usd', 'gbp'],
+  net_amount_minor: ['net', 'subtotal'],
+  tax_amount_minor: ['tax', 'vat'],
+  gross_amount_minor: ['total', 'gross', 'amount due'],
+  unit_price_minor: ['unit price', 'price'],
+  tax_rate_bps: ['tax rate', 'vat rate'],
+  total_quantity: ['quantity', 'qty'],
+  document_date: ['date'],
+  delivery_date: ['delivery date'],
+  due_date: ['due date'],
+};
+
+/** Pick at most the crop limit of pages most likely to contain the unreadable fields. */
+export function selectVisionPages(
+  pages: readonly ExtractionPageText[],
+  fields: readonly string[],
+): number[] {
+  if (pages.length === 0) {
+    return [];
+  }
+  const keywords = fields.flatMap((field) => FIELD_PAGE_KEYWORDS[field] ?? []);
+  const scored = pages.map((page) => {
+    const text = page.text.toLowerCase();
+    const score = keywords.reduce(
+      (total, keyword) => total + (text.includes(keyword) ? 1 : 0),
+      0,
+    );
+    return { page: page.page, score };
+  });
+  const relevant = scored
+    .filter((entry) => entry.score > 0)
+    .sort((left, right) =>
+      right.score === left.score
+        ? left.page - right.page
+        : right.score - left.score,
+    )
+    .slice(0, MAX_VISION_CROPS)
+    .map((entry) => entry.page);
+  if (relevant.length > 0) {
+    return relevant;
+  }
+  return pages.slice(0, MAX_VISION_CROPS).map((page) => page.page);
 }
 
 export class DocumentExtractionService {
@@ -91,8 +156,10 @@ export class DocumentExtractionService {
     readonly documentId: string;
     readonly budgetAccountId: string;
     readonly workflowRunId: string | null;
+    readonly admissionId?: string | null;
     readonly requestId: string;
     readonly correlationId: string;
+    readonly signal?: AbortSignal | undefined;
   }): Promise<DocumentExtractionRevision> {
     return (await this.extractDetailed(input)).revision;
   }
@@ -102,8 +169,16 @@ export class DocumentExtractionService {
     readonly documentId: string;
     readonly budgetAccountId: string;
     readonly workflowRunId: string | null;
+    /** The durable standalone owner's admitted identity, when it has one. */
+    readonly admissionId?: string | null;
     readonly requestId: string;
     readonly correlationId: string;
+    readonly signal?: AbortSignal | undefined;
+    /** Durable job claim fencing for standalone extraction persistence. */
+    readonly jobId?: string | null;
+    readonly ownerId?: string | null;
+    /** Case-owned workflows may interpret a parsed scan that needs review. */
+    readonly allowNeedsReview?: boolean;
     /** A job runner may already have loaded the parsed document and pages. */
     readonly document?: ReadyDocumentForExtraction;
   }): Promise<DetailedExtraction> {
@@ -112,6 +187,7 @@ export class DocumentExtractionService {
       (await this.store.loadReadyDocument({
         sandboxId: input.sandboxId,
         documentId: input.documentId,
+        allowNeedsReview: input.allowNeedsReview === true,
       }));
     if (!document) {
       throw new DocumentExtractionNotFoundError();
@@ -125,7 +201,14 @@ export class DocumentExtractionService {
         budgetAccountId: input.budgetAccountId,
         workflowRunId: input.workflowRunId,
       }),
+      {
+        admissionId: input.admissionId ?? null,
+        ...(input.signal === undefined ? {} : { signal: input.signal }),
+      },
     );
+    if (input.signal?.aborted === true) {
+      throw new DocumentExtractionCancelledError();
+    }
     const result = await this.gateway.invoke(
       extractionRequest({
         kind: classification.kind,
@@ -133,11 +216,18 @@ export class DocumentExtractionService {
         budgetAccountId: input.budgetAccountId,
         workflowRunId: input.workflowRunId,
       }),
+      {
+        ...(input.admissionId === undefined || input.admissionId === null
+          ? {}
+          : { admissionId: input.admissionId }),
+        ...(input.signal === undefined ? {} : { signal: input.signal }),
+      },
     );
     if (!result.ok) {
       throw new DocumentExtractionGatewayError(
         result.code,
         `Document extraction failed: ${result.message}`,
+        result.retryable,
       );
     }
     const output = DocumentExtractionV1Schema.parse(
@@ -164,37 +254,77 @@ export class DocumentExtractionService {
       if (unreadable.length > 0) {
         visionOutcome = await this.vision.run({
           documentVersionId: document.documentVersionId,
-          pageNumbers: document.pages.map((page) => page.page),
+          pageNumbers: selectVisionPages(
+            document.pages,
+            unreadable.map((field) => field.field),
+          ),
           fields: unreadable.map((field) => field.field),
           budgetAccountId: input.budgetAccountId,
           workflowRunId: input.workflowRunId,
+          admissionId: input.admissionId ?? null,
           requestId: input.requestId,
           correlationId: input.correlationId,
+          ...(input.signal === undefined ? {} : { signal: input.signal }),
         });
         if (visionOutcome.kind === 'extracted') {
           const values = new Map(
-            visionOutcome.values
-              .filter((value) => value.value !== null)
-              .map((value) => [value.field, value.value!] as const),
+            visionOutcome.values.map((value) => [value.field, value] as const),
           );
+          const visionPages = visionOutcome.pages;
+          let visionReason: string | null = null;
           fields = validated.fields.map((field) => {
-            const value = values.get(field.field);
+            const vision = values.get(field.field);
             if (
-              value === undefined ||
+              vision === undefined ||
               (field.status !== 'missing' && field.status !== 'ambiguous')
             ) {
               return field;
             }
+            const reason =
+              vision.reviewReason ??
+              (vision.confidence < 80 ? 'VISION_LOW_CONFIDENCE' : null);
+            if (reason !== null) {
+              visionReason ??= reason;
+            }
+            if (vision.value === null) {
+              visionReason ??= 'VISION_VALUE_UNREADABLE';
+              return field;
+            }
+            const visionPage =
+              vision.page !== null &&
+              vision.page !== undefined &&
+              visionPages.includes(vision.page)
+                ? vision.page
+                : visionPages.length === 1
+                  ? visionPages[0]!
+                  : null;
+            if (!validateValueFormat(field.field, vision.value)) {
+              visionReason ??= 'VISION_VALUE_INVALID';
+              return {
+                ...field,
+                value: null,
+                status: 'ambiguous' as const,
+                source: null,
+                evidenceId: null,
+                visionPage,
+                alternatives: [...(field.alternatives ?? []), vision.value].slice(0, 10),
+              };
+            }
+            // Vision has no verifiable source span. Keep the value visible as
+            // an alternative, but never promote an unverified guess to a
+            // canonical extracted value before a human correction.
             return {
               ...field,
-              value,
-              status: 'extracted' as const,
+              value: null,
+              status: 'ambiguous' as const,
               source: null,
               evidenceId: null,
+              visionPage,
+              alternatives: [...(field.alternatives ?? []), vision.value].slice(0, 10),
             };
           });
           reviewRequired = true;
-          reviewReason = 'VISION_FALLBACK_REVIEW';
+          reviewReason = visionReason ?? 'VISION_FALLBACK_REVIEW';
         } else if (visionOutcome.kind === 'review') {
           reviewRequired = true;
           reviewReason = visionOutcome.reasonCode;
@@ -215,6 +345,8 @@ export class DocumentExtractionService {
         authoredById: 'workflow:document-extraction',
         requestId: input.requestId,
         correlationId: input.correlationId,
+        jobId: input.jobId ?? null,
+        ownerId: input.ownerId ?? null,
       }),
     );
     return { revision, vision: visionOutcome };

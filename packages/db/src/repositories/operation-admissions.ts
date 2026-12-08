@@ -330,12 +330,19 @@ export function createOperationAdmissionStore(
     }): Promise<void> {
       const updated = asRows<{ id: string }>(
         await db.execute(sql`
-          UPDATE nexus.operation_admissions
-          SET budget_account_id = COALESCE(budget_account_id, ${input.budgetAccountId})
-          WHERE sandbox_id = ${input.sandboxId}
-            AND id = ${input.admissionId}
-            AND (budget_account_id IS NULL OR budget_account_id = ${input.budgetAccountId})
-          RETURNING id
+          UPDATE nexus.operation_admissions AS admission
+          SET budget_account_id = COALESCE(admission.budget_account_id, ${input.budgetAccountId})
+          WHERE admission.sandbox_id = ${input.sandboxId}
+            AND admission.id = ${input.admissionId}
+            AND (admission.budget_account_id IS NULL OR admission.budget_account_id = ${input.budgetAccountId})
+            AND NOT EXISTS (
+              SELECT 1
+              FROM nexus.operation_admissions AS other
+              WHERE other.sandbox_id = admission.sandbox_id
+                AND other.budget_account_id = ${input.budgetAccountId}
+                AND other.id <> admission.id
+            )
+          RETURNING admission.id
         `),
       );
       if (updated.length !== 1) {
@@ -346,7 +353,7 @@ export function createOperationAdmissionStore(
     async findAdmissionForBudgetAccount(
       sandboxId: string,
       budgetAccountId: string,
-    ): Promise<StoredAdmission | null> {
+    ): Promise<{ admission: StoredAdmission | null; ambiguous: boolean }> {
       const rows = asRows<AdmissionRow>(
         await db.execute(sql`
           SELECT a.* FROM nexus.operation_admissions AS a
@@ -356,10 +363,62 @@ export function createOperationAdmissionStore(
           WHERE a.sandbox_id = ${sandboxId}
             AND a.budget_account_id = ${budgetAccountId}
             AND a.state = 'admitted'
+          ORDER BY a.admitted_at ASC, a.id ASC
+          LIMIT 2
+        `),
+      );
+      return {
+        admission: rows[0] ? mapAdmission(rows[0]) : null,
+        ambiguous: rows.length > 1,
+      };
+    },
+
+    async loadAdmissionExecutionContext(admissionId: string): Promise<{
+      readonly context: ExecutionContext;
+      readonly budgetAccountId: string | null;
+    } | null> {
+      const rows = asRows<AdmissionRow>(
+        await db.execute(sql`
+          SELECT * FROM nexus.operation_admissions WHERE id = ${admissionId} LIMIT 1
+        `),
+      );
+      const row = rows[0];
+      if (!row || row.state !== 'admitted') {
+        return null;
+      }
+      const stored = mapAdmission(row);
+      const parsed = ExecutionContextSchema.safeParse({
+        admissionId: stored.admissionId,
+        sandboxId: stored.sandboxId,
+        operationKind: stored.operationKind,
+        mode: stored.mode,
+        configRevisionId: stored.config.revisionId,
+        configRevision: stored.config.configRevision,
+        configHash: stored.config.configHash,
+        configContent: stored.config.configContent,
+        promptHashes: stored.config.promptHashes,
+        priceIdentity: stored.config.priceIdentity,
+        maxMicrousd: stored.maxMicrousd,
+        inputHash: stored.inputHash,
+        provenance: stored.provenance,
+        admittedAt: stored.admittedAt,
+        expiresAt: stored.expiresAt,
+      });
+      return parsed.success
+        ? { context: parsed.data, budgetAccountId: stored.budgetAccountId }
+        : null;
+    },
+
+    async operationKind(admissionId: string): Promise<OperationKind | null> {
+      const rows = asRows<{ operation_kind: string }>(
+        await db.execute(sql`
+          SELECT operation_kind FROM nexus.operation_admissions
+          WHERE id = ${admissionId}
           LIMIT 1
         `),
       );
-      return rows[0] ? mapAdmission(rows[0]) : null;
+      const kind = rows[0]?.operation_kind;
+      return kind === undefined ? null : (kind as OperationKind);
     },
 
     async liveConfigState(

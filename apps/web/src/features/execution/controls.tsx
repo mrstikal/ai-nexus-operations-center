@@ -75,6 +75,9 @@ export function ExecutionAdmissionControls({
     setPreview(null);
     setNotice(null);
     setError(null);
+    // Consent is bound to one displayed preview and must never survive an
+    // input, mode, maximum or operation-identity change.
+    setConsent(false);
   }, []);
 
   useEffect(() => {

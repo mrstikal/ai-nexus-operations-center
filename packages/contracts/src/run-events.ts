@@ -165,6 +165,7 @@ export const RunUsageSummarySchema = z
     replayCalls: z.number().int().nonnegative(),
     settledMicrousd: z.string().regex(/^\d+$/),
     reservedMicrousd: z.string().regex(/^\d+$/),
+    uncertainMicrousd: z.string().regex(/^\d+$/),
     uncertainCalls: z.number().int().nonnegative(),
     /** F88 requested/reported serving attribution seen on this run. */
     requestedModels: z.array(z.string().min(1).max(200)).max(10).optional(),

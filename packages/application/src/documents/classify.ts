@@ -18,6 +18,7 @@ export class DocumentExtractionGatewayError extends Error {
   constructor(
     readonly code: string,
     message: string,
+    readonly retryable = false,
   ) {
     super(message);
     this.name = 'DocumentExtractionGatewayError';
@@ -83,12 +84,22 @@ export function extractionRequest(input: {
 export async function classifyDocument(
   gateway: ModelGateway,
   request: GatewayRequest,
+  options: {
+    readonly admissionId?: string | null;
+    readonly signal?: AbortSignal | undefined;
+  } = {},
 ): Promise<{ kind: DocumentKind; output: DocumentClassificationV1 }> {
-  const result = await gateway.invoke(request);
+  const result = await gateway.invoke(request, {
+    ...(options.admissionId === undefined || options.admissionId === null
+      ? {}
+      : { admissionId: options.admissionId }),
+    ...(options.signal === undefined ? {} : { signal: options.signal }),
+  });
   if (!result.ok) {
     throw new DocumentExtractionGatewayError(
       result.code,
       `Document classification failed: ${result.message}`,
+      result.retryable,
     );
   }
   const output = DocumentClassificationV1Schema.parse(

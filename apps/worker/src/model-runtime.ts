@@ -59,19 +59,31 @@ function openRouterProvider(config: ModelConfig, pricingPath: string): OpenRoute
     return null;
   }
   try {
-    const pricing = loadPricingSnapshot(pricingPath);
-    const models = Object.values(pricing.models);
-    const maxInput = models
-      .map((model) => Number(model.inputUsdPerMillion))
+    // The transport ceiling must follow the admitted configuration's own
+    // reviewed tariffs. Using global maxima from a checked-in snapshot rejects
+    // otherwise valid imported routes at execution time.
+    const routes = [
+      ...Object.values(config.roles),
+      ...(config.fallback === null ? [] : [config.fallback]),
+    ];
+    const maxInput = routes
+      .map((route) => Number(route.pricing.inputMicrousdPerToken))
       .reduce((left, right) => (right > left ? right : left), 0);
-    const maxOutput = models
-      .map((model) => Number(model.outputUsdPerMillion))
+    const maxOutput = routes
+      .map((route) => Number(route.pricing.outputMicrousdPerToken))
       .reduce((left, right) => (right > left ? right : left), 0);
+    let providerConstraint = routes
+      .map((route) => route.upstreamProvider)
+      .find((provider): provider is string => typeof provider === 'string' && provider !== '');
+    if (providerConstraint === undefined) {
+      const pricing = loadPricingSnapshot(pricingPath);
+      providerConstraint = pricing.providerConstraint;
+    }
     return new OpenRouterClient({
       ...openRouterBaseUrlOption(),
       apiKey,
       timeoutMs: 60_000,
-      providerConstraint: pricing.providerConstraint,
+      providerConstraint,
       maxPromptPriceUsdPerMillion: maxInput.toString(),
       maxCompletionPriceUsdPerMillion: maxOutput.toString(),
     });
@@ -316,7 +328,6 @@ function operationKindForOwnerKind(ownerKind: string): OperationKind {
  */
 export class PinnedWorkerGateway implements ModelGateway {
   readonly #gateways = new Map<string, SharedModelGateway>();
-  readonly #runModes = new Map<string, 'replay' | 'live'>();
   readonly #fallbackConfig: ModelConfig;
   readonly #pricingPath: string;
   readonly #now: () => Date;
@@ -346,6 +357,7 @@ export class PinnedWorkerGateway implements ModelGateway {
 
   async #resolve(
     request: GatewayRequest,
+    options: GatewayInvocationOptions = {},
   ): Promise<
     | { readonly ok: true; readonly selection: PinnedSelection }
     | { readonly ok: false; readonly result: GatewayResult }
@@ -421,15 +433,75 @@ export class PinnedWorkerGateway implements ModelGateway {
       } else {
         context = state.context;
       }
-      this.#runModes.set(request.workflowRunId, context.mode);
     } else {
-      const admission = await this.#admissions.findAdmissionForBudgetAccount(
-        account.sandboxId,
-        account.id,
-      );
-      const loaded = admission
-        ? await this.#admissions.loadExecutionContext(admission.admissionId)
-        : null;
+      // Standalone dispatch resolves the durable owner's exact admission. A
+      // reverse lookup is only a compatibility fallback for explicitly
+      // identified legacy owners; it must never pick an arbitrary admission
+      // when a shared owner account has more than one binding.
+      let loaded:
+        | { readonly context: ExecutionContext; readonly budgetAccountId: string | null }
+        | null;
+      if (options.admissionId !== undefined && options.admissionId !== null) {
+        loaded = await this.#admissions.loadAdmissionExecutionContext(
+          options.admissionId,
+        );
+        if (loaded === null) {
+          return this.#block(
+            request,
+            'UNAVAILABLE',
+            'The admitted execution context does not exist',
+            'admission_context_missing',
+          );
+        }
+        if (
+          loaded.context.sandboxId !== account.sandboxId ||
+          loaded.context.admissionId !== options.admissionId
+        ) {
+          return this.#block(
+            request,
+            'UNAVAILABLE',
+            'The admitted execution context belongs to another sandbox or owner',
+            'admission_context_mismatch',
+          );
+        }
+        if (loaded.budgetAccountId !== account.id) {
+          return this.#block(
+            request,
+            'UNAVAILABLE',
+            'The admitted execution context is not bound to this budget account',
+            'admission_account_mismatch',
+          );
+        }
+        if (
+          loaded.context.operationKind !==
+          operationKindForOwnerKind(account.ownerKind)
+        ) {
+          return this.#block(
+            request,
+            'UNAVAILABLE',
+            'The admitted execution context does not match the operation owner',
+            'admission_owner_mismatch',
+          );
+        }
+      } else {
+        const found = await this.#admissions.findAdmissionForBudgetAccount(
+          account.sandboxId,
+          account.id,
+        );
+        if (found.ambiguous) {
+          return this.#block(
+            request,
+            'UNAVAILABLE',
+            'More than one admission is bound to the operation budget account',
+            'admission_ambiguous',
+          );
+        }
+        loaded = found.admission
+          ? await this.#admissions.loadAdmissionExecutionContext(
+              found.admission.admissionId,
+            )
+          : null;
+      }
       if (loaded === null) {
         // Explicit legacy replay for work that predates admission. It never
         // selects live and carries visible provenance on the ledger call.
@@ -440,7 +512,7 @@ export class PinnedWorkerGateway implements ModelGateway {
           now: this.#now().toISOString(),
         });
       } else {
-        context = loaded;
+        context = loaded.context;
       }
     }
     this.#lastRevision = context.configRevision;
@@ -449,6 +521,17 @@ export class PinnedWorkerGateway implements ModelGateway {
       new Date(context.expiresAt).getTime() <= this.#now().getTime()
     ) {
       return this.#block(request, 'UNAVAILABLE', 'The admitted execution context expired', 'admission_expired');
+    }
+    if (
+      context.mode === 'live' &&
+      BigInt(account.capMicrousd) > BigInt(context.maxMicrousd)
+    ) {
+      return this.#block(
+        request,
+        'UNAVAILABLE',
+        'The operation budget account exceeds the admitted maximum',
+        'admission_cap_mismatch',
+      );
     }
     if (context.mode === 'live') {
       const revoked = await this.#revoked(context, account.sandboxId);
@@ -593,7 +676,7 @@ export class PinnedWorkerGateway implements ModelGateway {
     request: GatewayRequest,
     options: GatewayInvocationOptions = {},
   ): Promise<GatewayResult> {
-    const resolved = await this.#resolve(request);
+    const resolved = await this.#resolve(request, options);
     if (!resolved.ok) {
       return resolved.result;
     }
@@ -613,14 +696,6 @@ export class PinnedWorkerGateway implements ModelGateway {
   > {
     yield { kind: 'status', status: 'invoking' };
     yield { kind: 'final', result: await this.invoke(request, options) };
-  }
-
-  /** Mode of the most recently processed run; reviewer decisions use this. */
-  isLiveForRun(runId: string | null): boolean {
-    if (runId === null) {
-      return false;
-    }
-    return this.#runModes.get(runId) === 'live';
   }
 
   currentRevision(): string | null {

@@ -49,6 +49,7 @@ import { LinkedCaseCoordinator } from '@nexus/application/scenarios/customer/lin
 import { createDocumentExtractionStore } from '@nexus/db/repositories/document-extraction';
 import { createExecutionStore } from '@nexus/db/repositories/executions';
 import { createKnowledgeVectorStore } from '@nexus/db/repositories/knowledge-vectors';
+import { createOperationAdmissionStore } from '@nexus/db/repositories/operation-admissions';
 import { createModelCallLedger } from '@nexus/db/repositories/model-calls';
 import { createSupplyWorkflowStore } from '@nexus/db/repositories/supply-workflow';
 import { EnterpriseReadHttpClient } from '@nexus/integrations/enterprise/client';
@@ -164,6 +165,7 @@ export async function createSupplyScenarioRuntime(
         gateway,
       ),
     };
+    const operationAdmissions = createOperationAdmissionStore(db);
     const reconciliationDependencies: ReconciliationWorkflowDependencies = {
       store: createSupplyWorkflowStore(db),
       enterprise,
@@ -174,9 +176,15 @@ export async function createSupplyScenarioRuntime(
       // surface the reconciliation workflow needs.
       executor: dependencies.executor,
       extraction: dependencies.extraction,
-      reviewer: new ReconciliationReviewService(gateway, (runId) =>
-        gateway.isLiveForRun(runId ?? null),
-      ),
+      reviewer: new ReconciliationReviewService(gateway, async (runId) => {
+        if (runId === null) {
+          return true;
+        }
+        const context = await operationAdmissions.loadExecutionContextForRun(
+          runId,
+        );
+        return context?.mode === 'live';
+      }),
     };
     const customerDependencies: CustomerWorkflowDependencies = {
       store: createCustomerWorkflowStore(db),

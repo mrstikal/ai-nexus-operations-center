@@ -17,21 +17,33 @@
       "inputUsdPerMillion": "0.10",
       "outputUsdPerMillion": "0.50",
       "contextTokens": 200000,
-      "capabilities": ["structured_json", "vision", "streaming"],
-      "embeddingDimensions": null
+      "capabilities": [
+        "structured_json",
+        "vision",
+        "streaming"
+      ],
+      "embeddingDimensions": null,
+      "imageUsdPerImage": "0.01"
     },
     "anthropic/claude-sonnet-5.5": {
       "inputUsdPerMillion": "2.00",
       "outputUsdPerMillion": "10.00",
       "contextTokens": 200000,
-      "capabilities": ["structured_json", "vision", "streaming"],
-      "embeddingDimensions": null
+      "capabilities": [
+        "structured_json",
+        "vision",
+        "streaming"
+      ],
+      "embeddingDimensions": null,
+      "imageUsdPerImage": "0.01"
     },
     "openai/text-embedding-3-small": {
       "inputUsdPerMillion": "0.02",
       "outputUsdPerMillion": "0",
       "contextTokens": 8192,
-      "capabilities": ["embedding"],
+      "capabilities": [
+        "embedding"
+      ],
       "embeddingDimensions": 1536
     }
   }

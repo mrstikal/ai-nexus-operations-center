@@ -354,5 +354,49 @@ export function createKnowledgeVectorStore(db: NexusDb): KnowledgeVectorStore {
         evidenceId: row.evidence_id,
       }));
     },
+
+    async visibleChunkIds(input): Promise<readonly string[]> {
+      if (input.ids.length === 0) {
+        return [];
+      }
+      const effectiveAt = new Date(input.effectiveAt);
+      const now = new Date(input.now);
+      const rows = asRows<{ id: string }>(
+        await db.execute(sql`
+          SELECT c.id
+          FROM nexus.knowledge_chunks AS c
+          JOIN nexus.knowledge_versions AS v
+            ON v.sandbox_id = c.sandbox_id
+           AND v.id = c.document_version_id
+          JOIN nexus.knowledge_documents AS d
+            ON d.sandbox_id = v.sandbox_id
+           AND d.id = v.document_id
+          WHERE c.sandbox_id = ${input.sandboxId}
+            AND c.id = ANY(${uuidArrayLiteral(input.ids)}::uuid[])
+            AND v.state = 'published'
+            AND v.effective_from <= ${effectiveAt}
+            AND (v.effective_until IS NULL OR v.effective_until > ${effectiveAt})
+            AND (
+              v.source_kind = 'canonical'
+              OR EXISTS (
+                SELECT 1
+                FROM nexus.memory_revisions mr
+                JOIN nexus.memory_entries me
+                  ON me.sandbox_id = mr.sandbox_id
+                 AND me.id = mr.entry_id
+                WHERE mr.sandbox_id = v.sandbox_id
+                  AND mr.id = v.memory_revision_id
+                  AND me.state = 'approved'
+                  AND me.current_revision_id = mr.id
+                  AND me.review_due_at IS NOT NULL
+                  AND me.review_due_at > ${now}
+              )
+            )
+            ${input.kind === undefined ? sql`AND d.kind <> 'memory'` : sql`AND d.kind = ${input.kind}`}
+            ${input.policyId === undefined ? sql`` : sql`AND d.policy_id = ${input.policyId}`}
+        `),
+      );
+      return rows.map((row) => row.id);
+    },
   };
 }

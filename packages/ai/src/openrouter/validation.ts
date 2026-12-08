@@ -29,6 +29,8 @@ export interface ModelConfigRouteCheck {
   readonly message: string | null;
   readonly contextTokens: number | null;
   readonly embeddingDimensions: number | null;
+  /** Whether a reviewed image price backs this vision route. */
+  readonly imagePriceKnown: boolean | null;
 }
 
 export interface ModelConfigValidationResult {
@@ -84,6 +86,7 @@ function failedCheck(input: {
         : String(input.error).slice(0, 500),
     contextTokens: null,
     embeddingDimensions: null,
+    imagePriceKnown: input.role === 'vision' ? false : null,
   };
 }
 
@@ -185,6 +188,8 @@ export function validateLiveModelConfig(input: {
           role === 'embed'
             ? (report.embeddingDimensions ?? SUPPORTED_EMBEDDING_DIMENSIONS)
             : null,
+        imagePriceKnown:
+          role === 'vision' ? report.imageUsdPerImage !== null : null,
       });
     } catch (error) {
       checks.push(
@@ -241,6 +246,7 @@ export function validateLiveModelConfig(input: {
         message: null,
         contextTokens: report.contextTokens,
         embeddingDimensions: report.embeddingDimensions,
+        imagePriceKnown: null,
       });
     } catch (error) {
       checks.push(

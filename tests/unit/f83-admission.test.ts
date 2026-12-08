@@ -138,8 +138,19 @@ class MemoryAdmissionStore implements OperationAdmissionStore {
 
   async attachBudgetAccount(): Promise<void> {}
 
-  async findAdmissionForBudgetAccount(): Promise<StoredAdmission | null> {
+  async findAdmissionForBudgetAccount(): Promise<{
+    admission: StoredAdmission | null;
+    ambiguous: boolean;
+  }> {
+    return { admission: null, ambiguous: false };
+  }
+
+  async loadAdmissionExecutionContext() {
     return null;
+  }
+
+  async operationKind(admissionId: string) {
+    return this.rows.get(admissionId)?.operationKind ?? null;
   }
 
   async loadExecutionContextForRun() {

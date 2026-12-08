@@ -12,6 +12,11 @@ export const PricingModelSchema = z
   .object({
     inputUsdPerMillion: DecimalUsdSchema,
     outputUsdPerMillion: DecimalUsdSchema,
+    /**
+     * Reviewed maximum provider price for one image input. A vision route
+     * without this evidence cannot be preflighted or reserved conservatively.
+     */
+    imageUsdPerImage: DecimalUsdSchema.optional(),
     contextTokens: z.number().int().positive().max(2_000_000),
     capabilities: z.array(z.enum(MODEL_CAPABILITIES)).min(1).max(5),
     embeddingDimensions: z.number().int().positive().max(4096).nullable(),
@@ -107,6 +112,7 @@ export function conservativeMicrousdPerToken(value: string): string {
 export function pricingForModel(snapshot: PricingSnapshot, model: string): {
   readonly inputMicrousdPerToken: string;
   readonly outputMicrousdPerToken: string;
+  readonly imageMicrousdPerImage: string | null;
 } {
   const entry = snapshot.models[model];
   if (!entry) {
@@ -115,7 +121,22 @@ export function pricingForModel(snapshot: PricingSnapshot, model: string): {
   return {
     inputMicrousdPerToken: conservativeMicrousdPerToken(entry.inputUsdPerMillion),
     outputMicrousdPerToken: conservativeMicrousdPerToken(entry.outputUsdPerMillion),
+    imageMicrousdPerImage:
+      entry.imageUsdPerImage === undefined
+        ? null
+        : usdToMicrousdExact(entry.imageUsdPerImage),
   };
+}
+
+/** USD per image to whole micro-USD, rejecting fractional micro-units. */
+function usdToMicrousdExact(value: string): string {
+  const [whole, fraction = ''] = value.split('.');
+  const padded = (fraction + '000000').slice(0, 6);
+  const micro = BigInt(whole ?? '0') * 1_000_000n + BigInt(padded);
+  if (fraction.length > 6 && [...fraction.slice(6)].some((digit) => digit !== '0')) {
+    return (micro + 1n).toString();
+  }
+  return micro.toString();
 }
 
 export function assertSnapshotCurrent(
@@ -154,7 +175,11 @@ const MAX_SNAPSHOT_SPAN_MS = MAX_SNAPSHOT_SPAN_DAYS * 86_400_000;
 export function assertRoutePricing(input: {
   readonly role: ModelRole | 'fallback';
   readonly model: string;
-  readonly pricing: { readonly inputMicrousdPerToken: string; readonly outputMicrousdPerToken: string };
+  readonly pricing: {
+    readonly inputMicrousdPerToken: string;
+    readonly outputMicrousdPerToken: string;
+    readonly imageMicrousdPerImage?: string | undefined;
+  };
   readonly snapshot: PricingSnapshot;
 }): void {
   const expected = pricingForModel(input.snapshot, input.model);
@@ -165,6 +190,22 @@ export function assertRoutePricing(input: {
     throw new RoutePricingError(
       `Route for ${input.role} reserves less than the checked-in price for ${input.model}`,
     );
+  }
+  if (input.role === 'vision') {
+    if (expected.imageMicrousdPerImage === null) {
+      // The route is preflighted for non-vision roles, but vision operation
+      // readiness will stay blocked until a reviewed image price exists.
+      return;
+    }
+    if (
+      input.pricing.imageMicrousdPerImage === undefined ||
+      BigInt(input.pricing.imageMicrousdPerImage) <
+        BigInt(expected.imageMicrousdPerImage)
+    ) {
+      throw new RoutePricingError(
+        `Vision route for ${input.model} reserves less than the reviewed image price`,
+      );
+    }
   }
 }
 
@@ -177,6 +218,24 @@ const MAX_OUTPUT_BY_ROLE: Record<ModelRole, number> = {
   verify: 1000,
   write: 2000,
 };
+
+function routePricingForModel(
+  snapshot: PricingSnapshot,
+  model: string,
+): {
+  readonly inputMicrousdPerToken: string;
+  readonly outputMicrousdPerToken: string;
+  readonly imageMicrousdPerImage?: string;
+} {
+  const pricing = pricingForModel(snapshot, model);
+  return {
+    inputMicrousdPerToken: pricing.inputMicrousdPerToken,
+    outputMicrousdPerToken: pricing.outputMicrousdPerToken,
+    ...(pricing.imageMicrousdPerImage === null
+      ? {}
+      : { imageMicrousdPerImage: pricing.imageMicrousdPerImage }),
+  };
+}
 
 export function buildLiveModelConfig(input: {
   readonly snapshot: PricingSnapshot;
@@ -203,7 +262,7 @@ export function buildLiveModelConfig(input: {
       capabilities: [...entry.capabilities],
       promptVersion: 'v1',
       maxOutputTokens: MAX_OUTPUT_BY_ROLE[role],
-      pricing: pricingForModel(input.snapshot, model),
+      pricing: routePricingForModel(input.snapshot, model),
     };
   }
   const fallbackModel = input.fallbackModel ?? null;
@@ -218,7 +277,7 @@ export function buildLiveModelConfig(input: {
           provider: 'openrouter',
           model: fallbackModel,
           capabilities: [...entry.capabilities],
-          pricing: pricingForModel(input.snapshot, fallbackModel),
+          pricing: routePricingForModel(input.snapshot, fallbackModel),
         };
       })();
   return {

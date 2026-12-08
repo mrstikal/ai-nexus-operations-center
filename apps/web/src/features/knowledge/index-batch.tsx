@@ -1,7 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { KnowledgeIndexBatch } from '@nexus/contracts';
+import {
+  knowledgeIndexAdmissionParts,
+  type KnowledgeIndexBatch,
+} from '@nexus/contracts';
 import { Feedback, StatusBadge } from '@nexus/ui';
 import {
   KnowledgeRequestError,
@@ -185,10 +188,7 @@ export function KnowledgeIndexBatchPanel({
           <ExecutionAdmissionControls
             defaultMaxMicrousd="500000"
             disabled={!canAdmin}
-            inputParts={[
-              'knowledge-index-batch',
-              rebuild ? 'rebuild' : 'top-up',
-            ]}
+            inputParts={knowledgeIndexAdmissionParts({ rebuild })}
             launchTestId="knowledge-index-batch-start"
             onLaunch={(input: ExecutionLaunchInput) => start(input)}
             operationKind="indexing"

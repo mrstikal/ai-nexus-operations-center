@@ -330,6 +330,36 @@ export type KnowledgeQueryJobRequest = z.infer<
   typeof KnowledgeQueryJobRequestSchema
 >;
 
+/** The browser and the server compute the same authorized index request. */
+export function knowledgeIndexAdmissionParts(input: {
+  readonly rebuild: boolean;
+  readonly documentIds?: readonly string[] | undefined;
+}): string[] {
+  return [
+    'knowledge-index-batch',
+    input.rebuild ? 'rebuild' : 'top-up',
+    [...(input.documentIds ?? [])].sort().join(','),
+  ];
+}
+
+/** The browser and the server compute the same authorized query request. */
+export function knowledgeQueryAdmissionParts(input: {
+  readonly query: string;
+  readonly limit?: number | undefined;
+  readonly policyId?: string | undefined;
+  readonly kind?: string | undefined;
+  readonly effectiveAt?: string | undefined;
+}): string[] {
+  return [
+    'knowledge-hybrid-query',
+    input.query.trim(),
+    String(input.limit ?? 6),
+    input.policyId ?? '',
+    input.kind ?? '',
+    input.effectiveAt ?? '',
+  ];
+}
+
 export const KnowledgeQueryJobSchema = z
   .object({
     id: UuidSchema,
@@ -363,7 +393,10 @@ export type KnowledgeQueryJobResponse = z.infer<
  */
 export class KnowledgeIndexJobConflictError extends Error {
   constructor(
-    readonly code: 'DUPLICATE_BATCH' | 'IDEMPOTENCY_MISMATCH',
+    readonly code:
+      | 'DUPLICATE_BATCH'
+      | 'IDEMPOTENCY_MISMATCH'
+      | 'ADMISSION_ALREADY_USED',
     message: string,
   ) {
     super(message);

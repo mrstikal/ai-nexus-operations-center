@@ -6,6 +6,7 @@ import {
   StructuredExtractionResponseSchema,
   type DocumentStatus,
   type StructuredExtractionJob,
+  type StructuredExtractionUsage,
 } from '@nexus/contracts';
 import { Feedback, StatusBadge } from '@nexus/ui';
 import { readProblem } from '../../lib/browser';
@@ -33,6 +34,7 @@ export function StructuredExtractionPanel({
   onCompleted,
 }: StructuredExtractionPanelProps) {
   const [job, setJob] = useState<StructuredExtractionJob | null>(null);
+  const [usage, setUsage] = useState<StructuredExtractionUsage | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const completedRef = useRef<string | null>(null);
@@ -56,6 +58,7 @@ export function StructuredExtractionPanel({
       );
       if (parsed.success) {
         setJob(parsed.data.job);
+        setUsage(parsed.data.usage);
       }
     } catch {
       // The panel remains usable when the latest read is temporarily unavailable.
@@ -203,6 +206,22 @@ export function StructuredExtractionPanel({
             </dd>
           </div>
         ) : null}
+        <div>
+          <dt>Executed model</dt>
+          <dd data-testid="structured-execution-model">
+            {usage?.configRevision === null || usage?.configRevision === undefined
+              ? 'No recorded configuration'
+              : `${usage.configRevision}${usage.model === null ? '' : ` · ${usage.model}`}`}
+          </dd>
+        </div>
+        <div>
+          <dt>Document account spend</dt>
+          <dd data-testid="structured-usage">
+            {usage === null
+              ? 'No recorded calls'
+              : `${usage.calls} call(s) · settled ${usage.settledMicrousd} µUSD · reserved ${usage.reservedMicrousd} µUSD · uncertain ${usage.uncertainMicrousd} µUSD`}
+          </dd>
+        </div>
       </dl>
       <ExecutionAdmissionControls
         defaultMaxMicrousd="50000"

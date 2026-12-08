@@ -263,6 +263,28 @@ export function createKnowledgeIndexBatchStore(
 
     async createBatch(input) {
       return db.transaction(async (tx) => {
+        await tx.execute(sql`
+          SELECT 1 FROM nexus.operation_admissions
+          WHERE id = ${input.admission.admissionId}
+          FOR UPDATE
+        `);
+        const existingByAdmission = asRows<BatchRow>(
+          await tx.execute(sql`
+            SELECT * FROM nexus.knowledge_index_batches
+            WHERE sandbox_id = ${input.sandboxId}
+              AND admission_id = ${input.admission.admissionId}
+            LIMIT 1
+          `),
+        );
+        if (existingByAdmission[0]) {
+          if (existingByAdmission[0].input_hash !== input.inputHash) {
+            throw new KnowledgeIndexJobConflictError(
+              'ADMISSION_ALREADY_USED',
+              'The execution admission was already used for a different indexing request',
+            );
+          }
+          return { batch: mapBatch(existingByAdmission[0]), idempotent: true };
+        }
         const existingByKey = asRows<BatchRow>(
           await tx.execute(sql`
             SELECT * FROM nexus.knowledge_index_batches
@@ -482,13 +504,29 @@ export function createKnowledgeIndexBatchStore(
         if (accountId === undefined) {
           throw new Error('The indexing budget account could not be created');
         }
-        await tx.execute(sql`
-          UPDATE nexus.operation_admissions
-          SET budget_account_id = ${accountId}
-          WHERE sandbox_id = ${claim.batch.sandboxId}
-            AND id = ${claim.batch.admissionId}
-            AND (budget_account_id IS NULL OR budget_account_id = ${accountId})
-        `);
+        const bound = asRows<{ id: string }>(
+          await tx.execute(sql`
+            UPDATE nexus.operation_admissions AS admission
+            SET budget_account_id = ${accountId}
+            WHERE admission.sandbox_id = ${claim.batch.sandboxId}
+              AND admission.id = ${claim.batch.admissionId}
+              AND (admission.budget_account_id IS NULL
+                   OR admission.budget_account_id = ${accountId})
+              AND NOT EXISTS (
+                SELECT 1
+                FROM nexus.operation_admissions AS other
+                WHERE other.sandbox_id = admission.sandbox_id
+                  AND other.budget_account_id = ${accountId}
+                  AND other.id <> admission.id
+              )
+            RETURNING admission.id
+          `),
+        );
+        if (bound.length !== 1) {
+          throw new Error(
+            'The indexing admission is already bound to another budget account',
+          );
+        }
         await tx.execute(sql`
           UPDATE nexus.knowledge_index_batches
           SET budget_account_id = ${accountId}, updated_at = clock_timestamp()
@@ -584,6 +622,31 @@ export function createKnowledgeQueryJobStore(
 
     async createJob(input) {
       return db.transaction(async (tx) => {
+        await tx.execute(sql`
+          SELECT 1 FROM nexus.operation_admissions
+          WHERE id = ${input.admission.admissionId}
+          FOR UPDATE
+        `);
+        const existingByAdmission = asRows<QueryRow>(
+          await tx.execute(sql`
+            SELECT * FROM nexus.knowledge_query_jobs
+            WHERE sandbox_id = ${input.sandboxId}
+              AND admission_id = ${input.admission.admissionId}
+            LIMIT 1
+          `),
+        );
+        if (existingByAdmission[0]) {
+          if (existingByAdmission[0].input_hash !== input.inputHash) {
+            throw new KnowledgeIndexJobConflictError(
+              'ADMISSION_ALREADY_USED',
+              'The execution admission was already used for a different hybrid query',
+            );
+          }
+          return {
+            job: mapQueryJob(existingByAdmission[0]),
+            idempotent: true,
+          };
+        }
         const existingByKey = asRows<QueryRow>(
           await tx.execute(sql`
             SELECT * FROM nexus.knowledge_query_jobs
@@ -740,13 +803,29 @@ export function createKnowledgeQueryJobStore(
         if (accountId === undefined) {
           throw new Error('The query budget account could not be created');
         }
-        await tx.execute(sql`
-          UPDATE nexus.operation_admissions
-          SET budget_account_id = ${accountId}
-          WHERE sandbox_id = ${record.job.sandboxId}
-            AND id = ${record.job.admissionId}
-            AND (budget_account_id IS NULL OR budget_account_id = ${accountId})
-        `);
+        const bound = asRows<{ id: string }>(
+          await tx.execute(sql`
+            UPDATE nexus.operation_admissions AS admission
+            SET budget_account_id = ${accountId}
+            WHERE admission.sandbox_id = ${record.job.sandboxId}
+              AND admission.id = ${record.job.admissionId}
+              AND (admission.budget_account_id IS NULL
+                   OR admission.budget_account_id = ${accountId})
+              AND NOT EXISTS (
+                SELECT 1
+                FROM nexus.operation_admissions AS other
+                WHERE other.sandbox_id = admission.sandbox_id
+                  AND other.budget_account_id = ${accountId}
+                  AND other.id <> admission.id
+              )
+            RETURNING admission.id
+          `),
+        );
+        if (bound.length !== 1) {
+          throw new Error(
+            'The query admission is already bound to another budget account',
+          );
+        }
         await tx.execute(sql`
           UPDATE nexus.knowledge_query_jobs
           SET budget_account_id = ${accountId}, updated_at = clock_timestamp()

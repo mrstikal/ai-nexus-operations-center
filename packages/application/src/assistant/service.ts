@@ -450,6 +450,7 @@ export class AssistantService {
           toolResults: outcomes,
           budgetAccountId,
         }),
+        run.admissionId === null ? {} : { admissionId: run.admissionId },
       );
       if (!result.ok) {
         return await this.store.failRun({

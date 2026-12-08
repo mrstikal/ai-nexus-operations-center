@@ -2,10 +2,12 @@ import {
   KnowledgeIndexBatchRequestSchema,
   KnowledgeIndexBatchLatestResponseSchema,
   KnowledgeIndexBatchResponseSchema,
+  knowledgeIndexAdmissionParts,
   type ExecutionContext,
   type KnowledgeIndexBatch,
 } from '@nexus/contracts';
 import { canonicalJsonSha256 } from '@nexus/domain/canonical-json';
+import { assertAdmissionInput } from '../admission/operations.js';
 import {
   EmbeddingJobService,
   type EmbeddingJobStore,
@@ -19,6 +21,10 @@ import {
   type KnowledgeAdmissionRecord,
 } from './operations.js';
 import type { KnowledgeEmbeddingProvider } from '../ports/knowledge.js';
+import {
+  KnowledgeEmbeddingAuthorityError,
+  KnowledgeEmbeddingBudgetError,
+} from '../ports/knowledge.js';
 
 export interface KnowledgeIndexBatchClaim {
   readonly batch: KnowledgeIndexBatch;
@@ -116,6 +122,13 @@ export class KnowledgeIndexBatchService {
       parsed.data.admissionId,
     );
     assertKnowledgeAdmission(admission);
+    assertAdmissionInput(
+      admission,
+      knowledgeIndexAdmissionParts({
+        rebuild: parsed.data.rebuild === true,
+        documentIds: parsed.data.documentIds,
+      }),
+    );
     const identity = knowledgeIndexIdentity(admission);
     const rebuild = parsed.data.rebuild === true;
     const selection =
@@ -327,7 +340,9 @@ export class KnowledgeIndexBatchRunner {
         errorClass: errorClassFor(error),
         message:
           error instanceof Error ? error.message : 'Knowledge indexing failed',
-        retryable: true,
+        retryable:
+          !(error instanceof KnowledgeEmbeddingAuthorityError) &&
+          !(error instanceof KnowledgeEmbeddingBudgetError),
       });
       return 'failed';
     } finally {
@@ -339,6 +354,12 @@ export class KnowledgeIndexBatchRunner {
 }
 
 function errorClassFor(error: unknown): string {
+  if (error instanceof KnowledgeEmbeddingAuthorityError) {
+    return 'EMBEDDING_AUTHORITY_INVALID';
+  }
+  if (error instanceof KnowledgeEmbeddingBudgetError) {
+    return 'BUDGET_EXHAUSTED';
+  }
   const message = error instanceof Error ? error.message : '';
   if (/api key|key is not configured/i.test(message)) {
     return 'PROVIDER_KEY_UNAVAILABLE';

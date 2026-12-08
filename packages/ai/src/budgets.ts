@@ -68,6 +68,8 @@ export interface CreateBudgetAccountInput {
 export interface ModelPricing {
   readonly inputMicrousdPerToken: string;
   readonly outputMicrousdPerToken: string;
+  /** Reviewed worst-case price for one image input. */
+  readonly imageMicrousdPerImage?: string | undefined;
 }
 
 export interface AccountReservation {
@@ -285,7 +287,29 @@ export function estimateReservationMicrousd(
   );
   const inputPrice = parseTokenPrice(pricing.inputMicrousdPerToken);
   const outputPrice = parseTokenPrice(pricing.outputMicrousdPerToken);
-  const raw = BigInt(inputTokens) * inputPrice + BigInt(outputTokens) * outputPrice;
+  let images = 0;
+  for (const message of request.messages) {
+    for (const content of message.content) {
+      if (content.kind !== 'text') {
+        images += 1;
+      }
+    }
+  }
+  let imageCost = 0n;
+  if (images > 0) {
+    if (pricing.imageMicrousdPerImage === undefined) {
+      throw new BudgetAdmissionError(
+        'INVALID_AMOUNT',
+        'Image input price is unknown; refusing the call',
+      );
+    }
+    imageCost =
+      BigInt(images) * parseTokenPrice(pricing.imageMicrousdPerImage);
+  }
+  const raw =
+    BigInt(inputTokens) * inputPrice +
+    BigInt(outputTokens) * outputPrice +
+    imageCost;
   const buffered = (raw * BigInt(100 + BUDGET_BUFFER_PERCENT) + 99n) / 100n;
   if (buffered > parseUsdMicrousd(limits.maxPriceMicrousdPerCall)) {
     throw new BudgetAdmissionError(

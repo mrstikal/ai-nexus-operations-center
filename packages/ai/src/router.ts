@@ -34,6 +34,12 @@ export const ModelPricingSchema = z
   .object({
     inputMicrousdPerToken: TokenPriceSchema,
     outputMicrousdPerToken: TokenPriceSchema,
+    /**
+     * Reviewed worst-case price for one image input. Vision requests are
+     * refused when this bound is absent instead of pretending token pricing
+     * covers image accounting.
+     */
+    imageMicrousdPerImage: TokenPriceSchema.optional(),
   })
   .strict();
 

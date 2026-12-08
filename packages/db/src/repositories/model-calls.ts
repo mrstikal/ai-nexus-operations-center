@@ -18,6 +18,7 @@ import {
 } from '@nexus/ai/budgets';
 import {
   BudgetAdmissionError,
+  ModelCallCancelledError,
   ModelCallLedgerError,
   ModelLimitError,
 } from '@nexus/ai/errors';
@@ -327,9 +328,13 @@ export function createModelCallLedger(db: NexusDb): ModelCallLedger {
           // Lock the run so concurrent reservations for the same run serialize
           // the durable physical-attempt count, then enforce it here rather
           // than only in one worker process's in-memory counters.
-          const runRows = asRows<{ id: string }>(
+          const runRows = asRows<{
+            id: string;
+            status: string;
+            cancel_requested: boolean;
+          }>(
             await tx.execute(sql`
-              SELECT id
+              SELECT id, status, cancel_requested
               FROM nexus.workflow_runs
               WHERE sandbox_id = ${input.sandboxId} AND id = ${input.workflowRunId}
               FOR UPDATE
@@ -339,6 +344,15 @@ export function createModelCallLedger(db: NexusDb): ModelCallLedger {
             throw new BudgetAdmissionError(
               'SANDBOX_MISMATCH',
               'Workflow run does not exist in the reservation sandbox',
+            );
+          }
+          if (
+            runRows[0]?.status === 'cancelled' ||
+            runRows[0]?.status === 'cancel_requested' ||
+            runRows[0]?.cancel_requested === true
+          ) {
+            throw new ModelCallCancelledError(
+              'The workflow run was cancelled before the model call was reserved',
             );
           }
           if (
@@ -370,6 +384,35 @@ export function createModelCallLedger(db: NexusDb): ModelCallLedger {
           input.accountId,
           input.maxDepth,
         );
+        if (
+          input.workflowRunId === null &&
+          typeof input.maxPhysicalAttempts === 'number' &&
+          input.maxPhysicalAttempts > 0
+        ) {
+          // Standalone owners (assistant run, briefing, document job, indexing
+          // batch) must not reset their physical-attempt ceiling on a worker
+          // restart or a fresh invocation identity.
+          const owner = chain.find((account) => account.id === input.accountId);
+          if (owner !== undefined) {
+            const ownerRows = asRows<{ count: string }>(
+              await tx.execute(sql`
+                SELECT count(*)::text AS count
+                FROM nexus.model_calls
+                WHERE sandbox_id = ${input.sandboxId}
+                  AND operation_owner_kind = ${owner.ownerKind}
+                  AND operation_owner_id = ${owner.ownerId}
+                  AND role <> 'embed'
+              `),
+            );
+            const used = Number(ownerRows[0]?.count ?? '0');
+            if (used >= input.maxPhysicalAttempts) {
+              throw new ModelLimitError(
+                'physical_attempt',
+                `Physical model attempt limit ${input.maxPhysicalAttempts} reached for this operation owner`,
+              );
+            }
+          }
+        }
         if (
           input.workflowRunId !== null &&
           !chain.some(

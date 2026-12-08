@@ -254,7 +254,7 @@
             "content": [
               {
                 "kind": "text",
-                "text": "Read only these fields from the selected page crops: invoice_number. Return a value only when it is legible."
+                "text": "Read only these fields from the selected page crops: invoice_number. Return a value only when it is legible. The image parts are pages 2 in that order; set page to the crop page when identifiable, otherwise null."
               },
               {
                 "kind": "image_data",

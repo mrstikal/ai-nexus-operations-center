@@ -584,13 +584,28 @@ export function createAssistantStore(db: NexusDb): AssistantStore {
           throw new Error('Assistant budget account resolution failed');
         }
         if (run.admissionId !== null) {
-          await tx.execute(sql`
-            UPDATE nexus.operation_admissions
-            SET budget_account_id = COALESCE(budget_account_id, ${accountId})
-            WHERE sandbox_id = ${run.sandboxId}
-              AND id = ${run.admissionId}
-              AND (budget_account_id IS NULL OR budget_account_id = ${accountId})
-          `);
+          const bound = asRows<{ id: string }>(
+            await tx.execute(sql`
+              UPDATE nexus.operation_admissions AS admission
+              SET budget_account_id = COALESCE(admission.budget_account_id, ${accountId})
+              WHERE admission.sandbox_id = ${run.sandboxId}
+                AND admission.id = ${run.admissionId}
+                AND (admission.budget_account_id IS NULL OR admission.budget_account_id = ${accountId})
+                AND NOT EXISTS (
+                  SELECT 1
+                  FROM nexus.operation_admissions AS other
+                  WHERE other.sandbox_id = admission.sandbox_id
+                    AND other.budget_account_id = ${accountId}
+                    AND other.id <> admission.id
+                )
+              RETURNING admission.id
+            `),
+          );
+          if (bound.length !== 1) {
+            throw new Error(
+              'The assistant admission is already bound to another budget account',
+            );
+          }
         }
         return accountId;
       });

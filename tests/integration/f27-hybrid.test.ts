@@ -115,6 +115,9 @@ function lexicalStore(rows: ReturnType<typeof row>[], generation = 1): Knowledge
     async searchVector() {
       return [];
     },
+    async visibleChunkIds(input) {
+      return [...input.ids];
+    },
   };
 }
 

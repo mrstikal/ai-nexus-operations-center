@@ -35,6 +35,7 @@ export const workflowRuns = nexusSchema.table(
     triggerEventType: text('trigger_event_type').notNull(),
     admissionId: uuid('admission_id'),
     executionContext: jsonb('execution_context').$type<Record<string, unknown>>(),
+    parentRunId: uuid('parent_run_id'),
     definitionName: text('definition_name').notNull(),
     definitionVersion: text('definition_version').notNull(),
     status: text('status').notNull(),

@@ -43,6 +43,12 @@ interface ChatMessage {
         | { readonly type: 'text'; readonly text: string }
         | { readonly type: 'image_url'; readonly image_url: { readonly url: string } }
       >;
+  readonly tool_call_id?: string;
+  readonly tool_calls?: ReadonlyArray<{
+    readonly id: string;
+    readonly type: 'function';
+    readonly function: { readonly name: string; readonly arguments: string };
+  }>;
 }
 
 function mapMessageContent(
@@ -109,6 +115,21 @@ function mapMessageContent(
       messages.push({
         role: message.role,
         content: parts.length === 1 && parts[0]?.type === 'text' ? parts[0].text : parts,
+        ...(message.toolCallId === undefined
+          ? {}
+          : { tool_call_id: message.toolCallId }),
+        ...(message.toolCalls === undefined
+          ? {}
+          : {
+              tool_calls: message.toolCalls.map((call) => ({
+                id: call.id ?? 'call_0',
+                type: 'function' as const,
+                function: {
+                  name: call.name,
+                  arguments: JSON.stringify(call.arguments),
+                },
+              })),
+            }),
       });
     }
     return messages;
@@ -337,6 +358,7 @@ export class OpenRouterClient implements GatewayProvider {
     if (!choice) {
       throw new GatewayProviderError('UNAVAILABLE', 'Provider returned no choice', false);
     }
+    const usage = parseProviderUsage(parsed['usage']);
     const toolCalls = choice.message?.tool_calls;
     if (Array.isArray(toolCalls) && toolCalls.length > 0) {
       const parsedCalls = toolCalls
@@ -376,9 +398,14 @@ export class OpenRouterClient implements GatewayProvider {
           'SCHEMA_INVALID',
           'Provider returned malformed tool calls',
           false,
+          {
+            usage: usage.usage,
+            actualCostMicrousd: usage.actualCostMicrousd,
+            dispatched: true,
+            repairEligible: true,
+          },
         );
       }
-      const usage = parseProviderUsage(parsed['usage']);
       return {
         output: null,
         usage: usage.usage,
@@ -390,8 +417,20 @@ export class OpenRouterClient implements GatewayProvider {
       };
     }
     const content = messageText(choice.message?.content);
-    const output = parseOutput(content);
-    const usage = parseProviderUsage(parsed['usage']);
+    let output: unknown;
+    try {
+      output = parseOutput(content);
+    } catch (error) {
+      if (error instanceof GatewayProviderError) {
+        throw new GatewayProviderError(error.code, error.message, false, {
+          usage: usage.usage,
+          actualCostMicrousd: usage.actualCostMicrousd,
+          dispatched: true,
+          repairEligible: true,
+        });
+      }
+      throw error;
+    }
     return {
       output,
       usage: usage.usage,

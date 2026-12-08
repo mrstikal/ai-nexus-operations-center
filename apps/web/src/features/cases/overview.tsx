@@ -178,7 +178,7 @@ export function Overview({
                 <dt>Actual model usage</dt>
                 <dd data-testid="run-model-usage">
                   {run.usage
-                    ? `${run.usage.calls} call(s): ${run.usage.liveCalls} live, ${run.usage.replayCalls} replay; settled ${run.usage.settledMicrousd} µUSD; reserved ${run.usage.reservedMicrousd} µUSD${run.usage.uncertainCalls > 0 ? `; ${run.usage.uncertainCalls} uncertain` : ''}`
+                    ? `${run.usage.calls} call(s): ${run.usage.liveCalls} live, ${run.usage.replayCalls} replay; settled ${run.usage.settledMicrousd} µUSD; reserved ${run.usage.reservedMicrousd} µUSD; uncertain ${run.usage.uncertainMicrousd} µUSD (${run.usage.uncertainCalls} call(s))`
                     : 'No model call is recorded for this run.'}
                 </dd>
               </div>

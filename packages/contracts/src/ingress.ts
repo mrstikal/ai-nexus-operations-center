@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { CaseDetailSchema } from './cases.js';
 import { UuidSchema, plainTextSchema } from './common.js';
-import { WorkflowScenarioSchema } from './events/payloads.js';
+import { WorkflowScenarioSchema, type WorkflowScenario } from './events/payloads.js';
 
 export const INGRESS_CASE_ROUTE = '/api/v1/cases';
 
@@ -125,4 +125,26 @@ export function caseIntakeSourceContent(
     case 'document':
       return null;
   }
+}
+
+/**
+ * Server-recomputable identity of the authorized intake. The browser previews
+ * the same parts; workflow intake refuses an admission prepared for a different
+ * title, source, content or scenario.
+ */
+export function caseIntakeAdmissionParts(input: {
+  readonly title: string;
+  readonly summary: string | null;
+  readonly source: CaseIntakeSource;
+  readonly scenario: WorkflowScenario;
+}): string[] {
+  const source = normalizeCaseIntakeSource(input.source);
+  return [
+    'case-intake',
+    caseIntakeSourceIdentity(source),
+    caseIntakeSourceContent(source) ?? '',
+    input.title,
+    input.summary ?? '',
+    input.scenario,
+  ];
 }

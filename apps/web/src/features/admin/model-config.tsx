@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   MODEL_ROLES,
@@ -113,6 +113,7 @@ export function AdminModelConfiguration() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [form, setForm] = useState<ModelRevisionRequest>(EMPTY_FORM);
+  const formRef = useRef<ModelRevisionRequest>(EMPTY_FORM);
   const [submitting, setSubmitting] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [attestationSource, setAttestationSource] = useState(DEFAULT_ATTESTATION_SOURCE);
@@ -127,26 +128,92 @@ export function AdminModelConfiguration() {
     try {
       const next = await fetchAdminModels();
       setView(next);
-      const defaultProvider = next.catalog.providerConstraints[0] ?? null;
-      setForm((current) => {
-        const routes = { ...emptyRoleRoutes(), ...(current.roleRoutes ?? {}) };
-        for (const role of MODEL_ROLES) {
-          if (routes[role].model !== '') {
-            continue;
-          }
-          const model =
-            next.availableModels.find((entry) => entry.roles.includes(role))?.modelId ?? '';
-          routes[role] = { model, upstreamProvider: defaultProvider };
+      const current = formRef.current;
+      const providers = next.catalog.providerConstraints;
+      const defaultProvider = providers[0] ?? null;
+      const currentRoutes = current.roleRoutes ?? {};
+      const routes = emptyRoleRoutes();
+      const resets: string[] = [];
+      for (const role of MODEL_ROLES) {
+        const selected = currentRoutes[role];
+        const modelValid =
+          selected !== undefined &&
+          next.availableModels.some(
+            (entry) =>
+              entry.modelId === selected.model && entry.roles.includes(role),
+          );
+        const model = modelValid
+          ? selected.model
+          : (next.availableModels.find((entry) =>
+              entry.roles.includes(role),
+            )?.modelId ?? '');
+        if (!modelValid && selected !== undefined && selected.model !== '') {
+          resets.push(`${role} model "${selected.model}"`);
         }
-        return {
-          ...current,
-          chatModel: current.chatModel !== '' ? current.chatModel : routes.classify.model,
-          verifyModel:
-            current.verifyModel !== '' ? current.verifyModel : routes.verify.model,
-          embedModel: current.embedModel !== '' ? current.embedModel : routes.embed.model,
-          roleRoutes: routes,
-        };
+        const providerValid =
+          selected !== undefined &&
+          typeof selected.upstreamProvider === 'string' &&
+          providers.includes(selected.upstreamProvider);
+        const upstreamProvider =
+          providers.length === 1
+            ? providers[0]!
+            : providerValid
+              ? selected.upstreamProvider!
+              : defaultProvider;
+        if (
+          !providerValid &&
+          selected !== undefined &&
+          typeof selected.upstreamProvider === 'string' &&
+          selected.upstreamProvider !== ''
+        ) {
+          resets.push(`${role} provider "${selected.upstreamProvider}"`);
+        }
+        routes[role] = { model, upstreamProvider };
+      }
+      const fallbackCandidates = new Set(
+        next.availableModels
+          .filter((model) => model.roles.length === MODEL_ROLES.length)
+          .map((model) => model.modelId),
+      );
+      const fallbackModel =
+        current.fallbackModel !== null &&
+        fallbackCandidates.has(current.fallbackModel)
+          ? current.fallbackModel
+          : null;
+      if (current.fallbackModel !== null && fallbackModel === null) {
+        resets.push(`fallback model "${current.fallbackModel}"`);
+      }
+      const fallbackProviderValid =
+        typeof current.fallbackProvider === 'string' &&
+        providers.includes(current.fallbackProvider);
+      if (
+        fallbackModel !== null &&
+        !fallbackProviderValid &&
+        typeof current.fallbackProvider === 'string' &&
+        current.fallbackProvider !== ''
+      ) {
+        resets.push(`fallback provider "${current.fallbackProvider}"`);
+      }
+      const fallbackProvider =
+        fallbackModel !== null && fallbackProviderValid
+          ? current.fallbackProvider!
+          : providers.length === 1
+            ? providers[0]!
+            : defaultProvider;
+      setForm({
+        ...current,
+        chatModel: routes.classify.model,
+        verifyModel: routes.verify.model,
+        embedModel: routes.embed.model,
+        fallbackModel,
+        fallbackProvider,
+        roleRoutes: routes,
       });
+      if (resets.length > 0) {
+        setNotice(
+          `The refreshed catalog no longer supports: ${resets.join(', ')}. Those selections were reset.`,
+        );
+      }
     } catch (caught) {
       setError(
         caught instanceof AdminRequestError
@@ -157,6 +224,10 @@ export function AdminModelConfiguration() {
       setLoading(false);
     }
   }, []);
+
+  useEffect(() => {
+    formRef.current = form;
+  }, [form]);
 
   useEffect(() => {
     void load();
@@ -404,7 +475,7 @@ export function AdminModelConfiguration() {
       </nav>
 
       {notice !== null ? (
-        <Feedback variant="notice" title="Model lifecycle command applied" testId="admin-models-notice">
+        <Feedback variant="notice" title="Model configuration notice" testId="admin-models-notice">
           {notice}
         </Feedback>
       ) : null}

@@ -34,6 +34,7 @@ import {
 } from './budgets.js';
 import {
   BudgetAdmissionError,
+  ModelCallCancelledError,
   ModelLimitError,
   isRetryableCode,
 } from './errors.js';
@@ -85,11 +86,17 @@ export interface NativeToolDispatcher {
 export interface GatewayProviderErrorDetails {
   readonly usage?: ModelUsage | null;
   readonly actualCostMicrousd?: string | null;
+  /** The provider HTTP request was sent before the error was detected. */
+  readonly dispatched?: boolean;
+  /** Malformed provider content may be retried once with the repair prompt. */
+  readonly repairEligible?: boolean;
 }
 
 export class GatewayProviderError extends Error {
   readonly usage: ModelUsage | null;
   readonly actualCostMicrousd: string | null;
+  readonly dispatched: boolean;
+  readonly repairEligible: boolean;
 
   constructor(
     readonly code: ModelFailureCode,
@@ -101,6 +108,8 @@ export class GatewayProviderError extends Error {
     this.name = 'GatewayProviderError';
     this.usage = details.usage ?? null;
     this.actualCostMicrousd = details.actualCostMicrousd ?? null;
+    this.dispatched = details.dispatched === true;
+    this.repairEligible = details.repairEligible === true;
   }
 }
 
@@ -361,6 +370,19 @@ export class SharedModelGateway implements ModelGateway {
       request.workflowRunId ?? request.budgetAccountId ?? 'unscoped';
     const attemptIds: string[] = [];
     const toolTraces: GatewayToolTrace[] = [];
+    let cumulativeCostMicrousd = 0n;
+    let cumulativeUsage: ModelUsage | null = null;
+    const addUsage = (usage: ModelUsage | null): void => {
+      if (usage === null) {
+        return;
+      }
+      cumulativeUsage = {
+        inputTokens:
+          (cumulativeUsage?.inputTokens ?? 0) + usage.inputTokens,
+        outputTokens:
+          (cumulativeUsage?.outputTokens ?? 0) + usage.outputTokens,
+      };
+    };
     const startedAt = this.#now();
     let attemptRequest = request;
     let attemptRoute = primaryRoute;
@@ -461,6 +483,17 @@ export class SharedModelGateway implements ModelGateway {
           maxDepth: this.#limits.maxAccountDepth,
         });
       } catch (error) {
+        if (error instanceof ModelCallCancelledError) {
+          return failure('CANCELLED', error.message, {
+            attemptIds,
+            provider: attemptRoute.provider,
+            model: attemptRoute.model,
+            retryable: false,
+            promptVersion: attemptRoute.prompt.contentHash,
+            configRevision: this.#config.revision,
+            diagnostics: ['workflow_cancelled'],
+          });
+        }
         if (error instanceof ModelLimitError) {
           return failure('TOOL_LIMIT', error.message, {
             attemptIds,
@@ -617,7 +650,8 @@ export class SharedModelGateway implements ModelGateway {
               (failureCode === 'TIMEOUT' ||
                 failureCode === 'UNAVAILABLE' ||
                 failureCode === 'UNKNOWN' ||
-                failureCode === 'CANCELLED'));
+                failureCode === 'CANCELLED' ||
+                (failureCode === 'SCHEMA_INVALID' && error.dispatched)));
           if (uncertain) {
             await this.#ledger.markUncertain({
               sandboxId,
@@ -669,7 +703,7 @@ export class SharedModelGateway implements ModelGateway {
             failureCode,
             message: error.message,
             retryable: aborted ? false : error.retryable,
-            repairEligible: false,
+            repairEligible: error.repairEligible,
             diagnostics: uncertain
               ? ['uncertain_reservation_retained']
               : hadReportedAccounting
@@ -713,6 +747,9 @@ export class SharedModelGateway implements ModelGateway {
           );
         }
       }
+
+      cumulativeCostMicrousd += BigInt(outcome.costMicrousd);
+      addUsage(outcome.usage);
 
       if (outcome.outcome === 'succeeded' && (outcome.toolCalls?.length ?? 0) > 0) {
         const calls = outcome.toolCalls ?? [];
@@ -875,7 +912,38 @@ export class SharedModelGateway implements ModelGateway {
             );
           }
         }
-        if (attemptRequest.messages.length >= 50) {
+        const callIds = calls.map(
+          (call, index) => call.id ?? `call_${attempt}_${index}`,
+        );
+        const resultMessages = results.map((result, index) => ({
+          role: 'tool' as const,
+          content: [
+            {
+              kind: 'text' as const,
+              text: `NATIVE_TOOL_RESULTS_JSON\n${JSON.stringify(result)}`,
+            },
+          ],
+          toolCallId: callIds[index]!,
+        }));
+        const serializedResults = JSON.stringify(results);
+        if (serializedResults.length > 12_000) {
+          return failure(
+            'TOOL_LIMIT',
+            'Native tool results exceed the bounded continuation size',
+            {
+              attemptIds,
+              provider: attemptRoute.provider,
+              model: attemptRoute.model,
+              retryable: false,
+              promptVersion: attemptRoute.prompt.contentHash,
+              configRevision: this.#config.revision,
+              attribution: attributionNow,
+              toolTraces,
+              diagnostics: ['tool_result_too_large'],
+            },
+          );
+        }
+        if (attemptRequest.messages.length + 1 + resultMessages.length > 50) {
           return failure(
             'TOOL_LIMIT',
             'Native tool results cannot fit the bounded message list',
@@ -892,15 +960,19 @@ export class SharedModelGateway implements ModelGateway {
             },
           );
         }
-        const resultsText = `NATIVE_TOOL_RESULTS_JSON\n${JSON.stringify(results).slice(0, 12_000)}`;
         attemptRequest = GatewayRequestSchema.parse({
           ...attemptRequest,
           messages: [
             ...attemptRequest.messages,
             {
-              role: 'user',
-              content: [{ kind: 'text', text: resultsText }],
+              role: 'assistant',
+              content: [{ kind: 'text', text: 'NATIVE_TOOL_CALLS' }],
+              toolCalls: calls.map((call, index) => ({
+                ...call,
+                id: callIds[index]!,
+              })),
             },
+            ...resultMessages,
           ],
         });
         continue;
@@ -910,7 +982,7 @@ export class SharedModelGateway implements ModelGateway {
         const cost: Cost = mode === 'replay'
           ? replayCost()
           : {
-              amountMicrousd: outcome.costMicrousd,
+              amountMicrousd: cumulativeCostMicrousd.toString(),
               basis: outcome.costBasis ?? 'estimated',
             };
         return {
@@ -919,7 +991,7 @@ export class SharedModelGateway implements ModelGateway {
           provider: attemptRoute.provider,
           model: attemptRoute.model,
           attemptIds: [...attemptIds],
-          usage: outcome.usage,
+          usage: cumulativeUsage,
           cost,
           promptVersion: attemptRoute.prompt.contentHash,
           configRevision: this.#config.revision,
@@ -937,10 +1009,10 @@ export class SharedModelGateway implements ModelGateway {
 
       const cost: Cost | null = mode === 'replay'
         ? replayCost()
-        : outcome.costMicrousd === '0'
+        : cumulativeCostMicrousd === 0n
           ? null
           : {
-              amountMicrousd: outcome.costMicrousd,
+              amountMicrousd: cumulativeCostMicrousd.toString(),
               basis: outcome.costBasis ?? 'estimated',
             };
       lastFailure = failure(

@@ -402,6 +402,24 @@ describe('F88 provider attribution and native tool protocol', () => {
     expect(JSON.stringify(providerRequests[1]?.['messages'])).toContain(
       'PO-2026-1001 found',
     );
+    const continuation = providerRequests[1]?.['messages'] as Array<
+      Record<string, unknown>
+    >;
+    expect(
+      continuation.some(
+        (message) =>
+          message['role'] === 'assistant' &&
+          Array.isArray(message['tool_calls']) &&
+          (message['tool_calls'] as Array<{ id?: string }>)[0]?.id === 'call-1',
+      ),
+    ).toBe(true);
+    expect(
+      continuation.some(
+        (message) =>
+          message['role'] === 'tool' &&
+          message['tool_call_id'] === 'call-1',
+      ),
+    ).toBe(true);
     const calls = await superuser.query<{ count: string }>(
       `SELECT count(*)::text AS count FROM nexus.model_calls`,
     );

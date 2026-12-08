@@ -106,6 +106,7 @@ export interface DemoIngressPort {
     readonly actor: Actor;
     readonly requestId: string;
     readonly correlationId: string;
+    readonly admissionInputParts?: readonly string[] | undefined;
   }): Promise<CaseIntakeResponse>;
 }
 
@@ -204,6 +205,17 @@ export class DemoLauncher {
         actor: input.actor,
         requestId: input.requestId,
         correlationId: input.correlationId,
+        ...(input.admissionId === null || input.admissionId === undefined
+          ? {}
+          : {
+              admissionInputParts: [
+                'demo-launch',
+                sandbox.id,
+                scenario.id,
+                scenario.sha256,
+                scenario.scenario,
+              ],
+            }),
       });
       const createdAt = new Date().toISOString();
       const response = DemoLaunchResponseSchema.parse({

@@ -24,6 +24,8 @@ import {
   WorkflowDefinitionRegistry,
   type WorkflowDefinition,
 } from '@nexus/application/workflows/definitions';
+import { caseIntakeAdmissionParts } from '@nexus/contracts';
+import { executionInputHashFromParts } from '@nexus/application/admission/operations';
 import { canonicalJsonSha256 } from '@nexus/domain/canonical-json';
 import { createNexusDb } from '@nexus/db/connection';
 import { applyMigrations, loadMigrations } from '@nexus/db/migrate';
@@ -164,6 +166,7 @@ async function preview(input: {
   mode: 'replay' | 'live';
   maxMicrousd: string;
   key: string;
+  inputHash?: string;
 }): Promise<string> {
   return (
     await admissions().preview(
@@ -171,7 +174,9 @@ async function preview(input: {
         operationKind: 'supply',
         mode: input.mode,
         maxMicrousd: input.maxMicrousd,
-        inputHash: canonicalJsonSha256({ kind: 'f89-input', key: input.key }),
+        inputHash:
+          input.inputHash ??
+          canonicalJsonSha256({ kind: 'f89-input', key: input.key }),
       },
       actor(),
     )
@@ -196,12 +201,30 @@ async function admit(input: {
   return admitted.admissionId;
 }
 
+function f89IntakeBody(key: string) {
+  return {
+    title: 'F89 live case',
+    summary: 'F89 controlled provider gate.',
+    source: {
+      type: 'text' as const,
+      identity: `f89-${key}`,
+      content: `Novel synthetic source ${SENTINEL} with no replay record.`,
+    },
+    scenario: 'supply' as const,
+  };
+}
+
 async function previewAndAdmit(input: {
   mode: 'replay' | 'live';
   maxMicrousd: string;
   key: string;
 }): Promise<string> {
-  const previewId = await preview(input);
+  const previewId = await preview({
+    ...input,
+    inputHash: executionInputHashFromParts(
+      caseIntakeAdmissionParts(f89IntakeBody(input.key)),
+    ),
+  });
   return admit({ ...input, previewId, consent: true });
 }
 
@@ -259,17 +282,13 @@ async function scheduleRun(caseId: string, admissionId: string | null): Promise<
   return scheduled.runId;
 }
 
-async function liveRun(admissionId: string): Promise<{ caseId: string; runId: string; accountId: string }> {
+async function liveRun(
+  admissionId: string,
+  intakeKey: string,
+): Promise<{ caseId: string; runId: string; accountId: string }> {
   const created = await new IngressService(createIngressStore(apiDb)).intake({
     body: {
-      title: 'F89 live case',
-      summary: 'F89 controlled provider gate.',
-      source: {
-        type: 'text',
-        identity: `f89-${randomUUID()}`,
-        content: `Novel synthetic source ${SENTINEL} with no replay record.`,
-      },
-      scenario: 'supply',
+      ...f89IntakeBody(intakeKey),
       admissionId,
     },
     idempotencyKey: randomUUID(),
@@ -444,7 +463,7 @@ describe('F89 controlled browser-to-provider boundary', () => {
       maxMicrousd: '100000',
       key: 'f89-replay',
     });
-    const run = await liveRun(admissionId);
+    const run = await liveRun(admissionId, 'f89-replay');
     const result = await gateway().invoke({
       ...classifyRecord.request,
       workflowRunId: run.runId,
@@ -506,7 +525,7 @@ describe('F89 controlled browser-to-provider boundary', () => {
       maxMicrousd: '100000',
       key: 'f89-live',
     });
-    const run = await liveRun(admissionId);
+    const run = await liveRun(admissionId, 'f89-live');
     const result = await gateway().invoke(
       request({
         role: 'classify',
@@ -564,7 +583,7 @@ describe('F89 controlled browser-to-provider boundary', () => {
       maxMicrousd: '100000',
       key: 'f89-document',
     });
-    const run = await liveRun(admissionId);
+    const run = await liveRun(admissionId, 'f89-document');
     const pageText =
       'Invoice\n' +
       `Supplier: Baltic Components OU ${SENTINEL}\n` +
@@ -666,12 +685,13 @@ describe('F89 controlled browser-to-provider boundary', () => {
       invoke: () => Promise<Awaited<ReturnType<PinnedWorkerGateway['invoke']>>>;
       runId: string;
     }> {
+      const key = `f89-failure-${randomUUID()}`;
       const admissionId = await previewAndAdmit({
         mode: 'live',
         maxMicrousd: '100000',
-        key: `f89-failure-${randomUUID()}`,
+        key,
       });
-      const run = await liveRun(admissionId);
+      const run = await liveRun(admissionId, key);
       return {
         runId: run.runId,
         invoke: () =>
@@ -731,7 +751,7 @@ describe('F89 controlled browser-to-provider boundary', () => {
       maxMicrousd: '100000',
       key: 'f89-pinned',
     });
-    const run = await liveRun(admissionId);
+    const run = await liveRun(admissionId, 'f89-pinned');
     await superuser.query(
       `UPDATE nexus.model_config_validations SET status = 'retired'
        WHERE sandbox_id = $1 AND status = 'active'`,
@@ -775,7 +795,7 @@ describe('F89 controlled browser-to-provider boundary', () => {
       maxMicrousd: '100000',
       key: 'f89-tools',
     });
-    const run = await liveRun(admissionId);
+    const run = await liveRun(admissionId, 'f89-tools');
     const toolName = 'cases.search';
     const definition: ToolDefinition = {
       descriptor: {
@@ -852,7 +872,7 @@ describe('F89 controlled browser-to-provider boundary', () => {
       maxMicrousd: '100000',
       key: 'f89-restart',
     });
-    const run = await liveRun(admissionId);
+    const run = await liveRun(admissionId, 'f89-restart');
     const first = await gateway().invoke(
       request({
         role: 'classify',

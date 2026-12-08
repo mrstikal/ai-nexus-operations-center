@@ -31,6 +31,7 @@ export interface IndependentReviewInput {
   readonly runId: string;
   readonly budgetAccountId: string;
   readonly workflowRunId: string | null;
+  readonly signal?: AbortSignal | undefined;
   readonly recommendationEvidenceId: string;
   readonly calculationEvidenceId: string;
   readonly recommendation: ReviewRecommendation;
@@ -183,7 +184,9 @@ export class IndependentReviewService implements IndependentReviewPort {
   constructor(private readonly gateway: ModelGatewayPort) {}
 
   async review(input: IndependentReviewInput): Promise<IndependentReviewResult> {
-    const result = await this.gateway.invoke(buildReviewRequest(input));
+    const result = await this.gateway.invoke(buildReviewRequest(input), {
+      ...(input.signal === undefined ? {} : { signal: input.signal }),
+    });
     if (!result.ok) {
       return unavailable(`REVIEWER_${result.code}`, result);
     }

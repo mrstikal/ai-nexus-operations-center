@@ -2,11 +2,13 @@ import {
   KnowledgeQueryJobRequestSchema,
   KnowledgeQueryJobResponseSchema,
   KnowledgeSearchResponseSchema,
+  knowledgeQueryAdmissionParts,
   type ExecutionContext,
   type KnowledgeDocumentKind,
   type KnowledgeQueryJob,
 } from '@nexus/contracts';
 import { canonicalJsonSha256 } from '@nexus/domain/canonical-json';
+import { assertAdmissionInput } from '../admission/operations.js';
 import { KnowledgeNotFoundError, KnowledgeValidationError } from './errors.js';
 import type { KnowledgeHybridStore, RetrievalCache } from './hybrid-retriever.js';
 import { HybridKnowledgeRetriever } from './hybrid-retriever.js';
@@ -16,6 +18,10 @@ import {
   type KnowledgeAdmissionRecord,
 } from './operations.js';
 import type { KnowledgeEmbeddingProvider } from '../ports/knowledge.js';
+import {
+  KnowledgeEmbeddingAuthorityError,
+  KnowledgeEmbeddingBudgetError,
+} from '../ports/knowledge.js';
 
 export interface KnowledgeQueryJobRecord {
   readonly job: KnowledgeQueryJob;
@@ -103,6 +109,16 @@ export class KnowledgeQueryJobService {
       request.admissionId,
     );
     assertKnowledgeAdmission(admission);
+    assertAdmissionInput(
+      admission,
+      knowledgeQueryAdmissionParts({
+        query,
+        limit: request.limit,
+        policyId: request.policyId,
+        kind: request.kind,
+        effectiveAt: request.effectiveAt,
+      }),
+    );
     const inputHash = canonicalJsonSha256({
       hashKind: 'nexus.knowledge-query.v1',
       sandboxId,
@@ -227,7 +243,10 @@ export class KnowledgeQueryJobRunner {
             : 'QUERY_FAILED',
         message:
           error instanceof Error ? error.message : 'Hybrid query failed',
-        retryable: !(error instanceof KnowledgeValidationError),
+        retryable:
+          !(error instanceof KnowledgeValidationError) &&
+          !(error instanceof KnowledgeEmbeddingAuthorityError) &&
+          !(error instanceof KnowledgeEmbeddingBudgetError),
       });
       return 'failed';
     } finally {

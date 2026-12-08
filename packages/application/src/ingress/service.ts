@@ -2,6 +2,7 @@ import {
   CaseIntakeRequestSchema,
   CaseIntakeResponseSchema,
   IdempotencyKeySchema,
+  caseIntakeAdmissionParts,
   caseIntakeSourceContent,
   caseIntakeSourceIdentity,
   normalizeCaseIntakeSource,
@@ -12,6 +13,7 @@ import {
   type WorkflowScenario,
 } from '@nexus/contracts';
 import { canonicalJsonSha256 } from '@nexus/domain/canonical-json';
+import { executionInputHashFromParts } from '../admission/operations.js';
 import {
   SandboxInactiveError,
   SandboxUnavailableError,
@@ -33,6 +35,8 @@ export interface IngressStoreInput {
   readonly summary: string | null;
   readonly scenario: WorkflowScenario;
   readonly admissionId: string | null;
+  /** Server-recomputed digest of the intake the admission authorized. */
+  readonly admissionInputHash: string | null;
   readonly requestId: string;
   readonly correlationId: string;
 }
@@ -42,6 +46,8 @@ export type IngressStoreResult =
   | { readonly status: 'duplicate'; readonly response: CaseIntakeResponse }
   | { readonly status: 'conflict' }
   | { readonly status: 'admission_invalid' }
+  | { readonly status: 'admission_input_mismatch' }
+  | { readonly status: 'admission_reused' }
   | { readonly status: 'document_conflict' }
   | { readonly status: 'sandbox_inactive' }
   | { readonly status: 'sandbox_unavailable' };
@@ -95,6 +101,11 @@ export class IngressService {
     readonly actor: Actor;
     readonly requestId: string;
     readonly correlationId: string;
+    /**
+     * Trusted server-side parts for a non-UI launcher (demo catalog). The
+     * ordinary HTTP intake always recomputes the parts from the request body.
+     */
+    readonly admissionInputParts?: readonly string[] | undefined;
   }): Promise<CaseIntakeResponse> {
     let parsed: CaseIntakeRequest;
     try {
@@ -129,6 +140,18 @@ export class IngressService {
       scenario,
       admissionId: parsed.admissionId ?? null,
     });
+    const admissionInputParts =
+      input.admissionInputParts ??
+      caseIntakeAdmissionParts({
+        title: parsed.title,
+        summary: parsed.summary,
+        source: parsed.source,
+        scenario,
+      });
+    const admissionInputHash =
+      parsed.admissionId === undefined
+        ? null
+        : executionInputHashFromParts(admissionInputParts);
 
     const result = await this.store.ingest({
       actor: input.actor,
@@ -143,6 +166,7 @@ export class IngressService {
       summary: parsed.summary,
       scenario,
       admissionId: parsed.admissionId ?? null,
+      admissionInputHash,
       requestId: input.requestId,
       correlationId: input.correlationId,
     });
@@ -158,6 +182,14 @@ export class IngressService {
         throw new IngressIdempotencyMismatchError();
       case 'admission_invalid':
         throw new IngressAdmissionError();
+      case 'admission_input_mismatch':
+        throw new IngressAdmissionError(
+          'The intake input changed after the execution admission was prepared',
+        );
+      case 'admission_reused':
+        throw new IngressAdmissionError(
+          'The execution admission was already used by another workflow',
+        );
       case 'document_conflict':
         throw new DocumentAlreadyAttachedError();
       case 'sandbox_inactive':

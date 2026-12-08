@@ -1,5 +1,6 @@
 import type {
   DocumentExtractionRevision,
+  ExecutionContext,
   StructuredExtractionJob,
   StructuredExtractionVisionStatus,
 } from '@nexus/contracts';
@@ -7,6 +8,7 @@ import {
   StructuredExtractionLatestResponseSchema,
   StructuredExtractionRequestSchema,
   StructuredExtractionResponseSchema,
+  StructuredExtractionLeaseLostError,
   StructuredExtractionUnavailableError,
   StructuredExtractionValidationError,
 } from '@nexus/contracts';
@@ -14,7 +16,11 @@ import type { ModelGateway } from '@nexus/contracts';
 import type { DocumentExtractionStore } from './extract.js';
 import { DocumentExtractionService } from './extract.js';
 import { DocumentExtractionGatewayError } from './classify.js';
-import { DocumentExtractionNotFoundError } from './extract.js';
+import {
+  DocumentExtractionCancelledError,
+  DocumentExtractionNotFoundError,
+} from './extract.js';
+import { DocumentExtractionValidationError } from './validate-fields.js';
 import type { VisionCropProvider, VisionFallbackOutcome } from './vision-fallback.js';
 import { VisionFallbackService } from './vision-fallback.js';
 
@@ -30,8 +36,23 @@ export interface StructuredExtractionStore {
     sandboxId: string,
     documentId: string,
   ): Promise<StructuredExtractionJob | null>;
+  usageForDocument(
+    sandboxId: string,
+    documentId: string,
+  ): Promise<{
+    readonly calls: number;
+    readonly settledMicrousd: string;
+    readonly reservedMicrousd: string;
+    readonly uncertainMicrousd: string;
+    readonly model: string | null;
+    readonly configRevision: string | null;
+  } | null>;
   claimNext(ownerId: string, leaseMs: number): Promise<StructuredExtractionJob | null>;
   ensureBudgetAccount(job: StructuredExtractionJob): Promise<string>;
+  /** The exact admitted pin, used to decide whether vision is priced. */
+  loadExecutionContextForAdmission(
+    admissionId: string,
+  ): Promise<ExecutionContext | null>;
   heartbeat(jobId: string, ownerId: string, leaseMs: number): Promise<boolean>;
   complete(input: {
     readonly jobId: string;
@@ -108,8 +129,29 @@ export class StructuredExtractionCommandService {
       );
     }
     const job = await this.store.latestForDocument(sandboxId, documentId);
-    return StructuredExtractionLatestResponseSchema.parse({ job });
+    const usage = await this.store.usageForDocument(sandboxId, documentId);
+    return StructuredExtractionLatestResponseSchema.parse({ job, usage });
   }
+}
+
+function visionPriceKnown(context: ExecutionContext | null): boolean {
+  if (context === null || context.mode !== 'live') {
+    return false;
+  }
+  const roles = context.configContent['roles'];
+  if (typeof roles !== 'object' || roles === null || Array.isArray(roles)) {
+    return false;
+  }
+  const vision = (roles as Record<string, unknown>)['vision'];
+  if (typeof vision !== 'object' || vision === null || Array.isArray(vision)) {
+    return false;
+  }
+  const pricing = (vision as Record<string, unknown>)['pricing'];
+  if (typeof pricing !== 'object' || pricing === null || Array.isArray(pricing)) {
+    return false;
+  }
+  const imagePrice = (pricing as Record<string, unknown>)['imageMicrousdPerImage'];
+  return typeof imagePrice === 'string' && imagePrice !== '';
 }
 
 export interface VisionReadiness {
@@ -140,11 +182,19 @@ export class StructuredExtractionRunner {
       return 'idle';
     }
     let heartbeat: NodeJS.Timeout | null = null;
+    const controller = new AbortController();
     try {
       heartbeat = setInterval(() => {
         void this.options.store
           .heartbeat(job.id, this.options.ownerId, this.options.leaseMs)
-          .catch(() => undefined);
+          .then((held) => {
+            if (!held) {
+              controller.abort();
+            }
+          })
+          .catch(() => {
+            controller.abort();
+          });
       }, this.options.heartbeatMs);
       heartbeat.unref();
 
@@ -167,6 +217,13 @@ export class StructuredExtractionRunner {
         return 'failed';
       }
       const vision = await this.options.visionReadiness();
+      const executionContext =
+        job.mode === 'live'
+          ? await this.options.store.loadExecutionContextForAdmission(
+              job.admissionId,
+            )
+          : null;
+      const priceKnown = visionPriceKnown(executionContext);
       const visionPort =
         job.mode === 'live' && vision.ready
           ? {
@@ -176,12 +233,14 @@ export class StructuredExtractionRunner {
                 fields: readonly string[];
                 budgetAccountId: string;
                 workflowRunId: string | null;
+                admissionId?: string | null;
                 requestId: string;
                 correlationId: string;
+                signal?: AbortSignal | undefined;
               }) =>
                 new VisionFallbackService(this.options.gateway, this.options.crops).run({
                   enabled: true,
-                  priceKnown: true,
+                  priceKnown,
                   sandboxId: job.sandboxId,
                   ...input,
                 }),
@@ -198,20 +257,30 @@ export class StructuredExtractionRunner {
         documentId: job.documentId,
         budgetAccountId,
         workflowRunId: null,
+        admissionId: job.admissionId,
         requestId: job.id,
         correlationId: job.id,
+        signal: controller.signal,
+        jobId: job.id,
+        ownerId: this.options.ownerId,
         document,
       });
+      if (controller.signal.aborted) {
+        return 'failed';
+      }
       const visionStatus = visionStatusFor(job.mode, vision, detailed.vision);
-      await this.options.store.complete({
+      const completed = await this.options.store.complete({
         jobId: job.id,
         ownerId: this.options.ownerId,
         revision: detailed.revision,
         visionStatus: visionStatus.status,
         visionReason: visionStatus.reason,
       });
-      return 'succeeded';
+      return completed ? 'succeeded' : 'failed';
     } catch (error) {
+      if (error instanceof StructuredExtractionLeaseLostError) {
+        return 'failed';
+      }
       const errorClass = errorClassFor(error);
       await this.options.store.fail({
         jobId: job.id,
@@ -232,11 +301,18 @@ export class StructuredExtractionRunner {
 }
 
 function retryableError(error: unknown): boolean {
-  return (
-    error instanceof DocumentExtractionGatewayError ||
+  if (error instanceof DocumentExtractionGatewayError) {
+    return error.retryable;
+  }
+  if (
     error instanceof DocumentExtractionNotFoundError ||
-    !(error instanceof StructuredExtractionValidationError)
-  );
+    error instanceof DocumentExtractionValidationError ||
+    error instanceof DocumentExtractionCancelledError ||
+    error instanceof StructuredExtractionValidationError
+  ) {
+    return false;
+  }
+  return false;
 }
 
 function errorClassFor(error: unknown): string {

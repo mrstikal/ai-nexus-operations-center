@@ -100,7 +100,9 @@ export function ExtractedFields({
               </td>
               <td>
                 {field.source === null
-                  ? 'none'
+                  ? field.visionPage === null || field.visionPage === undefined
+                    ? 'none'
+                    : `vision page ${field.visionPage} (unverified)`
                   : `page ${field.source.page} · ${field.source.start}–${field.source.end}`}
               </td>
               <td>

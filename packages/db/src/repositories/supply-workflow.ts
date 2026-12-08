@@ -433,7 +433,7 @@ export function createSupplyWorkflowStore(
     async ensureBudgetAccount(sandboxId: string, runId: string): Promise<string> {
       const runRows = asRows<Row>(
         await db.execute(sql`
-          SELECT definition_name,
+          SELECT definition_name, parent_run_id,
                  execution_context->>'mode' AS execution_mode,
                  execution_context->>'maxMicrousd' AS execution_max
           FROM nexus.workflow_runs
@@ -456,6 +456,82 @@ export function createSupplyWorkflowStore(
           : scenarioCap;
       const capMicrousd =
         requestedMax < scenarioCap ? requestedMax : scenarioCap;
+      const parentRunId = runRows[0]?.['parent_run_id'];
+      let parentAccountId: string | null = null;
+      let depth = 0;
+      if (typeof parentRunId === 'string' && parentRunId !== '') {
+        const parentRows = asRows<{ id: string; depth: number }>(
+          await db.execute(sql`
+            SELECT id, depth FROM nexus.budget_accounts
+            WHERE sandbox_id = ${sandboxId}
+              AND owner_kind = 'run'
+              AND owner_id = ${parentRunId}
+            LIMIT 1
+          `),
+        );
+        let parent = parentRows[0];
+        if (parent === undefined) {
+          // The linked child can be the first step to need the envelope. The
+          // parent account is still created with its own admitted maximum so
+          // the parent chain bounds the aggregate child spend.
+          const parentRow = asRows<{
+            definition_name: string;
+            execution_context: unknown;
+          }>(
+            await db.execute(sql`
+              SELECT definition_name, execution_context FROM nexus.workflow_runs
+              WHERE sandbox_id = ${sandboxId} AND id = ${parentRunId}
+              LIMIT 1
+            `),
+          )[0];
+          const parentContext = parentRow?.execution_context as
+            | { readonly mode?: unknown; readonly maxMicrousd?: unknown }
+            | undefined;
+          const parentCeiling =
+            parentRow?.definition_name === 'supply-v1' ? 200000n : 150000n;
+          const parentLive = parentContext?.mode === 'live';
+          const parentRequested = parentLive
+            ? BigInt(
+                typeof parentContext?.maxMicrousd === 'string'
+                  ? parentContext.maxMicrousd
+                  : '0',
+              )
+            : parentCeiling;
+          const parentCap =
+            parentRequested < parentCeiling ? parentRequested : parentCeiling;
+          const insertedParent = asRows<{ id: string; depth: number }>(
+            await db.execute(sql`
+              INSERT INTO nexus.budget_accounts (
+                id, sandbox_id, owner_kind, owner_id, parent_account_id, depth,
+                cap_microusd, used_microusd, reserved_microusd, state,
+                created_at, updated_at
+              ) VALUES (
+                ${randomUUID()}, ${sandboxId}, 'run', ${parentRunId}, NULL, 0,
+                ${parentCap.toString()}::bigint, 0, 0, 'active',
+                clock_timestamp(), clock_timestamp()
+              )
+              ON CONFLICT (sandbox_id, owner_kind, owner_id) DO NOTHING
+              RETURNING id, depth
+            `),
+          );
+          parent =
+            insertedParent[0] ??
+            asRows<{ id: string; depth: number }>(
+              await db.execute(sql`
+                SELECT id, depth FROM nexus.budget_accounts
+                WHERE sandbox_id = ${sandboxId}
+                  AND owner_kind = 'run'
+                  AND owner_id = ${parentRunId}
+                LIMIT 1
+              `),
+            )[0];
+          if (parent === undefined) {
+            throw new Error('The parent run budget account could not be created');
+          }
+        }
+        parentAccountId = parent.id;
+        depth = parent.depth + 1;
+      }
       const inserted = asRows<Row>(
         await db.execute(sql`
           INSERT INTO nexus.budget_accounts (
@@ -463,9 +539,9 @@ export function createSupplyWorkflowStore(
             cap_microusd, used_microusd, reserved_microusd, state, created_at,
             updated_at
           ) VALUES (
-            ${randomUUID()}, ${sandboxId}, 'run', ${runId}, NULL, 0,
-            ${capMicrousd.toString()}::bigint, 0, 0, 'active', clock_timestamp(),
-            clock_timestamp()
+            ${randomUUID()}, ${sandboxId}, 'run', ${runId}, ${parentAccountId},
+            ${depth}, ${capMicrousd.toString()}::bigint, 0, 0, 'active',
+            clock_timestamp(), clock_timestamp()
           )
           ON CONFLICT (sandbox_id, owner_kind, owner_id) DO NOTHING
           RETURNING id

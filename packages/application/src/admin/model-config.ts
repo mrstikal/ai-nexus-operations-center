@@ -341,6 +341,8 @@ export const PricingSnapshotSchema = z
       z.object({
         inputUsdPerMillion: z.string().regex(/^\d{1,9}(?:\.\d{1,6})?$/),
         outputUsdPerMillion: z.string().regex(/^\d{1,9}(?:\.\d{1,6})?$/),
+        /** Reviewed worst-case price for one image input (USD per image). */
+        imageUsdPerImage: z.string().regex(/^\d{1,9}(?:\.\d{1,6})?$/).optional(),
         contextTokens: z.number().int().positive(),
         capabilities: z.array(z.enum(MODEL_CAPABILITIES)).max(5),
         embeddingDimensions: z.number().int().positive().nullable(),
@@ -394,6 +396,16 @@ export function usdPerMillionToMicrousdPerToken(value: string): string {
   const microPerMillion = BigInt(match[1]!) * 1_000_000n + BigInt(fraction);
   const perToken = (microPerMillion + 999_999n) / 1_000_000n;
   return perToken.toString();
+}
+
+/** USD per image to exact whole micro-USD (max six decimal places). */
+export function usdPerImageToMicrousd(value: string): string {
+  const match = /^(\d{1,9})(?:\.(\d{1,6}))?$/.exec(value);
+  if (!match) {
+    throw new ModelConfigAdminError('INVALID_CONFIG', 'Invalid image price snapshot value');
+  }
+  const fraction = (match[2] ?? '').padEnd(6, '0');
+  return (BigInt(match[1]!) * 1_000_000n + BigInt(fraction)).toString();
 }
 
 function parseSnapshot(value: unknown): PricingSnapshot {
@@ -481,6 +493,9 @@ function routeFor(
     pricing: {
       inputMicrousdPerToken: usdPerMillionToMicrousdPerToken(model.inputUsdPerMillion),
       outputMicrousdPerToken: usdPerMillionToMicrousdPerToken(model.outputUsdPerMillion),
+      ...(model.imageUsdPerImage === undefined
+        ? {}
+        : { imageMicrousdPerImage: usdPerImageToMicrousd(model.imageUsdPerImage) }),
     },
   };
 }
@@ -545,6 +560,9 @@ export function buildModelRevision(
       pricing: {
         inputMicrousdPerToken: usdPerMillionToMicrousdPerToken(model.inputUsdPerMillion),
         outputMicrousdPerToken: usdPerMillionToMicrousdPerToken(model.outputUsdPerMillion),
+        ...(model.imageUsdPerImage === undefined
+          ? {}
+          : { imageMicrousdPerImage: usdPerImageToMicrousd(model.imageUsdPerImage) }),
       },
     };
   }

@@ -1,11 +1,12 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   CUSTOMER_INTENTS,
   CaseHumanInputResponseSchema,
   CaseIntakeResponseSchema,
+  caseIntakeAdmissionParts,
   type CustomerIntent,
   type CustomerTemplateId,
 } from '@nexus/contracts';
@@ -463,7 +464,27 @@ export function CustomerRequestLauncher({ canLaunch }: { readonly canLaunch: boo
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const keysRef = useRef(new Map<string, string>());
+  const keysRef = useRef(
+    new Map<string, string>(
+      CUSTOMER_CLAIM_TEMPLATES.map((template) => [template.id, idempotencyKey()]),
+    ),
+  );
+
+  function templateIntake(
+    template: CustomerClaimTemplate,
+  ): { readonly title: string; readonly summary: string; readonly source: { readonly type: 'text'; readonly identity: string; readonly content: string } } {
+    const key = keysRef.current.get(template.id) ?? idempotencyKey();
+    keysRef.current.set(template.id, key);
+    return {
+      title: `Customer request: ${template.title}`,
+      summary: template.description,
+      source: {
+        type: 'text',
+        identity: `customer-request:${template.id}:${key}`,
+        content: template.message,
+      },
+    };
+  }
 
   async function create(
     template: CustomerClaimTemplate,
@@ -481,10 +502,11 @@ export function CustomerRequestLauncher({ canLaunch }: { readonly canLaunch: boo
         setError(token.message ?? 'The security token could not be loaded.');
         return;
       }
-      let key = keysRef.current.get(template.id);
+      const intake = templateIntake(template);
+      const key = keysRef.current.get(template.id);
       if (key === undefined) {
-        key = idempotencyKey();
-        keysRef.current.set(template.id, key);
+        setError('The customer intake identity could not be prepared.');
+        return;
       }
       const response = await fetch('/api/v1/cases', {
         method: 'POST',
@@ -496,30 +518,23 @@ export function CustomerRequestLauncher({ canLaunch }: { readonly canLaunch: boo
           'idempotency-key': key,
         },
         body: JSON.stringify({
-          title: `Customer request: ${template.title}`,
-          summary: template.description,
-          source: {
-            type: 'text',
-            identity: `customer-request:${template.id}:${key}`,
-            content: template.message,
-          },
+          title: intake.title,
+          summary: intake.summary,
+          source: intake.source,
           scenario: 'customer',
           admissionId,
         }),
       });
       if (!response.ok) {
-        keysRef.current.delete(template.id);
         const problem = await readProblem(response);
         setError(problem.message ?? 'The customer case could not be created.');
         return;
       }
       const parsed = CaseIntakeResponseSchema.safeParse(await response.json());
       if (!parsed.success) {
-        keysRef.current.delete(template.id);
         setError('The customer intake response was not valid.');
         return;
       }
-      keysRef.current.delete(template.id);
       setNotice(
         `Customer case ${parsed.data.case.id} created. Enter the exact request fields in the workbench.`,
       );
@@ -588,14 +603,10 @@ export function CustomerRequestLauncher({ canLaunch }: { readonly canLaunch: boo
             </dl>
             <ExecutionAdmissionControls
               disabled={!canLaunch || pendingId !== null}
-              inputParts={[
-                'customer-template',
-                template.id,
-                template.customerReference,
-                template.orderReference,
-                template.intent,
-                template.message,
-              ]}
+              inputParts={caseIntakeAdmissionParts({
+                ...templateIntake(template),
+                scenario: 'customer',
+              })}
               launchTestId={`customer-launch-${template.id}`}
               onLaunch={(input: ExecutionLaunchInput) =>
                 create(template, input.admissionId)
@@ -629,7 +640,25 @@ function CustomerCustomIntake({ canLaunch }: { readonly canLaunch: boolean }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const keysRef = useRef<string | null>(null);
+  const [launchKey, setLaunchKey] = useState(() => idempotencyKey());
+
+  // The idempotency key is part of the recorded source identity and therefore
+  // part of the previewed admission. Changing the input must use a fresh key
+  // so the previous request cannot be replayed with different content.
+  useEffect(() => {
+    setLaunchKey(idempotencyKey());
+  }, [title, message]);
+
+  const intakeParts = caseIntakeAdmissionParts({
+    title: title.trim(),
+    summary: message.trim().slice(0, 5000),
+    source: {
+      type: 'text',
+      identity: `customer-request:custom:${launchKey}`,
+      content: message.trim(),
+    },
+    scenario: 'customer',
+  });
 
   async function create(admissionId: string): Promise<void> {
     if (pending) {
@@ -642,7 +671,6 @@ function CustomerCustomIntake({ canLaunch }: { readonly canLaunch: boolean }) {
     setPending(true);
     setError(null);
     setNotice(null);
-    keysRef.current ??= idempotencyKey();
     try {
       const token = await loadCsrfToken();
       if (token.token === null) {
@@ -656,14 +684,14 @@ function CustomerCustomIntake({ canLaunch }: { readonly canLaunch: boolean }) {
         headers: {
           'content-type': 'application/json',
           'x-csrf-token': token.token,
-          'idempotency-key': keysRef.current,
+          'idempotency-key': launchKey,
         },
         body: JSON.stringify({
           title: title.trim(),
           summary: message.trim().slice(0, 5000),
           source: {
             type: 'text',
-            identity: `customer-request:custom:${keysRef.current}`,
+            identity: `customer-request:custom:${launchKey}`,
             content: message.trim(),
           },
           scenario: 'customer',
@@ -671,18 +699,15 @@ function CustomerCustomIntake({ canLaunch }: { readonly canLaunch: boolean }) {
         }),
       });
       if (!response.ok) {
-        keysRef.current = null;
         const problem = await readProblem(response);
         setError(problem.message ?? 'The customer case could not be created.');
         return;
       }
       const parsed = CaseIntakeResponseSchema.safeParse(await response.json());
       if (!parsed.success) {
-        keysRef.current = null;
         setError('The customer intake response was not valid.');
         return;
       }
-      keysRef.current = null;
       setNotice(
         `Customer case ${parsed.data.case.id} created from the recorded source message.`,
       );
@@ -733,7 +758,7 @@ function CustomerCustomIntake({ canLaunch }: { readonly canLaunch: boolean }) {
       />
       <ExecutionAdmissionControls
         disabled={!canLaunch || pending}
-        inputParts={['customer-custom', title.trim(), message.trim()]}
+        inputParts={intakeParts}
         launchTestId="customer-custom-launch"
         onLaunch={(input: ExecutionLaunchInput) => create(input.admissionId)}
         operationKind="customer"

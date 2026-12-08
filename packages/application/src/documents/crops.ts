@@ -1,6 +1,9 @@
+import { randomUUID } from 'node:crypto';
 import {
+  MAX_DOCUMENT_BYTES,
   MAX_VISION_CROP_BASE64_CHARS,
   type DocumentMediaType,
+  type DocumentRasterizeResult,
 } from '@nexus/contracts';
 import type { BlobStore } from './blob-store.js';
 import type { VisionCropProvider, VisionPageCrop } from './vision-fallback.js';
@@ -16,6 +19,15 @@ export interface DocumentVisionSourceStore {
     sandboxId: string,
     documentVersionId: string,
   ): Promise<VisionSourceRecord | null>;
+}
+
+export interface DocumentPageRasterizer {
+  rasterize(input: {
+    readonly jobToken: string;
+    readonly mediaType: DocumentMediaType;
+    readonly bytes: Buffer;
+    readonly pages: readonly number[];
+  }): Promise<DocumentRasterizeResult>;
 }
 
 const MAX_CROP_BYTES = Math.floor((MAX_VISION_CROP_BASE64_CHARS * 3) / 4);
@@ -45,6 +57,7 @@ export class DocumentCropProvider implements VisionCropProvider {
   constructor(
     private readonly store: DocumentVisionSourceStore,
     private readonly blobs: BlobStore,
+    private readonly rasterizer: DocumentPageRasterizer | null = null,
   ) {}
 
   async cropsFor(input: {
@@ -69,44 +82,79 @@ export class DocumentCropProvider implements VisionCropProvider {
       readonly maxPixels: number;
     },
   ): Promise<readonly VisionPageCrop[]> {
-    const [page, ...rest] = input.pageNumbers;
-    if (
-      source === null ||
-      page === undefined ||
-      rest.length > 0 ||
-      input.maxCrops < 1 ||
-      source.mediaType !== 'image/png' ||
-      source.sizeBytes > MAX_CROP_BYTES
-    ) {
-      throw new Error('No bounded PNG page crop is available');
+    if (source === null || input.maxCrops < 1 || input.pageNumbers.length < 1) {
+      throw new Error('No bounded page crop is available');
     }
-    const stream = await this.blobs.openRead(source.storageKey);
+    const pages = [...new Set(input.pageNumbers)]
+      .sort((left, right) => left - right)
+      .slice(0, input.maxCrops);
+    if (source.mediaType === 'image/png' && source.sizeBytes <= MAX_CROP_BYTES) {
+      if (pages.length !== 1 || pages[0] !== 1) {
+        throw new Error('A single PNG page crop can only select page 1');
+      }
+      const bytes = await this.#readBytes(source.storageKey, MAX_CROP_BYTES);
+      const dimensions = pngDimensions(bytes);
+      if (dimensions === null) {
+        throw new Error('The page crop is not a readable PNG');
+      }
+      if (dimensions.width * dimensions.height > input.maxPixels) {
+        throw new Error('The page crop exceeds the vision pixel bound');
+      }
+      return [
+        {
+          page: pages[0]!,
+          mediaType: 'image/png',
+          base64: bytes.toString('base64'),
+          width: dimensions.width,
+          height: dimensions.height,
+        },
+      ];
+    }
+    if (this.rasterizer === null) {
+      throw new Error('No bounded page rasterizer is available');
+    }
+    if (source.sizeBytes > MAX_DOCUMENT_BYTES) {
+      throw new Error('The source document exceeds the rasterization byte bound');
+    }
+    const bytes = await this.#readBytes(source.storageKey, MAX_DOCUMENT_BYTES);
+    const result = await this.rasterizer.rasterize({
+      jobToken: randomUUID(),
+      mediaType: source.mediaType,
+      bytes,
+      pages,
+    });
+    return result.pages.map((page) => {
+      const base64 = page.contentBase64;
+      if (
+        page.mediaType !== 'image/png' ||
+        base64 === '' ||
+        base64.length > MAX_VISION_CROP_BASE64_CHARS ||
+        page.width * page.height > input.maxPixels
+      ) {
+        throw new Error('The rasterized page crop exceeds the vision bounds');
+      }
+      return {
+        page: page.page,
+        mediaType: 'image/png' as const,
+        base64,
+        width: page.width,
+        height: page.height,
+      };
+    });
+  }
+
+  async #readBytes(storageKey: string, limit: number): Promise<Buffer> {
+    const stream = await this.blobs.openRead(storageKey);
     const chunks: Buffer[] = [];
     let total = 0;
     for await (const chunk of stream) {
       const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
       total += buffer.length;
-      if (total > MAX_CROP_BYTES) {
+      if (total > limit) {
         throw new Error('The page crop exceeds the vision byte bound');
       }
       chunks.push(buffer);
     }
-    const bytes = Buffer.concat(chunks);
-    const dimensions = pngDimensions(bytes);
-    if (dimensions === null) {
-      throw new Error('The page crop is not a readable PNG');
-    }
-    if (dimensions.width * dimensions.height > input.maxPixels) {
-      throw new Error('The page crop exceeds the vision pixel bound');
-    }
-    return [
-      {
-        page,
-        mediaType: 'image/png',
-        base64: bytes.toString('base64'),
-        width: dimensions.width,
-        height: dimensions.height,
-      },
-    ];
+    return Buffer.concat(chunks);
   }
 }

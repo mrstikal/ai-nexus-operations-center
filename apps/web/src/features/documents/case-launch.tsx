@@ -1,9 +1,10 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   CaseIntakeResponseSchema,
+  caseIntakeAdmissionParts,
   type CaseIntakeResponse,
 } from '@nexus/contracts';
 import { Feedback, StatusBadge } from '@nexus/ui';
@@ -18,6 +19,10 @@ export interface DocumentCaseLauncherProps {
   readonly documentId: string;
   readonly filename: string;
   readonly canOperate: boolean;
+  /** Reused existing extraction, when the document already has one. */
+  readonly reusedRevisionNumber?: number | null;
+  /** Earlier independent standalone inference spend, in micro-USD. */
+  readonly priorSpendMicrousd?: string | null;
 }
 
 /**
@@ -29,6 +34,8 @@ export function DocumentCaseLauncher({
   documentId,
   filename,
   canOperate,
+  reusedRevisionNumber = null,
+  priorSpendMicrousd = null,
 }: DocumentCaseLauncherProps) {
   const router = useRouter();
   const [scenario, setScenario] = useState<'supply' | 'reconciliation'>('supply');
@@ -36,6 +43,22 @@ export function DocumentCaseLauncher({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const keyRef = useRef<string | null>(null);
+
+  const intakeTitle =
+    scenario === 'supply'
+      ? `Supply exception from ${filename}`
+      : `Reconciliation from ${filename}`;
+  const intakeSummary = `Case created from document ${filename} through the document center.`;
+  const admissionParts = useMemo(
+    () =>
+      caseIntakeAdmissionParts({
+        title: intakeTitle,
+        summary: intakeSummary,
+        source: { type: 'document', documentId },
+        scenario,
+      }),
+    [intakeTitle, intakeSummary, documentId, scenario],
+  );
 
   async function create(admissionId: string): Promise<void> {
     if (pending) {
@@ -61,11 +84,8 @@ export function DocumentCaseLauncher({
           'idempotency-key': keyRef.current,
         },
         body: JSON.stringify({
-          title:
-            scenario === 'supply'
-              ? `Supply exception from ${filename}`
-              : `Reconciliation from ${filename}`,
-          summary: `Case created from document ${filename} through the document center.`,
+          title: intakeTitle,
+          summary: intakeSummary,
           source: { type: 'document', documentId },
           scenario,
           admissionId,
@@ -110,6 +130,15 @@ export function DocumentCaseLauncher({
         The document remains the case source and is linked exactly once. Choose the workflow that
         owns extraction and review; no model output, approval or fixture result is seeded here.
       </p>
+      {reusedRevisionNumber !== null ? (
+        <Feedback variant="notice" title="Earlier document work is reused">
+          The case will reuse extraction revision {reusedRevisionNumber}. Earlier standalone
+          document inference is already recorded
+          {priorSpendMicrousd === null
+            ? ' in the document account.'
+            : ` at ${priorSpendMicrousd} µUSD settled (reserved and uncertain amounts remain visible in the standalone panel).`}
+        </Feedback>
+      ) : null}
       {!canOperate ? (
         <StatusBadge tone="neutral">Document-to-case creation requires the operator role</StatusBadge>
       ) : null}
@@ -131,7 +160,7 @@ export function DocumentCaseLauncher({
       </label>
       <ExecutionAdmissionControls
         disabled={!canOperate || pending}
-        inputParts={['document-case', documentId, scenario]}
+        inputParts={admissionParts}
         launchTestId="document-case-launch"
         onLaunch={(input: ExecutionLaunchInput) => create(input.admissionId)}
         operationKind={scenario}

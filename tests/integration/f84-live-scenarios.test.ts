@@ -9,13 +9,18 @@ import type { GatewayProvider, GatewayProviderResponse } from '@nexus/ai/gateway
 import { RunModelCaps, type BudgetAccount } from '@nexus/ai/budgets';
 import { loadGatewayLimits } from '@nexus/ai/router';
 import { loadReplayManifest } from '@nexus/ai/replay';
-import type { Actor, GatewayRequest } from '@nexus/contracts';
+import {
+  caseIntakeAdmissionParts,
+  type Actor,
+  type GatewayRequest,
+} from '@nexus/contracts';
 import { buildModelRevision } from '@nexus/application/admin/model-config';
 import {
   RuntimeCapabilitiesService,
   loadFeatures,
 } from '@nexus/application/admin/runtime-capabilities';
 import { OperationAdmissionService } from '@nexus/application/admission/service';
+import { executionInputHashFromParts } from '@nexus/application/admission/operations';
 import { IngressService } from '@nexus/application/ingress/service';
 import {
   RunQueryService,
@@ -139,6 +144,7 @@ async function previewAndAdmit(input: {
   maxMicrousd: string;
   key: string;
   operationKind: 'supply' | 'reconciliation' | 'customer';
+  inputHash?: string;
 }): Promise<string> {
   const service = admissions();
   const actor = testActor();
@@ -147,7 +153,9 @@ async function previewAndAdmit(input: {
       operationKind: input.operationKind,
       mode: input.mode,
       maxMicrousd: input.maxMicrousd,
-      inputHash: canonicalJsonSha256({ kind: 'f84-input', key: input.key }),
+      inputHash:
+        input.inputHash ??
+        canonicalJsonSha256({ kind: 'f84-input', key: input.key }),
     },
     actor,
   );
@@ -162,6 +170,23 @@ async function previewAndAdmit(input: {
   return admitted.admissionId;
 }
 
+function intakeBody(input: {
+  scenario: 'supply' | 'reconciliation' | 'customer';
+  key: string;
+  content?: string;
+}) {
+  return {
+    title: `F84 ${input.scenario} case`,
+    summary: 'F84 non-fixture source content test.',
+    source: {
+      type: 'text' as const,
+      identity: `f84-${input.key}`,
+      content: input.content ?? 'Novel synthetic source content with no replay record.',
+    },
+    scenario: input.scenario,
+  };
+}
+
 async function intakeCase(input: {
   scenario: 'supply' | 'reconciliation' | 'customer';
   admissionId: string | null;
@@ -171,14 +196,7 @@ async function intakeCase(input: {
   const service = new IngressService(createIngressStore(apiDb));
   const response = await service.intake({
     body: {
-      title: `F84 ${input.scenario} case`,
-      summary: 'F84 non-fixture source content test.',
-      source: {
-        type: 'text',
-        identity: `f84-${input.key}`,
-        content: input.content ?? 'Novel synthetic source content with no replay record.',
-      },
-      scenario: input.scenario,
+      ...intakeBody(input),
       ...(input.admissionId === null ? {} : { admissionId: input.admissionId }),
     },
     idempotencyKey: input.key,
@@ -410,6 +428,9 @@ describe('F84 live scenario intake and persisted execution identity', () => {
       maxMicrousd: '100000',
       key: 'f84-live-supply',
       operationKind: 'supply',
+      inputHash: executionInputHashFromParts(
+        caseIntakeAdmissionParts(intakeBody({ scenario: 'supply', key: 'f84-live-supply' })),
+      ),
     });
     const created = await intakeCase({
       scenario: 'supply',
@@ -472,6 +493,11 @@ describe('F84 live scenario intake and persisted execution identity', () => {
       maxMicrousd: '100000',
       key: 'f84-replay-supply',
       operationKind: 'supply',
+      inputHash: executionInputHashFromParts(
+        caseIntakeAdmissionParts(
+          intakeBody({ scenario: 'supply', key: 'f84-replay-supply' }),
+        ),
+      ),
     });
     const created = await intakeCase({
       scenario: 'supply',

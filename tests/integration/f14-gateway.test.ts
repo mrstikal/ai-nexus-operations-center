@@ -770,6 +770,40 @@ describe('F14 shared replay gateway and budget ledger', () => {
     ).rejects.toMatchObject({ reason: 'PARENT_INVALID' });
   });
 
+  it('counts standalone physical attempts by durable operation owner', async () => {
+    const account = await createAccount('assistant', '5000');
+    const input = {
+      sandboxId: SANDBOX_ID,
+      accountId: account.id,
+      physicalAttempt: 1,
+      workflowRunId: null,
+      role: 'classify',
+      outputSchemaId: 'document.classification.v1',
+      schemaVersion: 1,
+      promptVersion: 'a'.repeat(64),
+      configRevision: 'models-default-2026-11-26',
+      provider: 'fake',
+      model: 'fake-v1',
+      mode: 'live' as const,
+      replayKey: 'b'.repeat(64),
+      reservedMicrousd: '100',
+      maxDepth: limits.maxAccountDepth,
+      maxPhysicalAttempts: 1,
+    };
+    await ledger.reserveCall({
+      ...input,
+      gatewayInvocationId: randomUUID(),
+      requestHash: '1'.repeat(64),
+    });
+    await expect(
+      ledger.reserveCall({
+        ...input,
+        gatewayInvocationId: randomUUID(),
+        requestHash: '2'.repeat(64),
+      }),
+    ).rejects.toMatchObject({ kind: 'physical_attempt' });
+  });
+
   it('rejects verified facts without evidence and dangling recommended options', () => {
     const base = {
       findings: [

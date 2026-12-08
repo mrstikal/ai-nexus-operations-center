@@ -86,6 +86,7 @@ export class CustomerReviewService implements CustomerReviewPort {
     readonly draft: CustomerResponseDraftOutput;
     readonly claimIds: readonly string[];
     readonly allowedEvidenceIds: readonly string[];
+    readonly signal?: AbortSignal | undefined;
   }): Promise<{
     readonly status: 'supported' | 'disputed' | 'insufficient' | 'unavailable';
     readonly findings: readonly {
@@ -111,7 +112,9 @@ export class CustomerReviewService implements CustomerReviewPort {
     };
     let result: GatewayResult;
     try {
-      result = await this.gateway.invoke(request);
+      result = await this.gateway.invoke(request, {
+        ...(input.signal === undefined ? {} : { signal: input.signal }),
+      });
     } catch {
       return {
         status: 'unavailable',

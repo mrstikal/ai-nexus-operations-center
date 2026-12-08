@@ -9,13 +9,18 @@ import {
   type GatewayProvider,
   type GatewayProviderResponse,
 } from '@nexus/ai/gateway';
-import type { Actor, GatewayRequest } from '@nexus/contracts';
+import {
+  caseIntakeAdmissionParts,
+  type Actor,
+  type GatewayRequest,
+} from '@nexus/contracts';
 import { loadGatewayLimits } from '@nexus/ai/router';
 import { RunModelCaps, type BudgetAccount } from '@nexus/ai/budgets';
 import { loadReplayManifest } from '@nexus/ai/replay';
 import { buildModelRevision } from '@nexus/application/admin/model-config';
 import { RuntimeCapabilitiesService, loadFeatures } from '@nexus/application/admin/runtime-capabilities';
 import { OperationAdmissionService } from '@nexus/application/admission/service';
+import { executionInputHashFromParts } from '@nexus/application/admission/operations';
 import { IngressService } from '@nexus/application/ingress/service';
 import {
   WorkflowDefinitionRegistry,
@@ -155,6 +160,7 @@ async function previewAndAdmit(input: {
   key: string;
   operationKind?: 'supply';
   consent?: boolean;
+  inputHash?: string;
 }): Promise<{ admissionId: string; maxMicrousd: string }> {
   const service = admissions();
   const actor = testActor();
@@ -163,7 +169,7 @@ async function previewAndAdmit(input: {
       operationKind: input.operationKind ?? 'supply',
       mode: input.mode,
       maxMicrousd: input.maxMicrousd,
-      inputHash: 'a'.repeat(64),
+      inputHash: input.inputHash ?? 'a'.repeat(64),
     },
     actor,
   );
@@ -622,18 +628,28 @@ describe('F83 execution admission and pinned dispatch', () => {
 
   it('carries the admission id through real intake and outbox', async () => {
     await seedLiveValidation('models-live-r1');
+    const intakeBody = {
+      title: 'F83 intake',
+      summary: 'Admitted intake',
+      source: {
+        type: 'text' as const,
+        identity: 'f83-intake-source',
+        content: 'F83 synthetic intake content.',
+      },
+      scenario: 'supply' as const,
+    };
     const admitted = await previewAndAdmit({
       mode: 'live',
       maxMicrousd: '100000',
       key: 'f83-intake',
+      inputHash: executionInputHashFromParts(
+        caseIntakeAdmissionParts(intakeBody),
+      ),
     });
     const ingress = new IngressService(createIngressStore(apiDb));
     const response = await ingress.intake({
       body: {
-        title: 'F83 intake',
-        summary: 'Admitted intake',
-        source: { type: 'text', identity: 'f83-intake-source', content: 'F83 synthetic intake content.' },
-        scenario: 'supply',
+        ...intakeBody,
         admissionId: admitted.admissionId,
       },
       idempotencyKey: 'f83-intake-key',

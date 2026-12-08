@@ -56,6 +56,8 @@ export interface MetadataFakeEndpoint {
   readonly contextLength: number;
   readonly promptUsdPerMillion: string;
   readonly completionUsdPerMillion: string;
+  /** USD per image input, when the fake serves a vision endpoint. */
+  readonly imageUsdPerImage?: string;
   readonly supportedParameters: readonly string[];
   readonly inputModalities: readonly string[];
   readonly outputModalities?: readonly string[];
@@ -135,6 +137,7 @@ function snapshotCatalog(pricingPath: string): Record<string, MetadataFakeModel>
       {
         inputUsdPerMillion: string;
         outputUsdPerMillion: string;
+        imageUsdPerImage?: string;
         contextTokens: number;
         capabilities: string[];
       }
@@ -150,6 +153,9 @@ function snapshotCatalog(pricingPath: string): Record<string, MetadataFakeModel>
           contextLength: entry.contextTokens,
           promptUsdPerMillion: entry.inputUsdPerMillion,
           completionUsdPerMillion: entry.outputUsdPerMillion,
+          ...(entry.imageUsdPerImage === undefined
+            ? {}
+            : { imageUsdPerImage: entry.imageUsdPerImage }),
           supportedParameters: embedding
             ? ['dimensions', 'encoding_format']
             : ['response_format', 'stream', 'tools', 'vision'],
@@ -861,6 +867,9 @@ export async function startMetadataFake(
           pricing: {
             prompt: usdPerToken(endpoint.promptUsdPerMillion),
             completion: usdPerToken(endpoint.completionUsdPerMillion),
+            ...(endpoint.imageUsdPerImage === undefined
+              ? {}
+              : { image: endpoint.imageUsdPerImage }),
           },
           supported_parameters: [...endpoint.supportedParameters],
           architecture: {

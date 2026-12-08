@@ -296,6 +296,25 @@ describe('F81 model lifecycle, worker key packaging and readiness', () => {
     expect(runtime.validation?.configHash).toBe(validated.configHash);
   });
 
+  it('blocks readiness when a fresh worker signal reports not ready', async () => {
+    const ready = await readyCandidate('live-f81-not-ready');
+    const service = adminService();
+    const attested = await attest(service, ready);
+    const activated = await activate(service, attested.validation);
+    await createModelConfigValidationStore(workerDb).writeSignal({
+      sandboxId: SANDBOX_ID,
+      keyConfigured: true,
+      liveReady: false,
+      configRevision: activated.validation.configRevision,
+      configHash: activated.validation.configHash,
+    });
+    const runtime = await capabilities();
+    expect(runtime.liveReady).toBe(false);
+    expect(
+      runtime.blockers.some((blocker) => blocker.code === 'WORKER_NOT_READY'),
+    ).toBe(true);
+  });
+
   it('requires immutable identity, rejects stale/conflicting commands and replays idempotent ones', async () => {
     const ready = await readyCandidate('live-f81-b');
     const service = adminService();

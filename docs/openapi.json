@@ -1717,6 +1717,10 @@
                 "type": "string",
                 "pattern": "^\\d+$"
               },
+              "uncertainMicrousd": {
+                "type": "string",
+                "pattern": "^\\d+$"
+              },
               "uncertainCalls": {
                 "type": "integer",
                 "minimum": 0
@@ -1782,6 +1786,7 @@
               "replayCalls",
               "settledMicrousd",
               "reservedMicrousd",
+              "uncertainMicrousd",
               "uncertainCalls"
             ],
             "additionalProperties": false
@@ -30559,6 +30564,39 @@
                   },
                   "minItems": 1,
                   "maxItems": 50
+                },
+                "toolCallId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "toolCalls": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "arguments": {}
+                    },
+                    "required": [
+                      "id",
+                      "name"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 8
                 }
               },
               "required": [
@@ -31607,6 +31645,21 @@
           "admissionId": {
             "type": "string",
             "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+          },
+          "parentRunId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+          },
+          "inheritedExecutionMode": {
+            "type": "string",
+            "enum": [
+              "replay",
+              "live"
+            ]
+          },
+          "childBudgetMicrousd": {
+            "type": "string",
+            "pattern": "^(?:0|[1-9]\\d{0,15})$"
           }
         },
         "required": [
@@ -35820,6 +35873,10 @@
                           "type": "string",
                           "pattern": "^\\d+$"
                         },
+                        "uncertainMicrousd": {
+                          "type": "string",
+                          "pattern": "^\\d+$"
+                        },
                         "uncertainCalls": {
                           "type": "integer",
                           "minimum": 0
@@ -35885,6 +35942,7 @@
                         "replayCalls",
                         "settledMicrousd",
                         "reservedMicrousd",
+                        "uncertainMicrousd",
                         "uncertainCalls"
                       ],
                       "additionalProperties": false
@@ -36565,6 +36623,10 @@
                           "type": "string",
                           "pattern": "^\\d+$"
                         },
+                        "uncertainMicrousd": {
+                          "type": "string",
+                          "pattern": "^\\d+$"
+                        },
                         "uncertainCalls": {
                           "type": "integer",
                           "minimum": 0
@@ -36630,6 +36692,7 @@
                         "replayCalls",
                         "settledMicrousd",
                         "reservedMicrousd",
+                        "uncertainMicrousd",
                         "uncertainCalls"
                       ],
                       "additionalProperties": false
@@ -57884,6 +57947,14 @@
                                 },
                                 "maxItems": 10
                               },
+                              "visionPage": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "exclusiveMinimum": 0,
+                                "maximum": 1000
+                              },
                               "evidenceId": {
                                 "type": [
                                   "string",
@@ -58121,6 +58192,14 @@
                                   "maxLength": 5000
                                 },
                                 "maxItems": 10
+                              },
+                              "visionPage": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "exclusiveMinimum": 0,
+                                "maximum": 1000
                               },
                               "evidenceId": {
                                 "type": [
@@ -58781,6 +58860,14 @@
                               "maxLength": 5000
                             },
                             "maxItems": 10
+                          },
+                          "visionPage": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0,
+                            "maximum": 1000
                           },
                           "evidenceId": {
                             "type": [
@@ -60072,10 +60159,60 @@
                         "finishedAt"
                       ],
                       "additionalProperties": false
+                    },
+                    "usage": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "calls": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "settledMicrousd": {
+                          "type": "string",
+                          "pattern": "^(?:0|[1-9]\\d{0,15})$"
+                        },
+                        "reservedMicrousd": {
+                          "type": "string",
+                          "pattern": "^(?:0|[1-9]\\d{0,15})$"
+                        },
+                        "uncertainMicrousd": {
+                          "type": "string",
+                          "pattern": "^(?:0|[1-9]\\d{0,15})$"
+                        },
+                        "model": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "configRevision": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "minLength": 1,
+                          "maxLength": 100
+                        }
+                      },
+                      "required": [
+                        "calls",
+                        "settledMicrousd",
+                        "reservedMicrousd",
+                        "uncertainMicrousd",
+                        "model",
+                        "configRevision"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
-                    "job"
+                    "job",
+                    "usage"
                   ],
                   "additionalProperties": false
                 }

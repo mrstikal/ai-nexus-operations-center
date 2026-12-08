@@ -9,7 +9,7 @@ import {
   parseAiOutput,
 } from '@nexus/contracts/ai-outputs';
 
-const MAX_VISION_CROPS = 3;
+export const MAX_VISION_CROPS = 3;
 const MAX_VISION_CROP_PIXELS = 4_000_000;
 
 export interface VisionPageCrop {
@@ -40,6 +40,8 @@ export type VisionFallbackOutcome =
   | {
       readonly kind: 'extracted';
       readonly values: ReturnType<typeof DocumentVisionFieldV1Schema.parse>['values'];
+      /** Crop pages sent in the same order as the image parts. */
+      readonly pages: readonly number[];
       readonly cost: Cost | null;
       readonly attemptIds: readonly string[];
     };
@@ -53,8 +55,10 @@ export interface VisionFallbackInput {
   readonly fields: readonly string[];
   readonly budgetAccountId: string;
   readonly workflowRunId: string | null;
+  readonly admissionId?: string | null;
   readonly requestId: string;
   readonly correlationId: string;
+  readonly signal?: AbortSignal | undefined;
 }
 
 function review(
@@ -132,7 +136,9 @@ export class VisionFallbackService {
           content: [
             {
               kind: 'text',
-              text: `Read only these fields from the selected page crops: ${input.fields.join(', ')}. Return a value only when it is legible.`,
+              text: `Read only these fields from the selected page crops: ${input.fields.join(', ')}. Return a value only when it is legible. The image parts are pages ${crops
+                .map((crop) => crop.page)
+                .join(', ')} in that order; set page to the crop page when identifiable, otherwise null.`,
             },
             ...crops.map((crop) => ({
               kind: 'image_data',
@@ -155,7 +161,12 @@ export class VisionFallbackService {
         'The vision request could not be built from the supplied fields',
       );
     }
-    const result = await this.gateway.invoke(requestResult.data);
+    const result = await this.gateway.invoke(requestResult.data, {
+      ...(input.admissionId === undefined || input.admissionId === null
+        ? {}
+        : { admissionId: input.admissionId }),
+      ...(input.signal === undefined ? {} : { signal: input.signal }),
+    });
     if (!result.ok) {
       return review(
         'VISION_UNAVAILABLE',
@@ -176,6 +187,7 @@ export class VisionFallbackService {
     return {
       kind: 'extracted',
       values: output.values,
+      pages: crops.map((crop) => crop.page),
       cost: result.cost,
       attemptIds: result.attemptIds,
     };

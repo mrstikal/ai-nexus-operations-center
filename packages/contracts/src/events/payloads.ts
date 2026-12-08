@@ -21,6 +21,13 @@ export const CaseCreatedPayloadSchema = z
     scenario: WorkflowScenarioSchema.optional(),
     // F83 explicit execution admission. Absence stays explicit legacy replay.
     admissionId: UuidSchema.optional(),
+    /** Linked A/B children inherit the persisted parent execution scope. */
+    parentRunId: UuidSchema.optional(),
+    inheritedExecutionMode: z.enum(['replay', 'live']).optional(),
+    childBudgetMicrousd: z
+      .string()
+      .regex(/^(?:0|[1-9]\d{0,15})$/)
+      .optional(),
   })
   .strict();
 export type CaseCreatedPayload = z.infer<typeof CaseCreatedPayloadSchema>;

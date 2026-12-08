@@ -15,6 +15,7 @@ import type {
   VisionSourceRecord,
 } from '@nexus/application/documents/crops';
 import type { StructuredExtractionStore } from '@nexus/application/documents/structured-extraction';
+import { createOperationAdmissionStore } from './operation-admissions.js';
 
 interface JobRow {
   id: string;
@@ -179,6 +180,29 @@ export function createStructuredExtractionStore(
             parserVersion: document.parser_version ?? 'unknown',
             admissionId: admission.id,
           });
+          const existingByAdmission = asRows<JobRow>(
+            await tx.execute(sql`
+              SELECT * FROM nexus.structured_extraction_jobs
+              WHERE sandbox_id = ${input.sandboxId}
+                AND admission_id = ${admission.id}
+              LIMIT 1
+            `),
+          );
+          if (existingByAdmission[0]) {
+            if (existingByAdmission[0].input_hash !== inputHash) {
+              throw new StructuredExtractionConflictError(
+                'ADMISSION_ALREADY_USED',
+                'The execution admission was already used for a different document extraction',
+              );
+            }
+            if (existingByAdmission[0].idempotency_key !== input.idempotencyKey) {
+              throw new StructuredExtractionConflictError(
+                'DUPLICATE_JOB',
+                'A structured extraction already uses this execution admission',
+              );
+            }
+            return { job: mapJob(existingByAdmission[0]), idempotent: true };
+          }
           const existingByKey = asRows<JobRow>(
             await tx.execute(sql`
               SELECT * FROM nexus.structured_extraction_jobs
@@ -238,6 +262,12 @@ export function createStructuredExtractionStore(
             if (message.includes('active_document_key')) {
               throw new UniqueJobConflict('document');
             }
+            if (
+              message.includes('admission_key') ||
+              message.includes('admission_id')
+            ) {
+              throw new UniqueJobConflict('admission');
+            }
             throw error;
           }
           if (row === undefined) {
@@ -248,6 +278,15 @@ export function createStructuredExtractionStore(
           return { job: mapJob(row), idempotent: false };
         });
       } catch (error) {
+        if (
+          error instanceof UniqueJobConflict &&
+          error.constraint === 'admission'
+        ) {
+          throw new StructuredExtractionConflictError(
+            'ADMISSION_ALREADY_USED',
+            'The execution admission was already used for another document extraction',
+          );
+        }
         if (error instanceof UniqueJobConflict && error.constraint === 'document') {
           throw new StructuredExtractionConflictError(
             'DUPLICATE_JOB',
@@ -274,6 +313,46 @@ export function createStructuredExtractionStore(
         `),
       );
       return rows[0] ? mapJob(rows[0]) : null;
+    },
+
+    async usageForDocument(sandboxId, documentId) {
+      const rows = asRows<{
+        calls: number;
+        settled_microusd: string;
+        reserved_microusd: string;
+        uncertain_microusd: string;
+        model: string | null;
+        config_revision: string | null;
+      }>(
+        await db.execute(sql`
+          SELECT count(*)::int AS calls,
+                 coalesce(sum(call.settled_microusd), 0)::text AS settled_microusd,
+                 coalesce(sum(call.reserved_microusd) FILTER (WHERE call.state = 'reserved'), 0)::text AS reserved_microusd,
+                 coalesce(sum(call.reserved_microusd) FILTER (WHERE call.state = 'uncertain'), 0)::text AS uncertain_microusd,
+                 max(call.model) AS model,
+                 max(call.config_revision) AS config_revision
+          FROM nexus.model_calls AS call
+          WHERE call.sandbox_id = ${sandboxId}
+            AND call.operation_owner_kind = 'document'
+            AND call.operation_owner_id IN (
+              SELECT job.id::text
+              FROM nexus.structured_extraction_jobs AS job
+              WHERE job.sandbox_id = ${sandboxId}
+                AND job.document_id = ${documentId}
+            )
+        `),
+      );
+      const row = rows[0];
+      return row === undefined
+        ? null
+        : {
+            calls: Number(row.calls),
+            settledMicrousd: String(row.settled_microusd),
+            reservedMicrousd: String(row.reserved_microusd),
+            uncertainMicrousd: String(row.uncertain_microusd),
+            model: row.model,
+            configRevision: row.config_revision,
+          };
     },
 
     async claimNext(ownerId, leaseMs) {
@@ -314,12 +393,15 @@ export function createStructuredExtractionStore(
           await tx.execute(sql`
             SELECT budget_account_id FROM nexus.structured_extraction_jobs
             WHERE id = ${job.id}
-            LIMIT 1
+            FOR UPDATE
           `),
         );
         if (current[0]?.budget_account_id) {
           return current[0].budget_account_id;
         }
+        // Every standalone extraction attempts its own admission, so the
+        // account is owned by the job. Sharing one account per document let
+        // successive admissions (and their modes/maxima) collide.
         const inserted = asRows<{ id: string }>(
           await tx.execute(sql`
             INSERT INTO nexus.budget_accounts (
@@ -327,7 +409,7 @@ export function createStructuredExtractionStore(
               cap_microusd, used_microusd, reserved_microusd, state,
               created_at, updated_at
             ) VALUES (
-              ${randomUUID()}, ${job.sandboxId}, 'document', ${job.documentId},
+              ${randomUUID()}, ${job.sandboxId}, 'document', ${job.id},
               NULL, 0, ${job.maxMicrousd}::bigint, 0, 0, 'active',
               clock_timestamp(), clock_timestamp()
             )
@@ -342,7 +424,7 @@ export function createStructuredExtractionStore(
               SELECT id FROM nexus.budget_accounts
               WHERE sandbox_id = ${job.sandboxId}
                 AND owner_kind = 'document'
-                AND owner_id = ${job.documentId}
+                AND owner_id = ${job.id}
               LIMIT 1
             `),
           )[0]?.id;
@@ -351,13 +433,29 @@ export function createStructuredExtractionStore(
             'The document budget account could not be created',
           );
         }
-        await tx.execute(sql`
-          UPDATE nexus.operation_admissions
-          SET budget_account_id = ${accountId}
-          WHERE sandbox_id = ${job.sandboxId}
-            AND id = ${job.admissionId}
-            AND (budget_account_id IS NULL OR budget_account_id = ${accountId})
-        `);
+        const bound = asRows<{ id: string }>(
+          await tx.execute(sql`
+            UPDATE nexus.operation_admissions AS admission
+            SET budget_account_id = ${accountId}
+            WHERE admission.sandbox_id = ${job.sandboxId}
+              AND admission.id = ${job.admissionId}
+              AND (admission.budget_account_id IS NULL
+                   OR admission.budget_account_id = ${accountId})
+              AND NOT EXISTS (
+                SELECT 1
+                FROM nexus.operation_admissions AS other
+                WHERE other.sandbox_id = admission.sandbox_id
+                  AND other.budget_account_id = ${accountId}
+                  AND other.id <> admission.id
+              )
+            RETURNING admission.id
+          `),
+        );
+        if (bound.length !== 1) {
+          throw new StructuredExtractionUnavailableError(
+            'The extraction admission is already bound to another budget account',
+          );
+        }
         await tx.execute(sql`
           UPDATE nexus.structured_extraction_jobs
           SET budget_account_id = ${accountId}, updated_at = clock_timestamp()
@@ -365,6 +463,12 @@ export function createStructuredExtractionStore(
         `);
         return accountId;
       });
+    },
+
+    async loadExecutionContextForAdmission(admissionId) {
+      const admissions = createOperationAdmissionStore(db);
+      const loaded = await admissions.loadAdmissionExecutionContext(admissionId);
+      return loaded?.context ?? null;
     },
 
     async heartbeat(jobId, ownerId, leaseMs) {

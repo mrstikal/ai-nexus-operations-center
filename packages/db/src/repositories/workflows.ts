@@ -92,19 +92,26 @@ function operationKindForDefinition(definitionName: string | null): OperationKin
 interface ResolvedExecution {
   readonly context: ExecutionContext;
   readonly admissionId: string | null;
+  readonly parentRunId: string | null;
   readonly errorClass: string | null;
 }
 
 /**
  * Resolve the persisted F83 execution identity for a scheduled event. A
  * present but missing/expired/admission row fails closed as a blocked run;
- * absence is explicit legacy replay with provenance, never inferred live.
+ * absence is explicit legacy replay with provenance, never inferred live. A
+ * linked child inherits its parent's exact pinned context inside the parent
+ * spending envelope instead of silently becoming replay.
  */
 function isoDate(value: Date | string | null): string | null {
   if (value === null) {
     return null;
   }
   return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
+}
+
+function childScenarioCapMicrousd(definitionName: string | null): string {
+  return definitionName === 'supply-v1' ? '200000' : '150000';
 }
 
 async function resolveExecutionForInbox(
@@ -115,16 +122,70 @@ async function resolveExecutionForInbox(
 ): Promise<ResolvedExecution> {
   const now = new Date();
   const operationKind = operationKindForDefinition(definitionName);
+  const inputHash = canonicalJsonSha256(inbox.envelope);
+  const parentRunId = triggerPayload['parentRunId'];
+  if (typeof parentRunId === 'string' && UUID_PATTERN.test(parentRunId)) {
+    const parents = asRows<{ execution_context: unknown }>(
+      await tx.execute(sql`
+        SELECT execution_context
+        FROM nexus.workflow_runs
+        WHERE sandbox_id = ${inbox.sandboxId} AND id = ${parentRunId}
+        LIMIT 1
+      `),
+    );
+    const parsedParent = ExecutionContextSchema.safeParse(
+      parents[0]?.execution_context,
+    );
+    if (!parsedParent.success) {
+      return {
+        context: legacyReplayExecutionContext({
+          sandboxId: inbox.sandboxId,
+          operationKind,
+          inputHash,
+          now: now.toISOString(),
+        }),
+        admissionId: null,
+        parentRunId,
+        errorClass: 'ADMISSION_INVALID',
+      };
+    }
+    const parent = parsedParent.data;
+    const inherited: ExecutionContext = ExecutionContextSchema.parse({
+      ...parent,
+      operationKind,
+      maxMicrousd:
+        parent.mode === 'live'
+          ? childScenarioCapMicrousd(definitionName)
+          : '0',
+      inputHash,
+      provenance:
+        parent.mode === 'live'
+          ? 'linked-child-inherited-live'
+          : 'linked-child-inherited-replay',
+    });
+    const legacyParent = inherited.admissionId.startsWith('00000000-');
+    return {
+      context: inherited,
+      admissionId: legacyParent ? null : inherited.admissionId,
+      parentRunId,
+      errorClass:
+        inherited.mode === 'live' &&
+        new Date(inherited.expiresAt).getTime() <= now.getTime()
+          ? 'ADMISSION_EXPIRED'
+          : null,
+    };
+  }
   const raw = triggerPayload['admissionId'];
   if (typeof raw !== 'string' || !UUID_PATTERN.test(raw)) {
     return {
       context: legacyReplayExecutionContext({
         sandboxId: inbox.sandboxId,
         operationKind,
-        inputHash: canonicalJsonSha256(inbox.envelope),
+        inputHash,
         now: now.toISOString(),
       }),
       admissionId: null,
+      parentRunId: null,
       errorClass: null,
     };
   }
@@ -154,6 +215,7 @@ async function resolveExecutionForInbox(
       FROM nexus.operation_admissions
       WHERE sandbox_id = ${inbox.sandboxId} AND id = ${raw}
       LIMIT 1
+      FOR UPDATE
     `),
   );
   const row = rows[0];
@@ -182,21 +244,44 @@ async function resolveExecutionForInbox(
       context: legacyReplayExecutionContext({
         sandboxId: inbox.sandboxId,
         operationKind,
-        inputHash: canonicalJsonSha256(inbox.envelope),
+        inputHash,
         now: now.toISOString(),
       }),
       admissionId: null,
+      parentRunId: null,
       errorClass: 'ADMISSION_INVALID',
+    };
+  }
+  const used = await tx.execute(sql`
+    SELECT 1
+    FROM nexus.workflow_runs
+    WHERE sandbox_id = ${inbox.sandboxId}
+      AND admission_id = ${raw}
+      AND coalesce(execution_context->>'provenance', '') NOT LIKE 'linked-child-inherited%'
+    LIMIT 1
+  `);
+  if (used.rows.length > 0) {
+    return {
+      context: parsed.data,
+      admissionId: raw,
+      parentRunId: null,
+      errorClass: 'ADMISSION_REUSED',
     };
   }
   if (new Date(parsed.data.expiresAt).getTime() <= now.getTime()) {
     return {
       context: parsed.data,
       admissionId: raw,
+      parentRunId: null,
       errorClass: 'ADMISSION_EXPIRED',
     };
   }
-  return { context: parsed.data, admissionId: raw, errorClass: null };
+  return {
+    context: parsed.data,
+    admissionId: raw,
+    parentRunId: null,
+    errorClass: null,
+  };
 }
 
 function leaseLost(): Error {
@@ -668,6 +753,7 @@ export function createWorkflowJournal(db: NexusDb): WorkflowJournal {
               definitionVersion: trigger?.version ?? 'unknown',
               admissionId: execution.admissionId,
               executionContext: execution.context as unknown as Record<string, unknown>,
+              parentRunId: execution.parentRunId,
               status: 'blocked',
               ingress: asRecord(inbox.envelope),
               ingressHash,
@@ -723,6 +809,7 @@ export function createWorkflowJournal(db: NexusDb): WorkflowJournal {
             definitionVersion: definition.version,
             admissionId: execution.admissionId,
             executionContext: execution.context as unknown as Record<string, unknown>,
+            parentRunId: execution.parentRunId,
             status: admissionBlocked ? 'blocked' : 'queued',
             ingress: asRecord(inbox.envelope),
             ingressHash,

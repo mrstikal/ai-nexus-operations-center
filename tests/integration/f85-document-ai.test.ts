@@ -488,7 +488,7 @@ describe('F85 standalone document extraction and bounded vision', () => {
     expect(calls).toHaveLength(2);
     expect(calls.every((call) => call.mode === 'live')).toBe(true);
     expect(calls[0]?.operation_owner_kind).toBe('document');
-    expect(calls[0]?.operation_owner_id).toBe(document.documentId);
+    expect(calls[0]?.operation_owner_id).toBe(created.job.id);
     expect(calls[0]?.admission_id).toBe(admissionId);
     expect(calls[0]?.admission_id).toBe(created.job.admissionId);
 
@@ -609,16 +609,24 @@ describe('F85 standalone document extraction and bounded vision', () => {
     expect(job.review_required).toBe(true);
     const field = (
       await superuser.query(
-        `SELECT value, status, source_page FROM nexus.document_extraction_fields
+        `SELECT value, status, source_page, alternatives, vision_page FROM nexus.document_extraction_fields
          WHERE revision_id = $1 AND field = 'invoice_number'`,
         [job.revision_id],
       )
-    ).rows[0] as { value: string; status: string; source_page: number | null };
+    ).rows[0] as {
+      value: string | null;
+      status: string;
+      source_page: number | null;
+      alternatives: string[];
+      vision_page: number | null;
+    };
     expect(field).toMatchObject({
-      value: 'INV-F85',
-      status: 'extracted',
+      value: null,
+      status: 'ambiguous',
       source_page: null,
     });
+    expect(field.alternatives).toContain('INV-F85');
+    expect(field.vision_page).toBe(1);
   });
 
   it('records unavailable vision and keeps a budget-bound denial typed', async () => {
@@ -693,8 +701,8 @@ describe('F85 standalone document extraction and bounded vision', () => {
       idempotencyKey: 'f85-job-tiny',
     });
     expect(await runner(false).processNext()).toBe('failed');
-    expect(await runner(false).processNext()).toBe('failed');
-    expect(await runner(false).processNext()).toBe('failed');
+    expect(await runner(false).processNext()).toBe('idle');
+    expect(await runner(false).processNext()).toBe('idle');
     expect(providerRequests).toBe(0);
     const deniedJob = (
       await superuser.query(
@@ -751,8 +759,8 @@ describe('F85 standalone document extraction and bounded vision', () => {
     // Replay has no recorded record for this synthetic prompt, so the bounded
     // attempts fail without falling back to live or calling a provider.
     expect(await runner(false).processNext()).toBe('failed');
-    expect(await runner(false).processNext()).toBe('failed');
-    expect(await runner(false).processNext()).toBe('failed');
+    expect(await runner(false).processNext()).toBe('idle');
+    expect(await runner(false).processNext()).toBe('idle');
     expect(providerRequests).toBe(0);
     const job = (
       await superuser.query(

@@ -109,6 +109,8 @@ export const DocumentVisionFieldV1Schema = z
             value: z.string().min(1).max(5000).nullable(),
             confidence: z.number().min(0).max(100),
             reviewReason: z.string().min(1).max(500).nullable(),
+            /** Crop page when the model can identify it; never a text span. */
+            page: z.number().int().positive().max(1000).nullable().optional(),
           })
           .strict(),
       )

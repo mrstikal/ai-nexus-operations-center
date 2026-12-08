@@ -17,6 +17,10 @@ import { eventOutbox, ingressKeys } from '../schema/events.js';
 import { appendAuditInTransaction } from './audit.js';
 import type { DbTransaction } from './types.js';
 
+function asRows<T>(result: { rows: unknown[] }): T[] {
+  return result.rows as T[];
+}
+
 async function lock(tx: DbTransaction, key: string): Promise<void> {
   await tx.execute(
     sql`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`,
@@ -51,6 +55,13 @@ class DocumentConflictRollback extends Error {
   constructor() {
     super('document_conflict');
     this.name = 'DocumentConflictRollback';
+  }
+}
+
+class AdmissionReusedRollback extends Error {
+  constructor() {
+    super('admission_reused');
+    this.name = 'AdmissionReusedRollback';
   }
 }
 
@@ -132,25 +143,68 @@ export function createIngressStore(db: NexusDb): IngressStore {
           };
         }
 
+        const caseId = randomUUID();
         if (input.admissionId !== null) {
           // The admitted execution identity must already exist for this
-          // sandbox, be admitted, unexpired and match the scenario operation.
-          const admission = await tx.execute(sql`
+          // sandbox, be admitted, unexpired, match the scenario operation and
+          // bind exactly the intake input that was previewed. The row lock
+          // serializes competing intakes so one admission cannot fund two
+          // independent workflow runs.
+          const admissions = asRows<{
+            id: string;
+            input_hash: string;
+            consumed_at: Date | null;
+          }>(
+            await tx.execute(sql`
+              SELECT id, input_hash, consumed_at
+              FROM nexus.operation_admissions
+              WHERE sandbox_id = ${sandboxId}
+                AND id = ${input.admissionId}
+                AND state = 'admitted'
+                AND operation_kind = ${input.scenario}
+                AND expires_at > clock_timestamp()
+              FOR UPDATE
+            `),
+          );
+          const admission = admissions[0];
+          if (!admission) {
+            return { status: 'admission_invalid' };
+          }
+          if (
+            input.admissionInputHash === null ||
+            admission.input_hash !== input.admissionInputHash
+          ) {
+            return { status: 'admission_input_mismatch' };
+          }
+          if (admission.consumed_at !== null) {
+            return { status: 'admission_reused' };
+          }
+          const used = await tx.execute(sql`
             SELECT 1
-            FROM nexus.operation_admissions
-            WHERE sandbox_id = ${sandboxId}
-              AND id = ${input.admissionId}
-              AND state = 'admitted'
-              AND operation_kind = ${input.scenario}
-              AND expires_at > clock_timestamp()
+            FROM nexus.workflow_runs AS run
+            WHERE run.sandbox_id = ${sandboxId}
+              AND run.admission_id = ${input.admissionId}
             LIMIT 1
           `);
-          if (admission.rows.length !== 1) {
-            return { status: 'admission_invalid' };
+          if (used.rows.length > 0) {
+            return { status: 'admission_reused' };
+          }
+          const consumed = asRows<{ id: string }>(
+            await tx.execute(sql`
+              UPDATE nexus.operation_admissions
+              SET consumed_at = clock_timestamp(),
+                  owner_case_id = ${caseId}
+              WHERE sandbox_id = ${sandboxId}
+                AND id = ${input.admissionId}
+                AND consumed_at IS NULL
+              RETURNING id
+            `),
+          );
+          if (consumed.length !== 1) {
+            throw new AdmissionReusedRollback();
           }
         }
 
-        const caseId = randomUUID();
         const eventId = randomUUID();
         const keyId = randomUUID();
         const occurredAt = new Date();
@@ -284,6 +338,9 @@ export function createIngressStore(db: NexusDb): IngressStore {
       } catch (error) {
         if (error instanceof DocumentConflictRollback) {
           return { status: 'document_conflict' };
+        }
+        if (error instanceof AdmissionReusedRollback) {
+          return { status: 'admission_reused' };
         }
         throw error;
       }

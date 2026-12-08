@@ -94,6 +94,15 @@ export const ModelMessageContentSchema = z.discriminatedUnion('kind', [
 ]);
 export type ModelMessageContent = z.infer<typeof ModelMessageContentSchema>;
 
+export const GatewayToolCallSchema = z
+  .object({
+    id: z.string().min(1).max(200).nullable(),
+    name: z.string().min(1).max(120),
+    arguments: JsonValueSchema,
+  })
+  .strict();
+export type GatewayToolCall = z.infer<typeof GatewayToolCallSchema>;
+
 /**
  * Caller-supplied messages. The `system` role is deliberately absent: trusted
  * instructions live in the versioned prompt owned by the gateway, so document
@@ -104,8 +113,46 @@ export const ModelMessageSchema = z
   .object({
     role: z.enum(['user', 'assistant', 'tool']),
     content: z.array(ModelMessageContentSchema).min(1).max(50),
+    /** Correlates a tool-role result with the assistant tool call. */
+    toolCallId: z.string().min(1).max(200).optional(),
+    /** Native tool calls carried by an assistant continuation message. */
+    toolCalls: z
+      .array(
+        z
+          .object({
+            id: z.string().min(1).max(200).nullable(),
+            name: z.string().min(1).max(120),
+            arguments: z.unknown(),
+          })
+          .strict(),
+      )
+      .max(8)
+      .optional(),
   })
-  .strict();
+  .strict()
+  .superRefine((message, context) => {
+    if (message.toolCallId !== undefined && message.role !== 'tool') {
+      context.addIssue({
+        code: 'custom',
+        path: ['toolCallId'],
+        message: 'Only a tool message may carry toolCallId',
+      });
+    }
+    if (message.role === 'tool' && message.toolCallId === undefined) {
+      context.addIssue({
+        code: 'custom',
+        path: ['toolCallId'],
+        message: 'A tool message requires toolCallId',
+      });
+    }
+    if (message.toolCalls !== undefined && message.role !== 'assistant') {
+      context.addIssue({
+        code: 'custom',
+        path: ['toolCalls'],
+        message: 'Only an assistant message may carry toolCalls',
+      });
+    }
+  });
 export type ModelMessage = z.infer<typeof ModelMessageSchema>;
 
 /**
@@ -127,15 +174,6 @@ export const GatewayToolContextSchema = z
   })
   .strict();
 export type GatewayToolContext = z.infer<typeof GatewayToolContextSchema>;
-
-export const GatewayToolCallSchema = z
-  .object({
-    id: z.string().min(1).max(200).nullable(),
-    name: z.string().min(1).max(120),
-    arguments: JsonValueSchema,
-  })
-  .strict();
-export type GatewayToolCall = z.infer<typeof GatewayToolCallSchema>;
 
 export const GatewayRequestSchema = z
   .object({

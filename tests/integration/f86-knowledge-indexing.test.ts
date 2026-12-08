@@ -1,4 +1,9 @@
 import { createHash, randomUUID } from 'node:crypto';
+import {
+  knowledgeIndexAdmissionParts,
+  knowledgeQueryAdmissionParts,
+} from '@nexus/contracts';
+import { executionInputHashFromParts } from '@nexus/application/admission/operations';
 import { createServer } from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -199,6 +204,7 @@ function admissions(): OperationAdmissionService {
 async function admit(input: {
   readonly mode: 'replay' | 'live';
   readonly maxMicrousd: string;
+  readonly inputParts: readonly string[];
 }): Promise<string> {
   const service = admissions();
   const preview = await service.preview(
@@ -206,7 +212,7 @@ async function admit(input: {
       operationKind: 'indexing',
       mode: input.mode,
       maxMicrousd: input.mode === 'replay' ? '0' : input.maxMicrousd,
-      inputHash: createHash('sha256').update(randomUUID()).digest('hex'),
+      inputHash: executionInputHashFromParts(input.inputParts),
     },
     ACTOR,
   );
@@ -350,6 +356,10 @@ async function liveIndexing(input: {
   const admissionId = await admit({
     mode: 'live',
     maxMicrousd: input.maxMicrousd ?? '500000',
+    inputParts: knowledgeIndexAdmissionParts({
+      rebuild: input.rebuild === true,
+      documentIds: input.documentIds,
+    }),
   });
   const created = await batchService().create({
     body: {
@@ -537,7 +547,11 @@ describe('F86 admitted indexing and worker-backed hybrid retrieval', () => {
       lexical.chunkId,
     ]);
 
-    const queryAdmission = await admit({ mode: 'live', maxMicrousd: '50000' });
+    const queryAdmission = await admit({
+      mode: 'live',
+      maxMicrousd: '50000',
+      inputParts: knowledgeQueryAdmissionParts({ query: 'supplier delay' }),
+    });
     const job = await queryService().create({
       body: { admissionId: queryAdmission, query: 'supplier delay' },
       idempotencyKey: randomUUID(),
@@ -642,7 +656,11 @@ describe('F86 admitted indexing and worker-backed hybrid retrieval', () => {
 
   it('replay indexing and replay queries stay network-free in their own space', async () => {
     const chunk = await seedChunk({ text: 'supplier delay guidance' });
-    const admissionId = await admit({ mode: 'replay', maxMicrousd: '0' });
+    const admissionId = await admit({
+      mode: 'replay',
+      maxMicrousd: '0',
+      inputParts: knowledgeIndexAdmissionParts({ rebuild: false }),
+    });
     const batch = await batchService().create({
       body: { admissionId },
       idempotencyKey: randomUUID(),
@@ -655,7 +673,11 @@ describe('F86 admitted indexing and worker-backed hybrid retrieval', () => {
     expect(await batchRunner().processNext()).toBe('succeeded');
     expect(providerRequests).toBe(0);
 
-    const queryAdmission = await admit({ mode: 'replay', maxMicrousd: '0' });
+    const queryAdmission = await admit({
+      mode: 'replay',
+      maxMicrousd: '0',
+      inputParts: knowledgeQueryAdmissionParts({ query: 'supplier delay' }),
+    });
     const job = await queryService().create({
       body: { admissionId: queryAdmission, query: 'supplier delay' },
       idempotencyKey: randomUUID(),
@@ -701,7 +723,11 @@ describe('F86 admitted indexing and worker-backed hybrid retrieval', () => {
        WHERE sandbox_id = $1`,
       [SANDBOX_ID],
     );
-    const admissionId = await admit({ mode: 'live', maxMicrousd: '50000' });
+    const admissionId = await admit({
+      mode: 'live',
+      maxMicrousd: '50000',
+      inputParts: knowledgeQueryAdmissionParts({ query: 'supplier delay' }),
+    });
     const job = await queryService().create({
       body: { admissionId, query: 'supplier delay' },
       idempotencyKey: randomUUID(),
@@ -718,7 +744,11 @@ describe('F86 admitted indexing and worker-backed hybrid retrieval', () => {
     await runIndex();
     const cache = new InMemoryRetrievalCache();
     async function query(): Promise<{ mode: string; chunkIds: string[] }> {
-      const admissionId = await admit({ mode: 'live', maxMicrousd: '50000' });
+      const admissionId = await admit({
+      mode: 'live',
+      maxMicrousd: '50000',
+      inputParts: knowledgeQueryAdmissionParts({ query: 'supplier delay' }),
+    });
       const job = await queryService().create({
         body: { admissionId, query: 'supplier delay' },
         idempotencyKey: randomUUID(),

@@ -4,11 +4,15 @@ import {
   DOCUMENT_PARSER_VERSION,
   DocumentExtractionResultSchema,
   DocumentMediaTypeSchema,
+  DocumentRasterizeResultSchema,
   EXTRACTOR_JOB_TOKEN_HEADER,
   EXTRACTOR_MEDIA_TYPE_HEADER,
+  EXTRACTOR_PAGES_HEADER,
   MAX_DOCUMENT_BYTES,
+  MAX_RASTER_PAGES,
   UuidSchema,
   type DocumentExtractionResult,
+  type DocumentRasterizeResult,
   type ExtractionReasonCode,
 } from '@nexus/contracts';
 import { formatFor, type ExtractionInput } from './dispatch.js';
@@ -123,10 +127,14 @@ function sendProblem(
   sendJson(response, status, { status, message });
 }
 
-function runExtraction(
-  input: ExtractionInput,
+function runWorker<T>(
+  input: ExtractionInput & {
+    readonly kind: 'extract' | 'rasterize';
+    readonly pages?: readonly number[];
+  },
   timeoutMs: number,
-): Promise<DocumentExtractionResult> {
+  parse: (value: unknown) => T,
+): Promise<T> {
   return new Promise((resolve, reject) => {
     activeWorkerThreads += 1;
     const worker = new Worker(new URL('./worker.js', import.meta.url), {
@@ -151,8 +159,7 @@ function runExtraction(
       }
       try {
         if (message.ok === true) {
-          const parsed = DocumentExtractionResultSchema.parse(message.result);
-          resolve(validateDocumentResult(parsed));
+          resolve(parse(message.result));
         } else if (message.kind === 'rejection' && typeof message.reasonCode === 'string') {
           reject(
             new ExtractorRejection(
@@ -193,6 +200,36 @@ function runExtraction(
   });
 }
 
+function runExtraction(
+  input: ExtractionInput,
+  timeoutMs: number,
+): Promise<DocumentExtractionResult> {
+  return runWorker({ ...input, kind: 'extract' }, timeoutMs, (value) =>
+    validateDocumentResult(DocumentExtractionResultSchema.parse(value)),
+  );
+}
+
+function runRasterization(
+  input: ExtractionInput,
+  pages: readonly number[],
+  timeoutMs: number,
+): Promise<DocumentRasterizeResult> {
+  return runWorker(
+    { ...input, kind: 'rasterize', pages },
+    timeoutMs,
+    (value) => {
+      const result = DocumentRasterizeResultSchema.parse(value);
+      if (
+        result.jobToken !== input.jobToken ||
+        result.parserVersion !== DOCUMENT_PARSER_VERSION
+      ) {
+        throw new Error('Rasterization result identity does not match the request');
+      }
+      return result;
+    },
+  );
+}
+
 export interface ExtractorOptions {
   readonly port: number;
   readonly timeoutMs: number;
@@ -224,7 +261,11 @@ async function handle(
     });
     return;
   }
-  if (request.method !== 'POST' || request.url !== '/v1/extract') {
+  const rasterize = request.url === '/v1/rasterize';
+  if (
+    request.method !== 'POST' ||
+    (request.url !== '/v1/extract' && !rasterize)
+  ) {
     sendProblem(response, 404, 'Not found');
     return;
   }
@@ -258,6 +299,28 @@ async function handle(
     sendProblem(response, 400, 'Document body is empty');
     return;
   }
+  let pages: readonly number[] | null = null;
+  if (rasterize) {
+    const rawPages = headerValue(request, EXTRACTOR_PAGES_HEADER);
+    const parsed = (rawPages ?? '')
+      .split(',')
+      .map((entry) => entry.trim())
+      .filter((entry) => entry !== '')
+      .map((entry) => Number(entry));
+    if (
+      parsed.length < 1 ||
+      parsed.length > MAX_RASTER_PAGES ||
+      parsed.some((page) => !Number.isInteger(page) || page < 1)
+    ) {
+      sendProblem(
+        response,
+        400,
+        `A ${EXTRACTOR_PAGES_HEADER} header with 1-${MAX_RASTER_PAGES} positive pages is required`,
+      );
+      return;
+    }
+    pages = parsed;
+  }
 
   if (activeJobs() >= options.maxConcurrent) {
     sendProblem(response, 429, 'Extractor concurrency limit reached');
@@ -265,6 +328,20 @@ async function handle(
   }
   adjustActive(1);
   try {
+    if (rasterize && pages !== null) {
+      const result = await runRasterization(
+        {
+          jobToken,
+          mediaType: mediaType.data,
+          bytes,
+          requestTimeoutMs: options.timeoutMs,
+        },
+        pages,
+        options.timeoutMs,
+      );
+      sendJson(response, 200, result);
+      return;
+    }
     const result = await runExtraction(
       {
         jobToken,
@@ -281,6 +358,10 @@ async function handle(
       return;
     }
     if (error instanceof ExtractorRejection) {
+      if (rasterize) {
+        sendProblem(response, 422, error.message);
+        return;
+      }
       sendJson(
         response,
         200,

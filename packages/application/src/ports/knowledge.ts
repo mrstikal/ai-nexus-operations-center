@@ -50,6 +50,18 @@ export class KnowledgeEmbeddingBudgetError extends Error {
 }
 
 /**
+ * The pinned live embedding identity is no longer usable: the admission or
+ * configuration expired, was retired, lost its privacy attestation or the
+ * worker key was removed. No mode substitution is allowed.
+ */
+export class KnowledgeEmbeddingAuthorityError extends Error {
+  constructor(message = 'The embedding execution authority is no longer valid') {
+    super(message);
+    this.name = 'KnowledgeEmbeddingAuthorityError';
+  }
+}
+
+/**
  * Stable retrieval port. F18 implements deterministic lexical FTS; F27 adds a
  * hybrid implementation behind the same interface without changing callers.
  */

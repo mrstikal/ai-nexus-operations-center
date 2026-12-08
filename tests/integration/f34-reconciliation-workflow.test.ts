@@ -390,6 +390,9 @@ function dependencies(
       async review() {
         return { status: 'supported' as const, findings: [], blockedReason: null };
       },
+      async reviewReceipt() {
+        return { status: 'supported' as const, findings: [], blockedReason: null };
+      },
     },
     proposals: {
       async createWorkflow(input): Promise<ActionProposalDetail> {

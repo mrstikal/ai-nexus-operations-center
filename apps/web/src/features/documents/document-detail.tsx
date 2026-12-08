@@ -8,11 +8,13 @@ import {
   DocumentPagesResponseSchema,
   DocumentVersionSchema,
   RunDetailSchema,
+  StructuredExtractionLatestResponseSchema,
   type DocumentExtractionRevision,
   type DocumentExtractionView,
   type DocumentVersion,
   type FieldSource,
   type RunDetail,
+  type StructuredExtractionUsage,
 } from '@nexus/contracts';
 import { Feedback, StatusBadge } from '@nexus/ui';
 import { readProblem } from '../../lib/browser';
@@ -36,6 +38,7 @@ interface LoadedDocument {
   readonly pages: ReadonlyArray<{ readonly page: number; readonly text: string }>;
   readonly duplicates: readonly DocumentVersion[];
   readonly run: RunDetail | null;
+  readonly structuredUsage: StructuredExtractionUsage | null;
 }
 
 export function DocumentDetail({ documentId, canOperate }: DocumentDetailProps) {
@@ -53,7 +56,13 @@ export function DocumentDetail({ documentId, canOperate }: DocumentDetailProps) 
       setLoading(true);
       setError(null);
       try {
-        const [documentResponse, extractionResponse, pagesResponse, listResponse] = await Promise.all([
+        const [
+          documentResponse,
+          extractionResponse,
+          pagesResponse,
+          listResponse,
+          structuredResponse,
+        ] = await Promise.all([
           fetch(`/api/v1/documents/${documentId}`, {
             cache: 'no-store',
             credentials: 'same-origin',
@@ -70,6 +79,11 @@ export function DocumentDetail({ documentId, canOperate }: DocumentDetailProps) 
             signal,
           }),
           fetch('/api/v1/documents?limit=100', {
+            cache: 'no-store',
+            credentials: 'same-origin',
+            signal,
+          }),
+          fetch(`/api/v1/documents/${documentId}/structured-extractions/latest`, {
             cache: 'no-store',
             credentials: 'same-origin',
             signal,
@@ -94,6 +108,11 @@ export function DocumentDetail({ documentId, canOperate }: DocumentDetailProps) 
         const listParsed = listResponse.ok
           ? DocumentListResponseSchema.safeParse(await listResponse.json())
           : null;
+        const structuredParsed = structuredResponse.ok
+          ? StructuredExtractionLatestResponseSchema.safeParse(
+              await structuredResponse.json(),
+            )
+          : null;
         const document = documentParsed.data;
         const documents = listParsed?.success ? listParsed.data.items : [];
         let run: RunDetail | null = null;
@@ -116,6 +135,9 @@ export function DocumentDetail({ documentId, canOperate }: DocumentDetailProps) 
             (candidate) => candidate.id !== document.id && candidate.blobHash === document.blobHash,
           ),
           run,
+          structuredUsage: structuredParsed?.success
+            ? structuredParsed.data.usage
+            : null,
         });
       } catch (caught) {
         if (!(caught instanceof DOMException && caught.name === 'AbortError')) {
@@ -198,7 +220,7 @@ export function DocumentDetail({ documentId, canOperate }: DocumentDetailProps) 
     );
   }
 
-  const { document, extraction, pages, duplicates, run } = data;
+  const { document, extraction, pages, duplicates, run, structuredUsage } = data;
   const latest: DocumentExtractionRevision | null = extraction?.latest ?? null;
   const canResume = canOperate && run !== null && run.status === 'waiting_input';
 
@@ -296,6 +318,8 @@ export function DocumentDetail({ documentId, canOperate }: DocumentDetailProps) 
           documentId={document.documentId}
           filename={document.originalFilename}
           canOperate={canOperate}
+          reusedRevisionNumber={latest?.revisionNumber ?? null}
+          priorSpendMicrousd={structuredUsage?.settledMicrousd ?? null}
         />
       ) : null}
 
