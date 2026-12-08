@@ -7,10 +7,7 @@ import {
 } from '@nestjs/common';
 import { OpenRouterEmbeddingsClient } from '@nexus/ai/openrouter';
 import { parseModelConfig } from '@nexus/ai/router';
-import {
-  loadPricingSnapshot,
-  pricingForModel,
-} from '@nexus/ai/openrouter';
+import { pricingForModel } from '@nexus/ai/openrouter';
 import {
   EMBEDDING_DIMENSIONS,
   LIVE_EMBEDDING_SPACE,
@@ -31,6 +28,7 @@ import { createNexusDb, createNexusPool } from '@nexus/db/connection';
 import { openRouterBaseUrlOption } from './openrouter-env.js';
 import { loadFeatures } from '@nexus/application/admin/runtime-capabilities';
 import { LedgeredKnowledgeEmbedder } from './knowledge-embedding.js';
+import { loadEffectivePricingSnapshot } from './effective-pricing.js';
 
 class KnowledgeIndexingProcessor {
   constructor(private readonly db: ReturnType<typeof createNexusDb>) {}
@@ -79,9 +77,10 @@ class KnowledgeIndexingProcessor {
     if (route === undefined || route.provider !== 'openrouter') {
       return false;
     }
-    const pricing = loadPricingSnapshot(
-      process.env['NEXUS_PRICING_SNAPSHOT'] ??
-        path.resolve('config/pricing.snapshot.json'),
+    const pricing = await loadEffectivePricingSnapshot(
+      this.db,
+      sandbox.id,
+      process.env['NEXUS_PRICING_SNAPSHOT'],
     );
     const pricingEntry = pricing.models[route.model];
     if (pricingEntry === undefined) {
@@ -100,7 +99,7 @@ class KnowledgeIndexingProcessor {
       ...openRouterBaseUrlOption(),
       apiKey,
       timeoutMs: 60_000,
-      providerConstraint: pricing.providerConstraint,
+      providerConstraint: route.upstreamProvider ?? pricing.providerConstraint,
       model: route.model,
       dimensions: EMBEDDING_DIMENSIONS,
       maxPromptPriceUsdPerMillion: pricingEntry.inputUsdPerMillion,

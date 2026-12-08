@@ -24,6 +24,8 @@ export const PricingSnapshotSchema = z
     checkedAt: z.iso.date(),
     expiresAt: z.iso.date(),
     providerConstraint: z.string().min(1).max(100),
+    providerConstraints: z.array(z.string().min(1).max(100)).min(1).max(5).optional(),
+    currency: z.literal('USD').optional(),
     roleModels: z.record(z.enum(MODEL_ROLES), z.string().min(1).max(200)),
     models: z.record(z.string().min(1).max(200), PricingModelSchema),
   })
@@ -34,6 +36,13 @@ export class PricingSnapshotError extends Error {
   constructor(message: string) {
     super(message);
     this.name = 'PricingSnapshotError';
+  }
+}
+
+export class RoutePricingError extends PricingSnapshotError {
+  constructor(message: string) {
+    super(message);
+    this.name = 'RoutePricingError';
   }
 }
 
@@ -55,6 +64,14 @@ export function parsePricingSnapshot(value: unknown): PricingSnapshot {
     }
   }
   return parsed.data;
+}
+
+/** Provider constraints reviewed in the snapshot; the singular field stays the default. */
+export function snapshotProviderConstraints(snapshot: PricingSnapshot): readonly string[] {
+  const constraints = snapshot.providerConstraints ?? [snapshot.providerConstraint];
+  return constraints.includes(snapshot.providerConstraint)
+    ? constraints
+    : [snapshot.providerConstraint, ...constraints];
 }
 
 export function loadPricingSnapshot(path: string): PricingSnapshot {
@@ -105,16 +122,37 @@ export function assertSnapshotCurrent(
   snapshot: PricingSnapshot,
   now: Date = new Date(),
 ): void {
+  const checked = new Date(snapshot.checkedAt).getTime();
   const expires = new Date(snapshot.expiresAt).getTime();
+  if (!Number.isFinite(checked) || checked > now.getTime() + 86_400_000) {
+    throw new PricingSnapshotError(
+      `Pricing snapshot ${snapshot.revision} has an invalid or future checkedAt date`,
+    );
+  }
+  if (now.getTime() - checked > MAX_SNAPSHOT_AGE_MS) {
+    throw new PricingSnapshotError(
+      `Pricing snapshot ${snapshot.revision} is older than ${MAX_SNAPSHOT_AGE_DAYS} days`,
+    );
+  }
   if (!Number.isFinite(expires) || expires <= now.getTime()) {
     throw new PricingSnapshotError(
       `Pricing snapshot ${snapshot.revision} expired at ${snapshot.expiresAt}`,
     );
   }
+  if (expires - checked > MAX_SNAPSHOT_SPAN_MS) {
+    throw new PricingSnapshotError(
+      `Pricing snapshot ${snapshot.revision} claims a span longer than ${MAX_SNAPSHOT_SPAN_DAYS} days`,
+    );
+  }
 }
 
+export const MAX_SNAPSHOT_AGE_DAYS = 180;
+export const MAX_SNAPSHOT_SPAN_DAYS = 366;
+const MAX_SNAPSHOT_AGE_MS = MAX_SNAPSHOT_AGE_DAYS * 86_400_000;
+const MAX_SNAPSHOT_SPAN_MS = MAX_SNAPSHOT_SPAN_DAYS * 86_400_000;
+
 export function assertRoutePricing(input: {
-  readonly role: ModelRole;
+  readonly role: ModelRole | 'fallback';
   readonly model: string;
   readonly pricing: { readonly inputMicrousdPerToken: string; readonly outputMicrousdPerToken: string };
   readonly snapshot: PricingSnapshot;
@@ -124,7 +162,7 @@ export function assertRoutePricing(input: {
     BigInt(input.pricing.inputMicrousdPerToken) < BigInt(expected.inputMicrousdPerToken) ||
     BigInt(input.pricing.outputMicrousdPerToken) < BigInt(expected.outputMicrousdPerToken)
   ) {
-    throw new PricingSnapshotError(
+    throw new RoutePricingError(
       `Route for ${input.role} reserves less than the checked-in price for ${input.model}`,
     );
   }

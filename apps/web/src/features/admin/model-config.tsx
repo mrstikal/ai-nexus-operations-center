@@ -4,10 +4,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   MODEL_ROLES,
+  ModelCatalogSnapshotSchema,
   type AdminModelRevisionSummary,
   type AdminModelsView,
+  type ModelCatalogSnapshot,
   type ModelLifecycleAction,
   type ModelRevisionRequest,
+  type ModelRole,
+  type ModelRoleRouteSelection,
 } from '@nexus/contracts';
 import {
   Feedback,
@@ -20,6 +24,7 @@ import {
   attestModelRevision,
   createModelRevision,
   fetchAdminModels,
+  importModelCatalog,
   lifecycleModelRevision,
 } from './api';
 import { CapabilityStatus } from './capability-status';
@@ -44,18 +49,29 @@ const EMPTY_FORM: ModelRevisionRequest = {
   verifyModel: '',
   embedModel: '',
   fallbackModel: null,
+  roleRoutes: {},
 };
+
+function emptyRoleRoutes(): Record<ModelRole, ModelRoleRouteSelection> {
+  return Object.fromEntries(
+    MODEL_ROLES.map((role) => [role, { model: '', upstreamProvider: null }]),
+  ) as Record<ModelRole, ModelRoleRouteSelection>;
+}
 
 const DEFAULT_ATTESTATION_SOURCE =
   'Administrator confirmed the OpenRouter account and guardrails enforce zero data retention for this route.';
 
 interface RouteCheck {
   readonly role: string;
+  readonly kind: string;
   readonly model: string;
   readonly provider: string;
+  readonly upstreamProvider: string;
   readonly status: string;
   readonly code: string | null;
   readonly message: string | null;
+  readonly contextTokens: number | null;
+  readonly embeddingDimensions: number | null;
 }
 
 function routeChecksOf(revision: AdminModelRevisionSummary): RouteCheck[] {
@@ -70,11 +86,22 @@ function routeChecksOf(revision: AdminModelRevisionSummary): RouteCheck[] {
     return [
       {
         role: typeof record['role'] === 'string' ? record['role'] : 'unknown',
+        kind: typeof record['kind'] === 'string' ? record['kind'] : 'primary',
         model: typeof record['model'] === 'string' ? record['model'] : '',
         provider: typeof record['provider'] === 'string' ? record['provider'] : '',
+        upstreamProvider:
+          typeof record['upstreamProvider'] === 'string'
+            ? record['upstreamProvider']
+            : '',
         status: typeof record['status'] === 'string' ? record['status'] : 'unknown',
         code: typeof record['code'] === 'string' ? record['code'] : null,
         message: typeof record['message'] === 'string' ? record['message'] : null,
+        contextTokens:
+          typeof record['contextTokens'] === 'number' ? record['contextTokens'] : null,
+        embeddingDimensions:
+          typeof record['embeddingDimensions'] === 'number'
+            ? record['embeddingDimensions']
+            : null,
       },
     ];
   });
@@ -90,6 +117,9 @@ export function AdminModelConfiguration() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [attestationSource, setAttestationSource] = useState(DEFAULT_ATTESTATION_SOURCE);
   const [zdrConfirmed, setZdrConfirmed] = useState(false);
+  const [catalogJson, setCatalogJson] = useState('');
+  const [catalogReviewed, setCatalogReviewed] = useState(false);
+  const [catalogBusy, setCatalogBusy] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -97,24 +127,26 @@ export function AdminModelConfiguration() {
     try {
       const next = await fetchAdminModels();
       setView(next);
-      setForm((current) => ({
-        ...current,
-        chatModel:
-          current.chatModel !== ''
-            ? current.chatModel
-            : (next.availableModels.find((model) => model.roles.includes('vision'))?.modelId ??
-              ''),
-        verifyModel:
-          current.verifyModel !== ''
-            ? current.verifyModel
-            : (next.availableModels.find((model) => model.roles.includes('verify'))?.modelId ??
-              ''),
-        embedModel:
-          current.embedModel !== ''
-            ? current.embedModel
-            : (next.availableModels.find((model) => model.roles.includes('embed'))?.modelId ??
-              ''),
-      }));
+      const defaultProvider = next.catalog.providerConstraints[0] ?? null;
+      setForm((current) => {
+        const routes = { ...emptyRoleRoutes(), ...(current.roleRoutes ?? {}) };
+        for (const role of MODEL_ROLES) {
+          if (routes[role].model !== '') {
+            continue;
+          }
+          const model =
+            next.availableModels.find((entry) => entry.roles.includes(role))?.modelId ?? '';
+          routes[role] = { model, upstreamProvider: defaultProvider };
+        }
+        return {
+          ...current,
+          chatModel: current.chatModel !== '' ? current.chatModel : routes.classify.model,
+          verifyModel:
+            current.verifyModel !== '' ? current.verifyModel : routes.verify.model,
+          embedModel: current.embedModel !== '' ? current.embedModel : routes.embed.model,
+          roleRoutes: routes,
+        };
+      });
     } catch (caught) {
       setError(
         caught instanceof AdminRequestError
@@ -130,28 +162,19 @@ export function AdminModelConfiguration() {
     void load();
   }, [load]);
 
-  const chatOptions = useMemo(
-    () =>
+  const roleRoutes = useMemo(
+    () => ({ ...emptyRoleRoutes(), ...(form.roleRoutes ?? {}) }),
+    [form.roleRoutes],
+  );
+  const catalogProviders = view?.catalog.providerConstraints ?? [];
+  const roleOptions = useCallback(
+    (role: ModelRole) =>
       (view?.availableModels ?? [])
-        .filter((model) => model.roles.includes('vision') && model.roles.includes('analyse'))
+        .filter((model) => model.roles.includes(role))
         .map((model) => ({
           value: model.modelId,
-          label: `${model.modelId} · in ${model.inputMicrousdPerToken} / out ${model.outputMicrousdPerToken} µUSD per token`,
+          label: `${model.modelId} · ${model.contextTokens} ctx · in ${model.inputMicrousdPerToken} / out ${model.outputMicrousdPerToken} µUSD·token`,
         })),
-    [view],
-  );
-  const verifyOptions = useMemo(
-    () =>
-      (view?.availableModels ?? [])
-        .filter((model) => model.roles.includes('verify'))
-        .map((model) => ({ value: model.modelId, label: model.modelId })),
-    [view],
-  );
-  const embedOptions = useMemo(
-    () =>
-      (view?.availableModels ?? [])
-        .filter((model) => model.roles.includes('embed'))
-        .map((model) => ({ value: model.modelId, label: model.modelId })),
     [view],
   );
   const fallbackOptions = useMemo(() => {
@@ -163,6 +186,33 @@ export function AdminModelConfiguration() {
       ...candidates.map((model) => ({ value: model.modelId, label: model.modelId })),
     ];
   }, [view]);
+
+  function updateRole(role: ModelRole, model: string): void {
+    const nextRoutes = {
+      ...roleRoutes,
+      [role]: { ...roleRoutes[role], model },
+    };
+    setForm({
+      ...form,
+      chatModel:
+        role === 'classify' || role === 'extract' || role === 'analyse' || role === 'vision' || role === 'write'
+          ? model
+          : nextRoutes.classify.model,
+      verifyModel: role === 'verify' ? model : nextRoutes.verify.model,
+      embedModel: role === 'embed' ? model : nextRoutes.embed.model,
+      roleRoutes: nextRoutes,
+    });
+  }
+
+  function updateRoleProvider(role: ModelRole, upstreamProvider: string): void {
+    setForm({
+      ...form,
+      roleRoutes: {
+        ...roleRoutes,
+        [role]: { ...roleRoutes[role], upstreamProvider: upstreamProvider || null },
+      },
+    });
+  }
 
   async function submit(): Promise<void> {
     setSubmitting(true);
@@ -187,6 +237,46 @@ export function AdminModelConfiguration() {
       );
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function submitCatalog(): Promise<void> {
+    setCatalogBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      let parsedJson: unknown;
+      try {
+        parsedJson = JSON.parse(catalogJson);
+      } catch {
+        throw new AdminRequestError('The catalog JSON could not be parsed.');
+      }
+      const parsed = ModelCatalogSnapshotSchema.safeParse(parsedJson);
+      if (!parsed.success) {
+        throw new AdminRequestError(
+          `The catalog snapshot is not valid: ${parsed.error.issues
+            .slice(0, 3)
+            .map((issue) => issue.message)
+            .join('; ')}`,
+        );
+      }
+      const snapshot: ModelCatalogSnapshot = parsed.data;
+      const response = await importModelCatalog(snapshot);
+      setNotice(
+        `Catalog ${response.catalog.revision} stored from ${response.catalog.source} ` +
+          `with content hash ${response.catalog.contentHash.slice(0, 12)}. ` +
+          'No inference request was made; candidate revisions and active runs keep their pins.',
+      );
+      setCatalogReviewed(false);
+      await load();
+    } catch (caught) {
+      setError(
+        caught instanceof AdminRequestError
+          ? caught.message
+          : 'The catalog snapshot was rejected.',
+      );
+    } finally {
+      setCatalogBusy(false);
     }
   }
 
@@ -336,6 +426,119 @@ export function AdminModelConfiguration() {
         <>
           <CapabilityStatus status={view.liveStatus} />
 
+          <section className="nexus-panel" aria-labelledby="catalog-heading" data-testid="admin-catalog-panel">
+            <div className="nexus-panel__header">
+              <h2 id="catalog-heading">Catalog snapshot</h2>
+              <StatusBadge tone={view.catalog.stale ? 'danger' : 'success'}>
+                {view.catalog.stale ? 'stale' : 'current'}
+              </StatusBadge>
+            </div>
+            <dl className="nexus-detail-list" data-testid="admin-catalog">
+              <div>
+                <dt>Revision</dt>
+                <dd>{view.catalog.revision}</dd>
+              </div>
+              <div>
+                <dt>Source</dt>
+                <dd>
+                  {view.catalog.source}
+                  {view.catalog.importedBy === null
+                    ? ''
+                    : ` · ${view.catalog.importedBy} at ${view.catalog.importedAt}`}
+                </dd>
+              </div>
+              <div>
+                <dt>Content hash</dt>
+                <dd className="nexus-code-block">{view.catalog.contentHash}</dd>
+              </div>
+              <div>
+                <dt>Checked / expires</dt>
+                <dd>
+                  {view.catalog.checkedAt} → {view.catalog.expiresAt}
+                </dd>
+              </div>
+              <div>
+                <dt>Reviewed upstream providers</dt>
+                <dd>{view.catalog.providerConstraints.join(', ')}</dd>
+              </div>
+            </dl>
+            <details className="nexus-details">
+              <summary>Import a reviewed pricing snapshot</summary>
+              <p className="nexus-hint">
+                Free metadata setup only: no key, URL or inference request. Models are limited
+                to 20 entries, prices are USD per million tokens, and the embedding route must
+                stay at 1536 dimensions.
+              </p>
+              <label className="nexus-field">
+                <span>Reviewed snapshot JSON</span>
+                <textarea
+                  className="nexus-textarea nexus-code-block"
+                  rows={8}
+                  value={catalogJson}
+                  onChange={(event) => setCatalogJson(event.target.value)}
+                  data-testid="admin-catalog-json"
+                />
+              </label>
+              <label className="nexus-checkbox">
+                <input
+                  type="checkbox"
+                  checked={catalogReviewed}
+                  onChange={(event) => setCatalogReviewed(event.target.checked)}
+                  data-testid="admin-catalog-reviewed"
+                />
+                I reviewed the provider, price, context and capability metadata in this snapshot
+              </label>
+              <div className="nexus-form-actions">
+                <button
+                  className="nexus-button nexus-button--primary"
+                  type="button"
+                  disabled={catalogBusy || !catalogReviewed || catalogJson.trim() === ''}
+                  onClick={() => void submitCatalog()}
+                  data-testid="admin-catalog-import"
+                >
+                  {catalogBusy ? 'Importing…' : 'Import catalog snapshot'}
+                </button>
+              </div>
+            </details>
+          </section>
+
+          <section className="nexus-panel" aria-labelledby="operations-heading">
+            <div className="nexus-panel__header">
+              <h2 id="operations-heading">Operation readiness</h2>
+              <span className="nexus-hint">One disabled optional capability never hides the others</span>
+            </div>
+            <div className="nexus-table-wrap">
+              <table className="nexus-table" data-testid="admin-operation-readiness">
+                <thead>
+                  <tr>
+                    <th scope="col">Operation</th>
+                    <th scope="col">Ready</th>
+                    <th scope="col">Blockers</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {view.operations.map((operation) => (
+                    <tr key={operation.operation} data-testid={`admin-operation-${operation.operation}`}>
+                      <th scope="row">{operation.operation}</th>
+                      <td>
+                        <StatusBadge tone={operation.ready ? 'success' : 'neutral'}>
+                          {operation.ready ? 'ready' : 'blocked'}
+                        </StatusBadge>
+                      </td>
+                      <td>
+                        {operation.blockers.length === 0
+                          ? 'none'
+                          : operation.blockers
+                              .map((blocker) => `${blocker.code}: ${blocker.message}`)
+                              .join(' · ')}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
           <section className="nexus-panel" aria-labelledby="worker-signal-heading">
             <div className="nexus-panel__header">
               <h2 id="worker-signal-heading">Worker-observed availability</h2>
@@ -418,6 +621,16 @@ export function AdminModelConfiguration() {
                 <div>
                   <dt>Price snapshot expiry</dt>
                   <dd>{view.validation.expiresAt ?? 'not validated'}</dd>
+                </div>
+                <div>
+                  <dt>Catalog identity</dt>
+                  <dd>
+                    {view.validation.catalogRevision ?? 'none'} /{' '}
+                    {view.validation.catalogHash?.slice(0, 12) ?? 'none'}
+                    {view.validation.catalogCheckedAt === null
+                      ? ''
+                      : ` · checked ${view.validation.catalogCheckedAt.slice(0, 10)}`}
+                  </dd>
                 </div>
               </dl>
             )}
@@ -510,8 +723,10 @@ export function AdminModelConfiguration() {
                   <thead>
                     <tr>
                       <th scope="col">Revision</th>
+                      <th scope="col">Kind</th>
                       <th scope="col">Role</th>
-                      <th scope="col">Provider/model</th>
+                      <th scope="col">Route</th>
+                      <th scope="col">Context / dims</th>
                       <th scope="col">Status</th>
                       <th scope="col">Code</th>
                       <th scope="col">Message</th>
@@ -521,14 +736,22 @@ export function AdminModelConfiguration() {
                     {view.revisions.flatMap((revision) =>
                       routeChecksOf(revision).map((check) => (
                         <tr
-                          key={`${revision.id}-${check.role}-${check.status}`}
+                          key={`${revision.id}-${check.kind}-${check.role}-${check.status}-${check.model}`}
                           data-testid={`admin-route-check-${revision.configRevision}`}
                         >
                           <td>{revision.configRevision}</td>
+                          <td>{check.kind}</td>
                           <td>{check.role}</td>
                           <td>
-                            {check.provider === '' ? 'none' : check.provider}/
+                            {check.provider === '' ? 'none' : check.provider}
+                            {check.upstreamProvider === '' ? '' : ` → ${check.upstreamProvider}`}/
                             {check.model === '' ? 'none' : check.model}
+                          </td>
+                          <td>
+                            {check.contextTokens ?? 'n/a'}
+                            {check.embeddingDimensions === null
+                              ? ''
+                              : ` / ${check.embeddingDimensions}d`}
                           </td>
                           <td>
                             <StatusBadge tone={statusTone(check.status)}>
@@ -613,8 +836,11 @@ export function AdminModelConfiguration() {
                     <tr key={role.role} data-testid={`admin-role-${role.role}`}>
                       <th scope="row">{role.role}</th>
                       <td>
-                        {role.configuredProvider}/{role.configuredModel} (prompt{' '}
-                        {role.configuredPromptVersion})
+                        {role.configuredProvider}
+                        {role.configuredUpstreamProvider === null
+                          ? ''
+                          : ` → ${role.configuredUpstreamProvider}`}
+                        /{role.configuredModel} (prompt {role.configuredPromptVersion})
                       </td>
                       <td>
                         {role.usedRoutes.length === 0 ? (
@@ -710,33 +936,40 @@ export function AdminModelConfiguration() {
                 ]}
                 testId="admin-model-mode"
               />
-              <SelectField
-                id="chat-model"
-                label="Chat / structured model"
-                value={form.chatModel}
-                onChange={(value) => setForm({ ...form, chatModel: value })}
-                options={chatOptions}
-                required
-                testId="admin-chat-model"
-              />
-              <SelectField
-                id="verify-model"
-                label="Reviewer model"
-                value={form.verifyModel}
-                onChange={(value) => setForm({ ...form, verifyModel: value })}
-                options={verifyOptions}
-                required
-                testId="admin-verify-model"
-              />
-              <SelectField
-                id="embed-model"
-                label="Embedding model"
-                value={form.embedModel}
-                onChange={(value) => setForm({ ...form, embedModel: value })}
-                options={embedOptions}
-                required
-                testId="admin-embed-model"
-              />
+              {MODEL_ROLES.map((role) => (
+                <div key={role} className="nexus-form-grid">
+                  <SelectField
+                    id={`role-model-${role}`}
+                    label={`${role} model`}
+                    value={roleRoutes[role].model}
+                    onChange={(value) => updateRole(role, value)}
+                    options={roleOptions(role)}
+                    required
+                    testId={
+                      role === 'classify'
+                        ? 'admin-chat-model'
+                        : role === 'verify'
+                          ? 'admin-verify-model'
+                          : role === 'embed'
+                            ? 'admin-embed-model'
+                            : `admin-role-model-${role}`
+                    }
+                  />
+                  {catalogProviders.length > 1 ? (
+                    <SelectField
+                      id={`role-provider-${role}`}
+                      label={`${role} upstream provider`}
+                      value={roleRoutes[role].upstreamProvider ?? catalogProviders[0] ?? ''}
+                      onChange={(value) => updateRoleProvider(role, value)}
+                      options={catalogProviders.map((provider) => ({
+                        value: provider,
+                        label: provider,
+                      }))}
+                      testId={`admin-role-provider-${role}`}
+                    />
+                  ) : null}
+                </div>
+              ))}
               <SelectField
                 id="fallback-model"
                 label="Global fallback"
@@ -745,9 +978,24 @@ export function AdminModelConfiguration() {
                   setForm({ ...form, fallbackModel: value === '' ? null : value })
                 }
                 options={fallbackOptions}
-                hint="A fallback must cover every routed role; the current embedding route usually leaves only None."
+                hint="A fallback must cover every routed role; the current embedding route usually leaves only None. Each route keeps its explicit, reviewed upstream provider."
                 testId="admin-fallback-model"
               />
+              {catalogProviders.length > 1 && form.fallbackModel !== null ? (
+                <SelectField
+                  id="fallback-provider"
+                  label="Fallback upstream provider"
+                  value={form.fallbackProvider ?? catalogProviders[0] ?? ''}
+                  onChange={(value) =>
+                    setForm({ ...form, fallbackProvider: value === '' ? null : value })
+                  }
+                  options={catalogProviders.map((provider) => ({
+                    value: provider,
+                    label: provider,
+                  }))}
+                  testId="admin-fallback-provider"
+                />
+              ) : null}
               <div className="nexus-form-actions">
                 <button
                   className="nexus-button nexus-button--primary"

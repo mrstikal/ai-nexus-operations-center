@@ -1,6 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
 import {
-  loadPricingSnapshot,
   OpenRouterEmbeddingsClient,
   pricingForModel,
 } from '@nexus/ai/openrouter';
@@ -22,6 +21,7 @@ import type { NexusDb } from '@nexus/db/connection';
 import { createModelCallLedger } from '@nexus/db/repositories/model-calls';
 import path from 'node:path';
 import { openRouterBaseUrlOption } from './openrouter-env.js';
+import { loadEffectivePricingSnapshot } from './effective-pricing.js';
 
 function hash(value: unknown): string {
   return createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -209,8 +209,10 @@ export async function createLiveQueryEmbedder(
     if (route === undefined || route.provider !== 'openrouter') {
       return null;
     }
-    const pricing = loadPricingSnapshot(
-      options.pricingPath ?? path.resolve('config/pricing.snapshot.json'),
+    const pricing = await loadEffectivePricingSnapshot(
+      db,
+      sandbox.id,
+      options.pricingPath,
     );
     const entry = pricing.models[route.model];
     if (entry === undefined) {
@@ -220,7 +222,7 @@ export async function createLiveQueryEmbedder(
       ...openRouterBaseUrlOption(),
       apiKey,
       timeoutMs: 60_000,
-      providerConstraint: pricing.providerConstraint,
+      providerConstraint: route.upstreamProvider ?? pricing.providerConstraint,
       model: route.model,
       dimensions: EMBEDDING_DIMENSIONS,
       maxPromptPriceUsdPerMillion: entry.inputUsdPerMillion,

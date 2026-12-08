@@ -304,6 +304,10 @@
       "types": "./dist/admin/model-config.d.ts",
       "default": "./dist/admin/model-config.js"
     },
+    "./admin/model-catalog": {
+      "types": "./dist/admin/model-catalog.d.ts",
+      "default": "./dist/admin/model-catalog.js"
+    },
     "./admin/model-preflight": {
       "types": "./dist/admin/model-preflight.d.ts",
       "default": "./dist/admin/model-preflight.js"

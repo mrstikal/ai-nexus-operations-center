@@ -147,7 +147,7 @@ function requestBody(input: {
     max_tokens: input.request.maxOutputTokens,
     stream: input.stream,
     provider: {
-      only: [input.options.providerConstraint],
+      only: [input.route.upstreamProvider ?? input.options.providerConstraint],
       allow_fallbacks: false,
       require_parameters: true,
       data_collection: 'deny',

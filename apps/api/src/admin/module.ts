@@ -25,6 +25,7 @@ import {
   createModelConfigValidationStore,
   createRuntimeCapabilitiesStore,
 } from '@nexus/db/repositories/model-config-validations';
+import { createModelCatalogStore } from '@nexus/db/repositories/model-catalog';
 import { createRuntimeLimitStore } from '@nexus/db/repositories/runtime-limits';
 import { readFileSync } from 'node:fs';
 import { AuthModule } from '../auth/module.js';
@@ -96,6 +97,7 @@ function loadPricingSnapshot(): unknown {
             failures: createAdminFailureStore(db),
             metrics: processMetrics,
             pricingSnapshot: loadPricingSnapshot(),
+            catalog: createModelCatalogStore(db),
           };
         } catch {
           return null;

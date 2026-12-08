@@ -22662,6 +22662,173 @@
             ],
             "minLength": 1,
             "maxLength": 200
+          },
+          "roleRoutes": {
+            "type": "object",
+            "properties": {
+              "classify": {
+                "type": "object",
+                "properties": {
+                  "model": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "upstreamProvider": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "model"
+                ],
+                "additionalProperties": false
+              },
+              "extract": {
+                "type": "object",
+                "properties": {
+                  "model": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "upstreamProvider": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "model"
+                ],
+                "additionalProperties": false
+              },
+              "vision": {
+                "type": "object",
+                "properties": {
+                  "model": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "upstreamProvider": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "model"
+                ],
+                "additionalProperties": false
+              },
+              "embed": {
+                "type": "object",
+                "properties": {
+                  "model": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "upstreamProvider": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "model"
+                ],
+                "additionalProperties": false
+              },
+              "analyse": {
+                "type": "object",
+                "properties": {
+                  "model": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "upstreamProvider": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "model"
+                ],
+                "additionalProperties": false
+              },
+              "verify": {
+                "type": "object",
+                "properties": {
+                  "model": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "upstreamProvider": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "model"
+                ],
+                "additionalProperties": false
+              },
+              "write": {
+                "type": "object",
+                "properties": {
+                  "model": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "upstreamProvider": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "model"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "fallbackProvider": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 100
           }
         },
         "required": [
@@ -22764,7 +22931,28 @@
                 "type": "integer",
                 "minimum": 0
               },
-              "routeChecks": {}
+              "routeChecks": {},
+              "catalogRevision": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "catalogHash": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "catalogCheckedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
             },
             "required": [
               "id",
@@ -22781,7 +22969,10 @@
               "validatedAt",
               "activatedAt",
               "retiredAt",
-              "version"
+              "version",
+              "catalogRevision",
+              "catalogHash",
+              "catalogCheckedAt"
             ],
             "additionalProperties": false
           }
@@ -22961,7 +23152,28 @@
                 "type": "integer",
                 "minimum": 0
               },
-              "routeChecks": {}
+              "routeChecks": {},
+              "catalogRevision": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "catalogHash": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "catalogCheckedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
             },
             "required": [
               "id",
@@ -22978,7 +23190,10 @@
               "validatedAt",
               "activatedAt",
               "retiredAt",
-              "version"
+              "version",
+              "catalogRevision",
+              "catalogHash",
+              "catalogCheckedAt"
             ],
             "additionalProperties": false
           },
@@ -23029,6 +23244,310 @@
         "required": [
           "validation",
           "operation"
+        ],
+        "additionalProperties": false
+      },
+      "ModelCatalogImportRequest": {
+        "type": "object",
+        "properties": {
+          "snapshot": {
+            "type": "object",
+            "properties": {
+              "revision": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "checkedAt": {
+                "type": "string",
+                "format": "date"
+              },
+              "expiresAt": {
+                "type": "string",
+                "format": "date"
+              },
+              "providerConstraint": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "providerConstraints": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "minItems": 1,
+                "maxItems": 5
+              },
+              "currency": {
+                "type": "string",
+                "enum": [
+                  "USD"
+                ]
+              },
+              "roleModels": {
+                "type": "object",
+                "properties": {
+                  "classify": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "extract": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "vision": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "embed": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "analyse": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "verify": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "write": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                }
+              },
+              "models": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "object",
+                  "properties": {
+                    "inputUsdPerMillion": {
+                      "type": "string",
+                      "pattern": "^\\d{1,9}(?:\\.\\d{1,6})?$"
+                    },
+                    "outputUsdPerMillion": {
+                      "type": "string",
+                      "pattern": "^\\d{1,9}(?:\\.\\d{1,6})?$"
+                    },
+                    "contextTokens": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 2000000
+                    },
+                    "capabilities": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "structured_json",
+                          "tool",
+                          "vision",
+                          "embedding",
+                          "streaming"
+                        ]
+                      },
+                      "minItems": 1,
+                      "maxItems": 5
+                    },
+                    "embeddingDimensions": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "exclusiveMinimum": 0,
+                      "maximum": 4096
+                    }
+                  },
+                  "required": [
+                    "inputUsdPerMillion",
+                    "outputUsdPerMillion",
+                    "contextTokens",
+                    "capabilities",
+                    "embeddingDimensions"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "revision",
+              "checkedAt",
+              "expiresAt",
+              "providerConstraint",
+              "roleModels",
+              "models"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "snapshot"
+        ],
+        "additionalProperties": false
+      },
+      "AdminModelCatalogResponse": {
+        "type": "object",
+        "properties": {
+          "catalog": {
+            "type": "object",
+            "properties": {
+              "revision": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "contentHash": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "source": {
+                "type": "string",
+                "enum": [
+                  "checked-in",
+                  "admin-import"
+                ]
+              },
+              "providerConstraints": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "minItems": 1,
+                "maxItems": 5
+              },
+              "checkedAt": {
+                "type": "string"
+              },
+              "expiresAt": {
+                "type": "string"
+              },
+              "importedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "importedBy": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "stale": {
+                "type": "boolean"
+              },
+              "models": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "modelId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "provider": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100
+                    },
+                    "capabilities": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "structured_json",
+                          "tool",
+                          "vision",
+                          "embedding",
+                          "streaming"
+                        ]
+                      },
+                      "maxItems": 5
+                    },
+                    "inputMicrousdPerToken": {
+                      "type": "string",
+                      "pattern": "^(?:0|[1-9]\\d{0,8})$"
+                    },
+                    "outputMicrousdPerToken": {
+                      "type": "string",
+                      "pattern": "^(?:0|[1-9]\\d{0,8})$"
+                    },
+                    "contextTokens": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 2000000
+                    },
+                    "embeddingDimensions": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "exclusiveMinimum": 0,
+                      "maximum": 4096
+                    },
+                    "roles": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "classify",
+                          "extract",
+                          "vision",
+                          "embed",
+                          "analyse",
+                          "verify",
+                          "write"
+                        ]
+                      },
+                      "maxItems": 7
+                    }
+                  },
+                  "required": [
+                    "modelId",
+                    "provider",
+                    "capabilities",
+                    "inputMicrousdPerToken",
+                    "outputMicrousdPerToken",
+                    "contextTokens",
+                    "embeddingDimensions",
+                    "roles"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 20
+              }
+            },
+            "required": [
+              "revision",
+              "contentHash",
+              "source",
+              "providerConstraints",
+              "checkedAt",
+              "expiresAt",
+              "importedAt",
+              "importedBy",
+              "stale",
+              "models"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "catalog"
         ],
         "additionalProperties": false
       },
@@ -23125,7 +23644,28 @@
                 "type": "integer",
                 "minimum": 0
               },
-              "routeChecks": {}
+              "routeChecks": {},
+              "catalogRevision": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "catalogHash": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "catalogCheckedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
             },
             "required": [
               "id",
@@ -23142,7 +23682,10 @@
               "validatedAt",
               "activatedAt",
               "retiredAt",
-              "version"
+              "version",
+              "catalogRevision",
+              "catalogHash",
+              "catalogCheckedAt"
             ],
             "additionalProperties": false
           },
@@ -23173,6 +23716,14 @@
                 },
                 "configuredProvider": {
                   "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "configuredUpstreamProvider": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
                   "minLength": 1,
                   "maxLength": 100
                 },
@@ -23232,6 +23783,7 @@
               "required": [
                 "role",
                 "configuredProvider",
+                "configuredUpstreamProvider",
                 "configuredModel",
                 "configuredPromptVersion",
                 "usedRoutes"
@@ -23374,7 +23926,28 @@
                   "type": "integer",
                   "minimum": 0
                 },
-                "routeChecks": {}
+                "routeChecks": {},
+                "catalogRevision": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "catalogHash": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "catalogCheckedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
               },
               "required": [
                 "id",
@@ -23391,7 +23964,10 @@
                 "validatedAt",
                 "activatedAt",
                 "retiredAt",
-                "version"
+                "version",
+                "catalogRevision",
+                "catalogHash",
+                "catalogCheckedAt"
               ],
               "additionalProperties": false
             },
@@ -23565,6 +24141,19 @@
                   "type": "string",
                   "pattern": "^(?:0|[1-9]\\d{0,8})$"
                 },
+                "contextTokens": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 2000000
+                },
+                "embeddingDimensions": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "exclusiveMinimum": 0,
+                  "maximum": 4096
+                },
                 "roles": {
                   "type": "array",
                   "items": {
@@ -23588,11 +24177,212 @@
                 "capabilities",
                 "inputMicrousdPerToken",
                 "outputMicrousdPerToken",
+                "contextTokens",
+                "embeddingDimensions",
                 "roles"
               ],
               "additionalProperties": false
             },
-            "maxItems": 10
+            "maxItems": 20
+          },
+          "catalog": {
+            "type": "object",
+            "properties": {
+              "revision": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "contentHash": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "source": {
+                "type": "string",
+                "enum": [
+                  "checked-in",
+                  "admin-import"
+                ]
+              },
+              "providerConstraints": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "minItems": 1,
+                "maxItems": 5
+              },
+              "checkedAt": {
+                "type": "string"
+              },
+              "expiresAt": {
+                "type": "string"
+              },
+              "importedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "importedBy": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "stale": {
+                "type": "boolean"
+              },
+              "models": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "modelId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "provider": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100
+                    },
+                    "capabilities": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "structured_json",
+                          "tool",
+                          "vision",
+                          "embedding",
+                          "streaming"
+                        ]
+                      },
+                      "maxItems": 5
+                    },
+                    "inputMicrousdPerToken": {
+                      "type": "string",
+                      "pattern": "^(?:0|[1-9]\\d{0,8})$"
+                    },
+                    "outputMicrousdPerToken": {
+                      "type": "string",
+                      "pattern": "^(?:0|[1-9]\\d{0,8})$"
+                    },
+                    "contextTokens": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 2000000
+                    },
+                    "embeddingDimensions": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "exclusiveMinimum": 0,
+                      "maximum": 4096
+                    },
+                    "roles": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "classify",
+                          "extract",
+                          "vision",
+                          "embed",
+                          "analyse",
+                          "verify",
+                          "write"
+                        ]
+                      },
+                      "maxItems": 7
+                    }
+                  },
+                  "required": [
+                    "modelId",
+                    "provider",
+                    "capabilities",
+                    "inputMicrousdPerToken",
+                    "outputMicrousdPerToken",
+                    "contextTokens",
+                    "embeddingDimensions",
+                    "roles"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 20
+              }
+            },
+            "required": [
+              "revision",
+              "contentHash",
+              "source",
+              "providerConstraints",
+              "checkedAt",
+              "expiresAt",
+              "importedAt",
+              "importedBy",
+              "stale",
+              "models"
+            ],
+            "additionalProperties": false
+          },
+          "operations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "operation": {
+                  "type": "string",
+                  "enum": [
+                    "consequential_workflow",
+                    "assistant",
+                    "briefing",
+                    "vision",
+                    "indexing",
+                    "hybrid_query"
+                  ]
+                },
+                "ready": {
+                  "type": "boolean"
+                },
+                "blockers": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 50
+                      },
+                      "message": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 500
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "message"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 10
+                }
+              },
+              "required": [
+                "operation",
+                "ready",
+                "blockers"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 6
           },
           "liveStatus": {
             "type": "object",
@@ -23658,6 +24448,8 @@
           "validationAttempts",
           "workerSignal",
           "availableModels",
+          "catalog",
+          "operations",
           "liveStatus"
         ],
         "additionalProperties": false
@@ -65987,6 +66779,53 @@
                         "additionalProperties": false
                       }
                     },
+                    "operations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "operation": {
+                            "type": "string",
+                            "enum": [
+                              "consequential_workflow",
+                              "assistant",
+                              "briefing",
+                              "vision",
+                              "indexing",
+                              "hybrid_query"
+                            ]
+                          },
+                          "ready": {
+                            "type": "boolean"
+                          },
+                          "blockers": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "type": "string"
+                                },
+                                "message": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "message"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "operation",
+                          "ready",
+                          "blockers"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "sandboxId": {
                       "type": "string"
                     },
@@ -66079,6 +66918,24 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "catalogRevision": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "catalogHash": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "catalogCheckedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -66092,7 +66949,10 @@
                         "expiresAt",
                         "privacyZdrOnly",
                         "privacyAttestedAt",
-                        "privacyAttestedConfigHash"
+                        "privacyAttestedConfigHash",
+                        "catalogRevision",
+                        "catalogHash",
+                        "catalogCheckedAt"
                       ],
                       "additionalProperties": false
                     },
@@ -66144,6 +67004,7 @@
                     "consequentialLive",
                     "disabledReason",
                     "blockers",
+                    "operations",
                     "sandboxId",
                     "businessDate",
                     "features",
@@ -66399,7 +67260,28 @@
                           "type": "integer",
                           "minimum": 0
                         },
-                        "routeChecks": {}
+                        "routeChecks": {},
+                        "catalogRevision": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "catalogHash": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "pattern": "^[a-f0-9]{64}$"
+                        },
+                        "catalogCheckedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
                       },
                       "required": [
                         "id",
@@ -66416,7 +67298,10 @@
                         "validatedAt",
                         "activatedAt",
                         "retiredAt",
-                        "version"
+                        "version",
+                        "catalogRevision",
+                        "catalogHash",
+                        "catalogCheckedAt"
                       ],
                       "additionalProperties": false
                     },
@@ -66447,6 +67332,14 @@
                           },
                           "configuredProvider": {
                             "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "configuredUpstreamProvider": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
                             "minLength": 1,
                             "maxLength": 100
                           },
@@ -66506,6 +67399,7 @@
                         "required": [
                           "role",
                           "configuredProvider",
+                          "configuredUpstreamProvider",
                           "configuredModel",
                           "configuredPromptVersion",
                           "usedRoutes"
@@ -66648,7 +67542,28 @@
                             "type": "integer",
                             "minimum": 0
                           },
-                          "routeChecks": {}
+                          "routeChecks": {},
+                          "catalogRevision": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "catalogHash": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "pattern": "^[a-f0-9]{64}$"
+                          },
+                          "catalogCheckedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
                         },
                         "required": [
                           "id",
@@ -66665,7 +67580,10 @@
                           "validatedAt",
                           "activatedAt",
                           "retiredAt",
-                          "version"
+                          "version",
+                          "catalogRevision",
+                          "catalogHash",
+                          "catalogCheckedAt"
                         ],
                         "additionalProperties": false
                       },
@@ -66839,6 +67757,19 @@
                             "type": "string",
                             "pattern": "^(?:0|[1-9]\\d{0,8})$"
                           },
+                          "contextTokens": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 2000000
+                          },
+                          "embeddingDimensions": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0,
+                            "maximum": 4096
+                          },
                           "roles": {
                             "type": "array",
                             "items": {
@@ -66862,11 +67793,212 @@
                           "capabilities",
                           "inputMicrousdPerToken",
                           "outputMicrousdPerToken",
+                          "contextTokens",
+                          "embeddingDimensions",
                           "roles"
                         ],
                         "additionalProperties": false
                       },
-                      "maxItems": 10
+                      "maxItems": 20
+                    },
+                    "catalog": {
+                      "type": "object",
+                      "properties": {
+                        "revision": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "contentHash": {
+                          "type": "string",
+                          "pattern": "^[a-f0-9]{64}$"
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "checked-in",
+                            "admin-import"
+                          ]
+                        },
+                        "providerConstraints": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "minItems": 1,
+                          "maxItems": 5
+                        },
+                        "checkedAt": {
+                          "type": "string"
+                        },
+                        "expiresAt": {
+                          "type": "string"
+                        },
+                        "importedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "importedBy": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "stale": {
+                          "type": "boolean"
+                        },
+                        "models": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "modelId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "provider": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100
+                              },
+                              "capabilities": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "structured_json",
+                                    "tool",
+                                    "vision",
+                                    "embedding",
+                                    "streaming"
+                                  ]
+                                },
+                                "maxItems": 5
+                              },
+                              "inputMicrousdPerToken": {
+                                "type": "string",
+                                "pattern": "^(?:0|[1-9]\\d{0,8})$"
+                              },
+                              "outputMicrousdPerToken": {
+                                "type": "string",
+                                "pattern": "^(?:0|[1-9]\\d{0,8})$"
+                              },
+                              "contextTokens": {
+                                "type": "integer",
+                                "exclusiveMinimum": 0,
+                                "maximum": 2000000
+                              },
+                              "embeddingDimensions": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "exclusiveMinimum": 0,
+                                "maximum": 4096
+                              },
+                              "roles": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "classify",
+                                    "extract",
+                                    "vision",
+                                    "embed",
+                                    "analyse",
+                                    "verify",
+                                    "write"
+                                  ]
+                                },
+                                "maxItems": 7
+                              }
+                            },
+                            "required": [
+                              "modelId",
+                              "provider",
+                              "capabilities",
+                              "inputMicrousdPerToken",
+                              "outputMicrousdPerToken",
+                              "contextTokens",
+                              "embeddingDimensions",
+                              "roles"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 20
+                        }
+                      },
+                      "required": [
+                        "revision",
+                        "contentHash",
+                        "source",
+                        "providerConstraints",
+                        "checkedAt",
+                        "expiresAt",
+                        "importedAt",
+                        "importedBy",
+                        "stale",
+                        "models"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "operations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "operation": {
+                            "type": "string",
+                            "enum": [
+                              "consequential_workflow",
+                              "assistant",
+                              "briefing",
+                              "vision",
+                              "indexing",
+                              "hybrid_query"
+                            ]
+                          },
+                          "ready": {
+                            "type": "boolean"
+                          },
+                          "blockers": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 50
+                                },
+                                "message": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 500
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "message"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "maxItems": 10
+                          }
+                        },
+                        "required": [
+                          "operation",
+                          "ready",
+                          "blockers"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 6
                     },
                     "liveStatus": {
                       "type": "object",
@@ -66932,6 +68064,8 @@
                     "validationAttempts",
                     "workerSignal",
                     "availableModels",
+                    "catalog",
+                    "operations",
                     "liveStatus"
                   ],
                   "additionalProperties": false
@@ -67233,7 +68367,28 @@
                           "type": "integer",
                           "minimum": 0
                         },
-                        "routeChecks": {}
+                        "routeChecks": {},
+                        "catalogRevision": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "catalogHash": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "pattern": "^[a-f0-9]{64}$"
+                        },
+                        "catalogCheckedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
                       },
                       "required": [
                         "id",
@@ -67250,7 +68405,10 @@
                         "validatedAt",
                         "activatedAt",
                         "retiredAt",
-                        "version"
+                        "version",
+                        "catalogRevision",
+                        "catalogHash",
+                        "catalogCheckedAt"
                       ],
                       "additionalProperties": false
                     },
@@ -67706,7 +68864,28 @@
                           "type": "integer",
                           "minimum": 0
                         },
-                        "routeChecks": {}
+                        "routeChecks": {},
+                        "catalogRevision": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "catalogHash": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "pattern": "^[a-f0-9]{64}$"
+                        },
+                        "catalogCheckedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
                       },
                       "required": [
                         "id",
@@ -67723,7 +68902,10 @@
                         "validatedAt",
                         "activatedAt",
                         "retiredAt",
-                        "version"
+                        "version",
+                        "catalogRevision",
+                        "catalogHash",
+                        "catalogCheckedAt"
                       ],
                       "additionalProperties": false
                     },
@@ -68109,6 +69291,173 @@
                     ],
                     "minLength": 1,
                     "maxLength": 200
+                  },
+                  "roleRoutes": {
+                    "type": "object",
+                    "properties": {
+                      "classify": {
+                        "type": "object",
+                        "properties": {
+                          "model": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "upstreamProvider": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "minLength": 1,
+                            "maxLength": 100
+                          }
+                        },
+                        "required": [
+                          "model"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "extract": {
+                        "type": "object",
+                        "properties": {
+                          "model": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "upstreamProvider": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "minLength": 1,
+                            "maxLength": 100
+                          }
+                        },
+                        "required": [
+                          "model"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "vision": {
+                        "type": "object",
+                        "properties": {
+                          "model": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "upstreamProvider": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "minLength": 1,
+                            "maxLength": 100
+                          }
+                        },
+                        "required": [
+                          "model"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "embed": {
+                        "type": "object",
+                        "properties": {
+                          "model": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "upstreamProvider": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "minLength": 1,
+                            "maxLength": 100
+                          }
+                        },
+                        "required": [
+                          "model"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "analyse": {
+                        "type": "object",
+                        "properties": {
+                          "model": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "upstreamProvider": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "minLength": 1,
+                            "maxLength": 100
+                          }
+                        },
+                        "required": [
+                          "model"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "verify": {
+                        "type": "object",
+                        "properties": {
+                          "model": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "upstreamProvider": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "minLength": 1,
+                            "maxLength": 100
+                          }
+                        },
+                        "required": [
+                          "model"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "write": {
+                        "type": "object",
+                        "properties": {
+                          "model": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "upstreamProvider": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "minLength": 1,
+                            "maxLength": 100
+                          }
+                        },
+                        "required": [
+                          "model"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "fallbackProvider": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "minLength": 1,
+                    "maxLength": 100
                   }
                 },
                 "required": [
@@ -68219,7 +69568,28 @@
                           "type": "integer",
                           "minimum": 0
                         },
-                        "routeChecks": {}
+                        "routeChecks": {},
+                        "catalogRevision": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "catalogHash": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "pattern": "^[a-f0-9]{64}$"
+                        },
+                        "catalogCheckedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
                       },
                       "required": [
                         "id",
@@ -68236,7 +69606,10 @@
                         "validatedAt",
                         "activatedAt",
                         "retiredAt",
-                        "version"
+                        "version",
+                        "catalogRevision",
+                        "catalogHash",
+                        "catalogCheckedAt"
                       ],
                       "additionalProperties": false
                     }
@@ -68339,6 +69712,569 @@
           },
           "403": {
             "description": "Admin role, origin or CSRF check failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[A-Z][A-Z0-9_]*$"
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {},
+                      "maxItems": 50
+                    },
+                    "retryAfterMs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 86400000
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Model configuration admin or active sandbox unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[A-Z][A-Z0-9_]*$"
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {},
+                      "maxItems": 50
+                    },
+                    "retryAfterMs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 86400000
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/models/catalog": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Import a reviewed metadata/pricing catalog snapshot without inference",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+            },
+            "required": true,
+            "name": "idempotency-key",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "snapshot": {
+                    "type": "object",
+                    "properties": {
+                      "revision": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "checkedAt": {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      "expiresAt": {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      "providerConstraint": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "providerConstraints": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "minItems": 1,
+                        "maxItems": 5
+                      },
+                      "currency": {
+                        "type": "string",
+                        "enum": [
+                          "USD"
+                        ]
+                      },
+                      "roleModels": {
+                        "type": "object",
+                        "properties": {
+                          "classify": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "extract": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "vision": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "embed": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "analyse": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "verify": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "write": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          }
+                        }
+                      },
+                      "models": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "object",
+                          "properties": {
+                            "inputUsdPerMillion": {
+                              "type": "string",
+                              "pattern": "^\\d{1,9}(?:\\.\\d{1,6})?$"
+                            },
+                            "outputUsdPerMillion": {
+                              "type": "string",
+                              "pattern": "^\\d{1,9}(?:\\.\\d{1,6})?$"
+                            },
+                            "contextTokens": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0,
+                              "maximum": 2000000
+                            },
+                            "capabilities": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "structured_json",
+                                  "tool",
+                                  "vision",
+                                  "embedding",
+                                  "streaming"
+                                ]
+                              },
+                              "minItems": 1,
+                              "maxItems": 5
+                            },
+                            "embeddingDimensions": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
+                              "exclusiveMinimum": 0,
+                              "maximum": 4096
+                            }
+                          },
+                          "required": [
+                            "inputUsdPerMillion",
+                            "outputUsdPerMillion",
+                            "contextTokens",
+                            "capabilities",
+                            "embeddingDimensions"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "revision",
+                      "checkedAt",
+                      "expiresAt",
+                      "providerConstraint",
+                      "roleModels",
+                      "models"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "snapshot"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Reviewed catalog snapshot stored with provenance and content hash",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "catalog": {
+                      "type": "object",
+                      "properties": {
+                        "revision": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "contentHash": {
+                          "type": "string",
+                          "pattern": "^[a-f0-9]{64}$"
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "checked-in",
+                            "admin-import"
+                          ]
+                        },
+                        "providerConstraints": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "minItems": 1,
+                          "maxItems": 5
+                        },
+                        "checkedAt": {
+                          "type": "string"
+                        },
+                        "expiresAt": {
+                          "type": "string"
+                        },
+                        "importedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "importedBy": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "stale": {
+                          "type": "boolean"
+                        },
+                        "models": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "modelId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "provider": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100
+                              },
+                              "capabilities": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "structured_json",
+                                    "tool",
+                                    "vision",
+                                    "embedding",
+                                    "streaming"
+                                  ]
+                                },
+                                "maxItems": 5
+                              },
+                              "inputMicrousdPerToken": {
+                                "type": "string",
+                                "pattern": "^(?:0|[1-9]\\d{0,8})$"
+                              },
+                              "outputMicrousdPerToken": {
+                                "type": "string",
+                                "pattern": "^(?:0|[1-9]\\d{0,8})$"
+                              },
+                              "contextTokens": {
+                                "type": "integer",
+                                "exclusiveMinimum": 0,
+                                "maximum": 2000000
+                              },
+                              "embeddingDimensions": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "exclusiveMinimum": 0,
+                                "maximum": 4096
+                              },
+                              "roles": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "classify",
+                                    "extract",
+                                    "vision",
+                                    "embed",
+                                    "analyse",
+                                    "verify",
+                                    "write"
+                                  ]
+                                },
+                                "maxItems": 7
+                              }
+                            },
+                            "required": [
+                              "modelId",
+                              "provider",
+                              "capabilities",
+                              "inputMicrousdPerToken",
+                              "outputMicrousdPerToken",
+                              "contextTokens",
+                              "embeddingDimensions",
+                              "roles"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 20
+                        }
+                      },
+                      "required": [
+                        "revision",
+                        "contentHash",
+                        "source",
+                        "providerConstraints",
+                        "checkedAt",
+                        "expiresAt",
+                        "importedAt",
+                        "importedBy",
+                        "stale",
+                        "models"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "catalog"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid, stale or unbounded catalog snapshot",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[A-Z][A-Z0-9_]*$"
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {},
+                      "maxItems": 50
+                    },
+                    "retryAfterMs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 86400000
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session missing or expired",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[A-Z][A-Z0-9_]*$"
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {},
+                      "maxItems": 50
+                    },
+                    "retryAfterMs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 86400000
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin role, origin or CSRF check failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[A-Z][A-Z0-9_]*$"
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {},
+                      "maxItems": 50
+                    },
+                    "retryAfterMs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 86400000
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Revision reuse with different content or a failed idempotency check",
             "content": {
               "application/problem+json": {
                 "schema": {

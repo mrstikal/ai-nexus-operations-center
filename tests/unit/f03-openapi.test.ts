@@ -27,6 +27,7 @@ describe('F03 OpenAPI fixture parity', () => {
       '/api/v1/admin/limits/revisions/{revisionId}/activate',
       '/api/v1/admin/models',
       '/api/v1/admin/models/attest',
+      '/api/v1/admin/models/catalog',
       '/api/v1/admin/models/revisions',
       '/api/v1/admin/models/{validationId}/lifecycle',
       '/api/v1/admin/runtime-capabilities',

@@ -2,6 +2,7 @@ import {
   AdminFailuresViewSchema,
   AdminFailureRetryResultSchema,
   AdminLimitsViewSchema,
+  AdminModelCatalogResponseSchema,
   AdminModelsViewSchema,
   AdminUsageViewSchema,
   EvaluationDatasetsViewSchema,
@@ -12,8 +13,10 @@ import {
   type AdminFailureRetryResult,
   type AdminFailuresView,
   type AdminLimitsView,
+  type AdminModelCatalogResponse,
   type AdminModelsView,
   type AdminUsageView,
+  type ModelCatalogSnapshot,
   type EvaluationDatasetsView,
   type EvaluationDetailView,
   type ModelLifecycleAction,
@@ -209,6 +212,19 @@ export function createModelRevision(
     request,
     (value) => {
       const parsed = ModelRevisionResponseSchema.safeParse(value);
+      return parsed.success ? parsed.data : null;
+    },
+  );
+}
+
+export function importModelCatalog(
+  snapshot: ModelCatalogSnapshot,
+): Promise<AdminModelCatalogResponse> {
+  return mutation(
+    '/api/v1/admin/models/catalog',
+    { snapshot },
+    (value) => {
+      const parsed = AdminModelCatalogResponseSchema.safeParse(value);
       return parsed.success ? parsed.data : null;
     },
   );

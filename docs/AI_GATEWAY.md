@@ -261,6 +261,44 @@ consent to spend: no paid smoke or evaluation runs in F25, and F54 owns the budg
   checked-in live candidate uses no global fallback; F25 tests the fallback path with a chat-only
   config.
 
+## Refreshable Catalogs, Role Routing and Complete Preflight (F82)
+
+A reviewed pricing/catalog snapshot can be imported by an administrator at `POST
+/api/v1/admin/models/catalog` and on the `/admin/models` screen. The import is bounded metadata-only
+setup maintenance: at most 20 models, 1-5 reviewed upstream provider constraints, USD list prices,
+context bounds, capabilities and the fixed 1,536-dimension embedding route. It accepts no key, URL,
+prompt or arbitrary destination and performs no inference. The snapshot stores its provenance,
+`checkedAt`/`expiresAt`, content hash and importer; imports are idempotent by content hash and a
+revision name cannot be reused with different content. The checked-in
+`config/pricing.snapshot.json` remains the offline default when no import exists, so replay and fake
+tests stay self-contained. The API reads the effective snapshot on demand, so a new catalog and its
+model list appear without restarting the API. An expired effective catalog is still rendered with a
+`stale` flag and a working renewal form; only the import command refuses an already expired
+snapshot, and the worker preflight rejects a candidate built against stale metadata.
+
+A model revision selects a model and an upstream provider constraint per role (`classify`, `extract`,
+`analyse`, `write`, `verify`, `vision`, `embed`). The transport identity stays `openrouter`; the
+upstream provider must be one of the catalog's reviewed constraints, never an arbitrary browser
+value, URL or unbounded fallback. The grouped legacy fields remain defaults only. A global fallback
+is explicit, must cover every configured role, and is validated as a route; an incompatible fallback
+is represented as a failed check rather than replaced by implicit transport fallback.
+
+The worker preflight clones the F25/F81 metadata path and validates every primary route and the
+configured fallback: endpoint provider selection, price presence and ceiling against the reviewed
+snapshot, input-plus-output context bound, structured JSON/tool/vision/streaming capability,
+embedding protocol and dimension, snapshot expiry and bounded freshness. A fetched-but-unused
+fallback catalog is never treated as validation. Route checks record the role, kind
+(primary/fallback), transport, upstream provider, context and embedding dimensions. Validation rows
+store the exact catalog revision/hash/checkedAt used, so a later catalog or configuration version
+never mutates an old execution identity.
+
+Runtime readiness is operation-specific. Assistant, briefing, consequential workflow, vision,
+indexing and hybrid query each report their own typed blockers. A failed reviewer route blocks
+consequential live admission while assistant/briefing remain ready; disabled vision or embedding
+features disable only those operations; a missing image price or an unknown embedding dimension
+disables vision/indexing with a reason. Coverage checks never replace the separate live smoke and
+model-quality records.
+
 ## Independent Reviewer and Live Admission (F28)
 
 `packages/application/src/verification/review-policy.ts` decides whether a review is required. A

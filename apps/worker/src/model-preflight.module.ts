@@ -20,6 +20,7 @@ import {
   createModelConfigValidationStore,
   createRuntimeCapabilitiesStore,
 } from '@nexus/db/repositories/model-config-validations';
+import { createModelCatalogStore } from '@nexus/db/repositories/model-catalog';
 import { createNexusDb, createNexusPool } from '@nexus/db/connection';
 
 const aiPorts: ModelPreflightAiPorts = {
@@ -69,10 +70,12 @@ export class ModelPreflightRuntime implements OnModuleInit, OnModuleDestroy {
       return;
     }
     const db = createNexusDb(pool);
+    const catalog = createModelCatalogStore(db);
     const processor = new ModelPreflightProcessor(
       modelPreflightStore({
         capabilities: createRuntimeCapabilitiesStore(db),
         validations: createModelConfigValidationStore(db),
+        latestCatalog: (sandboxId) => catalog.latestForSandbox(sandboxId),
       }),
       aiPorts,
     );

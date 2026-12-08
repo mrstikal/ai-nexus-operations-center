@@ -144,6 +144,10 @@
       "types": "./dist/repositories/model-config-validations.d.ts",
       "default": "./dist/repositories/model-config-validations.js"
     },
+    "./repositories/model-catalog": {
+      "types": "./dist/repositories/model-catalog.d.ts",
+      "default": "./dist/repositories/model-catalog.js"
+    },
     "./schema/documents": {
       "types": "./dist/schema/documents.d.ts",
       "default": "./dist/schema/documents.js"

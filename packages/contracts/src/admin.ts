@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ModelCapabilitySchema, ModelRoleSchema } from './models.js';
+import { ModelCapabilitySchema, MODEL_ROLES, ModelRoleSchema } from './models.js';
 
 /**
  * F50 administrative reads and bounded writes. These schemas intentionally
@@ -82,6 +82,9 @@ export const AdminModelRevisionSummarySchema = z
     retiredAt: z.string().nullable(),
     version: z.number().int().nonnegative(),
     routeChecks: z.unknown(),
+    catalogRevision: z.string().min(1).max(100).nullable(),
+    catalogHash: z.string().regex(/^[a-f0-9]{64}$/).nullable(),
+    catalogCheckedAt: z.string().nullable(),
   })
   .strict();
 export type AdminModelRevisionSummary = z.infer<typeof AdminModelRevisionSummarySchema>;
@@ -177,6 +180,7 @@ export const AdminModelRoleViewSchema = z
   .object({
     role: ModelRoleSchema,
     configuredProvider: z.string().min(1).max(100),
+    configuredUpstreamProvider: z.string().min(1).max(100).nullable(),
     configuredModel: z.string().min(1).max(200),
     configuredPromptVersion: z.string().min(1).max(100),
     usedRoutes: z.array(AdminModelUsageRouteSchema).max(10),
@@ -203,10 +207,101 @@ export const AdminAvailableModelSchema = z
     capabilities: z.array(ModelCapabilitySchema).max(5),
     inputMicrousdPerToken: z.string().regex(/^(?:0|[1-9]\d{0,8})$/),
     outputMicrousdPerToken: z.string().regex(/^(?:0|[1-9]\d{0,8})$/),
+    contextTokens: z.number().int().positive().max(2_000_000),
+    embeddingDimensions: z.number().int().positive().max(4096).nullable(),
     roles: z.array(ModelRoleSchema).max(7),
   })
   .strict();
 export type AdminAvailableModel = z.infer<typeof AdminAvailableModelSchema>;
+
+/**
+ * Reviewed pricing/catalog snapshot import. Metadata-only setup maintenance:
+ * it never triggers inference and never accepts a key, URL or prompt.
+ */
+export const ModelCatalogSnapshotSchema = z
+  .object({
+    revision: z.string().min(1).max(100),
+    checkedAt: z.iso.date(),
+    expiresAt: z.iso.date(),
+    providerConstraint: z.string().min(1).max(100),
+    providerConstraints: z.array(z.string().min(1).max(100)).min(1).max(5).optional(),
+    currency: z.literal('USD').optional(),
+    roleModels: z.record(z.enum(MODEL_ROLES), z.string().min(1).max(200)),
+    models: z
+      .record(
+        z.string().min(1).max(200),
+        z
+          .object({
+            inputUsdPerMillion: z.string().regex(/^\d{1,9}(?:\.\d{1,6})?$/),
+            outputUsdPerMillion: z.string().regex(/^\d{1,9}(?:\.\d{1,6})?$/),
+            contextTokens: z.number().int().positive().max(2_000_000),
+            capabilities: z.array(ModelCapabilitySchema).min(1).max(5),
+            embeddingDimensions: z.number().int().positive().max(4096).nullable(),
+          })
+          .strict(),
+      )
+      .refine((models) => Object.keys(models).length >= 1 && Object.keys(models).length <= 20, {
+        message: 'A catalog snapshot must contain between 1 and 20 models',
+      }),
+  })
+  .strict();
+export type ModelCatalogSnapshot = z.infer<typeof ModelCatalogSnapshotSchema>;
+
+export const ModelCatalogImportRequestSchema = z
+  .object({ snapshot: ModelCatalogSnapshotSchema })
+  .strict();
+export type ModelCatalogImportRequest = z.infer<typeof ModelCatalogImportRequestSchema>;
+
+export const AdminCatalogModelSchema = z
+  .object({
+    modelId: z.string().min(1).max(200),
+    provider: z.string().min(1).max(100),
+    capabilities: z.array(ModelCapabilitySchema).max(5),
+    inputMicrousdPerToken: z.string().regex(/^(?:0|[1-9]\d{0,8})$/),
+    outputMicrousdPerToken: z.string().regex(/^(?:0|[1-9]\d{0,8})$/),
+    contextTokens: z.number().int().positive().max(2_000_000),
+    embeddingDimensions: z.number().int().positive().max(4096).nullable(),
+    roles: z.array(ModelRoleSchema).max(7),
+  })
+  .strict();
+export type AdminCatalogModel = z.infer<typeof AdminCatalogModelSchema>;
+
+export const AdminModelCatalogViewSchema = z
+  .object({
+    revision: z.string().min(1).max(100),
+    contentHash: z.string().regex(/^[a-f0-9]{64}$/),
+    source: z.enum(['checked-in', 'admin-import']),
+    providerConstraints: z.array(z.string().min(1).max(100)).min(1).max(5),
+    checkedAt: z.string(),
+    expiresAt: z.string(),
+    importedAt: z.string().nullable(),
+    importedBy: z.string().nullable(),
+    stale: z.boolean(),
+    models: z.array(AdminCatalogModelSchema).max(20),
+  })
+  .strict();
+export type AdminModelCatalogView = z.infer<typeof AdminModelCatalogViewSchema>;
+
+export const AdminModelCatalogResponseSchema = z
+  .object({ catalog: AdminModelCatalogViewSchema })
+  .strict();
+export type AdminModelCatalogResponse = z.infer<typeof AdminModelCatalogResponseSchema>;
+
+export const AdminOperationReadinessSchema = z
+  .object({
+    operation: z.enum([
+      'consequential_workflow',
+      'assistant',
+      'briefing',
+      'vision',
+      'indexing',
+      'hybrid_query',
+    ]),
+    ready: z.boolean(),
+    blockers: z.array(AdminRuntimeBlockerSchema).max(10),
+  })
+  .strict();
+export type AdminOperationReadiness = z.infer<typeof AdminOperationReadinessSchema>;
 
 export const AdminLiveStatusSchema = z
   .object({
@@ -227,7 +322,9 @@ export const AdminModelsViewSchema = z
     revisions: z.array(AdminModelRevisionSummarySchema).max(20),
     validationAttempts: z.array(AdminModelValidationAttemptSchema).max(20),
     workerSignal: AdminModelWorkerSignalSchema.nullable(),
-    availableModels: z.array(AdminAvailableModelSchema).max(10),
+    availableModels: z.array(AdminAvailableModelSchema).max(20),
+    catalog: AdminModelCatalogViewSchema,
+    operations: z.array(AdminOperationReadinessSchema).max(6),
     liveStatus: AdminLiveStatusSchema,
   })
   .strict();
@@ -244,6 +341,19 @@ export const ModelAttestationRequestSchema = z
   .strict();
 export type ModelAttestationRequest = z.infer<typeof ModelAttestationRequestSchema>;
 
+export const ModelRoleRouteSelectionSchema = z
+  .object({
+    model: z.string().min(1).max(200),
+    /**
+     * Upstream provider route name from the reviewed catalog snapshot. The
+     * transport identity stays `openrouter`; this constraint is never an
+     * arbitrary URL or an unbounded browser-selected fallback.
+     */
+    upstreamProvider: z.string().min(1).max(100).nullable().optional(),
+  })
+  .strict();
+export type ModelRoleRouteSelection = z.infer<typeof ModelRoleRouteSelectionSchema>;
+
 export const ModelRevisionRequestSchema = z
   .object({
     configRevision: z.string().min(1).max(100),
@@ -252,6 +362,9 @@ export const ModelRevisionRequestSchema = z
     verifyModel: z.string().min(1).max(200),
     embedModel: z.string().min(1).max(200),
     fallbackModel: z.string().min(1).max(200).nullable(),
+    /** Optional exact per-role selection; legacy fields remain the grouped default. */
+    roleRoutes: z.partialRecord(ModelRoleSchema, ModelRoleRouteSelectionSchema).optional(),
+    fallbackProvider: z.string().min(1).max(100).nullable().optional(),
   })
   .strict();
 export type ModelRevisionRequest = z.infer<typeof ModelRevisionRequestSchema>;

@@ -55,6 +55,7 @@ export interface MetadataFakeEndpoint {
   readonly completionUsdPerMillion: string;
   readonly supportedParameters: readonly string[];
   readonly inputModalities: readonly string[];
+  readonly outputModalities?: readonly string[];
 }
 
 export interface MetadataFakeModel {
@@ -94,6 +95,7 @@ function snapshotCatalog(pricingPath: string): Record<string, MetadataFakeModel>
   };
   const models: Record<string, MetadataFakeModel> = {};
   for (const [model, entry] of Object.entries(snapshot.models)) {
+    const embedding = entry.capabilities.includes('embedding');
     models[model] = {
       endpoints: [
         {
@@ -101,8 +103,11 @@ function snapshotCatalog(pricingPath: string): Record<string, MetadataFakeModel>
           contextLength: entry.contextTokens,
           promptUsdPerMillion: entry.inputUsdPerMillion,
           completionUsdPerMillion: entry.outputUsdPerMillion,
-          supportedParameters: ['response_format', 'stream', 'tools', 'vision'],
-          inputModalities: ['text', 'image'],
+          supportedParameters: embedding
+            ? ['dimensions', 'encoding_format']
+            : ['response_format', 'stream', 'tools', 'vision'],
+          inputModalities: embedding ? ['text'] : ['text', 'image'],
+          ...(embedding ? { outputModalities: ['embeddings'] } : {}),
         },
       ],
     };
@@ -134,6 +139,7 @@ export async function startMetadataFake(
       : Object.fromEntries(
           Object.entries(options.models).map(([model, value]) => [model, value]),
         );
+  const initialModels = JSON.parse(JSON.stringify(models)) as Record<string, MetadataFakeModel>;
   let failureStatus: number | null = null;
   const modelStatuses = new Map<string, number>();
   const requests: Array<{ method: string; path: string; at: string }> = [];
@@ -176,7 +182,12 @@ export async function startMetadataFake(
             completion: usdPerToken(endpoint.completionUsdPerMillion),
           },
           supported_parameters: [...endpoint.supportedParameters],
-          architecture: { input_modalities: [...endpoint.inputModalities] },
+          architecture: {
+            input_modalities: [...endpoint.inputModalities],
+            ...(endpoint.outputModalities === undefined
+              ? {}
+              : { output_modalities: [...endpoint.outputModalities] }),
+          },
         })),
       },
     });
@@ -204,6 +215,13 @@ export async function startMetadataFake(
       failureStatus = null;
       modelStatuses.clear();
       requests.length = 0;
+      for (const key of Object.keys(models)) {
+        delete models[key];
+      }
+      Object.assign(
+        models,
+        JSON.parse(JSON.stringify(initialModels)) as Record<string, MetadataFakeModel>,
+      );
     },
     async close() {
       await new Promise<void>((resolve) => server.close(() => resolve()));

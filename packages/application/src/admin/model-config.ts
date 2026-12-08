@@ -78,6 +78,9 @@ export interface ModelConfigValidationRecord {
   readonly validatedAt: string | null;
   readonly activatedAt: string | null;
   readonly retiredAt: string | null;
+  readonly catalogRevision: string | null;
+  readonly catalogHash: string | null;
+  readonly catalogCheckedAt: string | null;
   readonly createdAt: string;
   readonly updatedAt: string;
   readonly version: number;
@@ -129,7 +132,11 @@ export class ModelConfigAdminError extends Error {
       | 'INVALID_CONFIG'
       | 'CONFIG_MISMATCH'
       | 'IDEMPOTENCY_CONFLICT'
-      | 'KEY_REQUIRED',
+      | 'KEY_REQUIRED'
+      | 'CATALOG_INVALID'
+      | 'CATALOG_CONFLICT'
+      | 'CATALOG_STALE'
+      | 'PROVIDER_NOT_ALLOWED',
     message: string,
   ) {
     super(message);
@@ -326,6 +333,8 @@ export const PricingSnapshotSchema = z
     checkedAt: z.string().min(1).max(40),
     expiresAt: z.string().min(1).max(40),
     providerConstraint: z.string().min(1).max(100),
+    providerConstraints: z.array(z.string().min(1).max(100)).min(1).max(5).optional(),
+    currency: z.literal('USD').optional(),
     roleModels: z.record(z.enum(MODEL_ROLES), z.string().min(1).max(200)),
     models: z.record(
       z.string().min(1).max(200),
@@ -340,6 +349,14 @@ export const PricingSnapshotSchema = z
   })
   .strict();
 export type PricingSnapshot = z.infer<typeof PricingSnapshotSchema>;
+
+/** Reviewed upstream provider constraints; the singular field stays the default. */
+export function catalogProviderConstraints(snapshot: PricingSnapshot): string[] {
+  const constraints = snapshot.providerConstraints ?? [snapshot.providerConstraint];
+  return constraints.includes(snapshot.providerConstraint)
+    ? [...constraints]
+    : [snapshot.providerConstraint, ...constraints];
+}
 
 /** Mirrors the gateway role requirements; kept here so the admin can reject early. */
 export const MODEL_ROLE_REQUIRED_CAPABILITIES: Readonly<
@@ -407,15 +424,35 @@ export function availableModels(snapshotValue: unknown): AdminAvailableModel[] {
       capabilities: [...model.capabilities],
       inputMicrousdPerToken: usdPerMillionToMicrousdPerToken(model.inputUsdPerMillion),
       outputMicrousdPerToken: usdPerMillionToMicrousdPerToken(model.outputUsdPerMillion),
+      contextTokens: model.contextTokens,
+      embeddingDimensions: model.embeddingDimensions,
       roles: [...roles],
     };
   });
+}
+
+function canonicalProviderName(
+  snapshot: PricingSnapshot,
+  requested: string | null,
+): string {
+  const wanted = (requested ?? snapshot.providerConstraint).trim();
+  const match = catalogProviderConstraints(snapshot).find(
+    (provider) => provider.toLowerCase() === wanted.toLowerCase(),
+  );
+  if (!match) {
+    throw new ModelConfigAdminError(
+      'PROVIDER_NOT_ALLOWED',
+      `Upstream provider ${wanted} is not in the reviewed catalog constraints`,
+    );
+  }
+  return match;
 }
 
 function routeFor(
   snapshot: PricingSnapshot,
   role: ModelRole,
   modelId: string,
+  upstreamProvider: string | null,
 ): Record<string, unknown> {
   const model = snapshot.models[modelId];
   if (!model) {
@@ -433,8 +470,10 @@ function routeFor(
       `Model ${modelId} cannot serve role ${role}: missing capability ${missing.join(', ')}`,
     );
   }
+  const provider = canonicalProviderName(snapshot, upstreamProvider);
   return {
     provider: 'openrouter',
+    upstreamProvider: provider,
     model: modelId,
     capabilities: [...model.capabilities],
     promptVersion: 'v1',
@@ -448,8 +487,10 @@ function routeFor(
 
 /**
  * Build the immutable configuration content for a preflighted selection.
- * Every role is routed explicitly; a fallback must cover every configured
- * role. No key, base URL or prompt text can be supplied by the admin.
+ * Every role is routed explicitly; `roleRoutes` can select a model and a
+ * reviewed upstream provider per role, while the legacy grouped fields remain
+ * the default. A fallback must cover every configured role. No key, URL or
+ * prompt text can be supplied by the admin.
  */
 export function buildModelRevision(
   request: ModelRevisionRequest,
@@ -458,13 +499,20 @@ export function buildModelRevision(
   const snapshot = parseSnapshot(snapshotValue);
   const roles: Record<string, unknown> = {};
   for (const role of MODEL_ROLES) {
+    const selection = request.roleRoutes?.[role];
     const modelId =
-      role === 'verify'
+      selection?.model ??
+      (role === 'verify'
         ? request.verifyModel
         : role === 'embed'
           ? request.embedModel
-          : request.chatModel;
-    roles[role] = routeFor(snapshot, role, modelId);
+          : request.chatModel);
+    roles[role] = routeFor(
+      snapshot,
+      role,
+      modelId,
+      selection?.upstreamProvider ?? null,
+    );
   }
   let fallback: Record<string, unknown> | null = null;
   if (request.fallbackModel !== null) {
@@ -488,8 +536,10 @@ export function buildModelRevision(
         `Fallback model ${request.fallbackModel} cannot cover configured roles: missing ${missing.join(', ')}`,
       );
     }
+    const provider = canonicalProviderName(snapshot, request.fallbackProvider ?? null);
     fallback = {
       provider: 'openrouter',
+      upstreamProvider: provider,
       model: request.fallbackModel,
       capabilities: [...model.capabilities],
       pricing: {

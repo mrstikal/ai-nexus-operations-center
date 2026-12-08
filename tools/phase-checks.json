@@ -5588,6 +5588,54 @@
         }
       ],
       "requiresInfrastructure": true
+    },
+    {
+      "id": "F82",
+      "name": "Catalog refresh, role routing and complete validation",
+      "dependencies": [
+        "F81"
+      ],
+      "checkpoint": false,
+      "unitTests": [
+        "tests/unit/f82-catalog-routing.test.ts"
+      ],
+      "integrationTests": [
+        "tests/integration/f82-catalog-routing.test.ts"
+      ],
+      "e2eTests": [
+        "tests/e2e/f82-catalog.spec.ts"
+      ],
+      "artifacts": [
+        {
+          "path": "packages/db/migrations/0032_model_catalog.sql",
+          "minBytes": 2000
+        },
+        {
+          "path": "packages/application/src/admin/model-catalog.ts",
+          "minBytes": 6000
+        },
+        {
+          "path": "apps/web/src/features/admin/model-config.tsx",
+          "minBytes": 15000
+        },
+        {
+          "path": "tests/integration/f82-catalog-routing.test.ts",
+          "minBytes": 8000
+        },
+        {
+          "path": "tests/e2e/f82-catalog.spec.ts",
+          "minBytes": 5000
+        },
+        {
+          "path": "tests/unit/f82-catalog-routing.test.ts",
+          "minBytes": 4000
+        },
+        {
+          "path": "docs/LIVE_AI_REMEDIATION_ADDENDUM.md",
+          "minBytes": 20000
+        }
+      ],
+      "requiresInfrastructure": true
     }
   ]
 }

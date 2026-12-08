@@ -40,15 +40,21 @@ const CatalogSchema = z
 export type OpenRouterEndpoint = z.infer<typeof EndpointSchema>;
 export type OpenRouterEndpointCatalog = z.infer<typeof CatalogSchema>['data'];
 
+/** The embedding adapter is composed only for this fixed pgvector space. */
+export const SUPPORTED_EMBEDDING_DIMENSIONS = 1536;
+
 export class EndpointValidationError extends Error {
   constructor(
     readonly code:
       | 'ENDPOINT_MISSING'
       | 'PROVIDER_MISMATCH'
+      | 'PROVIDER_NOT_ALLOWED'
       | 'CAPABILITY_MISSING'
       | 'CONTEXT_TOO_SMALL'
       | 'PRICE_MISSING'
-      | 'PRICE_TOO_HIGH',
+      | 'PRICE_TOO_HIGH'
+      | 'EMBEDDING_PROTOCOL'
+      | 'EMBEDDING_DIMENSION',
     message: string,
   ) {
     super(message);
@@ -102,6 +108,7 @@ export interface EndpointCapabilityReport {
   readonly capabilities: readonly ModelCapability[];
   readonly promptPriceUsdPerMillion: string;
   readonly completionPriceUsdPerMillion: string;
+  readonly embeddingDimensions: number | null;
 }
 
 export function assertEndpointSupports(input: {
@@ -111,12 +118,31 @@ export function assertEndpointSupports(input: {
   readonly capabilities: readonly ModelCapability[];
   readonly limits: GatewayLimits;
   readonly snapshot: PricingSnapshot;
+  readonly maxOutputTokens?: number;
+  readonly upstreamProvider?: string | null;
+  readonly providerConstraints?: readonly string[];
 }): EndpointCapabilityReport {
   const { endpoint, capabilities, limits, snapshot } = input;
+  const maxOutputTokens = input.maxOutputTokens ?? limits.maxOutputTokens;
   const supported = new Set(endpoint.supported_parameters);
   const modalities = new Set(endpoint.architecture?.input_modalities ?? []);
+  const outputModalities = new Set(endpoint.architecture?.output_modalities ?? []);
   const reasons: string[] = [];
 
+  if (
+    input.upstreamProvider !== undefined &&
+    input.upstreamProvider !== null &&
+    input.providerConstraints !== undefined &&
+    !input.providerConstraints.some(
+      (provider) =>
+        provider.trim().toLowerCase() === input.upstreamProvider!.trim().toLowerCase(),
+    )
+  ) {
+    throw new EndpointValidationError(
+      'PROVIDER_NOT_ALLOWED',
+      `Upstream provider ${input.upstreamProvider} is not in the reviewed catalog constraints`,
+    );
+  }
   if (
     capabilities.includes('structured_json') &&
     !supported.has('response_format') &&
@@ -143,10 +169,37 @@ export function assertEndpointSupports(input: {
       `Endpoint ${endpoint.provider_name}/${endpoint.name} lacks ${reasons.join(', ')}`,
     );
   }
-  if (input.role !== 'embed' && endpoint.context_length < limits.maxInputTokens) {
+  if (input.role === 'embed') {
+    // The embeddings adapter sends `dimensions` and `encoding_format` to the
+    // `/embeddings` protocol. Endpoint metadata must at least expose one of the
+    // protocol markers; a chat capability union is not proof of embed support.
+    if (
+      !supported.has('dimensions') &&
+      !supported.has('encoding_format') &&
+      !outputModalities.has('embeddings')
+    ) {
+      throw new EndpointValidationError(
+        'EMBEDDING_PROTOCOL',
+        'Endpoint metadata does not expose the embedding protocol',
+      );
+    }
+    const dimensions = snapshot.models[input.model]?.embeddingDimensions ?? null;
+    if (dimensions === null) {
+      throw new EndpointValidationError(
+        'EMBEDDING_DIMENSION',
+        `Embedding model ${input.model} has no reviewed output dimension`,
+      );
+    }
+    if (dimensions !== SUPPORTED_EMBEDDING_DIMENSIONS) {
+      throw new EndpointValidationError(
+        'EMBEDDING_DIMENSION',
+        `Embedding model ${input.model} uses ${dimensions} dimensions; the supported space is ${SUPPORTED_EMBEDDING_DIMENSIONS}`,
+      );
+    }
+  } else if (endpoint.context_length < limits.maxInputTokens + maxOutputTokens) {
     throw new EndpointValidationError(
       'CONTEXT_TOO_SMALL',
-      `Endpoint context ${endpoint.context_length} is below ${limits.maxInputTokens}`,
+      `Endpoint context ${endpoint.context_length} is below the required ${limits.maxInputTokens} input + ${maxOutputTokens} output tokens`,
     );
   }
   const promptPrice = endpointPricePerMillion(endpoint.pricing.prompt);
@@ -179,6 +232,8 @@ export function assertEndpointSupports(input: {
     capabilities: [...capabilities],
     promptPriceUsdPerMillion: String(promptPrice),
     completionPriceUsdPerMillion: String(completionPrice),
+    embeddingDimensions:
+      input.role === 'embed' ? (snapshotModel.embeddingDimensions ?? null) : null,
   };
 }
 

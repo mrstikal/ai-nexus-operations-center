@@ -30,6 +30,9 @@ export interface ModelConfigValidationRecord {
   readonly validatedAt: string | null;
   readonly activatedAt: string | null;
   readonly retiredAt: string | null;
+  readonly catalogRevision: string | null;
+  readonly catalogHash: string | null;
+  readonly catalogCheckedAt: string | null;
   readonly createdAt: string;
   readonly updatedAt: string;
   readonly version: number;
@@ -141,6 +144,10 @@ function toRecord(row: Row): ModelConfigValidationRecord {
     validatedAt: iso(row['validated_at']),
     activatedAt: iso(row['activated_at']),
     retiredAt: iso(row['retired_at']),
+    catalogRevision:
+      typeof row['catalog_revision'] === 'string' ? row['catalog_revision'] : null,
+    catalogHash: typeof row['catalog_hash'] === 'string' ? row['catalog_hash'] : null,
+    catalogCheckedAt: iso(row['catalog_checked_at']),
     createdAt: iso(row['created_at']) ?? '',
     updatedAt: iso(row['updated_at']) ?? '',
     version: Number(row['version']),
@@ -239,6 +246,9 @@ export interface ModelConfigValidationStore {
     readonly keyConfigured: boolean;
     readonly routeChecks: unknown;
     readonly expiresAt: string | null;
+    readonly catalogRevision?: string | null;
+    readonly catalogHash?: string | null;
+    readonly catalogCheckedAt?: string | null;
     readonly attemptId?: string;
     readonly errorCode?: string | null;
     readonly errorMessage?: string | null;
@@ -536,6 +546,12 @@ export function createModelConfigValidationStore(
               key_configured = ${input.keyConfigured},
               route_checks = ${JSON.stringify(input.routeChecks)}::jsonb,
               expires_at = ${input.expiresAt},
+              catalog_revision = COALESCE(${input.catalogRevision ?? null}, catalog_revision),
+              catalog_hash = COALESCE(${input.catalogHash ?? null}, catalog_hash),
+              catalog_checked_at = COALESCE(
+                ${input.catalogCheckedAt ?? null}::date,
+                catalog_checked_at
+              ),
               validated_at = clock_timestamp(),
               version = version + 1,
               updated_at = clock_timestamp()

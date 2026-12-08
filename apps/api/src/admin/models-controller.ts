@@ -10,9 +10,11 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import {
+  AdminModelCatalogResponseSchema,
   AdminModelsViewSchema,
   MODEL_ROLES,
   ModelAttestationRequestSchema,
+  ModelCatalogImportRequestSchema,
   ModelLifecycleRequestSchema,
   ModelLifecycleResponseSchema,
   ModelRevisionRequestSchema,
@@ -25,7 +27,6 @@ import {
   type ModelRole,
 } from '@nexus/contracts';
 import {
-  availableModels,
   buildModelRevision,
   ModelConfigAdminError,
   type ModelConfigAdminService,
@@ -33,6 +34,11 @@ import {
   type ModelLifecycleCommandResult,
   type ModelValidationAttemptRecord,
 } from '@nexus/application/admin/model-config';
+import {
+  effectiveCatalog,
+  importCatalogSnapshot,
+  type ModelCatalogStore,
+} from '@nexus/application/admin/model-catalog';
 import type { RuntimeLimitService } from '@nexus/application/admin/limits';
 import {
   RuntimeCapabilitiesError,
@@ -77,6 +83,7 @@ export interface ModelAdminBundle {
   readonly failures: AdminFailureStore;
   readonly metrics: MetricsRegistry;
   readonly pricingSnapshot: unknown;
+  readonly catalog: ModelCatalogStore;
 }
 
 function requireBundle(bundle: ModelAdminBundle | null): ModelAdminBundle {
@@ -128,6 +135,9 @@ function summary(record: ModelConfigValidationRecord) {
     retiredAt: record.retiredAt,
     version: record.version,
     routeChecks: record.routeChecks,
+    catalogRevision: record.catalogRevision,
+    catalogHash: record.catalogHash,
+    catalogCheckedAt: record.catalogCheckedAt,
   };
 }
 
@@ -150,6 +160,7 @@ function attemptSummary(record: ModelValidationAttemptRecord): AdminModelValidat
 
 interface ConfiguredRoute {
   readonly provider: string;
+  readonly upstreamProvider: string | null;
   readonly model: string;
   readonly promptVersion: string;
 }
@@ -176,6 +187,8 @@ function configuredRoute(content: unknown, role: ModelRole): ConfiguredRoute | n
   }
   return {
     provider: record['provider'],
+    upstreamProvider:
+      typeof record['upstreamProvider'] === 'string' ? record['upstreamProvider'] : null,
     model: record['model'],
     promptVersion: record['promptVersion'],
   };
@@ -191,7 +204,12 @@ function modelError(error: unknown): never {
       case 'INVALID_CONFIG':
       case 'UNKNOWN_MODEL':
       case 'INCOMPATIBLE_MODEL':
+      case 'CATALOG_INVALID':
+      case 'PROVIDER_NOT_ALLOWED':
         throw new ProblemException('VALIDATION_FAILED', error.message);
+      case 'CATALOG_CONFLICT':
+      case 'CATALOG_STALE':
+        throw new ProblemException('STALE_STATE', error.message);
       default:
         throw new ProblemException('STALE_STATE', error.message);
     }
@@ -256,6 +274,11 @@ export class ModelsController {
     const bundle = requireBundle(this.bundle);
     const capabilities = await bundle.capabilities.get();
     const sandboxId = capabilities.sandboxId;
+    const catalog = await effectiveCatalog({
+      store: sandboxId ? bundle.catalog : null,
+      sandboxId: sandboxId || '00000000-0000-0000-0000-000000000000',
+      checkedIn: bundle.pricingSnapshot,
+    });
     if (!sandboxId) {
       return AdminModelsViewSchema.parse({
         validation: null,
@@ -263,6 +286,7 @@ export class ModelsController {
         roles: MODEL_ROLES.map((role) => ({
           role,
           configuredProvider: 'unconfigured',
+          configuredUpstreamProvider: null,
           configuredModel: 'unconfigured',
           configuredPromptVersion: 'none',
           usedRoutes: [],
@@ -271,7 +295,9 @@ export class ModelsController {
         revisions: [],
         validationAttempts: [],
         workerSignal: null,
-        availableModels: safeAvailableModels(bundle.pricingSnapshot),
+        availableModels: catalog.view.models,
+        catalog: catalog.view,
+        operations: [],
         liveStatus: {
           mode: capabilities.mode,
           liveReady: capabilities.liveReady,
@@ -293,6 +319,7 @@ export class ModelsController {
       return {
         role,
         configuredProvider: route?.provider ?? 'unconfigured',
+        configuredUpstreamProvider: route?.upstreamProvider ?? null,
         configuredModel: route?.model ?? 'unconfigured',
         configuredPromptVersion: route?.promptVersion ?? 'none',
         usedRoutes: used
@@ -325,7 +352,9 @@ export class ModelsController {
               configRevision: workerSignal.configRevision,
               configHash: workerSignal.configHash,
             },
-      availableModels: safeAvailableModels(bundle.pricingSnapshot),
+      availableModels: catalog.view.models,
+      catalog: catalog.view,
+      operations: [...capabilities.operations],
       liveStatus: {
         mode: capabilities.mode,
         liveReady: capabilities.liveReady,
@@ -362,7 +391,12 @@ export class ModelsController {
       throw new ProblemException('DEPENDENCY_UNAVAILABLE', 'No active sandbox is available');
     }
     try {
-      const content = buildModelRevision(parsed.data, bundle.pricingSnapshot);
+      const catalog = await effectiveCatalog({
+        store: bundle.catalog,
+        sandboxId: capabilities.sandboxId,
+        checkedIn: bundle.pricingSnapshot,
+      });
+      const content = buildModelRevision(parsed.data, catalog.snapshot);
       const record = await bundle.admin.queueCandidate({
         sandboxId: capabilities.sandboxId,
         configRevision: parsed.data.configRevision,
@@ -370,6 +404,46 @@ export class ModelsController {
         configContent: content,
       });
       return { validation: summary(record) };
+    } catch (error) {
+      modelError(error);
+    }
+  }
+
+  @Post('models/catalog')
+  @UseGuards(SessionAuthGuard, SessionCsrfGuard, RolesGuard)
+  @Roles('admin')
+  async importCatalog(
+    @Body() body: unknown,
+    @Req() request: RequestLike,
+  ) {
+    if (!request.auth) {
+      throw new ProblemException('UNAUTHENTICATED', 'Authentication is required');
+    }
+    requireIdempotencyKey(request);
+    const parsed = ModelCatalogImportRequestSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new ProblemException(
+        'VALIDATION_FAILED',
+        `Invalid catalog snapshot: ${parsed.error.issues
+          .slice(0, 5)
+          .map((issue) => `${issue.path.join('.') || '<root>'}: ${issue.message}`)
+          .join('; ')}`,
+      );
+    }
+    const bundle = requireBundle(this.bundle);
+    const capabilities = await bundle.capabilities.get();
+    const sandboxId = capabilities.sandboxId;
+    if (!sandboxId) {
+      throw new ProblemException('DEPENDENCY_UNAVAILABLE', 'No active sandbox is available');
+    }
+    try {
+      const imported = await importCatalogSnapshot({
+        store: bundle.catalog,
+        sandboxId,
+        actorId: request.auth.userId,
+        value: parsed.data.snapshot,
+      });
+      return AdminModelCatalogResponseSchema.parse({ catalog: imported.view });
     } catch (error) {
       modelError(error);
     }
@@ -480,13 +554,5 @@ export class ModelsController {
     } catch (error) {
       modelError(error);
     }
-  }
-}
-
-function safeAvailableModels(snapshot: unknown) {
-  try {
-    return availableModels(snapshot);
-  } catch {
-    return [];
   }
 }

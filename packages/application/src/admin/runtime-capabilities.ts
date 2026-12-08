@@ -57,7 +57,24 @@ export type RuntimeBlockerCode =
   | 'PRIVACY_MISSING'
   | 'EXPIRED'
   | 'FEATURE_DISABLED'
-  | 'WORKER_UNAVAILABLE';
+  | 'WORKER_UNAVAILABLE'
+  | 'ROUTE_CHECK_FAILED'
+  | 'CAPABILITY_ROUTE_MISSING'
+  | 'EMBEDDING_DIMENSION';
+
+export type RuntimeOperationName =
+  | 'consequential_workflow'
+  | 'assistant'
+  | 'briefing'
+  | 'vision'
+  | 'indexing'
+  | 'hybrid_query';
+
+export interface RuntimeOperationReadiness {
+  readonly operation: RuntimeOperationName;
+  readonly ready: boolean;
+  readonly blockers: readonly RuntimeBlocker[];
+}
 
 export interface RuntimeBlocker {
   readonly code: RuntimeBlockerCode;
@@ -85,6 +102,9 @@ export interface RuntimeValidationSummary {
   readonly privacyZdrOnly: boolean;
   readonly privacyAttestedAt: string | null;
   readonly privacyAttestedConfigHash: string | null;
+  readonly catalogRevision: string | null;
+  readonly catalogHash: string | null;
+  readonly catalogCheckedAt: string | null;
 }
 
 export interface RuntimeCapabilities {
@@ -93,6 +113,7 @@ export interface RuntimeCapabilities {
   readonly consequentialLive: boolean;
   readonly disabledReason: string | null;
   readonly blockers: readonly RuntimeBlocker[];
+  readonly operations: readonly RuntimeOperationReadiness[];
   readonly sandboxId: string;
   readonly businessDate: string;
   readonly features: Features;
@@ -112,6 +133,10 @@ export interface RuntimeValidationRow {
   readonly privacyZdrOnly: boolean;
   readonly privacyAttestedAt?: string | null;
   readonly privacyAttestedConfigHash?: string | null;
+  readonly routeChecks?: unknown;
+  readonly catalogRevision?: string | null;
+  readonly catalogHash?: string | null;
+  readonly catalogCheckedAt?: string | null;
 }
 
 export interface RuntimeWorkerSignalRow {
@@ -152,6 +177,7 @@ export class RuntimeCapabilitiesService {
         blockers: [
           { code: 'NO_SANDBOX', message: 'No active sandbox is available' },
         ],
+        operations: [],
         sandboxId: '',
         businessDate: '',
         features: this.features,
@@ -164,55 +190,146 @@ export class RuntimeCapabilitiesService {
       ? await this.store.workerSignal(sandbox.id)
       : null;
     const now = (this.environment.now ?? (() => new Date()))();
-    const blockers: RuntimeBlocker[] = [];
-    const block = (code: RuntimeBlockerCode, message: string): void => {
-      blockers.push({ code, message });
+    const baseBlockers: RuntimeBlocker[] = [];
+    const blockOn = (list: RuntimeBlocker[], code: RuntimeBlockerCode, message: string): void => {
+      list.push({ code, message });
     };
 
     if (!this.environment.adapterInstalled) {
-      block('ADAPTER_MISSING', 'The live provider adapter is not installed');
+      blockOn(baseBlockers, 'ADAPTER_MISSING', 'The live provider adapter is not installed');
     } else if (!validation) {
-      block('NO_VALIDATION', 'No live model configuration preflight has been recorded');
+      blockOn(baseBlockers, 'NO_VALIDATION', 'No live model configuration preflight has been recorded');
     } else if (validation.status === 'rejected') {
       if (!validation.keyConfigured) {
-        block('KEY_MISSING', 'No OpenRouter key is configured on the server');
+        blockOn(baseBlockers, 'KEY_MISSING', 'No OpenRouter key is configured on the server');
       } else {
-        block('REJECTED_CONFIGURATION', 'Model configuration validation is rejected');
+        blockOn(baseBlockers, 'REJECTED_CONFIGURATION', 'Model configuration validation is rejected');
       }
     } else if (validation.status !== 'active') {
-      block(
+      blockOn(
+        baseBlockers,
         'NOT_ACTIVE',
         `Model configuration validation is ${validation.status}`,
       );
     } else if (validation.mode !== undefined && validation.mode !== 'live') {
       // A legacy or mislabelled active replay row is never live-ready, even
       // when its historical key/privacy metadata claims otherwise.
-      block(
+      blockOn(
+        baseBlockers,
         'REPLAY_CONFIGURATION',
         'The active model configuration is a replay configuration',
       );
     } else if (!validation.keyConfigured) {
-      block('KEY_MISSING', 'No OpenRouter key is configured on the server');
+      blockOn(baseBlockers, 'KEY_MISSING', 'No OpenRouter key is configured on the server');
     } else if (!validation.privacyZdrOnly) {
-      block('PRIVACY_MISSING', 'Privacy attestation is missing or not ZDR-only');
+      blockOn(baseBlockers, 'PRIVACY_MISSING', 'Privacy attestation is missing or not ZDR-only');
     } else if (
       validation.expiresAt !== null &&
       new Date(validation.expiresAt).getTime() <= now.getTime()
     ) {
-      block('EXPIRED', `Model configuration validation expired at ${validation.expiresAt}`);
-    } else if (!this.features.liveChat) {
-      block('FEATURE_DISABLED', 'Live chat capability is disabled by features');
+      blockOn(baseBlockers, 'EXPIRED', `Model configuration validation expired at ${validation.expiresAt}`);
     } else if (
       signal !== null &&
       (!signal.workerAvailable ||
         now.getTime() - new Date(signal.observedAt).getTime() > WORKER_SIGNAL_MAX_AGE_MS)
     ) {
-      block(
+      blockOn(
+        baseBlockers,
         'WORKER_UNAVAILABLE',
         'No recent worker availability signal has been observed',
       );
     }
 
+    const routeChecks = parseRouteChecks(validation?.routeChecks);
+    const roleStatus = (role: string): RouteCheckView | null =>
+      routeChecks.find((check) => check.role === role && check.kind === 'primary') ?? null;
+    const featureBlockers = (): RuntimeBlocker[] => {
+      const blockers: RuntimeBlocker[] = [];
+      if (!this.features.liveChat) {
+        blockOn(blockers, 'FEATURE_DISABLED', 'Live chat capability is disabled by features');
+      }
+      return blockers;
+    };
+    const operation = (
+      name: RuntimeOperationName,
+      extra: readonly RuntimeBlocker[],
+    ): RuntimeOperationReadiness => {
+      const blockers = [...baseBlockers, ...extra];
+      return { operation: name, ready: blockers.length === 0, blockers };
+    };
+    const routeBlocker = (
+      role: string,
+      message: string,
+    ): RuntimeBlocker => {
+      const check = roleStatus(role);
+      if (check === null) {
+        return {
+          code: 'CAPABILITY_ROUTE_MISSING',
+          message: `The ${role} route has no successful preflight check`,
+        };
+      }
+      return {
+        code: 'ROUTE_CHECK_FAILED',
+        message:
+          check.message ??
+          (check.code === null ? message : `${message} (${check.code})`),
+      };
+    };
+    const chatBlockers = featureBlockers();
+    const verify = roleStatus('verify');
+    const vision = roleStatus('vision');
+    const embed = roleStatus('embed');
+    const consequentialBlockers = [...chatBlockers];
+    if (!this.features.consequentialLive) {
+      blockOn(
+        consequentialBlockers,
+        'FEATURE_DISABLED',
+        'Consequential live execution is disabled by features',
+      );
+    }
+    if (verify === null || verify.status !== 'ok') {
+      consequentialBlockers.push(
+        routeBlocker('verify', 'The required reviewer route is not validated'),
+      );
+    }
+    const visionBlockers = [...baseBlockers];
+    if (!this.features.liveVision) {
+      blockOn(visionBlockers, 'FEATURE_DISABLED', 'Live vision capability is disabled by features');
+    }
+    if (vision === null || vision.status !== 'ok') {
+      visionBlockers.push(
+        routeBlocker('vision', 'The vision route has no known image price'),
+      );
+    }
+    const embeddingBlockers = [...baseBlockers];
+    if (!this.features.liveEmbeddings) {
+      blockOn(
+        embeddingBlockers,
+        'FEATURE_DISABLED',
+        'Live embeddings capability is disabled by features',
+      );
+    }
+    if (embed === null || embed.status !== 'ok') {
+      embeddingBlockers.push(routeBlocker('embed', 'The embedding route is not validated'));
+    } else if (embed.embeddingDimensions !== 1536) {
+      embeddingBlockers.push({
+        code: 'EMBEDDING_DIMENSION',
+        message: `The embedding route does not declare the supported 1536 dimensions${
+          embed.embeddingDimensions === null
+            ? ''
+            : ` (found ${embed.embeddingDimensions})`
+        }`,
+      });
+    }
+    const operations: RuntimeOperationReadiness[] = [
+      operation('consequential_workflow', consequentialBlockers),
+      operation('assistant', chatBlockers),
+      operation('briefing', chatBlockers),
+      operation('vision', visionBlockers),
+      operation('indexing', embeddingBlockers),
+      operation('hybrid_query', embeddingBlockers),
+    ];
+    const blockers = [...baseBlockers, ...chatBlockers];
     const liveReady = blockers.length === 0;
     return {
       mode: liveReady ? 'live' : 'replay',
@@ -220,6 +337,7 @@ export class RuntimeCapabilitiesService {
       consequentialLive: this.features.consequentialLive,
       disabledReason: blockers[0]?.message ?? null,
       blockers,
+      operations,
       sandboxId: sandbox.id,
       businessDate: sandbox.businessDate,
       features: this.features,
@@ -236,6 +354,9 @@ export class RuntimeCapabilitiesService {
             privacyZdrOnly: validation.privacyZdrOnly,
             privacyAttestedAt: validation.privacyAttestedAt ?? null,
             privacyAttestedConfigHash: validation.privacyAttestedConfigHash ?? null,
+            catalogRevision: validation.catalogRevision ?? null,
+            catalogHash: validation.catalogHash ?? null,
+            catalogCheckedAt: validation.catalogCheckedAt ?? null,
           }
         : null,
       workerSignal: signal
@@ -250,4 +371,41 @@ export class RuntimeCapabilitiesService {
         : null,
     };
   }
+}
+
+interface RouteCheckView {
+  readonly role: string;
+  readonly kind: string;
+  readonly status: string;
+  readonly code: string | null;
+  readonly message: string | null;
+  readonly embeddingDimensions: number | null;
+}
+
+function parseRouteChecks(value: unknown): RouteCheckView[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value.flatMap((entry) => {
+    if (typeof entry !== 'object' || entry === null) {
+      return [];
+    }
+    const record = entry as Record<string, unknown>;
+    if (typeof record['role'] !== 'string' || typeof record['status'] !== 'string') {
+      return [];
+    }
+    return [
+      {
+        role: record['role'],
+        kind: typeof record['kind'] === 'string' ? record['kind'] : 'primary',
+        status: record['status'],
+        code: typeof record['code'] === 'string' ? record['code'] : null,
+        message: typeof record['message'] === 'string' ? record['message'] : null,
+        embeddingDimensions:
+          typeof record['embeddingDimensions'] === 'number'
+            ? record['embeddingDimensions']
+            : null,
+      },
+    ];
+  });
 }

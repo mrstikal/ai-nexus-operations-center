@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { canonicalJsonSha256 } from '@nexus/domain/canonical-json';
 import type {
   ModelConfigStatus,
   ModelConfigValidationRecord,
@@ -37,10 +38,19 @@ export interface ModelPreflightStore {
     readonly keyConfigured: boolean;
     readonly routeChecks: unknown;
     readonly expiresAt: string | null;
+    readonly catalogRevision?: string | null;
+    readonly catalogHash?: string | null;
+    readonly catalogCheckedAt?: string | null;
     readonly attemptId?: string;
     readonly errorCode?: string | null;
     readonly errorMessage?: string | null;
   }): Promise<ModelConfigValidationRecord | null>;
+  latestCatalog?(sandboxId: string): Promise<{
+    readonly revision: string;
+    readonly contentHash: string;
+    readonly checkedAt: string;
+    readonly payload: unknown;
+  } | null>;
   writeSignal(input: {
     readonly sandboxId: string;
     readonly keyConfigured: boolean;
@@ -107,6 +117,25 @@ function uniqueModels(config: ModelPreflightConfig): string[] {
     ...(config.fallback === null ? [] : [config.fallback.model]),
   ];
   return values.filter((value, index) => values.indexOf(value) === index);
+}
+
+interface SnapshotIdentity {
+  readonly revision: string;
+  readonly checkedAt: string;
+}
+
+function snapshotIdentity(value: unknown): SnapshotIdentity | null {
+  if (typeof value !== 'object' || value === null) {
+    return null;
+  }
+  const record = value as Record<string, unknown>;
+  if (
+    typeof record['revision'] !== 'string' ||
+    typeof record['checkedAt'] !== 'string'
+  ) {
+    return null;
+  }
+  return { revision: record['revision'], checkedAt: record['checkedAt'] };
 }
 
 /**
@@ -215,7 +244,18 @@ export class ModelPreflightProcessor {
         });
       } else {
         const config = this.ai.parseConfig(claimed.configContent);
-        const snapshot = this.ai.loadPricingSnapshot(this.#pricingPath);
+        const catalogRecord = this.store.latestCatalog
+          ? await this.store.latestCatalog(claimed.sandboxId)
+          : null;
+        const snapshot = catalogRecord
+          ? catalogRecord.payload
+          : this.ai.loadPricingSnapshot(this.#pricingPath);
+        const identity = snapshotIdentity(snapshot);
+        const catalogFields = {
+          catalogRevision: catalogRecord?.revision ?? identity?.revision ?? null,
+          catalogHash: catalogRecord?.contentHash ?? canonicalJsonSha256(snapshot),
+          catalogCheckedAt: catalogRecord?.checkedAt ?? identity?.checkedAt ?? null,
+        };
         const limits = this.ai.loadGatewayLimits(this.#limitsPath);
         const catalogs: Record<string, unknown> = {};
         for (const model of uniqueModels(config)) {
@@ -243,6 +283,7 @@ export class ModelPreflightProcessor {
           keyConfigured: true,
           routeChecks: validation.checks,
           expiresAt: validation.expiresAt,
+          ...catalogFields,
           attemptId: attempt.id,
           errorCode: validation.ok ? null : 'ROUTE_VALIDATION_FAILED',
           errorMessage: validation.ok
@@ -251,6 +292,24 @@ export class ModelPreflightProcessor {
         });
       }
     } catch (error) {
+      const code =
+        error instanceof Error &&
+        typeof (error as unknown as { code?: unknown }).code === 'string'
+          ? (error as unknown as { code: string }).code
+          : error instanceof Error
+            ? error.name
+            : 'VALIDATION_ERROR';
+      const catalogRecord = this.store.latestCatalog
+        ? await this.store.latestCatalog(claimed.sandboxId).catch(() => null)
+        : null;
+      const catalogFields =
+        catalogRecord === null
+          ? {}
+          : {
+              catalogRevision: catalogRecord.revision,
+              catalogHash: catalogRecord.contentHash,
+              catalogCheckedAt: catalogRecord.checkedAt,
+            };
       await this.store.completeValidation({
         id: claimed.id,
         sandboxId: claimed.sandboxId,
@@ -263,13 +322,14 @@ export class ModelPreflightProcessor {
             model: '',
             provider: 'openrouter',
             status: 'error',
-            code: error instanceof Error ? error.name : 'VALIDATION_ERROR',
+            code,
             message: (error instanceof Error ? error.message : String(error)).slice(0, 500),
           },
         ],
         expiresAt: null,
+        ...catalogFields,
         attemptId: attempt.id,
-        errorCode: error instanceof Error ? error.name : 'VALIDATION_ERROR',
+        errorCode: code,
         errorMessage: (error instanceof Error ? error.message : String(error)).slice(0, 1000),
       });
     }
@@ -315,8 +375,7 @@ export function modelPreflightStore(source: {
   readonly capabilities: {
     activeSandbox(): Promise<{ readonly id: string; readonly businessDate: string } | null>;
   };
-  readonly validations: {
-    activeForSandbox(sandboxId: string): Promise<ModelConfigValidationRecord | null>;
+  readonly validations: {    activeForSandbox(sandboxId: string): Promise<ModelConfigValidationRecord | null>;
     latestForSandbox(sandboxId: string): Promise<ModelConfigValidationRecord | null>;
     claimCandidate(input: {
       readonly sandboxId: string;
@@ -340,6 +399,9 @@ export function modelPreflightStore(source: {
       readonly keyConfigured: boolean;
       readonly routeChecks: unknown;
       readonly expiresAt: string | null;
+      readonly catalogRevision?: string | null;
+      readonly catalogHash?: string | null;
+      readonly catalogCheckedAt?: string | null;
       readonly attemptId?: string;
       readonly errorCode?: string | null;
       readonly errorMessage?: string | null;
@@ -352,6 +414,12 @@ export function modelPreflightStore(source: {
       readonly configHash: string | null;
     }): Promise<void>;
   };
+  readonly latestCatalog?: (sandboxId: string) => Promise<{
+    readonly revision: string;
+    readonly contentHash: string;
+    readonly checkedAt: string;
+    readonly payload: unknown;
+  } | null>;
 }): ModelPreflightStore {
   return {
     activeSandbox: () => source.capabilities.activeSandbox(),
@@ -363,6 +431,9 @@ export function modelPreflightStore(source: {
     beginAttempt: (input) => source.validations.beginAttempt(input),
     completeValidation: (input) => source.validations.completeValidation(input),
     writeSignal: (input) => source.validations.writeSignal(input),
+    ...(source.latestCatalog === undefined
+      ? {}
+      : { latestCatalog: source.latestCatalog }),
   };
 }
 

@@ -29,6 +29,8 @@ const {
   ActionRevisionSchema,
   AdminLimitsViewSchema,
   AdminModelsViewSchema,
+  AdminModelCatalogResponseSchema,
+  ModelCatalogImportRequestSchema,
   AdminUsageViewSchema,
   AdminFailuresViewSchema,
   AdminFailureRetryResultSchema,
@@ -279,6 +281,8 @@ const COMPONENTS = [
   ['ModelAttestationRequest', ModelAttestationRequestSchema],
   ['ModelLifecycleRequest', ModelLifecycleRequestSchema],
   ['ModelLifecycleResponse', ModelLifecycleResponseSchema],
+  ['ModelCatalogImportRequest', ModelCatalogImportRequestSchema],
+  ['AdminModelCatalogResponse', AdminModelCatalogResponseSchema],
   ['AdminModelsView', AdminModelsViewSchema],
   ['AdminUsageView', AdminUsageViewSchema],
   ['AdminLimitsView', AdminLimitsViewSchema],
@@ -2255,6 +2259,24 @@ function registerAdminPaths(registry) {
       blockers: z.array(
         z.object({ code: z.string(), message: z.string() }).strict(),
       ),
+      operations: z.array(
+        z
+          .object({
+            operation: z.enum([
+              'consequential_workflow',
+              'assistant',
+              'briefing',
+              'vision',
+              'indexing',
+              'hybrid_query',
+            ]),
+            ready: z.boolean(),
+            blockers: z.array(
+              z.object({ code: z.string(), message: z.string() }).strict(),
+            ),
+          })
+          .strict(),
+      ),
       sandboxId: z.string(),
       businessDate: z.string(),
       features: z
@@ -2280,6 +2302,9 @@ function registerAdminPaths(registry) {
           privacyZdrOnly: z.boolean(),
           privacyAttestedAt: z.string().nullable(),
           privacyAttestedConfigHash: z.string().nullable(),
+          catalogRevision: z.string().nullable(),
+          catalogHash: z.string().nullable(),
+          catalogCheckedAt: z.string().nullable(),
         })
         .strict()
         .nullable(),
@@ -2464,6 +2489,45 @@ function registerAdminPaths(registry) {
       },
       403: {
         description: 'Admin role, origin or CSRF check failed',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      503: {
+        description: 'Model configuration admin or active sandbox unavailable',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/admin/models/catalog',
+    tags: ['admin'],
+    summary: 'Import a reviewed metadata/pricing catalog snapshot without inference',
+    security: [{ sessionCookie: [] }],
+    request: {
+      headers: z.object({ 'idempotency-key': UuidSchema }),
+      body: {
+        content: { 'application/json': { schema: ModelCatalogImportRequestSchema } },
+      },
+    },
+    responses: {
+      201: {
+        description: 'Reviewed catalog snapshot stored with provenance and content hash',
+        content: { 'application/json': { schema: AdminModelCatalogResponseSchema } },
+      },
+      400: {
+        description: 'Invalid, stale or unbounded catalog snapshot',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      403: {
+        description: 'Admin role, origin or CSRF check failed',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      409: {
+        description: 'Revision reuse with different content or a failed idempotency check',
         content: { 'application/problem+json': { schema: ProblemSchema } },
       },
       503: {

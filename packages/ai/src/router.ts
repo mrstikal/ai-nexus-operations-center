@@ -39,7 +39,10 @@ export const ModelPricingSchema = z
 
 export const ModelRouteSchema = z
   .object({
+    /** Transport identity; the only supported live transport is OpenRouter. */
     provider: z.string().min(1).max(100),
+    /** Reviewed upstream provider route constraint (not a URL). */
+    upstreamProvider: z.string().min(1).max(100).nullable().optional(),
     model: z.string().min(1).max(200),
     capabilities: z.array(z.enum(MODEL_CAPABILITIES)).min(1).max(5),
     promptVersion: z.string().min(1).max(100),
@@ -180,6 +183,7 @@ export function loadGatewayLimits(path: string): GatewayLimits {
 export interface ResolvedRoute {
   readonly role: ModelRole;
   readonly provider: string;
+  readonly upstreamProvider?: string | null;
   readonly model: string;
   readonly capabilities: readonly ModelCapability[];
   readonly prompt: ResolvedPrompt;
@@ -221,6 +225,7 @@ export function resolveRoute(
   return {
     role,
     provider: route.provider,
+    upstreamProvider: route.upstreamProvider ?? null,
     model: route.model,
     capabilities: [...route.capabilities],
     prompt,
