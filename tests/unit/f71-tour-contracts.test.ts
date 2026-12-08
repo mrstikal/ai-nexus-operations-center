@@ -604,6 +604,23 @@ describe('F71 compatibility with existing demo content', () => {
           estimateLabel: 'No paid run is enabled in this build.',
           disabledReasons: ['The demo launcher is replay-only in this build.'],
         },
+        operations: [
+          {
+            operationKind: 'supply',
+            hardCapMicrousd: '200000',
+            label: 'Supply exception scenario hard ceiling',
+          },
+          {
+            operationKind: 'reconciliation',
+            hardCapMicrousd: '150000',
+            label: 'Reconciliation scenario hard ceiling',
+          },
+          {
+            operationKind: 'customer',
+            hardCapMicrousd: '150000',
+            label: 'Customer request scenario hard ceiling',
+          },
+        ],
       },
       fixtureProvenance: {
         kind: 'synthetic_authored',

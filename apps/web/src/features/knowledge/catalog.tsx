@@ -12,6 +12,8 @@ import {
   knowledgeStateTone,
 } from './model';
 import { KnowledgeIndexPanel } from './index-status';
+import { KnowledgeIndexBatchPanel } from './index-batch';
+import { KnowledgeHybridQuery } from './hybrid-query';
 import { KnowledgeSearch } from './search';
 import { KnowledgeUpload } from './upload';
 
@@ -28,6 +30,7 @@ export function KnowledgeCenter({ canAdmin, canSearch }: KnowledgeCenterProps) {
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [indexRefresh, setIndexRefresh] = useState(0);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -196,8 +199,13 @@ export function KnowledgeCenter({ canAdmin, canSearch }: KnowledgeCenterProps) {
         ) : null}
       </section>
 
-      <KnowledgeIndexPanel />
+      <KnowledgeIndexPanel key={indexRefresh} />
+      <KnowledgeIndexBatchPanel
+        canAdmin={canAdmin}
+        onFinished={() => setIndexRefresh((current) => current + 1)}
+      />
       <KnowledgeSearch canSearch={canSearch} />
+      <KnowledgeHybridQuery canSearch={canSearch} />
     </div>
   );
 }

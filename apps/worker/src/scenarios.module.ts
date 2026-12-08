@@ -41,7 +41,7 @@ import {
   PinnedWorkerGateway,
   selectWorkerModelConfig,
 } from './model-runtime.js';
-import { createLiveQueryEmbedder } from './knowledge-embedding.js';
+import { createPinnedKnowledgeEmbedder } from './knowledge-embedding.js';
 import { createActionProposalStore } from '@nexus/db/repositories/actions';
 import { createCustomerWorkflowStore } from '@nexus/db/repositories/customer-workflow';
 import { createLinkedCaseStore } from '@nexus/db/repositories/linked-cases';
@@ -119,10 +119,12 @@ export async function createSupplyScenarioRuntime(
       }),
     });
     const vectorStore = createKnowledgeVectorStore(db);
-    const queryEmbedder = await createLiveQueryEmbedder(db);
+    // The embedder is resolved per call from the workflow run's persisted
+    // execution pin, never from the process-startup configuration.
+    const queryEmbedder = createPinnedKnowledgeEmbedder(db);
     const retriever = new HybridKnowledgeRetriever(
       vectorStore,
-      queryEmbedder?.embedder ?? null,
+      queryEmbedder,
       null,
       model.revision,
     );

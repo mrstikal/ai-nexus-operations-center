@@ -52,14 +52,21 @@ replay fixture uses its own `replay-fixture-1536-v1` space with deterministic sy
 and must never be labeled as live OpenAI vectors or mixed into a live index generation.
 
 The worker composes `LedgeredKnowledgeEmbedder`, which reserves each live embedding request
-against a persistent `indexing` budget account through the shared model-call ledger and settles
-the provider-reported or estimated cost. `KnowledgeIndexingRuntime` polls published knowledge,
-drives the building generation in bounded batches, and retries with one chunk when a conservative
-batch reservation no longer fits the remaining cap. This live path is gated by
-`features.liveEmbeddings`, an active worker-recorded live configuration, a provider key and the
-`KnowledgeEmbeddingBudgetError` mapping; when any prerequisite is absent it stays inactive and
-retrieval remains lexical. Replay vectors use the separate replay space and must never be mixed
-into a live generation.
+against the indexing budget account owned by the admitted batch or query job through the shared
+model-call ledger and settles the provider-reported or estimated cost. `KnowledgeIndexingRuntime`
+processes only durable `nexus.knowledge_index_batches` created from an explicit indexing admission;
+publication, activation and feature-flag changes never create a batch and never spend inference
+money. The embedder, index space and price are resolved from the batch's stored execution pin
+(model, revision/hash, maximum, actor and expiry), so a configuration activated after worker
+startup works without a restart and an older pin can never silently switch to the current revision.
+Replay batches and replay queries use the deterministic `ReplayKnowledgeEmbedder` in the separate
+replay space and make zero provider requests. The shipped `config/features.json` enables
+`liveEmbeddings`; that flag only removes a readiness blocker from the indexing/hybrid-query
+operation entries. The explicit admission and its bounded batch/query job remain the only spending
+boundary. A full rebuild (`rebuild: true`) forces a fresh building generation even when the pinned
+identity already matches the active one, while a top-up targets the active generation and embeds
+only chunks that have no vector yet. A rebuild always covers every published source; a partial
+`documentIds` selection is rejected for it.
 
 `nexus.knowledge_index_state` stores, per sandbox, an optional active generation and identity
 plus an optional building generation and identity. Both the first build and every rebuild use a
@@ -96,12 +103,17 @@ both SQL queries before ranking, so revoked, expired and cross-sandbox chunks ne
 Any missing/foreign generation, identity mismatch or embedding budget failure returns an
 explicitly labeled `lexical` result; it never mixes vectors or silently invents citations.
 
-The worker scenario runtime constructs `HybridKnowledgeRetriever` with the budgeted live query
-embedder and passes each workflow run's budget account, so live deployments can emit `hybrid`
-results. The API constructs the same hybrid port but does not hold the provider key or inject a
-query embedder; its searches therefore stay on the explicitly labeled lexical fallback. The
-search mode is always the mode actually returned by the retriever, never a label derived from the
-existence of an index alone.
+The worker scenario runtime constructs `HybridKnowledgeRetriever` with a query embedder resolved
+per call from the owning workflow run's persisted execution pin, so a run stays on its admitted
+mode/model despite a later activation. Each scenario query consumes that run's budget account and
+cannot bypass the admitted cap. The API constructs the same hybrid port but does not hold the
+provider key or an inference client; its ordinary `/knowledge/search` therefore stays on the
+explicitly labeled lexical fallback and never embeds. A paid hybrid query from the knowledge UI
+is queued as a durable `nexus.knowledge_query_jobs` row created from an explicit indexing
+admission; `KnowledgeQueryRuntime` resolves the embedder from that job's pin, spends from the
+job's own bounded indexing account and stores the exact result with its real mode, citations and
+any lexical fallback reason. The search mode is always the mode actually returned by the
+retriever, never a label derived from the existence of an index alone.
 
 ## Retrieval cache
 
@@ -147,9 +159,12 @@ char/chunk counts, the policy-bundle binding and the version history. It then of
 identity, embedded/published chunk counts, the committed retrieval generation and the composed search
 mode. The UI labels that status (`lexical`/`hybrid`) and the F27 fallback boundary: hybrid requires an
 active matching generation; an incomplete, mismatched or failed building generation is reported as
-not activated and search continues on the active/lexical index rather than mixing spaces. Embedding
-batches/rebuild are background F27 jobs; the browser never starts, retries or activates one.
-Publication/revocation results also show the committed retrieval generation.
+not activated and search continues on the active/lexical index rather than mixing spaces. F86 adds
+explicit indexing/rebuild control: an admin previews the pinned embedding identity, sources and
+maximum, grants consent and queues a bounded `nexus.knowledge_index_batches` batch; the page polls
+its real state and never starts, retries or activates embeddings by itself. A separate admitted
+hybrid-query panel queues `nexus.knowledge_query_jobs`; the free lexical search above it never
+spends. Publication/revocation results also show the committed retrieval generation.
 A memory-kind document is a read-only F45 projection: the UI hides publish/revoke, states the
 authority boundary and links to the source case's Memory review (`/cases`). Ordinary search excludes
 memory unless the caller explicitly requests `kind: memory` (the F45 memory-search surface remains
@@ -162,16 +177,23 @@ root by looking for `fixtures/knowledge` in the current directory or up to three
 ## Rebuild and verification runbook
 
 1. Publish or revoke knowledge as usual; publication increments the retrieval generation and
-   emits `nexus.knowledge.changed.v1`.
-2. To build a new generation, call `EmbeddingJobService.processBatch` with the target identity and
-   budget account until it reports `activated: true` or `idle`. The first build also starts in
-   building state with no active generation, so search stays lexical until activation. When the
-   identity already matches the active generation, the same call performs an incremental top-up
-   of newly published chunks and returns `embedded` without `activated`. Do not switch the active
-   pointer manually.
+   emits `nexus.knowledge.changed.v1`. Neither creates an embedding batch or spends money.
+2. From `/knowledge`, an admin selects Replay or Live in the indexing panel, lowers the maximum if
+   desired and grants live consent. The server validates the indexing admission and queues a
+   durable `nexus.knowledge_index_batches` row with the pinned identity; the worker drives the
+   building generation in bounded batches and activates it only when every published chunk of the
+   generation is embedded. The first build also starts in building state with no active generation,
+   so search stays lexical until activation. When the identity already matches the active generation,
+   the worker performs an incremental top-up of newly published chunks and finishes without
+   activating. Do not switch the active pointer manually.
 3. Confirm the active identity in `nexus.knowledge_index_state` and that no building generation
-   remains.
-4. Run `pnpm retrieval:check -- --dataset retrieval-v1` for the offline labeled fixture scores;
+   remains. The indexing panel reports the batch state, progress, identity and any typed failure;
+   a budget failure leaves the previous active generation queryable.
+4. To run a paid hybrid query, use the admitted hybrid-query panel (Replay or Live with a lowered
+   maximum and live consent); the worker embeds the query under the job's pinned model and account,
+   and returns either a hybrid result or a lexical fallback with the real reason. Ordinary lexical
+   search never embeds.
+5. Run `pnpm retrieval:check -- --dataset retrieval-v1` for the offline labeled fixture scores;
    the runner imports the same application port and never calls a provider.
 
 ## Versions, chunks and locators
@@ -218,6 +240,10 @@ state.
 | `GET /api/v1/knowledge` | viewer | Cursor-paginated catalog of knowledge documents and their latest version |
 | `GET /api/v1/knowledge/{documentId}` | viewer | One document and its immutable version history (latest 200) |
 | `GET /api/v1/knowledge/index-status` | viewer | Retrieval generation, active/building embedding generations, embedded counts and composed search mode |
+| `GET /api/v1/knowledge/index-batches/latest` | viewer | Latest admitted indexing/rebuild batch with pinned identity, maximum, progress and state |
+| `POST /api/v1/knowledge/index-batches` | admin | Queue an explicit admitted indexing/rebuild batch (no provider I/O) |
+| `POST /api/v1/knowledge/query-jobs` | operator | Queue an admitted worker-backed hybrid query embedding |
+| `GET /api/v1/knowledge/query-jobs/{jobId}` | operator | Read that job's state and honest retrieval result/fallback reason |
 | `POST /api/v1/knowledge` | admin | Ingest a registered fixture path into a draft version |
 | `POST /api/v1/knowledge/{documentId}/publish` | admin | Publish the latest draft after policy hash validation |
 | `POST /api/v1/knowledge/{documentId}/revoke` | admin | Withdraw a published version with a reason |

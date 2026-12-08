@@ -4,6 +4,7 @@ import {
   Controller,
   Get,
   Header,
+  Headers,
   HttpCode,
   Inject,
   Param,
@@ -14,16 +15,21 @@ import {
 } from '@nestjs/common';
 import {
   ActorSchema,
+  IdempotencyKeySchema,
   KnowledgeIngestRequestSchema,
+  KnowledgeIndexJobConflictError,
   KnowledgeRevokeRequestSchema,
   KnowledgeSearchRequestSchema,
   TOOL_CORRELATION_PATTERN,
   UuidSchema,
   type KnowledgeIngestResponse,
   type KnowledgeDocumentDetail,
+  type KnowledgeIndexBatchLatestResponse,
+  type KnowledgeIndexBatchResponse,
   type KnowledgeIndexStatus,
   type KnowledgeListResponse,
   type KnowledgePublicationResponse,
+  type KnowledgeQueryJobResponse,
   type KnowledgeSearchResponse,
 } from '@nexus/contracts';
 import {
@@ -72,7 +78,20 @@ function problemFor(error: unknown): never {
     throw new ProblemException('NOT_FOUND', error.message);
   }
   if (error instanceof KnowledgeConflictError) {
-    throw new ProblemException('CONFLICT', error.message);
+    throw new ProblemException(
+      error.code === 'IDEMPOTENCY_MISMATCH'
+        ? 'IDEMPOTENCY_MISMATCH'
+        : 'CONFLICT',
+      error.message,
+    );
+  }
+  if (error instanceof KnowledgeIndexJobConflictError) {
+    throw new ProblemException(
+      error.code === 'IDEMPOTENCY_MISMATCH'
+        ? 'IDEMPOTENCY_MISMATCH'
+        : 'CONFLICT',
+      error.message,
+    );
   }
   if (
     error instanceof KnowledgeValidationError ||
@@ -135,6 +154,83 @@ export class KnowledgeController {
   async indexStatus(): Promise<KnowledgeIndexStatus> {
     try {
       return await requireService(this.api).indexStatus.get();
+    } catch (error) {
+      problemFor(error);
+    }
+  }
+
+  @Get('knowledge/index-batches/latest')
+  @Header('Cache-Control', 'no-store')
+  @UseGuards(SessionAuthGuard, RolesGuard)
+  @Roles('viewer')
+  async latestIndexBatch(): Promise<KnowledgeIndexBatchLatestResponse> {
+    try {
+      return await requireService(this.api).indexBatches.latest();
+    } catch (error) {
+      problemFor(error);
+    }
+  }
+
+  @Post('knowledge/index-batches')
+  @HttpCode(202)
+  @Header('Cache-Control', 'no-store')
+  @UseGuards(SessionAuthGuard, SessionCsrfGuard, RolesGuard)
+  @Roles('admin')
+  async createIndexBatch(
+    @Headers('idempotency-key') idempotencyKey: string | undefined,
+    @Body() body: unknown,
+  ): Promise<KnowledgeIndexBatchResponse> {
+    let key: string;
+    try {
+      key = IdempotencyKeySchema.parse(idempotencyKey);
+    } catch {
+      throw new ProblemException(
+        'VALIDATION_FAILED',
+        'A valid Idempotency-Key header is required',
+      );
+    }
+    try {
+      return await requireService(this.api).indexBatches.create({ body, idempotencyKey: key });
+    } catch (error) {
+      problemFor(error);
+    }
+  }
+
+  @Post('knowledge/query-jobs')
+  @HttpCode(202)
+  @Header('Cache-Control', 'no-store')
+  @UseGuards(SessionAuthGuard, SessionCsrfGuard, RolesGuard)
+  @Roles('operator')
+  async createQueryJob(
+    @Headers('idempotency-key') idempotencyKey: string | undefined,
+    @Body() body: unknown,
+  ): Promise<KnowledgeQueryJobResponse> {
+    let key: string;
+    try {
+      key = IdempotencyKeySchema.parse(idempotencyKey);
+    } catch {
+      throw new ProblemException(
+        'VALIDATION_FAILED',
+        'A valid Idempotency-Key header is required',
+      );
+    }
+    try {
+      return await requireService(this.api).queryJobs.create({ body, idempotencyKey: key });
+    } catch (error) {
+      problemFor(error);
+    }
+  }
+
+  @Get('knowledge/query-jobs/:jobId')
+  @Header('Cache-Control', 'no-store')
+  @UseGuards(SessionAuthGuard, RolesGuard)
+  @Roles('operator')
+  async queryJob(@Param('jobId') jobId: string): Promise<KnowledgeQueryJobResponse> {
+    if (!UuidSchema.safeParse(jobId).success) {
+      throw new ProblemException('VALIDATION_FAILED', 'jobId must be a UUID');
+    }
+    try {
+      return await requireService(this.api).queryJobs.get(jobId);
     } catch (error) {
       problemFor(error);
     }

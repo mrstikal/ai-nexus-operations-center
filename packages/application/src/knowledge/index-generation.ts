@@ -46,6 +46,41 @@ export function sameIdentity(left: IndexIdentity, right: IndexIdentity): boolean
   );
 }
 
+/**
+ * The index space is derived from the pinned embedding model, not from a
+ * process-wide default. Selecting another model therefore targets another
+ * space and `IndexGenerationManager` starts a fresh generation instead of
+ * reusing a misleadingly named space.
+ */
+export function embeddingSpaceForModel(model: string): string {
+  const slug = model
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  const space = `${slug}-${EMBEDDING_DIMENSIONS}-v1`;
+  if (slug === '' || space.length > 100) {
+    throw new IndexGenerationError(
+      'Embedding model cannot be represented as an index space',
+    );
+  }
+  return space;
+}
+
+export function embeddingIdentityForModel(model: string): IndexIdentity {
+  return {
+    space: embeddingSpaceForModel(model),
+    model,
+    dimensions: EMBEDDING_DIMENSIONS,
+  };
+}
+
+/** Replay vectors are deterministic and always live in the replay space. */
+export const REPLAY_INDEX_IDENTITY: IndexIdentity = Object.freeze({
+  space: REPLAY_EMBEDDING_SPACE,
+  model: REPLAY_EMBEDDING_SPACE,
+  dimensions: EMBEDDING_DIMENSIONS,
+});
+
 export function assertEmbeddingIdentity(identity: IndexIdentity): void {
   if (identity.space.trim() === '' || identity.space.length > 100) {
     throw new IndexGenerationError('Embedding space must be 1-100 characters');

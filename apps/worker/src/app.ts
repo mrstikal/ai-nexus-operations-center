@@ -7,6 +7,7 @@ import { DashboardBriefingModule } from './dashboard.module.js';
 import { DocumentModule } from './document.module.js';
 import { MessagingModule } from './messaging.module.js';
 import { KnowledgeIndexingModule } from './knowledge-indexing.module.js';
+import { KnowledgeQueryModule } from './knowledge-query.module.js';
 import { LifecycleModule } from './lifecycle.module.js';
 import { ModelPreflightModule } from './model-preflight.module.js';
 import { ProposalEventsModule } from './proposal-events.module.js';
@@ -35,6 +36,7 @@ export class WorkerStatus {
     WorkflowModule,
     ProposalEventsModule,
     KnowledgeIndexingModule,
+    KnowledgeQueryModule,
     LifecycleModule,
     ModelPreflightModule,
     RetentionModule,

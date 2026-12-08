@@ -23,6 +23,13 @@ function asRows<T>(result: { rows: unknown[] }): T[] {
   return result.rows as T[];
 }
 
+// The driver serializes a JS array parameter as a bare string for `ANY($1)`,
+// so build an explicit Postgres array literal instead. Selection ids are
+// UUID-validated before they reach this store.
+function uuidArrayLiteral(ids: readonly string[]): string {
+  return `{${ids.map((id) => `"${id.replaceAll('"', '')}"`).join(',')}}`;
+}
+
 function vectorLiteral(vector: readonly number[]): string {
   return `[${vector.join(',')}]`;
 }
@@ -200,6 +207,11 @@ export function createKnowledgeVectorStore(db: NexusDb): KnowledgeVectorStore {
             AND v.state = 'published'
             AND c.evidence_id IS NOT NULL
             AND e.id IS NULL
+            ${
+              input.documentIds === undefined
+                ? sql``
+                : sql`AND v.document_id = ANY(${uuidArrayLiteral(input.documentIds)}::uuid[])`
+            }
           ORDER BY c.id ASC
           LIMIT ${input.limit}
         `),
@@ -227,6 +239,11 @@ export function createKnowledgeVectorStore(db: NexusDb): KnowledgeVectorStore {
             AND v.state = 'published'
             AND c.evidence_id IS NOT NULL
             AND e.id IS NULL
+            ${
+              input.documentIds === undefined
+                ? sql``
+                : sql`AND v.document_id = ANY(${uuidArrayLiteral(input.documentIds)}::uuid[])`
+            }
         `),
       );
       return rows[0]?.count ?? 0;

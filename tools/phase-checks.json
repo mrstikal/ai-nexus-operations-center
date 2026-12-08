@@ -5790,6 +5790,77 @@
         }
       ],
       "requiresInfrastructure": true
+    },
+    {
+      "id": "F86",
+      "name": "Explicit indexing and actual hybrid product retrieval",
+      "dependencies": [
+        "F82",
+        "F83",
+        "F84",
+        "F85"
+      ],
+      "checkpoint": false,
+      "unitTests": [
+        "tests/unit/f86-knowledge-indexing.test.ts"
+      ],
+      "integrationTests": [
+        "tests/integration/f86-knowledge-indexing.test.ts"
+      ],
+      "e2eTests": [
+        "tests/e2e/f86-knowledge-indexing.spec.ts"
+      ],
+      "artifacts": [
+        {
+          "path": "packages/db/migrations/0036_knowledge_index_jobs.sql",
+          "minBytes": 3000
+        },
+        {
+          "path": "packages/application/src/knowledge/index-batches.ts",
+          "minBytes": 6000
+        },
+        {
+          "path": "packages/application/src/knowledge/query-jobs.ts",
+          "minBytes": 4000
+        },
+        {
+          "path": "packages/application/src/knowledge/replay-embeddings.ts",
+          "minBytes": 1000
+        },
+        {
+          "path": "packages/db/src/repositories/knowledge-index-jobs.ts",
+          "minBytes": 10000
+        },
+        {
+          "path": "apps/worker/src/knowledge-indexing.module.ts",
+          "minBytes": 2500
+        },
+        {
+          "path": "apps/worker/src/knowledge-query.module.ts",
+          "minBytes": 2500
+        },
+        {
+          "path": "apps/web/src/features/knowledge/index-batch.tsx",
+          "minBytes": 5000
+        },
+        {
+          "path": "apps/web/src/features/knowledge/hybrid-query.tsx",
+          "minBytes": 5000
+        },
+        {
+          "path": "tests/integration/f86-knowledge-indexing.test.ts",
+          "minBytes": 8000
+        },
+        {
+          "path": "tests/e2e/f86-knowledge-indexing.spec.ts",
+          "minBytes": 5000
+        },
+        {
+          "path": "tests/unit/f86-knowledge-indexing.test.ts",
+          "minBytes": 3000
+        }
+      ],
+      "requiresInfrastructure": true
     }
   ]
 }

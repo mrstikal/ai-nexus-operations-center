@@ -24,6 +24,7 @@ export interface EmbeddingJobStore extends IndexGenerationStore {
     readonly model: string;
     readonly dimensions: number;
     readonly limit: number;
+    readonly documentIds?: readonly string[];
   }): Promise<EmbeddingChunk[]>;
   countPending(input: {
     readonly sandboxId: string;
@@ -31,6 +32,7 @@ export interface EmbeddingJobStore extends IndexGenerationStore {
     readonly space: string;
     readonly model: string;
     readonly dimensions: number;
+    readonly documentIds?: readonly string[];
   }): Promise<number>;
   saveEmbeddings(input: {
     readonly sandboxId: string;
@@ -52,6 +54,8 @@ export interface EmbeddingJobConfig {
   readonly budgetAccountId: string;
   readonly workflowRunId: string | null;
   readonly batchSize: number;
+  /** Optional admitted source selection; absent means every published chunk. */
+  readonly documentIds?: readonly string[];
 }
 
 export type EmbeddingJobResult =
@@ -103,11 +107,27 @@ export class EmbeddingJobService {
       model: identity.model,
       dimensions: identity.dimensions,
       limit: config.batchSize,
+      ...(config.documentIds === undefined
+        ? {}
+        : { documentIds: config.documentIds }),
     });
     if (pending.length === 0) {
       if (state.buildingGeneration !== null) {
-        await this.generations.activate(config.sandboxId, generation);
-        return { kind: 'embedded', embedded: 0, activated: true };
+        // The source filter may hide unselected documents. Activation is only
+        // allowed when *every* published chunk of the generation is embedded,
+        // otherwise a partial selection would expose an incomplete index.
+        const remaining = await this.store.countPending({
+          sandboxId: config.sandboxId,
+          generation,
+          space: identity.space,
+          model: identity.model,
+          dimensions: identity.dimensions,
+        });
+        if (remaining === 0) {
+          await this.generations.activate(config.sandboxId, generation);
+          return { kind: 'embedded', embedded: 0, activated: true };
+        }
+        return { kind: 'embedded', embedded: 0, activated: false };
       }
       return { kind: 'idle' };
     }
@@ -165,6 +185,8 @@ export class EmbeddingJobService {
         vector: embeddings[index]!.vector,
       })),
     });
+    // Activation is judged against the whole published generation, not the
+    // admitted source selection, so an incomplete generation is never exposed.
     const remaining = await this.store.countPending({
       sandboxId: config.sandboxId,
       generation,

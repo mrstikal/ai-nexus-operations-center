@@ -23,7 +23,10 @@ export type KnowledgeConflictCode =
   | 'NO_DRAFT'
   | 'NO_PUBLISHED_VERSION'
   | 'POLICY_MISMATCH'
-  | 'MEMORY_PROJECTION_READ_ONLY';
+  | 'MEMORY_PROJECTION_READ_ONLY'
+  | 'DUPLICATE_BATCH'
+  | 'IDEMPOTENCY_MISMATCH'
+  | 'NO_PUBLISHED_SOURCES';
 
 export class KnowledgeConflictError extends Error {
   constructor(

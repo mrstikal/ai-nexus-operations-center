@@ -98,6 +98,7 @@ export class LexicalKnowledgeRetriever implements KnowledgeRetriever {
       queryId: randomUUID(),
       chunks,
       noEvidence: chunks.length === 0,
+      fallbackReason: 'lexical-only-retriever',
     };
   }
 }
@@ -134,6 +135,7 @@ export class KnowledgeSearchService {
       queryId: outcome.queryId,
       noEvidence: outcome.noEvidence,
       chunks: [...outcome.chunks],
+      fallbackReason: outcome.fallbackReason,
     });
   }
 }

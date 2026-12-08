@@ -110,11 +110,16 @@ const {
   KnowledgeChunkSchema,
   KnowledgeDocumentDetailSchema,
   KnowledgeDocumentSchema,
+  KnowledgeIndexBatchLatestResponseSchema,
+  KnowledgeIndexBatchRequestSchema,
+  KnowledgeIndexBatchResponseSchema,
   KnowledgeIndexStatusSchema,
   KnowledgeIngestRequestSchema,
   KnowledgeIngestResponseSchema,
   KnowledgeListResponseSchema,
   KnowledgePublicationResponseSchema,
+  KnowledgeQueryJobRequestSchema,
+  KnowledgeQueryJobResponseSchema,
   KnowledgeRevokeRequestSchema,
   KnowledgeSearchRequestSchema,
   KnowledgeSearchResponseSchema,
@@ -226,6 +231,11 @@ const COMPONENTS = [
   ['KnowledgeDocument', KnowledgeDocumentSchema],
   ['KnowledgeDocumentDetail', KnowledgeDocumentDetailSchema],
   ['KnowledgeIndexStatus', KnowledgeIndexStatusSchema],
+  ['KnowledgeIndexBatchRequest', KnowledgeIndexBatchRequestSchema],
+  ['KnowledgeIndexBatchResponse', KnowledgeIndexBatchResponseSchema],
+  ['KnowledgeIndexBatchLatestResponse', KnowledgeIndexBatchLatestResponseSchema],
+  ['KnowledgeQueryJobRequest', KnowledgeQueryJobRequestSchema],
+  ['KnowledgeQueryJobResponse', KnowledgeQueryJobResponseSchema],
   ['KnowledgeIngestRequest', KnowledgeIngestRequestSchema],
   ['KnowledgeIngestResponse', KnowledgeIngestResponseSchema],
   ['KnowledgeSearchRequest', KnowledgeSearchRequestSchema],
@@ -1606,6 +1616,154 @@ function registerKnowledgePaths(registry) {
       },
       401: {
         description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      503: {
+        description: 'Knowledge storage unavailable',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/knowledge/index-batches/latest',
+    tags: ['knowledge'],
+    summary: 'Read the latest admitted indexing/rebuild batch status',
+    security: [{ sessionCookie: [] }],
+    responses: {
+      200: {
+        description:
+          'Latest indexing batch with pinned identity, admitted maximum, progress and state',
+        content: {
+          'application/json': { schema: KnowledgeIndexBatchLatestResponseSchema },
+        },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      503: {
+        description: 'Knowledge storage unavailable',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/knowledge/index-batches',
+    tags: ['knowledge'],
+    summary: 'Queue an explicit admitted indexing or rebuild batch',
+    security: [{ sessionCookie: [] }],
+    request: {
+      headers: z.object({
+        Origin: z.string(),
+        'X-CSRF-Token': z.string(),
+        'Idempotency-Key': IdempotencyKeySchema,
+      }),
+      body: {
+        content: { 'application/json': { schema: KnowledgeIndexBatchRequestSchema } },
+      },
+    },
+    responses: {
+      202: {
+        description:
+          'Queued durable indexing batch with the pinned embedding identity and budget',
+        content: { 'application/json': { schema: KnowledgeIndexBatchResponseSchema } },
+      },
+      400: {
+        description: 'Invalid batch request, source selection or admission',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      403: {
+        description: 'Admin role required',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      409: {
+        description: 'Duplicate active batch or idempotency mismatch',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      503: {
+        description: 'Knowledge storage unavailable',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/knowledge/query-jobs',
+    tags: ['knowledge'],
+    summary: 'Queue an admitted worker-backed hybrid query embedding',
+    security: [{ sessionCookie: [] }],
+    request: {
+      headers: z.object({
+        Origin: z.string(),
+        'X-CSRF-Token': z.string(),
+        'Idempotency-Key': IdempotencyKeySchema,
+      }),
+      body: {
+        content: { 'application/json': { schema: KnowledgeQueryJobRequestSchema } },
+      },
+    },
+    responses: {
+      202: {
+        description: 'Queued durable hybrid query job under the admitted pin',
+        content: { 'application/json': { schema: KnowledgeQueryJobResponseSchema } },
+      },
+      400: {
+        description: 'Invalid query, bounds or admission',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      403: {
+        description: 'Operator role required',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      409: {
+        description: 'Idempotency mismatch',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      503: {
+        description: 'Knowledge storage unavailable',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/knowledge/query-jobs/{jobId}',
+    tags: ['knowledge'],
+    summary: 'Read an admitted hybrid query job with its honest retrieval result',
+    security: [{ sessionCookie: [] }],
+    request: {
+      params: z.object({ jobId: UuidSchema }),
+    },
+    responses: {
+      200: {
+        description:
+          'Query job state and, when succeeded, the actual retrieval mode, citations and fallback reason',
+        content: { 'application/json': { schema: KnowledgeQueryJobResponseSchema } },
+      },
+      400: {
+        description: 'Invalid job identifier',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      403: {
+        description: 'Operator role required',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      404: {
+        description: 'Query job not found in the active sandbox',
         content: { 'application/problem+json': { schema: ProblemSchema } },
       },
       503: {

@@ -6,6 +6,8 @@ import type { KnowledgeDocumentDetailService } from '@nexus/application/knowledg
 import type { KnowledgeIndexStatusService } from '@nexus/application/knowledge/index-status';
 import type { KnowledgeSearchService } from '@nexus/application/knowledge/lexical-retriever';
 import type { KnowledgePublishService } from '@nexus/application/knowledge/publish';
+import type { KnowledgeIndexBatchService } from '@nexus/application/knowledge/index-batches';
+import type { KnowledgeQueryJobService } from '@nexus/application/knowledge/query-jobs';
 
 export const NEXUS_KNOWLEDGE = 'NEXUS_KNOWLEDGE';
 
@@ -16,4 +18,6 @@ export interface KnowledgeApi {
   readonly indexStatus: KnowledgeIndexStatusService;
   readonly publish: KnowledgePublishService;
   readonly search: KnowledgeSearchService;
+  readonly indexBatches: KnowledgeIndexBatchService;
+  readonly queryJobs: KnowledgeQueryJobService;
 }

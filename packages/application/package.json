@@ -455,6 +455,22 @@
     "./admission/service": {
       "types": "./dist/admission/service.d.ts",
       "default": "./dist/admission/service.js"
+    },
+    "./knowledge/operations": {
+      "types": "./dist/knowledge/operations.d.ts",
+      "default": "./dist/knowledge/operations.js"
+    },
+    "./knowledge/index-batches": {
+      "types": "./dist/knowledge/index-batches.d.ts",
+      "default": "./dist/knowledge/index-batches.js"
+    },
+    "./knowledge/query-jobs": {
+      "types": "./dist/knowledge/query-jobs.d.ts",
+      "default": "./dist/knowledge/query-jobs.js"
+    },
+    "./knowledge/replay-embeddings": {
+      "types": "./dist/knowledge/replay-embeddings.d.ts",
+      "default": "./dist/knowledge/replay-embeddings.js"
     }
   },
   "scripts": {

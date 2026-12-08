@@ -245,8 +245,13 @@ export class HybridKnowledgeRetriever implements KnowledgeRetriever {
     });
 
     let mode: 'lexical' | 'hybrid' = 'lexical';
+    let fallbackReason: string | null = null;
     let vectorRows: KnowledgeSearchRow[] = [];
-    if (indexState && this.embedder && input.budgetAccountId !== undefined) {
+    if (indexState === null) {
+      fallbackReason = 'no-active-index-generation';
+    } else if (!this.embedder || input.budgetAccountId === undefined) {
+      fallbackReason = 'query-embedding-not-authorized';
+    } else {
       try {
         const embeddings = await this.embedder.embed({
           texts: [query],
@@ -271,10 +276,15 @@ export class HybridKnowledgeRetriever implements KnowledgeRetriever {
             limit: RRF_CANDIDATES,
           });
           mode = 'hybrid';
+        } else {
+          fallbackReason = 'embedding-identity-mismatch';
         }
-      } catch {
+      } catch (error) {
         mode = 'lexical';
         vectorRows = [];
+        fallbackReason = `embedding-unavailable: ${
+          error instanceof Error ? error.message : 'embedding request failed'
+        }`.slice(0, 500);
       }
     }
 
@@ -288,6 +298,7 @@ export class HybridKnowledgeRetriever implements KnowledgeRetriever {
       mode,
       chunks,
       noEvidence: chunks.length === 0,
+      fallbackReason: mode === 'hybrid' ? null : fallbackReason,
     };
     if (this.cache) {
       await this.cache.set(

@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
+import type { ExecutionContext } from '@nexus/contracts';
 import {
   OpenRouterEmbeddingsClient,
   pricingForModel,
@@ -10,16 +11,15 @@ import {
   type KnowledgeEmbedding,
   type KnowledgeEmbeddingProvider,
 } from '@nexus/application/ports/knowledge';
-import { EMBEDDING_DIMENSIONS, LIVE_EMBEDDING_SPACE } from '@nexus/application/knowledge/index-generation';
-import { loadFeatures } from '@nexus/application/admin/runtime-capabilities';
-import { parseModelConfig } from '@nexus/ai/router';
 import {
-  createModelConfigValidationStore,
-  createRuntimeCapabilitiesStore,
-} from '@nexus/db/repositories/model-config-validations';
+  EMBEDDING_DIMENSIONS,
+  embeddingSpaceForModel,
+} from '@nexus/application/knowledge/index-generation';
+import { ReplayKnowledgeEmbedder } from '@nexus/application/knowledge/replay-embeddings';
+import { parseModelConfig } from '@nexus/ai/router';
+import { createOperationAdmissionStore } from '@nexus/db/repositories/operation-admissions';
 import type { NexusDb } from '@nexus/db/connection';
 import { createModelCallLedger } from '@nexus/db/repositories/model-calls';
-import path from 'node:path';
 import { openRouterBaseUrlOption } from './openrouter-env.js';
 import { loadEffectivePricingSnapshot } from './effective-pricing.js';
 
@@ -69,7 +69,7 @@ export class LedgeredKnowledgeEmbedder implements KnowledgeEmbeddingProvider {
         role: 'embed',
         outputSchemaId: 'knowledge.embedding.v1',
         schemaVersion: 1,
-        promptVersion: 'v1',
+        promptVersion: hash({ kind: 'nexus.knowledge.embedding.prompt.v1' }),
         configRevision: this.options.configRevision,
         provider: 'openrouter',
         model: this.options.model,
@@ -118,7 +118,7 @@ export class LedgeredKnowledgeEmbedder implements KnowledgeEmbeddingProvider {
           mode: 'live',
           provider: 'openrouter',
           model: this.options.model,
-          role: 'embed',
+          modelRole: 'embed',
         },
         costBasis:
           result.actualCostMicrousd === null ? 'estimated' : 'reported',
@@ -148,7 +148,7 @@ export class LedgeredKnowledgeEmbedder implements KnowledgeEmbeddingProvider {
             mode: 'live',
             provider: 'openrouter',
             model: this.options.model,
-            role: 'embed',
+            modelRole: 'embed',
           },
         })
         .catch(() => undefined);
@@ -157,93 +157,108 @@ export class LedgeredKnowledgeEmbedder implements KnowledgeEmbeddingProvider {
   }
 }
 
-export interface QueryEmbedder {
-  readonly embedder: KnowledgeEmbeddingProvider;
-  readonly model: string;
+export interface PinnedEmbeddingOptions {
+  readonly pricingPath?: string;
 }
 
 /**
- * Build the live query-embedder used by hybrid retrieval. It is deliberately
- * null unless an active worker-recorded live configuration, a provider key and
- * the liveEmbeddings feature all agree; otherwise retrieval stays lexical.
+ * Build the live embedding adapter from a persisted execution pin. The model,
+ * space and config revision come from the admitted context; the currently
+ * active revision is never consulted, so R1 work never silently becomes R2.
+ * A missing key or price throws a typed, provider-free error instead of
+ * downgrading the operation to replay.
  */
-export async function createLiveQueryEmbedder(
+export async function createLiveEmbedderFromContext(
   db: NexusDb,
-  options: {
-    readonly pricingPath?: string;
-    readonly featuresPath?: string;
-  } = {},
-): Promise<QueryEmbedder | null> {
-  try {
-    const features = loadFeatures(
-      options.featuresPath ?? path.resolve('config/features.json'),
+  context: ExecutionContext,
+  options: PinnedEmbeddingOptions = {},
+): Promise<KnowledgeEmbeddingProvider> {
+  if (context.mode !== 'live') {
+    throw new Error(
+      'A replay execution context never uses the live embedding provider',
     );
-    if (!features.liveEmbeddings) {
-      return null;
-    }
-    const apiKey = process.env['OPENROUTER_API_KEY'];
-    if (typeof apiKey !== 'string' || apiKey === '') {
-      return null;
-    }
-    const capabilities = createRuntimeCapabilitiesStore(db);
-    const sandbox = await capabilities.activeSandbox();
-    if (sandbox === null) {
-      return null;
-    }
-    const validation = await createModelConfigValidationStore(db).activeForSandbox(
-      sandbox.id,
-    );
-    if (
-      validation === null ||
-      validation.mode !== 'live' ||
-      validation.status !== 'active' ||
-      !validation.keyConfigured ||
-      !validation.privacyZdrOnly ||
-      (validation.expiresAt !== null &&
-        new Date(validation.expiresAt).getTime() <= Date.now())
-    ) {
-      return null;
-    }
-    const config = parseModelConfig(validation.configContent);
-    const route = config.roles.embed;
-    if (route === undefined || route.provider !== 'openrouter') {
-      return null;
-    }
-    const pricing = await loadEffectivePricingSnapshot(
-      db,
-      sandbox.id,
-      options.pricingPath,
-    );
-    const entry = pricing.models[route.model];
-    if (entry === undefined) {
-      return null;
-    }
-    const client = new OpenRouterEmbeddingsClient({
-      ...openRouterBaseUrlOption(),
-      apiKey,
-      timeoutMs: 60_000,
-      providerConstraint: route.upstreamProvider ?? pricing.providerConstraint,
-      model: route.model,
-      dimensions: EMBEDDING_DIMENSIONS,
-      maxPromptPriceUsdPerMillion: entry.inputUsdPerMillion,
-    });
-    return {
-      embedder: new LedgeredKnowledgeEmbedder({
-        sandboxId: sandbox.id,
-        client,
-        ledger: createModelCallLedger(db),
-        model: route.model,
-        configRevision: validation.configRevision,
-        inputMicrousdPerToken: pricingForModel(
-          pricing,
-          route.model,
-        ).inputMicrousdPerToken,
-        space: LIVE_EMBEDDING_SPACE,
-        dimensions: EMBEDDING_DIMENSIONS,
-      }),
-      model: route.model,
-    };
-  } catch {
-    return null;
   }
+  const config = parseModelConfig(context.configContent);
+  const route = config.roles.embed;
+  if (route === undefined || route.provider !== 'openrouter') {
+    throw new Error(
+      'The pinned configuration has no OpenRouter embedding route',
+    );
+  }
+  const apiKey = process.env['OPENROUTER_API_KEY'];
+  if (typeof apiKey !== 'string' || apiKey.trim() === '') {
+    throw new Error('The worker OpenRouter API key is not configured');
+  }
+  const pricing = await loadEffectivePricingSnapshot(
+    db,
+    context.sandboxId,
+    options.pricingPath,
+  );
+  const entry = pricing.models[route.model];
+  if (entry === undefined) {
+    throw new Error(
+      `The pinned embedding model ${route.model} has no pricing entry`,
+    );
+  }
+  const client = new OpenRouterEmbeddingsClient({
+    ...openRouterBaseUrlOption(),
+    apiKey,
+    timeoutMs: 60_000,
+    providerConstraint: route.upstreamProvider ?? pricing.providerConstraint,
+    model: route.model,
+    dimensions: EMBEDDING_DIMENSIONS,
+    maxPromptPriceUsdPerMillion: entry.inputUsdPerMillion,
+  });
+  return new LedgeredKnowledgeEmbedder({
+    sandboxId: context.sandboxId,
+    client,
+    ledger: createModelCallLedger(db),
+    model: route.model,
+    configRevision: context.configRevision,
+    inputMicrousdPerToken: pricingForModel(
+      pricing,
+      route.model,
+    ).inputMicrousdPerToken,
+    space: embeddingSpaceForModel(route.model),
+    dimensions: EMBEDDING_DIMENSIONS,
+  });
+}
+
+/**
+ * Resolves the query embedder per retrieval call from the owning workflow run's
+ * persisted execution context instead of a process-startup snapshot. An
+ * unadmitted caller gets the deterministic replay embedder (zero spend); a
+ * changed active configuration cannot redirect an existing run.
+ */
+export function createPinnedKnowledgeEmbedder(
+  db: NexusDb,
+  options: PinnedEmbeddingOptions = {},
+): KnowledgeEmbeddingProvider {
+  const replay = new ReplayKnowledgeEmbedder();
+  const admissions = createOperationAdmissionStore(db, {
+    ...(options.pricingPath === undefined
+      ? {}
+      : { pricingPath: options.pricingPath }),
+  });
+  const cache = new Map<string, KnowledgeEmbeddingProvider>();
+  return {
+    async embed(input) {
+      if (input.workflowRunId === null || input.workflowRunId === undefined) {
+        return replay.embed(input);
+      }
+      const context = await admissions.loadExecutionContextForRun(
+        input.workflowRunId,
+      );
+      if (context === null || context.mode === 'replay') {
+        return replay.embed(input);
+      }
+      const key = `${context.configHash}:${context.configRevision}`;
+      let embedder = cache.get(key);
+      if (embedder === undefined) {
+        embedder = await createLiveEmbedderFromContext(db, context, options);
+        cache.set(key, embedder);
+      }
+      return embedder.embed(input);
+    },
+  };
 }

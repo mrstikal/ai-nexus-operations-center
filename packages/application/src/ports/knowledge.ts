@@ -20,6 +20,11 @@ export interface KnowledgeSearchOutcome {
   readonly queryId: string;
   readonly chunks: readonly KnowledgeChunk[];
   readonly noEvidence: boolean;
+  /**
+   * Set when the caller authorized a paid query embedding but the result is
+   * the lexical fallback. The reason is disclosed, never silently dropped.
+   */
+  readonly fallbackReason: string | null;
 }
 
 export interface KnowledgeEmbedding {

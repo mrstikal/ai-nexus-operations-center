@@ -255,6 +255,10 @@
     "./repositories/operation-admissions": {
       "types": "./dist/repositories/operation-admissions.d.ts",
       "default": "./dist/repositories/operation-admissions.js"
+    },
+    "./repositories/knowledge-index-jobs": {
+      "types": "./dist/repositories/knowledge-index-jobs.d.ts",
+      "default": "./dist/repositories/knowledge-index-jobs.js"
     }
   },
   "scripts": {

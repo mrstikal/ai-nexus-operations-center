@@ -86,10 +86,10 @@ export function KnowledgeSearch({ canSearch, focusVersionId = null }: KnowledgeS
       </div>
       <p className="nexus-hint" data-testid="knowledge-index-status">
         {result === null
-          ? 'Retrieval index status is reported by the server on each search. Rebuild/embedding is a background F27 job; this browser never starts one.'
+          ? 'Retrieval index status is reported by the server on each search. Rebuild/embedding is an explicit admitted indexing batch; this browser never starts one.'
           : result.mode === 'hybrid'
             ? 'Hybrid retrieval is active under the committed generation. A missing, mismatched or failed embedding generation must fall back to lexical rather than mix spaces.'
-            : 'Lexical fallback is active. The API composes the lexical retriever; hybrid requires an active embedding generation. Embedding/rebuild success or failure is a background F27 job and is never started from this browser.'}
+            : `Lexical fallback is active. ${result.fallbackReason === undefined || result.fallbackReason === null ? 'Hybrid requires an active matching embedding generation and an admitted query embedding.' : `Reason: ${result.fallbackReason}.`} An ordinary lexical search never spends inference money.`}
       </p>
       {error !== null ? (
         <Feedback variant="error" title="Search failed" testId="knowledge-search-error">

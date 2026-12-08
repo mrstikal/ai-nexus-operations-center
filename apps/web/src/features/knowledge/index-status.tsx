@@ -109,7 +109,7 @@ export function KnowledgeIndexPanel() {
               ? 'No rebuild is building. The active generation (or lexical fallback) serves search.'
               : buildingIncomplete
                 ? 'Incomplete · not activated. An embedding failure or stall leaves this generation unactivated; search continues on the active/lexical index.'
-                : 'Fully embedded · activation is a background F27 step.'}
+                : 'Fully embedded · activation happens inside the admitted indexing batch job.'}
           </dd>
         </div>
       </dl>

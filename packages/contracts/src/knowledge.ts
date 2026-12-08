@@ -112,6 +112,8 @@ export const KnowledgeSearchResponseSchema = z
     queryId: UuidSchema,
     noEvidence: z.boolean(),
     chunks: z.array(KnowledgeChunkSchema).max(6),
+    /** Why an authorized hybrid query returned the lexical fallback, if it did. */
+    fallbackReason: z.string().min(1).max(500).nullable().optional(),
   })
   .strict();
 export type KnowledgeSearchResponse = z.infer<typeof KnowledgeSearchResponseSchema>;
@@ -238,3 +240,133 @@ export type KnowledgeIndexStatus = z.infer<typeof KnowledgeIndexStatusSchema>;
 
 export const KnowledgeListResponseSchema = CursorPageSchema(KnowledgeDocumentSchema);
 export type KnowledgeListResponse = z.infer<typeof KnowledgeListResponseSchema>;
+
+/**
+ * F86 durable admitted indexing and worker-backed hybrid queries. A batch or a
+ * query job is written from an explicit indexing admission and carries the
+ * immutable pinned execution context; publication, activation or flag changes
+ * alone never create one and never spend inference money.
+ */
+export const KNOWLEDGE_OPERATION_JOB_STATES = [
+  'queued',
+  'running',
+  'succeeded',
+  'failed',
+  'cancelled',
+] as const;
+export const KnowledgeOperationJobStateSchema = z.enum(
+  KNOWLEDGE_OPERATION_JOB_STATES,
+);
+export type KnowledgeOperationJobState = z.infer<
+  typeof KnowledgeOperationJobStateSchema
+>;
+
+export const KNOWLEDGE_INDEX_BATCH_AMOUNT_PATTERN = /^(?:0|[1-9]\d{0,15})$/;
+export const KnowledgeIndexBatchAmountSchema = z
+  .string()
+  .regex(KNOWLEDGE_INDEX_BATCH_AMOUNT_PATTERN);
+
+export const KnowledgeIndexBatchRequestSchema = z
+  .object({
+    admissionId: UuidSchema,
+    /** A full rebuild starts a new generation; a top-up fills the active one. */
+    rebuild: z.boolean().optional(),
+    /** Optional bounded selection of published documents for this batch. */
+    documentIds: z.array(UuidSchema).max(100).optional(),
+  })
+  .strict();
+export type KnowledgeIndexBatchRequest = z.infer<
+  typeof KnowledgeIndexBatchRequestSchema
+>;
+
+export const KnowledgeIndexBatchSchema = z
+  .object({
+    id: UuidSchema,
+    sandboxId: UuidSchema,
+    admissionId: UuidSchema,
+    mode: z.enum(['replay', 'live']),
+    state: KnowledgeOperationJobStateSchema,
+    rebuild: z.boolean(),
+    maxMicrousd: KnowledgeIndexBatchAmountSchema,
+    identity: KnowledgeIndexIdentitySchema,
+    documentIds: z.array(UuidSchema).max(100),
+    embeddedChunks: z.number().int().nonnegative().max(10_000_000),
+    activated: z.boolean(),
+    attemptCount: z.number().int().nonnegative().max(3),
+    maxAttempts: z.number().int().min(1).max(3),
+    errorClass: z.string().min(1).max(100).nullable(),
+    createdAt: IsoUtcTimestampSchema,
+    updatedAt: IsoUtcTimestampSchema,
+    finishedAt: IsoUtcTimestampSchema.nullable(),
+  })
+  .strict();
+export type KnowledgeIndexBatch = z.infer<typeof KnowledgeIndexBatchSchema>;
+
+export const KnowledgeIndexBatchResponseSchema = z
+  .object({ batch: KnowledgeIndexBatchSchema })
+  .strict();
+export type KnowledgeIndexBatchResponse = z.infer<
+  typeof KnowledgeIndexBatchResponseSchema
+>;
+
+export const KnowledgeIndexBatchLatestResponseSchema = z
+  .object({ batch: KnowledgeIndexBatchSchema.nullable() })
+  .strict();
+export type KnowledgeIndexBatchLatestResponse = z.infer<
+  typeof KnowledgeIndexBatchLatestResponseSchema
+>;
+
+export const KnowledgeQueryJobRequestSchema = z
+  .object({
+    admissionId: UuidSchema,
+    query: plainTextSchema(500),
+    limit: z.number().int().min(1).max(6).optional(),
+    policyId: KnowledgePolicyIdSchema.optional(),
+    kind: KnowledgeDocumentKindSchema.optional(),
+    effectiveAt: IsoUtcTimestampSchema.optional(),
+  })
+  .strict();
+export type KnowledgeQueryJobRequest = z.infer<
+  typeof KnowledgeQueryJobRequestSchema
+>;
+
+export const KnowledgeQueryJobSchema = z
+  .object({
+    id: UuidSchema,
+    sandboxId: UuidSchema,
+    admissionId: UuidSchema,
+    mode: z.enum(['replay', 'live']),
+    state: KnowledgeOperationJobStateSchema,
+    limit: z.number().int().min(1).max(6),
+    result: KnowledgeSearchResponseSchema.nullable(),
+    errorClass: z.string().min(1).max(100).nullable(),
+    attemptCount: z.number().int().nonnegative().max(3),
+    maxAttempts: z.number().int().min(1).max(3),
+    createdAt: IsoUtcTimestampSchema,
+    updatedAt: IsoUtcTimestampSchema,
+    finishedAt: IsoUtcTimestampSchema.nullable(),
+  })
+  .strict();
+export type KnowledgeQueryJob = z.infer<typeof KnowledgeQueryJobSchema>;
+
+export const KnowledgeQueryJobResponseSchema = z
+  .object({ job: KnowledgeQueryJobSchema })
+  .strict();
+export type KnowledgeQueryJobResponse = z.infer<
+  typeof KnowledgeQueryJobResponseSchema
+>;
+
+/**
+ * Durable knowledge job conflicts are raised from the database boundary, so
+ * the error lives next to the wire contracts rather than in an application
+ * module the repository layer may not import as a value.
+ */
+export class KnowledgeIndexJobConflictError extends Error {
+  constructor(
+    readonly code: 'DUPLICATE_BATCH' | 'IDEMPOTENCY_MISMATCH',
+    message: string,
+  ) {
+    super(message);
+    this.name = 'KnowledgeIndexJobConflictError';
+  }
+}

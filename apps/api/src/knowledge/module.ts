@@ -8,11 +8,17 @@ import {
 } from '@nexus/application/knowledge/ingest';
 import { KnowledgeDocumentDetailService } from '@nexus/application/knowledge/detail';
 import { KnowledgeIndexStatusService } from '@nexus/application/knowledge/index-status';
-import { KnowledgeSearchService } from '@nexus/application/knowledge/lexical-retriever';
+import { KnowledgeIndexBatchService } from '@nexus/application/knowledge/index-batches';
 import { HybridKnowledgeRetriever } from '@nexus/application/knowledge/hybrid-retriever';
+import { KnowledgeSearchService } from '@nexus/application/knowledge/lexical-retriever';
+import { KnowledgeQueryJobService } from '@nexus/application/knowledge/query-jobs';
 import { KnowledgePublishService } from '@nexus/application/knowledge/publish';
 import { createNexusDb, createNexusPool } from '@nexus/db/connection';
 import { createKnowledgeStore } from '@nexus/db/repositories/knowledge';
+import {
+  createKnowledgeIndexBatchStore,
+  createKnowledgeQueryJobStore,
+} from '@nexus/db/repositories/knowledge-index-jobs';
 import { createKnowledgeVectorStore } from '@nexus/db/repositories/knowledge-vectors';
 import { AuthModule } from '../auth/module.js';
 import { KnowledgeController } from './controller.js';
@@ -71,12 +77,19 @@ export function knowledgeRoot(): string | undefined {
               new HybridKnowledgeRetriever(
                 vectorStore,
                 // The API never receives the provider key, so query
-                // embedding stays lexical here. Worker-run scenarios supply
-                // the budgeted live embedder and use the same hybrid port.
+                // embedding stays lexical here. Worker-run scenarios and
+                // admitted query jobs supply the budgeted pinned embedder and
+                // use the same hybrid port.
                 null,
                 null,
                 'api-lexical-fallback',
               ),
+            ),
+            indexBatches: new KnowledgeIndexBatchService(
+              createKnowledgeIndexBatchStore(db),
+            ),
+            queryJobs: new KnowledgeQueryJobService(
+              createKnowledgeQueryJobStore(db),
             ),
           };
         } catch {

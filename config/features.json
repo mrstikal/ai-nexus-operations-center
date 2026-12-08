@@ -3,6 +3,6 @@
   "consequentialLive": true,
   "liveChat": true,
   "liveVision": false,
-  "liveEmbeddings": false,
+  "liveEmbeddings": true,
   "liveReviewer": true
 }
