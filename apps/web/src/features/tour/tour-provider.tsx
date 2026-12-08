@@ -350,6 +350,7 @@ export function TourProvider({ children }: { readonly children: ReactNode }) {
   const observationPromiseRef = useRef<Promise<TourObservationResult | null> | null>(
     null,
   );
+  const navigationObservationCountRef = useRef(0);
   const failuresRef = useRef(0);
   const evaluationStepRef = useRef<string | null>(null);
   const customerCandidateRef = useRef<{
@@ -1014,7 +1015,15 @@ export function TourProvider({ children }: { readonly children: ReactNode }) {
     if (sessionRef.current?.sandbox == null) {
       return null;
     }
-    const observed = await runObservation();
+    // A user navigation may share an observation that a poll cycle started.
+    // Do not let the cycle's visibility abort cancel that explicit action.
+    navigationObservationCountRef.current += 1;
+    let observed: TourObservationResult | null;
+    try {
+      observed = await runObservation();
+    } finally {
+      navigationObservationCountRef.current -= 1;
+    }
     if (
       observed === null ||
       !observed.trustedSandbox ||
@@ -1426,13 +1435,23 @@ export function TourProvider({ children }: { readonly children: ReactNode }) {
       return;
     }
     const epoch = epochGuard.current();
-    const controller = new AbortController();
     let disposed = false;
     failuresRef.current = 0;
+    const observationStep = definitions
+      .find((candidate) => candidate.id === activeTourId)
+      ?.steps.find((candidate) => candidate.id === activeStepId);
+    const waitHint = observationStep?.waitHint;
     const poller = createTourPoller({
       intervalMs: 4000,
+      ...(waitHint === undefined
+        ? {}
+        : {
+            slowAfterMs: waitHint.slowAfterSeconds * 1000,
+            maxWaitMs: waitHint.maxWaitSeconds * 1000,
+          }),
       isVisible: () => document.visibilityState !== 'hidden',
       isCurrent: () => !disposed && epochGuard.current() === epoch,
+      shouldAbortCycle: () => navigationObservationCountRef.current === 0,
       onStats: (stats) => {
         if (disposed) {
           return;
@@ -1443,12 +1462,12 @@ export function TourProvider({ children }: { readonly children: ReactNode }) {
             : { slow: stats.slow, timedOut: stats.timedOut },
         );
       },
-      runCycle: async () => {
+      runCycle: async (signal) => {
         const observed = await runObservation({
-          signal: controller.signal,
-          isCurrent: () => !disposed,
+          signal,
+          isCurrent: () => !disposed && !signal.aborted,
         });
-        if (disposed || epochGuard.current() !== epoch) {
+        if (disposed || signal.aborted || epochGuard.current() !== epoch) {
           return { ok: true };
         }
         if (observed === null) {
@@ -1526,7 +1545,6 @@ export function TourProvider({ children }: { readonly children: ReactNode }) {
     window.addEventListener('focus', refreshOnReturn);
     return () => {
       disposed = true;
-      controller.abort();
       poller.stop();
       if (pollerRef.current === poller) {
         pollerRef.current = null;

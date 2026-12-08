@@ -66,7 +66,9 @@ unregistered future dependencies fail closed.
 
 The demo-tour plan (F71–F80) registers its own supplemental manifest,
 `tools/replay-phase-checks.json`; `tools/phase-checks.json` and the original 74-stage plan stay
-unchanged. Run the supplemental suites standalone with the manifest argument:
+unchanged except for the one recorded F55 artifact exception in the plan's A12 decision: the entry
+is repointed to `apps/web/src/features/tour/tour-library.tsx` after F80 deletes the former
+`guided-path.tsx` panel. Run the supplemental suites standalone with the manifest argument:
 
 ```bash
 pnpm test:unit tests/unit/f79-tour-anchors.test.ts

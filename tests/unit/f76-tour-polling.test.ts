@@ -711,7 +711,7 @@ describe('tour reader request paths', () => {
 describe('tour polling scheduler', () => {
   function poller(
     clock: FakeClock,
-    runCycle: () => Promise<TourCycleResult>,
+    runCycle: (signal: AbortSignal) => Promise<TourCycleResult>,
     options: Partial<Parameters<typeof createTourPoller>[0]> = {},
   ) {
     return createTourPoller({ clock, runCycle, intervalMs: 4000, ...options });
@@ -886,6 +886,164 @@ describe('tour polling scheduler', () => {
     expect(pollerInstance.nextDelayMs()).toBe(0);
     await advance(clock, 0);
     expect(calls).toBe(2);
+    pollerInstance.stop();
+  });
+
+  it('aborts an in-flight cycle when the tab becomes hidden without counting a failure', async () => {
+    const clock = new FakeClock();
+    let visible = true;
+    let observedSignal: AbortSignal | null = null;
+    let aborted = false;
+    const pollerInstance = poller(
+      clock,
+      async (signal) => {
+        observedSignal = signal;
+        await new Promise<void>((resolve) => {
+          signal.addEventListener(
+            'abort',
+            () => {
+              aborted = true;
+              resolve();
+            },
+            { once: true },
+          );
+        });
+        return { ok: false };
+      },
+      { isVisible: () => visible },
+    );
+    pollerInstance.start();
+    await advance(clock, 0);
+    expect(observedSignal).not.toBeNull();
+    expect((observedSignal as AbortSignal | null)?.aborted).toBe(false);
+
+    visible = false;
+    pollerInstance.visibilityChanged();
+    await flush();
+    await flush();
+
+    expect(aborted).toBe(true);
+    expect(pollerInstance.stats().failures).toBe(0);
+    expect(pollerInstance.stats().consecutiveFailures).toBe(0);
+    expect(pollerInstance.stats().cycles).toBe(1);
+    expect(pollerInstance.nextDelayMs()).toBe(1000);
+    pollerInstance.stop();
+  });
+
+  it('aborts an in-flight cycle on stop', async () => {
+    const clock = new FakeClock();
+    let observedSignal: AbortSignal | null = null;
+    const pollerInstance = poller(clock, async (signal) => {
+      observedSignal = signal;
+      await new Promise<void>((resolve) => {
+        signal.addEventListener('abort', () => resolve(), { once: true });
+      });
+      return { ok: false };
+    });
+    pollerInstance.start();
+    await advance(clock, 0);
+    expect(observedSignal).not.toBeNull();
+
+    pollerInstance.stop();
+    await flush();
+    await flush();
+
+    expect((observedSignal as AbortSignal | null)?.aborted).toBe(true);
+    expect(pollerInstance.stats().failures).toBe(0);
+  });
+
+  it('re-arms the immediate visible validation when an aborted cycle settles', async () => {
+    const clock = new FakeClock();
+    let visible = true;
+    let release: (() => void) | null = null;
+    const pollerInstance = poller(
+      clock,
+      async (signal) => {
+        await new Promise<void>((resolve) => {
+          signal.addEventListener(
+            'abort',
+            () => {
+              release = resolve;
+            },
+            { once: true },
+          );
+        });
+        return { ok: false };
+      },
+      { isVisible: () => visible },
+    );
+    pollerInstance.start();
+    await advance(clock, 0);
+    visible = false;
+    pollerInstance.visibilityChanged();
+    expect(release).not.toBeNull();
+
+    visible = true;
+    pollerInstance.visibilityChanged();
+    expect(pollerInstance.nextDelayMs()).toBe(0);
+
+    (release as (() => void) | null)?.();
+    await flush();
+    await flush();
+
+    expect(pollerInstance.nextDelayMs()).toBe(0);
+    pollerInstance.stop();
+  });
+
+  it('aborts a one-shot refresh when hidden while the poller is stopped', async () => {
+    const clock = new FakeClock();
+    let visible = true;
+    let observedSignal: AbortSignal | null = null;
+    const pollerInstance = poller(
+      clock,
+      async (signal) => {
+        observedSignal = signal;
+        await new Promise<void>((resolve) => {
+          signal.addEventListener('abort', () => resolve(), { once: true });
+        });
+        return { ok: true };
+      },
+      { isVisible: () => visible },
+    );
+    pollerInstance.stop();
+    pollerInstance.refreshOnce();
+    await flush();
+    expect(observedSignal).not.toBeNull();
+
+    visible = false;
+    pollerInstance.visibilityChanged();
+    await flush();
+    await flush();
+
+    expect((observedSignal as AbortSignal | null)?.aborted).toBe(true);
+  });
+
+  it('keeps a shared cycle running when the caller defers the hidden abort', async () => {
+    const clock = new FakeClock();
+    let visible = true;
+    let observedSignal: AbortSignal | null = null;
+    let release: (() => void) | null = null;
+    const pollerInstance = poller(
+      clock,
+      async (signal) => {
+        observedSignal = signal;
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        return { ok: true };
+      },
+      { isVisible: () => visible, shouldAbortCycle: () => false },
+    );
+    pollerInstance.start();
+    await advance(clock, 0);
+    visible = false;
+    pollerInstance.visibilityChanged();
+
+    expect((observedSignal as AbortSignal | null)?.aborted).toBe(false);
+    (release as (() => void) | null)?.();
+    await flush();
+    await flush();
+    expect(pollerInstance.stats().cycles).toBe(1);
     pollerInstance.stop();
   });
 

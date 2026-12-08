@@ -48,7 +48,7 @@ export interface TourPoller {
 }
 
 export interface TourPollingOptions {
-  readonly runCycle: () => Promise<TourCycleResult>;
+  readonly runCycle: (signal: AbortSignal) => Promise<TourCycleResult>;
   readonly clock?: TourPollingClock;
   readonly isVisible?: () => boolean;
   readonly isCurrent?: () => boolean;
@@ -57,6 +57,8 @@ export interface TourPollingOptions {
   readonly maxWaitMs?: number;
   readonly slowAfterMs?: number;
   readonly visibilityCheckMs?: number;
+  /** A pending user navigation may share the cycle; it must not be aborted. */
+  readonly shouldAbortCycle?: () => boolean;
 }
 
 const BACKOFF_MS = [8000, 16000, 32000, 60000] as const;
@@ -80,6 +82,7 @@ export function createTourPoller(options: TourPollingOptions): TourPoller {
   let nextDelay: number | null = null;
   let running = false;
   let cycleInFlight = false;
+  let cycleController: AbortController | null = null;
   let retryRequested = false;
   let stopped = false;
   let cycles = 0;
@@ -128,6 +131,28 @@ export function createTourPoller(options: TourPollingOptions): TourPoller {
       timer = null;
     }
     nextDelay = null;
+  }
+
+  function beginCycle(): AbortController {
+    const controller = new AbortController();
+    cycleController = controller;
+    return controller;
+  }
+
+  function finishCycle(controller: AbortController): boolean {
+    if (cycleController === controller) {
+      cycleController = null;
+    }
+    return controller.signal.aborted;
+  }
+
+  function abortCycle(): void {
+    cycleController?.abort();
+    cycleController = null;
+  }
+
+  function mayAbortCycle(): boolean {
+    return options.shouldAbortCycle?.() !== false;
   }
 
   function schedule(delayMs: number): void {
@@ -182,15 +207,30 @@ export function createTourPoller(options: TourPollingOptions): TourPoller {
     }
     cycleInFlight = true;
     cycles += 1;
+    const controller = beginCycle();
     let result: TourCycleResult;
     try {
-      result = await options.runCycle();
+      result = await options.runCycle(controller.signal);
     } catch {
       result = { ok: false };
     }
+    const aborted = finishCycle(controller);
     cycleInFlight = false;
     if (stopped || !isCurrent()) {
       stop();
+      return;
+    }
+    if (aborted) {
+      if (!running) {
+        notify();
+        return;
+      }
+      if (isVisible()) {
+        schedule(0);
+      } else {
+        lastTickAt = clock.now();
+        scheduleVisibilityCheck();
+      }
       return;
     }
     if (result.loginRequired === true) {
@@ -228,16 +268,18 @@ export function createTourPoller(options: TourPollingOptions): TourPoller {
     }
     cycleInFlight = true;
     cycles += 1;
+    const controller = beginCycle();
     let result: TourCycleResult;
     try {
-      result = await options.runCycle();
+      result = await options.runCycle(controller.signal);
     } catch {
       result = { ok: false };
     }
+    const aborted = finishCycle(controller);
     cycleInFlight = false;
     const shouldRestart = retryRequested;
     retryRequested = false;
-    if (!isCurrent()) {
+    if (aborted || !isCurrent()) {
       return;
     }
     if (result.loginRequired === true) {
@@ -271,6 +313,7 @@ export function createTourPoller(options: TourPollingOptions): TourPoller {
   function stop(): void {
     stopped = true;
     running = false;
+    abortCycle();
     clearTimer();
     notify();
   }
@@ -295,6 +338,9 @@ export function createTourPoller(options: TourPollingOptions): TourPoller {
   }
 
   function visibilityChanged(): void {
+    if (!isVisible() && mayAbortCycle()) {
+      abortCycle();
+    }
     if (!running || stopped) {
       notify();
       return;
@@ -311,6 +357,7 @@ export function createTourPoller(options: TourPollingOptions): TourPoller {
   function suspendForLogin(): void {
     loginRequired = true;
     running = false;
+    abortCycle();
     clearTimer();
     notify();
   }
