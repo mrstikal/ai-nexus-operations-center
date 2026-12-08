@@ -27,7 +27,8 @@ export interface AssistantConversationProps {
   readonly mode: AssistantMode | null;
   readonly cost: Cost | null;
   readonly onQuestionChange: (value: string) => void;
-  readonly onAsk: () => void;
+  /** Omitted when an admitted execution control owns the launch action. */
+  readonly onAsk?: () => void;
   readonly onCancel: () => void;
 }
 
@@ -260,15 +261,17 @@ export function AssistantConversation({
           business record.
         </p>
         <div className="nexus-form-actions">
-          <button
-            className="nexus-button nexus-button--primary"
-            data-testid="assistant-ask"
-            disabled={pending || running || question.trim() === ''}
-            onClick={onAsk}
-            type="button"
-          >
-            {pending ? 'Starting…' : 'Ask assistant'}
-          </button>
+          {onAsk === undefined ? null : (
+            <button
+              className="nexus-button nexus-button--primary"
+              data-testid="assistant-ask"
+              disabled={pending || running || question.trim() === ''}
+              onClick={onAsk}
+              type="button"
+            >
+              {pending ? 'Starting…' : 'Ask assistant'}
+            </button>
+          )}
         </div>
         {error !== null ? (
           <p className="nexus-error-text" data-testid="assistant-ask-error" role="alert">

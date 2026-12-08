@@ -5861,6 +5861,79 @@
         }
       ],
       "requiresInfrastructure": true
+    },
+    {
+      "id": "F87",
+      "name": "Assistant, briefings and operational-memory transparency",
+      "dependencies": [
+        "F83",
+        "F86"
+      ],
+      "checkpoint": false,
+      "unitTests": [
+        "tests/unit/f87-assistant-briefing.test.ts"
+      ],
+      "integrationTests": [
+        "tests/integration/f87-assistant-briefing.test.ts"
+      ],
+      "e2eTests": [
+        "tests/e2e/f87-assistant-briefing.spec.ts"
+      ],
+      "artifacts": [
+        {
+          "path": "packages/db/migrations/0037_assistant_briefing_admission.sql",
+          "minBytes": 3000
+        },
+        {
+          "path": "packages/application/src/admission/operations.ts",
+          "minBytes": 4000
+        },
+        {
+          "path": "packages/application/src/assistant/service.ts",
+          "minBytes": 8000
+        },
+        {
+          "path": "packages/application/src/dashboard/briefing.ts",
+          "minBytes": 6000
+        },
+        {
+          "path": "packages/db/src/repositories/assistant.ts",
+          "minBytes": 12000
+        },
+        {
+          "path": "packages/db/src/repositories/dashboard.ts",
+          "minBytes": 12000
+        },
+        {
+          "path": "apps/worker/src/dashboard.module.ts",
+          "minBytes": 4000
+        },
+        {
+          "path": "apps/worker/src/assistant.module.ts",
+          "minBytes": 1200
+        },
+        {
+          "path": "apps/web/src/features/assistant/panel.tsx",
+          "minBytes": 12000
+        },
+        {
+          "path": "apps/web/src/features/dashboard/briefing.tsx",
+          "minBytes": 5000
+        },
+        {
+          "path": "tests/unit/f87-assistant-briefing.test.ts",
+          "minBytes": 5000
+        },
+        {
+          "path": "tests/integration/f87-assistant-briefing.test.ts",
+          "minBytes": 15000
+        },
+        {
+          "path": "tests/e2e/f87-assistant-briefing.spec.ts",
+          "minBytes": 8000
+        }
+      ],
+      "requiresInfrastructure": true
     }
   ]
 }

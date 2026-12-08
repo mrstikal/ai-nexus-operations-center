@@ -54,11 +54,7 @@ export class AssistantRuntime implements OnModuleInit, OnModuleDestroy {
         }),
       });
       const createGateway = () => gateway;
-      const service = new AssistantService(
-        createAssistantStore(db),
-        null,
-        () => (gateway.isLive() ? 'live' : 'replay'),
-      );
+      const service = new AssistantService(createAssistantStore(db), null);
       this.#pool = pool;
       this.#running = true;
       this.#loop = this.#run(service, createGateway);

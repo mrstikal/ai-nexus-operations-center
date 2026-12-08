@@ -37,7 +37,9 @@ query or the labelled memory retrieval surface can return them.
 Memory is explanation and prior experience only. It never supplies current stock, price,
 permission, identity or policy. Current policies, exact enterprise reads and deterministic
 calculations always win a conflict. Feedback is bounded operational data and never updates policy,
-prompts, model routing or configuration.
+prompts, model routing or configuration. Candidate construction stays deterministic; an assistant
+or other AI consumer that retrieves memory uses its own admitted operation for inference. Memory
+cannot grant live consent, select a model, raise a budget or authorize a business write.
 
 ## HTTP surface
 

@@ -12,6 +12,7 @@ import {
   DashboardBriefingProcessor,
   BriefingGenerationError,
   ReplayBriefingGenerator,
+  briefingGenerationKind,
   type BriefingGenerator,
   type BriefingGeneratorInput,
 } from '@nexus/application/dashboard/briefing';
@@ -55,7 +56,7 @@ function buildBriefingRequest(
   };
 }
 
-class LiveBriefingGenerator implements BriefingGenerator {
+export class LiveBriefingGenerator implements BriefingGenerator {
   readonly requiresBudget = true;
 
   constructor(
@@ -67,6 +68,12 @@ class LiveBriefingGenerator implements BriefingGenerator {
       throw new BriefingGenerationError(
         'BUDGET_UNAVAILABLE',
         'A briefing budget account is required',
+      );
+    }
+    if (input.executionContext === null || input.executionContext.mode !== 'live') {
+      throw new BriefingGenerationError(
+        'BRIEFING_ADMISSION_MISSING',
+        'A live briefing requires an admitted execution context',
       );
     }
     const result = await this.createGateway().invoke(
@@ -87,6 +94,7 @@ class LiveBriefingGenerator implements BriefingGenerator {
     }
     return {
       sections: parsed.data.sections,
+      usage: result.usage,
       cost: result.cost ?? {
         amountMicrousd: '0',
         basis: 'estimated' as const,
@@ -95,18 +103,28 @@ class LiveBriefingGenerator implements BriefingGenerator {
   }
 }
 
-class AutoBriefingGenerator implements BriefingGenerator {
-  readonly requiresBudget = true;
+/**
+ * F87 admitted-context dispatch. The stored pin decides the generator; the
+ * process-wide runtime mode (`isLive()`) is never consulted. Legacy briefings
+ * without a context stay deterministic replay.
+ */
+export class AdmittedBriefingGenerator implements BriefingGenerator {
+  readonly requiresBudget: boolean;
 
   constructor(
-    private readonly gateway: PinnedWorkerGateway,
-    private readonly createGateway: () => ModelGatewayPort,
-  ) {}
+    private readonly live: LiveBriefingGenerator,
+    private readonly replay: BriefingGenerator = new ReplayBriefingGenerator(),
+    private readonly kind: typeof briefingGenerationKind = briefingGenerationKind,
+  ) {
+    // Replay briefings still record a zero-cost ledger call through their own
+    // budget account, so the account is created for both admitted kinds.
+    this.requiresBudget = true;
+  }
 
   async generate(input: BriefingGeneratorInput) {
-    return this.gateway.isLive()
-      ? new LiveBriefingGenerator(this.createGateway).generate(input)
-      : new ReplayBriefingGenerator().generate(input);
+    return this.kind(input.executionContext) === 'live'
+      ? this.live.generate(input)
+      : this.replay.generate(input);
   }
 }
 
@@ -152,9 +170,8 @@ export class DashboardBriefingRuntime implements OnModuleInit, OnModuleDestroy {
       const processor = new DashboardBriefingProcessor(
         createDashboardStore(db),
       );
-      const generator: BriefingGenerator = new AutoBriefingGenerator(
-        gateway,
-        createGateway,
+      const generator: BriefingGenerator = new AdmittedBriefingGenerator(
+        new LiveBriefingGenerator(createGateway),
       );
       this.#pool = pool;
       this.#running = true;

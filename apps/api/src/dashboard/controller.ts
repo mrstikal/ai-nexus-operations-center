@@ -99,11 +99,11 @@ export class DashboardController {
     if (!request.auth) {
       throw new ProblemException('UNAUTHENTICATED', 'Authentication is required');
     }
-    const parsed = DashboardBriefingRequestSchema.safeParse(body ?? {});
+    const parsed = DashboardBriefingRequestSchema.safeParse(body);
     if (!parsed.success) {
       throw new ProblemException(
         'VALIDATION_FAILED',
-        'A briefing request carries no operator fields',
+        'A briefing request requires the admitted briefing operation',
       );
     }
     const idempotency = headerValue(request, 'idempotency-key');
@@ -119,6 +119,7 @@ export class DashboardController {
         snapshot,
         request.auth.userId,
         idempotency,
+        parsed.data.admissionId,
       );
     } catch (error) {
       problemFor(error);

@@ -282,18 +282,25 @@ describe('F49 dashboard query and briefing guards', () => {
         snapshotId: snapshot().snapshotId,
         asOf: snapshot().asOf,
         status: 'running',
+        mode: 'replay',
+        admissionId: null,
+        configRevision: 'replay-legacy-v1',
+        maxMicrousd: '0',
         sections: [],
+        usage: null,
         cost: null,
         errorCode: null,
         createdAt: snapshot().asOf,
         completedAt: null,
       },
       snapshot: snapshot(),
+      executionContext: null,
       budgetAccountId: null,
     });
     const sections = validateBriefingSections(snapshot(), generated.sections);
     expect(sections.length).toBeGreaterThan(0);
     expect(generated.cost.basis).toBe('replay');
+    expect(generated.usage).toBeNull();
     expect(sections.flatMap((section) => section.caseIds)).toContain(CASE_ID);
   });
 
@@ -301,6 +308,7 @@ describe('F49 dashboard query and briefing guards', () => {
     const failures: DashboardAttentionItem[] = [];
     const store: DashboardBriefingStore = {
       getActiveSandbox: async () => SANDBOX,
+      findAdmission: async () => null,
       createBriefing: async () => {
         throw new Error('not used');
       },
@@ -312,13 +320,19 @@ describe('F49 dashboard query and briefing guards', () => {
           snapshotId: snapshot().snapshotId,
           asOf: snapshot().asOf,
           status: 'running',
+          mode: 'replay',
+          admissionId: null,
+          configRevision: 'replay-legacy-v1',
+          maxMicrousd: '0',
           sections: [],
+          usage: null,
           cost: null,
           errorCode: null,
           createdAt: snapshot().asOf,
           completedAt: null,
         }),
         snapshot: snapshot(),
+        executionContext: null,
       }),
       ensureBudgetAccount: async () => 'f4900000-0000-4000-8000-000000000031',
       finishBriefing: async () => {
@@ -340,7 +354,12 @@ describe('F49 dashboard query and briefing guards', () => {
           snapshotId: snapshot().snapshotId,
           asOf: snapshot().asOf,
           status: 'failed',
+          mode: 'replay',
+          admissionId: null,
+          configRevision: 'replay-legacy-v1',
+          maxMicrousd: '0',
           sections: [],
+          usage: null,
           cost: null,
           errorCode: input.errorCode,
           createdAt: snapshot().asOf,
@@ -361,6 +380,7 @@ describe('F49 dashboard query and briefing guards', () => {
     const unsupportedGenerator: BriefingGenerator = {
       requiresBudget: false,
       generate: async () => ({
+        usage: null,
         cost: { amountMicrousd: '0', basis: 'replay' },
         sections: [
           {

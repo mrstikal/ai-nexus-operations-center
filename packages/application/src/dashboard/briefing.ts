@@ -5,8 +5,17 @@ import {
   type DashboardBriefing,
   type DashboardBriefingSection,
   type DashboardSnapshot,
+  type ExecutionContext,
+  type ModelUsage,
 } from '@nexus/contracts';
 import { canonicalJsonSha256 } from '@nexus/domain/canonical-json';
+import {
+  assertAdmissionInput,
+  assertOperationAdmission,
+  operationExecutionContext,
+  OperationAdmissionRejectedError,
+  type AdmittedOperationRecord,
+} from '../admission/operations.js';
 import { DashboardError } from './queries.js';
 
 export interface DashboardBriefingCreateInput {
@@ -15,10 +24,16 @@ export interface DashboardBriefingCreateInput {
   readonly idempotencyKey: string;
   readonly briefingId: string;
   readonly snapshotHash: string;
+  readonly admission: AdmittedOperationRecord;
+  readonly executionContext: ExecutionContext;
 }
 
 export interface DashboardBriefingStore {
   getActiveSandbox(): Promise<string | null>;
+  findAdmission(
+    sandboxId: string,
+    admissionId: string,
+  ): Promise<AdmittedOperationRecord | null>;
   createBriefing(input: DashboardBriefingCreateInput): Promise<DashboardBriefing>;
   getBriefing(
     sandboxId: string,
@@ -27,15 +42,14 @@ export interface DashboardBriefingStore {
   claimNextBriefing(): Promise<{
     readonly briefing: DashboardBriefing;
     readonly snapshot: DashboardSnapshot;
+    readonly executionContext: ExecutionContext | null;
   } | null>;
-  ensureBudgetAccount(
-    sandboxId: string,
-    briefingId: string,
-  ): Promise<string>;
+  ensureBudgetAccount(briefing: DashboardBriefing): Promise<string>;
   finishBriefing(input: {
     readonly sandboxId: string;
     readonly briefingId: string;
     readonly sections: readonly DashboardBriefingSection[];
+    readonly usage: ModelUsage | null;
     readonly cost: Cost;
   }): Promise<DashboardBriefing>;
   failBriefing(input: {
@@ -43,6 +57,11 @@ export interface DashboardBriefingStore {
     readonly briefingId: string;
     readonly errorCode: string;
   }): Promise<DashboardBriefing>;
+}
+
+/** The preview and the briefing request must share this exact input identity. */
+export function briefingAdmissionInputParts(): string[] {
+  return ['briefing'];
 }
 
 export class DashboardBriefingError extends Error {
@@ -62,15 +81,44 @@ export class DashboardBriefingService {
     snapshot: DashboardSnapshot,
     actorId: string,
     idempotencyKey: string,
+    admissionId: string,
   ): Promise<DashboardBriefing> {
+    const sandboxId = await this.store.getActiveSandbox();
+    if (sandboxId === null) {
+      throw new DashboardBriefingError('NOT_FOUND', 'No active sandbox exists');
+    }
+    const admission = await this.store.findAdmission(sandboxId, admissionId);
+    try {
+      assertOperationAdmission(admission, 'briefing');
+      assertAdmissionInput(admission, briefingAdmissionInputParts());
+    } catch (error) {
+      if (error instanceof OperationAdmissionRejectedError) {
+        throw new DashboardBriefingError(
+          error.code === 'ADMISSION_NOT_FOUND' ? 'NOT_FOUND' : 'CONFLICT',
+          error.message,
+        );
+      }
+      throw error;
+    }
+    const snapshotHash = canonicalJsonSha256(
+      snapshot as unknown as Record<string, unknown>,
+    );
     return this.store.createBriefing({
       snapshot,
       actorId,
       idempotencyKey,
       briefingId: randomUUID(),
-      snapshotHash: canonicalJsonSha256(
-        snapshot as unknown as Record<string, unknown>,
-      ),
+      snapshotHash,
+      admission,
+      executionContext: operationExecutionContext({
+        admission,
+        operationKind: 'briefing',
+        inputHash: admission.inputHash,
+        provenance:
+          admission.mode === 'live'
+            ? 'explicit-briefing-live'
+            : 'explicit-briefing-replay',
+      }),
     });
   }
 
@@ -89,12 +137,15 @@ export class DashboardBriefingService {
 
 export interface BriefingGenerationResult {
   readonly sections: readonly DashboardBriefingSection[];
+  readonly usage: ModelUsage | null;
   readonly cost: Cost;
 }
 
 export interface BriefingGeneratorInput {
   readonly briefing: DashboardBriefing;
   readonly snapshot: DashboardSnapshot;
+  /** The immutable admission pin; null means legacy explicit replay. */
+  readonly executionContext: ExecutionContext | null;
   readonly budgetAccountId: string | null;
 }
 
@@ -112,6 +163,16 @@ export class BriefingValidationError extends Error {
     this.name = 'BriefingValidationError';
     this.code = code;
   }
+}
+
+/**
+ * The admitted pin decides replay versus live. A legacy briefing without a
+ * context is explicit replay; the process-wide runtime mode is never used.
+ */
+export function briefingGenerationKind(
+  executionContext: ExecutionContext | null,
+): 'replay' | 'live' {
+  return executionContext?.mode === 'live' ? 'live' : 'replay';
 }
 
 export class BriefingGenerationError extends Error {
@@ -206,16 +267,17 @@ export class DashboardBriefingProcessor {
     if (claimed === null) {
       return false;
     }
-    const { briefing, snapshot } = claimed;
+    const { briefing, snapshot, executionContext } = claimed;
     let timer: ReturnType<typeof setTimeout> | null = null;
     try {
       const budgetAccountId = generator.requiresBudget
-        ? await this.store.ensureBudgetAccount(briefing.sandboxId, briefing.id)
+        ? await this.store.ensureBudgetAccount(briefing)
         : null;
       const generated = await Promise.race([
         generator.generate({
           briefing,
           snapshot,
+          executionContext,
           budgetAccountId,
         }),
         new Promise<never>((_resolve, reject) => {
@@ -237,6 +299,7 @@ export class DashboardBriefingProcessor {
         sandboxId: briefing.sandboxId,
         briefingId: briefing.id,
         sections,
+        usage: generated.usage,
         cost: generated.cost,
       });
     } catch (error) {
@@ -285,6 +348,7 @@ export class ReplayBriefingGenerator implements BriefingGenerator {
     const { snapshot } = input;
     const cases = sourceCaseIds(snapshot);
     return {
+      usage: null,
       cost: { amountMicrousd: '0', basis: 'replay' },
       sections: [
         {

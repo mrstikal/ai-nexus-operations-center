@@ -13,7 +13,9 @@ import type {
   AssistantRunEvent,
   AssistantRunStatus,
   Cost,
+  ExecutionContext,
 } from '@nexus/contracts';
+import type { AdmittedOperationRecord } from '../admission/operations.js';
 
 export interface AssistantCaseContext {
   readonly caseId: string;
@@ -39,18 +41,32 @@ export interface AssistantEventDraft {
   readonly data: Record<string, unknown>;
 }
 
+/** A claimed run plus the immutable pin copied from its admission. */
+export interface AssistantRunClaim {
+  readonly run: AssistantRun;
+  readonly executionContext: ExecutionContext | null;
+}
+
 export interface AssistantStore {
   getActiveSandbox(): Promise<string | null>;
   getCaseContext(
     sandboxId: string,
     caseId: string,
   ): Promise<AssistantCaseContext | null>;
+  findAdmission(
+    sandboxId: string,
+    admissionId: string,
+  ): Promise<AdmittedOperationRecord | null>;
   createRun(input: {
     readonly sandboxId: string;
     readonly conversationId: string | null;
     readonly caseId: string | null;
     readonly question: string;
     readonly mode: AssistantMode;
+    readonly admissionId: string | null;
+    readonly executionContext: ExecutionContext | null;
+    readonly configRevision: string;
+    readonly maxMicrousd: string;
     readonly runId: string;
     readonly idempotencyKey: string;
   }): Promise<AssistantRun>;
@@ -76,8 +92,8 @@ export interface AssistantStore {
     | { readonly ok: true; readonly run: AssistantRun }
     | { readonly ok: false; readonly conflict: 'NOT_FOUND' | 'TERMINAL' }
   >;
-  claimNextRun(): Promise<AssistantRun | null>;
-  ensureBudgetAccount(sandboxId: string, runId: string): Promise<string>;
+  claimNextRun(): Promise<AssistantRunClaim | null>;
+  ensureBudgetAccount(run: AssistantRun): Promise<string>;
   appendEvents(
     sandboxId: string,
     runId: string,

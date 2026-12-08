@@ -106,6 +106,22 @@ function asRows<T>(result: { rows: unknown[] }): T[] {
   return result.rows as T[];
 }
 
+/** Shared admission lookup for standalone operation owners (F87). */
+export async function findOperationAdmission(
+  db: NexusDb,
+  sandboxId: string,
+  admissionId: string,
+): Promise<StoredAdmission | null> {
+  const rows = asRows<AdmissionRow>(
+    await db.execute(sql`
+      SELECT * FROM nexus.operation_admissions
+      WHERE sandbox_id = ${sandboxId} AND id = ${admissionId}
+      LIMIT 1
+    `),
+  );
+  return rows[0] ? mapAdmission(rows[0]) : null;
+}
+
 export interface OperationAdmissionStoreOptions {
   readonly replayConfigPath?: string;
   readonly pricingPath?: string;
@@ -246,14 +262,7 @@ export function createOperationAdmissionStore(
     },
 
     async findById(sandboxId: string, admissionId: string): Promise<StoredAdmission | null> {
-      const rows = asRows<AdmissionRow>(
-        await db.execute(sql`
-          SELECT * FROM nexus.operation_admissions
-          WHERE sandbox_id = ${sandboxId} AND id = ${admissionId}
-          LIMIT 1
-        `),
-      );
-      return rows[0] ? mapAdmission(rows[0]) : null;
+      return findOperationAdmission(db, sandboxId, admissionId);
     },
 
     async admit(input: {

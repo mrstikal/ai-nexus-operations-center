@@ -6,18 +6,26 @@ requires the normal typed proposal and the approval center.
 
 ## Request and execution flow
 
-1. An operator posts a question (optionally bound to a case or an existing conversation) to
-   `POST /api/v1/assistant/runs` with a UUID `Idempotency-Key`.
-2. The API persists the conversation, user message and a `queued` assistant run. It does not call a
-   model.
-3. The worker claims queued runs with `FOR UPDATE SKIP LOCKED`, records progress events, selects at
-   most one bounded tool, and invokes the shared `ModelGateway` (`write` role, output schema
-   `assistant.reply.v1`). The assistant budget account is worker-owned per run with the hard USD 0.05
-   ceiling (50,000 micro-USD). Replay costs zero.
-4. The worker validates the final schema and that every citation is an evidence ID actually returned
+1. An operator previews and admits an `assistant` operation through the ordinary execution boundary:
+   explicit Replay/Live mode, a caller-lowered maximum and explicit live spending consent. The
+   admission records the immutable model configuration, readiness, actor and input identity.
+2. The browser posts the question (optionally bound to a case or an existing conversation) to
+   `POST /api/v1/assistant/runs` with a UUID `Idempotency-Key` and the `admissionId`. The server
+   re-checks the admission kind, state, expiry and the exact input hash before it persists a
+   `queued` assistant run. A changed question, case or conversation invalidates the admission.
+   A request without an admission is explicit legacy replay; it can never start live inference.
+3. The API persists the conversation, user message and the queued run with the pinned
+   `execution_context`, mode, revision and maximum. It does not call a model and holds no provider
+   key.
+4. The worker claims queued runs with `FOR UPDATE SKIP LOCKED`, binds the run's own budget account to
+   the admission, records progress events, selects at most one bounded tool, and invokes the pinned
+   gateway (`write` role, output schema `assistant.reply.v1`). Replay uses the recorded adapter and
+   costs zero; live uses the admitted revision. The assistant account is worker-owned per run with
+   the hard USD 0.05 ceiling (50,000 micro-USD).
+5. The worker validates the final schema and that every citation is an evidence ID actually returned
    by a tool. A non-abstaining answer without a citation fails safely; an unknown tool or an invalid
    citation never becomes a success.
-5. The final answer, citations, cost and assistant message are persisted. A browser disconnect only
+6. The final answer, citations, cost, mode and revision are persisted. A browser disconnect only
    closes its subscription; it never cancels the run. Cancellation is an explicit authenticated POST.
 
 ## Tools and limits
@@ -53,10 +61,12 @@ to `cancelled`; a terminal run returns a conflict. Provisional text never execut
 
 Operators can open a non-modal assistant side panel from the case workbench. It binds the
 conversation to the case in browser session storage (a non-secret identifier), loads persisted
-messages and subscribes to the persisted SSE of the latest run. The panel shows provisional text
-separately from the final answer, a reconnect state during proxy interruptions, an explicit cancel
-control, replay/zero-spend or live cost basis, and citations that open the persisted evidence in the
-case workbench.
+messages and subscribes to the persisted SSE of the latest run. Asking a question goes through the
+reusable execution authorization controls: Replay defaults to the deterministic recorded adapter,
+while Live requires an admitted assistant revision and explicit spending consent. The panel shows
+provisional text separately from the final answer, a reconnect state during proxy interruptions, an
+explicit cancel control, the persisted mode/revision and replay/zero-spend or live cost basis, and
+citations that open the persisted evidence in the case workbench.
 
 Contextual cards are restricted to the closed `UiDescriptor` catalog: a clarification form, an
 alternatives table, a discrepancy list, an evidence list and an informational approval summary. The

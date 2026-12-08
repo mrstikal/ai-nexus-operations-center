@@ -3,12 +3,15 @@ import {
   DashboardBriefingSchema,
   DashboardBriefingSectionSchema,
   DashboardSnapshotSchema,
+  ExecutionContextSchema,
   type Cost,
   type DashboardBriefing,
   type DashboardBriefingSection,
   type DashboardCounts,
   type DashboardMetric,
   type DashboardSnapshot,
+  type ExecutionContext,
+  type ModelUsage,
 } from '@nexus/contracts';
 import type { DashboardAttentionInput } from '@nexus/application/dashboard/alerts';
 import type {
@@ -19,7 +22,10 @@ import type {
   DashboardStore,
   DashboardStoreData,
 } from '@nexus/application/dashboard/queries';
+import { findOperationAdmission } from './operation-admissions.js';
 import type { NexusDb } from '../connection.js';
+
+const BRIEFING_BUDGET_CAP_MICROUSD = 30000;
 
 interface BriefingRow {
   readonly id: string;
@@ -27,7 +33,14 @@ interface BriefingRow {
   readonly snapshot_id: string;
   readonly snapshot: unknown;
   readonly status: string;
+  readonly mode: string;
+  readonly admission_id: string | null;
+  readonly execution_context: unknown;
+  readonly config_revision: string;
+  readonly max_microusd: string | number;
   readonly sections: unknown;
+  readonly usage_input_tokens: number | null;
+  readonly usage_output_tokens: number | null;
   readonly cost_amount_microusd: string | number | null;
   readonly cost_basis: string | null;
   readonly error_code: string | null;
@@ -53,7 +66,18 @@ function mapBriefing(row: BriefingRow): DashboardBriefing {
     snapshotId: row.snapshot_id,
     asOf: DashboardSnapshotSchema.parse(row.snapshot).asOf,
     status: row.status,
+    mode: row.mode,
+    admissionId: row.admission_id,
+    configRevision: row.config_revision,
+    maxMicrousd: String(row.max_microusd),
     sections,
+    usage:
+      row.usage_input_tokens === null || row.usage_output_tokens === null
+        ? null
+        : {
+            inputTokens: row.usage_input_tokens,
+            outputTokens: row.usage_output_tokens,
+          },
     cost:
       row.cost_amount_microusd === null || row.cost_basis === null
         ? null
@@ -65,6 +89,14 @@ function mapBriefing(row: BriefingRow): DashboardBriefing {
     createdAt: iso(row.created_at),
     completedAt: isoOrNull(row.completed_at),
   });
+}
+
+function mapExecutionContext(value: unknown): ExecutionContext | null {
+  if (value === null || value === undefined) {
+    return null;
+  }
+  const parsed = ExecutionContextSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
 }
 
 function asRows<T>(result: unknown): T[] {
@@ -167,6 +199,30 @@ export function createDashboardStore(db: NexusDb): DashboardStore &
         `),
       );
       return rows[0]?.sandbox_id ?? null;
+    },
+
+    async findAdmission(sandboxId, admissionId) {
+      const admission = await findOperationAdmission(
+        db,
+        sandboxId,
+        admissionId,
+      );
+      if (admission === null) {
+        return null;
+      }
+      return {
+        admissionId: admission.admissionId,
+        sandboxId: admission.sandboxId,
+        operationKind: admission.operationKind,
+        mode: admission.mode,
+        state: admission.state,
+        maxMicrousd: admission.maxMicrousd,
+        inputHash: admission.inputHash,
+        provenance: admission.provenance,
+        admittedAt: admission.admittedAt,
+        expiresAt: admission.expiresAt,
+        config: admission.config,
+      };
     },
 
     async materialVersion(sandboxId: string): Promise<string> {
@@ -569,13 +625,20 @@ export function createDashboardStore(db: NexusDb): DashboardStore &
         await db.execute(sql`
           INSERT INTO nexus.dashboard_briefings (
             id, sandbox_id, snapshot_id, snapshot, snapshot_hash, status,
-            sections, cost_amount_microusd, cost_basis, error_code,
+            mode, admission_id, execution_context, config_revision,
+            max_microusd, sections, usage_input_tokens, usage_output_tokens,
+            cost_amount_microusd, cost_basis, error_code,
             idempotency_key, requested_by_id, version, created_at, updated_at,
             completed_at
           ) VALUES (
             ${input.briefingId}, ${input.snapshot.sandboxId},
             ${input.snapshot.snapshotId}, ${JSON.stringify(input.snapshot)}::jsonb,
-            ${input.snapshotHash}, 'queued', '[]'::jsonb, NULL, NULL, NULL,
+            ${input.snapshotHash}, 'queued', ${input.admission.mode},
+            ${input.admission.admissionId},
+            ${JSON.stringify(input.executionContext)}::jsonb,
+            ${input.admission.config.configRevision},
+            ${input.admission.mode === 'live' ? input.admission.maxMicrousd : '0'}::bigint,
+            '[]'::jsonb, NULL, NULL, NULL, NULL, NULL,
             ${input.idempotencyKey}, ${input.actorId}, 1,
             clock_timestamp(), clock_timestamp(), NULL
           )
@@ -617,6 +680,7 @@ export function createDashboardStore(db: NexusDb): DashboardStore &
     async claimNextBriefing(): Promise<{
       readonly briefing: DashboardBriefing;
       readonly snapshot: DashboardSnapshot;
+      readonly executionContext: ExecutionContext | null;
     } | null> {
       const rows = asRows<BriefingRow>(
         await db.execute(sql`
@@ -644,49 +708,68 @@ export function createDashboardStore(db: NexusDb): DashboardStore &
       return {
         briefing: mapBriefing(row),
         snapshot: DashboardSnapshotSchema.parse(row.snapshot),
+        executionContext: mapExecutionContext(row.execution_context),
       };
     },
 
-    async ensureBudgetAccount(
-      sandboxId: string,
-      briefingId: string,
-    ): Promise<string> {
-      const inserted = asRows<{ id: string }>(
-        await db.execute(sql`
-          INSERT INTO nexus.budget_accounts (
-            id, sandbox_id, owner_kind, owner_id, parent_account_id, depth,
-            cap_microusd, used_microusd, reserved_microusd, state,
-            created_at, updated_at
-          ) VALUES (
-            gen_random_uuid(), ${sandboxId}, 'briefing', ${briefingId}, NULL, 0,
-            30000, 0, 0, 'active', clock_timestamp(), clock_timestamp()
-          )
-          ON CONFLICT (sandbox_id, owner_kind, owner_id) DO NOTHING
-          RETURNING id
-        `),
-      );
-      if (inserted[0]) {
-        return inserted[0].id;
-      }
-      const existing = asRows<{ id: string }>(
-        await db.execute(sql`
-          SELECT id FROM nexus.budget_accounts
-          WHERE sandbox_id = ${sandboxId}
-            AND owner_kind = 'briefing'
-            AND owner_id = ${briefingId}
-          LIMIT 1
-        `),
-      );
-      if (!existing[0]) {
-        throw new Error('Briefing budget account lookup returned no row');
-      }
-      return existing[0].id;
+    async ensureBudgetAccount(briefing: DashboardBriefing): Promise<string> {
+      const cap =
+        briefing.mode === 'live'
+          ? Math.min(
+              Number(briefing.maxMicrousd),
+              BRIEFING_BUDGET_CAP_MICROUSD,
+            )
+          : BRIEFING_BUDGET_CAP_MICROUSD;
+      return db.transaction(async (tx) => {
+        const inserted = asRows<{ id: string }>(
+          await tx.execute(sql`
+            INSERT INTO nexus.budget_accounts (
+              id, sandbox_id, owner_kind, owner_id, parent_account_id, depth,
+              cap_microusd, used_microusd, reserved_microusd, state,
+              created_at, updated_at
+            ) VALUES (
+              gen_random_uuid(), ${briefing.sandboxId}, 'briefing',
+              ${briefing.id}, NULL, 0, ${cap}::bigint, 0, 0, 'active',
+              clock_timestamp(), clock_timestamp()
+            )
+            ON CONFLICT (sandbox_id, owner_kind, owner_id) DO NOTHING
+            RETURNING id
+          `),
+        );
+        let accountId = inserted[0]?.id;
+        if (accountId === undefined) {
+          const existing = asRows<{ id: string }>(
+            await tx.execute(sql`
+              SELECT id FROM nexus.budget_accounts
+              WHERE sandbox_id = ${briefing.sandboxId}
+                AND owner_kind = 'briefing'
+                AND owner_id = ${briefing.id}
+              LIMIT 1
+            `),
+          );
+          accountId = existing[0]?.id;
+        }
+        if (typeof accountId !== 'string') {
+          throw new Error('Briefing budget account lookup returned no row');
+        }
+        if (briefing.admissionId !== null) {
+          await tx.execute(sql`
+            UPDATE nexus.operation_admissions
+            SET budget_account_id = COALESCE(budget_account_id, ${accountId})
+            WHERE sandbox_id = ${briefing.sandboxId}
+              AND id = ${briefing.admissionId}
+              AND (budget_account_id IS NULL OR budget_account_id = ${accountId})
+          `);
+        }
+        return accountId;
+      });
     },
 
     async finishBriefing(input: {
       readonly sandboxId: string;
       readonly briefingId: string;
       readonly sections: readonly DashboardBriefingSection[];
+      readonly usage: ModelUsage | null;
       readonly cost: Cost;
     }): Promise<DashboardBriefing> {
       const rows = asRows<BriefingRow>(
@@ -694,6 +777,8 @@ export function createDashboardStore(db: NexusDb): DashboardStore &
           UPDATE nexus.dashboard_briefings
           SET status = 'completed',
               sections = ${JSON.stringify(input.sections)}::jsonb,
+              usage_input_tokens = ${input.usage?.inputTokens ?? null},
+              usage_output_tokens = ${input.usage?.outputTokens ?? null},
               cost_amount_microusd = ${input.cost.amountMicrousd}::bigint,
               cost_basis = ${input.cost.basis},
               error_code = NULL,

@@ -50,7 +50,9 @@ export async function fetchDashboardSnapshot(): Promise<DashboardSnapshot> {
   return parsed.data;
 }
 
-export async function requestBriefing(): Promise<DashboardBriefing> {
+export async function requestBriefing(
+  admissionId: string,
+): Promise<DashboardBriefing> {
   const token = await loadCsrfToken();
   if (token.token === null) {
     throw new DashboardRequestError(
@@ -61,7 +63,7 @@ export async function requestBriefing(): Promise<DashboardBriefing> {
   try {
     response = await sendCommand(
       '/api/v1/briefings',
-      { method: 'POST', body: {}, key: idempotencyKey() },
+      { method: 'POST', body: { admissionId }, key: idempotencyKey() },
       token.token,
     );
   } catch {

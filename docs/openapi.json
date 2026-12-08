@@ -6273,6 +6273,29 @@
               "failed"
             ]
           },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "replay",
+              "live"
+            ]
+          },
+          "admissionId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+          },
+          "configRevision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "maxMicrousd": {
+            "type": "string",
+            "pattern": "^(?:0|[1-9]\\d{0,15})$"
+          },
           "sections": {
             "type": "array",
             "items": {
@@ -6316,6 +6339,27 @@
               "additionalProperties": false
             },
             "maxItems": 8
+          },
+          "usage": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "inputTokens": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "outputTokens": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "inputTokens",
+              "outputTokens"
+            ],
+            "additionalProperties": false
           },
           "cost": {
             "type": [
@@ -6369,7 +6413,12 @@
           "snapshotId",
           "asOf",
           "status",
+          "mode",
+          "admissionId",
+          "configRevision",
+          "maxMicrousd",
           "sections",
+          "usage",
           "cost",
           "errorCode",
           "createdAt",
@@ -6379,7 +6428,15 @@
       },
       "DashboardBriefingRequest": {
         "type": "object",
-        "properties": {},
+        "properties": {
+          "admissionId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+          }
+        },
+        "required": [
+          "admissionId"
+        ],
         "additionalProperties": false
       },
       "DemoScenarioId": {
@@ -64773,7 +64830,15 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "properties": {},
+                "properties": {
+                  "admissionId": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                  }
+                },
+                "required": [
+                  "admissionId"
+                ],
                 "additionalProperties": false
               }
             }
@@ -64811,6 +64876,29 @@
                         "completed",
                         "failed"
                       ]
+                    },
+                    "mode": {
+                      "type": "string",
+                      "enum": [
+                        "replay",
+                        "live"
+                      ]
+                    },
+                    "admissionId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                    },
+                    "configRevision": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100
+                    },
+                    "maxMicrousd": {
+                      "type": "string",
+                      "pattern": "^(?:0|[1-9]\\d{0,15})$"
                     },
                     "sections": {
                       "type": "array",
@@ -64855,6 +64943,27 @@
                         "additionalProperties": false
                       },
                       "maxItems": 8
+                    },
+                    "usage": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "inputTokens": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "outputTokens": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "inputTokens",
+                        "outputTokens"
+                      ],
+                      "additionalProperties": false
                     },
                     "cost": {
                       "type": [
@@ -64908,7 +65017,12 @@
                     "snapshotId",
                     "asOf",
                     "status",
+                    "mode",
+                    "admissionId",
+                    "configRevision",
+                    "maxMicrousd",
                     "sections",
+                    "usage",
                     "cost",
                     "errorCode",
                     "createdAt",
@@ -65197,6 +65311,29 @@
                         "failed"
                       ]
                     },
+                    "mode": {
+                      "type": "string",
+                      "enum": [
+                        "replay",
+                        "live"
+                      ]
+                    },
+                    "admissionId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                    },
+                    "configRevision": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100
+                    },
+                    "maxMicrousd": {
+                      "type": "string",
+                      "pattern": "^(?:0|[1-9]\\d{0,15})$"
+                    },
                     "sections": {
                       "type": "array",
                       "items": {
@@ -65240,6 +65377,27 @@
                         "additionalProperties": false
                       },
                       "maxItems": 8
+                    },
+                    "usage": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "inputTokens": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "outputTokens": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "inputTokens",
+                        "outputTokens"
+                      ],
+                      "additionalProperties": false
                     },
                     "cost": {
                       "type": [
@@ -65293,7 +65451,12 @@
                     "snapshotId",
                     "asOf",
                     "status",
+                    "mode",
+                    "admissionId",
+                    "configRevision",
+                    "maxMicrousd",
                     "sections",
+                    "usage",
                     "cost",
                     "errorCode",
                     "createdAt",

@@ -6,6 +6,8 @@ import {
   plainTextSchema,
   UuidSchema,
 } from './common.js';
+import { ExecutionAmountSchema, ExecutionModeSchema } from './execution.js';
+import { ModelUsageSchema } from './models.js';
 
 const countSchema = z.number().int().nonnegative().max(10_000_000);
 const microusdSchema = z
@@ -183,7 +185,12 @@ export const DashboardBriefingSchema = z
     snapshotId: UuidSchema,
     asOf: IsoUtcTimestampSchema,
     status: DashboardBriefingStatusSchema,
+    mode: ExecutionModeSchema,
+    admissionId: EntityIdSchema.nullable(),
+    configRevision: z.string().min(1).max(100),
+    maxMicrousd: ExecutionAmountSchema,
     sections: z.array(DashboardBriefingSectionSchema).max(8),
+    usage: ModelUsageSchema.nullable(),
     cost: CostSchema.nullable(),
     errorCode: z.string().min(1).max(100).nullable(),
     createdAt: IsoUtcTimestampSchema,
@@ -192,7 +199,14 @@ export const DashboardBriefingSchema = z
   .strict();
 export type DashboardBriefing = z.infer<typeof DashboardBriefingSchema>;
 
-export const DashboardBriefingRequestSchema = z.object({}).strict();
+/**
+ * F87: a briefing is an explicit admitted operation. The request carries the
+ * admitted briefing operation instead of an empty object, so the API can bind
+ * the persisted snapshot, pinned model configuration and spending scope.
+ */
+export const DashboardBriefingRequestSchema = z
+  .object({ admissionId: EntityIdSchema })
+  .strict();
 export type DashboardBriefingRequest = z.infer<
   typeof DashboardBriefingRequestSchema
 >;

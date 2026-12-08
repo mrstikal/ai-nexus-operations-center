@@ -11,10 +11,18 @@ import {
   type AssistantRun,
   type AssistantRunEvent,
   type Cost,
+  type ExecutionContext,
   type GatewayRequest,
 } from '@nexus/contracts';
 import { canonicalizeJson } from '@nexus/domain/canonical-json';
 import type { ModelGatewayPort } from '../ports/model-gateway.js';
+import {
+  assertAdmissionInput,
+  assertOperationAdmission,
+  operationExecutionContext,
+  OperationAdmissionRejectedError,
+  type AdmittedOperationRecord,
+} from '../admission/operations.js';
 import {
   AssistantConflictError,
   AssistantNotFoundError,
@@ -23,6 +31,7 @@ import {
 import type {
   AssistantCaseContext,
   AssistantEventDraft,
+  AssistantRunClaim,
   AssistantStore,
   AssistantToolOutcome,
 } from './definition.js';
@@ -35,6 +44,7 @@ import { assistantTextDeltas } from './stream.js';
 
 export const ASSISTANT_BUDGET_CAP_MICROUSD = '50000';
 export const ASSISTANT_MAX_QUESTION_CHARS = 2000;
+export const ASSISTANT_LEGACY_REPLAY_REVISION = 'replay-legacy-v1';
 
 export interface AssistantWriteContext {
   readonly actor: { readonly id: string; readonly roles: readonly string[] };
@@ -53,6 +63,7 @@ function requireSandbox(sandboxId: string | null): string {
 function replyEvent(
   reply: AssistantReplyV1,
   mode: AssistantMode,
+  configRevision: string,
   cost: Cost | null,
 ): AssistantEventDraft {
   return {
@@ -64,6 +75,7 @@ function replyEvent(
       citations: reply.citations,
       suggestedAction: reply.suggestedAction,
       mode,
+      configRevision,
       cost,
     },
   };
@@ -122,15 +134,41 @@ export function buildAssistantReplyRequest(input: {
   };
 }
 
+/**
+ * The input identity the browser previews and the server re-checks. The parts
+ * must stay stable between preview and run creation; a changed question, case
+ * or conversation makes the prior admission unusable.
+ */
+export function assistantAdmissionInputParts(input: {
+  readonly caseId: string | null;
+  readonly conversationId: string | null;
+  readonly question: string;
+}): string[] {
+  return [
+    'assistant',
+    input.caseId ?? '',
+    input.conversationId ?? '',
+    input.question,
+  ];
+}
+
+function admissionRejected(error: OperationAdmissionRejectedError): never {
+  if (
+    error.code === 'ADMISSION_NOT_FOUND' ||
+    error.code === 'ADMISSION_NOT_ADMITTED' ||
+    error.code === 'ADMISSION_EXPIRED'
+  ) {
+    throw new AssistantConflictError(error.message);
+  }
+  throw new AssistantValidationError(error.message);
+}
+
 export class AssistantService {
   private readonly tools: AssistantToolRunner;
 
   constructor(
     private readonly store: AssistantStore,
-    private readonly gateway: ModelGatewayPort | null,
-    private readonly runtimeMode:
-      | AssistantMode
-      | (() => AssistantMode | Promise<AssistantMode>),
+    private readonly gateway: ModelGatewayPort | null = null,
   ) {
     this.tools = new AssistantToolRunner(store);
   }
@@ -157,7 +195,9 @@ export class AssistantService {
     if (existing !== null) {
       if (
         existing.question !== request.question ||
-        (request.caseId !== undefined && existing.caseId !== request.caseId)
+        (request.caseId !== undefined && existing.caseId !== request.caseId) ||
+        (request.admissionId !== undefined &&
+          existing.admissionId !== request.admissionId)
       ) {
         throw new AssistantConflictError(
           'The Idempotency-Key was reused with a different assistant request',
@@ -193,16 +233,57 @@ export class AssistantService {
         throw new AssistantNotFoundError('Case was not found');
       }
     }
-    const runtimeMode =
-      typeof this.runtimeMode === 'function'
-        ? await this.runtimeMode()
-        : this.runtimeMode;
-    const mode = request.mode ?? runtimeMode;
-    if (mode !== runtimeMode) {
-      throw new AssistantConflictError(
-        `The ${mode} assistant mode is not active in this runtime`,
+
+    let admission: AdmittedOperationRecord | null = null;
+    let mode: AssistantMode = 'replay';
+    let executionContext: ExecutionContext | null = null;
+    let configRevision = ASSISTANT_LEGACY_REPLAY_REVISION;
+    let maxMicrousd = '0';
+    if (request.admissionId !== undefined) {
+      admission = await this.store.findAdmission(
+        sandboxId,
+        request.admissionId,
+      );
+      try {
+        assertOperationAdmission(admission, 'assistant');
+        if (request.mode !== undefined && request.mode !== admission.mode) {
+          throw new OperationAdmissionRejectedError(
+            'MODE_MISMATCH',
+            `The assistant admission is ${admission.mode}, not ${request.mode}`,
+          );
+        }
+        assertAdmissionInput(
+          admission,
+          assistantAdmissionInputParts({
+            caseId: conversationCaseId,
+            conversationId: request.conversationId ?? null,
+            question: request.question,
+          }),
+        );
+      } catch (error) {
+        if (error instanceof OperationAdmissionRejectedError) {
+          admissionRejected(error);
+        }
+        throw error;
+      }
+      mode = admission.mode;
+      maxMicrousd = admission.mode === 'live' ? admission.maxMicrousd : '0';
+      configRevision = admission.config.configRevision;
+      executionContext = operationExecutionContext({
+        admission,
+        operationKind: 'assistant',
+        inputHash: admission.inputHash,
+        provenance:
+          admission.mode === 'live'
+            ? 'explicit-assistant-live'
+            : 'explicit-assistant-replay',
+      });
+    } else if (request.mode === 'live') {
+      throw new AssistantValidationError(
+        'A live assistant request requires an admitted assistant operation',
       );
     }
+    const admissionId = admission?.admissionId ?? null;
     return AssistantRunSchema.parse(
       await this.store.createRun({
         sandboxId,
@@ -210,6 +291,10 @@ export class AssistantService {
         caseId: conversationCaseId,
         question: request.question,
         mode,
+        admissionId,
+        executionContext,
+        configRevision,
+        maxMicrousd,
         runId: randomUUID(),
         idempotencyKey: write.idempotencyKey,
       }),
@@ -274,17 +359,18 @@ export class AssistantService {
     if (gateway === null) {
       return false;
     }
-    const run = await this.store.claimNextRun();
-    if (run === null) {
+    const claim = await this.store.claimNextRun();
+    if (claim === null) {
       return false;
     }
-    await this.processRun(run, gateway);
+    await this.processRun(claim.run, gateway, claim.executionContext);
     return true;
   }
 
   async processRun(
     run: AssistantRun,
     gateway: ModelGatewayPort | null = this.gateway,
+    executionContext: ExecutionContext | null = null,
   ): Promise<AssistantRun> {
     const sandboxId = run.sandboxId;
     try {
@@ -294,10 +380,7 @@ export class AssistantService {
           data: { kind: 'status', status: 'running', message: 'Assistant is investigating' },
         },
       ]);
-      const budgetAccountId = await this.store.ensureBudgetAccount(
-        sandboxId,
-        run.id,
-      );
+      const budgetAccountId = await this.store.ensureBudgetAccount(run);
       const caseContext =
         run.caseId === null
           ? null
@@ -308,6 +391,15 @@ export class AssistantService {
           runId: run.id,
           errorCode: 'CASE_NOT_FOUND',
           message: 'The bound case is no longer visible',
+        });
+      }
+      if (run.mode === 'live' && run.admissionId === null) {
+        return await this.store.failRun({
+          sandboxId,
+          runId: run.id,
+          errorCode: 'ASSISTANT_ADMISSION_MISSING',
+          message:
+            'The live assistant run has no admitted execution context; it cannot fall back to replay',
         });
       }
       const calls = selectAssistantTools(run.question);
@@ -338,6 +430,14 @@ export class AssistantService {
           runId: run.id,
           errorCode: 'ASSISTANT_UNAVAILABLE',
           message: 'The assistant model runtime is not available',
+        });
+      }
+      if (executionContext !== null && executionContext.mode !== run.mode) {
+        return await this.store.failRun({
+          sandboxId,
+          runId: run.id,
+          errorCode: 'ASSISTANT_ADMISSION_INVALID',
+          message: 'The stored assistant execution context does not match the run mode',
         });
       }
       const result = await gateway.invoke(
@@ -392,7 +492,7 @@ export class AssistantService {
       const cost: Cost | null = result.cost;
       const events: AssistantEventDraft[] = [
         ...assistantTextDeltas(reply.answer),
-        replyEvent(reply, run.mode, cost),
+        replyEvent(reply, run.mode, run.configRevision, cost),
       ];
       return AssistantRunSchema.parse(
         await this.store.finishRun({
@@ -416,3 +516,5 @@ export class AssistantService {
     }
   }
 }
+
+export type { AssistantRunClaim };

@@ -7,6 +7,7 @@ import {
   AssistantMemoryArgsSchema,
   AssistantRunEventSchema,
   AssistantRunSchema,
+  ExecutionContextSchema,
   type AssistantCaseSearchArgs,
   type AssistantCaseSearchItem,
   type AssistantCitation,
@@ -20,14 +21,19 @@ import {
   type AssistantRunEvent,
   type AssistantRunStatus,
   type Cost,
+  type ExecutionContext,
 } from '@nexus/contracts';
 import type {
   AssistantCaseContext,
   AssistantEventDraft,
+  AssistantRunClaim,
   AssistantStore,
 } from '@nexus/application/assistant/definition';
+import { findOperationAdmission } from './operation-admissions.js';
 import type { NexusDb } from '../connection.js';
 import type { DbTransaction } from './types.js';
+
+const ASSISTANT_BUDGET_CAP_MICROUSD = 50000;
 
 interface RunRow {
   readonly id: string;
@@ -36,6 +42,10 @@ interface RunRow {
   readonly case_id: string | null;
   readonly status: string;
   readonly mode: string;
+  readonly admission_id: string | null;
+  readonly execution_context: unknown;
+  readonly config_revision: string;
+  readonly max_microusd: string | number;
   readonly question: string;
   readonly answer: string | null;
   readonly citations: AssistantCitation[];
@@ -99,6 +109,9 @@ function mapRun(row: RunRow): AssistantRun {
     caseId: row.case_id,
     status: row.status as AssistantRunStatus,
     mode: row.mode as AssistantMode,
+    admissionId: row.admission_id,
+    configRevision: row.config_revision,
+    maxMicrousd: String(row.max_microusd),
     question: row.question,
     answer: row.answer,
     citations: row.citations,
@@ -110,6 +123,21 @@ function mapRun(row: RunRow): AssistantRun {
   });
 }
 
+function mapExecutionContext(value: unknown): ExecutionContext | null {
+  if (value === null || value === undefined) {
+    return null;
+  }
+  const parsed = ExecutionContextSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
+
+const RUN_COLUMNS = sql`
+  id, sandbox_id, conversation_id, case_id, status, mode, admission_id,
+  execution_context, config_revision, max_microusd, question, answer,
+  citations, cost_amount_microusd, cost_basis, error_code, version,
+  created_at, updated_at
+`;
+
 async function loadRunInTransaction(
   tx: DbTransaction | NexusDb,
   sandboxId: string,
@@ -118,9 +146,7 @@ async function loadRunInTransaction(
 ): Promise<RunRow | null> {
   const rows = asRows<RunRow>(
     await tx.execute(sql`
-      SELECT id, sandbox_id, conversation_id, case_id, status, mode, question,
-             answer, citations, cost_amount_microusd, cost_basis, error_code,
-             version, created_at, updated_at
+      SELECT ${RUN_COLUMNS}
       FROM nexus.assistant_runs
       WHERE sandbox_id = ${sandboxId} AND id = ${runId}
       ${forUpdate ? sql`FOR UPDATE` : sql``}
@@ -187,6 +213,30 @@ export function createAssistantStore(db: NexusDb): AssistantStore {
         `),
       );
       return rows[0]?.sandbox_id ?? null;
+    },
+
+    async findAdmission(sandboxId, admissionId) {
+      const admission = await findOperationAdmission(
+        db,
+        sandboxId,
+        admissionId,
+      );
+      if (admission === null) {
+        return null;
+      }
+      return {
+        admissionId: admission.admissionId,
+        sandboxId: admission.sandboxId,
+        operationKind: admission.operationKind,
+        mode: admission.mode,
+        state: admission.state,
+        maxMicrousd: admission.maxMicrousd,
+        inputHash: admission.inputHash,
+        provenance: admission.provenance,
+        admittedAt: admission.admittedAt,
+        expiresAt: admission.expiresAt,
+        config: admission.config,
+      };
     },
 
     async getCaseContext(
@@ -264,12 +314,16 @@ export function createAssistantStore(db: NexusDb): AssistantStore {
         await tx.execute(sql`
           INSERT INTO nexus.assistant_runs (
             id, sandbox_id, conversation_id, case_id, status, mode, question,
+            admission_id, execution_context, config_revision, max_microusd,
             idempotency_key, answer, citations, cost_amount_microusd,
             cost_basis, error_code, version, started_at, completed_at,
             cancelled_at, created_at, updated_at
           ) VALUES (
             ${input.runId}, ${input.sandboxId}, ${conversationId},
             ${input.caseId}, 'queued', ${input.mode}, ${input.question},
+            ${input.admissionId},
+            ${input.executionContext === null ? null : JSON.stringify(input.executionContext)}::jsonb,
+            ${input.configRevision}, ${input.maxMicrousd}::bigint,
             ${input.idempotencyKey}, NULL, '[]'::jsonb, NULL, NULL, NULL, 1,
             NULL, NULL, NULL, clock_timestamp(), clock_timestamp()
           )
@@ -323,9 +377,7 @@ export function createAssistantStore(db: NexusDb): AssistantStore {
     ): Promise<AssistantRun | null> {
       const rows = asRows<RunRow>(
         await db.execute(sql`
-          SELECT id, sandbox_id, conversation_id, case_id, status, mode, question,
-                 answer, citations, cost_amount_microusd, cost_basis, error_code,
-                 version, created_at, updated_at
+          SELECT ${RUN_COLUMNS}
           FROM nexus.assistant_runs
           WHERE sandbox_id = ${sandboxId}
             AND idempotency_key = ${idempotencyKey}
@@ -437,8 +489,10 @@ export function createAssistantStore(db: NexusDb): AssistantStore {
                 updated_at = clock_timestamp()
             WHERE sandbox_id = ${sandboxId} AND id = ${runId}
             RETURNING id, sandbox_id, conversation_id, case_id, status, mode,
-                      question, answer, citations, cost_amount_microusd,
-                      cost_basis, error_code, version, created_at, updated_at
+                      admission_id, execution_context, config_revision,
+                      max_microusd, question, answer, citations,
+                      cost_amount_microusd, cost_basis, error_code, version,
+                      created_at, updated_at
           `),
         );
         if (!updated[0]) {
@@ -448,7 +502,7 @@ export function createAssistantStore(db: NexusDb): AssistantStore {
       });
     },
 
-    async claimNextRun(): Promise<AssistantRun | null> {
+    async claimNextRun(): Promise<AssistantRunClaim | null> {
       return db.transaction(async (tx) => {
         const claimed = asRows<RunRow>(
           await tx.execute(sql`
@@ -472,47 +526,74 @@ export function createAssistantStore(db: NexusDb): AssistantStore {
             FROM candidate c
             WHERE r.id = c.id
             RETURNING r.id, r.sandbox_id, r.conversation_id, r.case_id, r.status,
-                      r.mode, r.question, r.answer, r.citations,
-                      r.cost_amount_microusd, r.cost_basis, r.error_code,
-                      r.version, r.created_at, r.updated_at
+                      r.mode, r.admission_id, r.execution_context,
+                      r.config_revision, r.max_microusd, r.question, r.answer,
+                      r.citations, r.cost_amount_microusd, r.cost_basis,
+                      r.error_code, r.version, r.created_at, r.updated_at
           `),
         );
-        return claimed[0] ? mapRun(claimed[0]) : null;
+        const row = claimed[0];
+        if (!row) {
+          return null;
+        }
+        return {
+          run: mapRun(row),
+          executionContext: mapExecutionContext(row.execution_context),
+        };
       });
     },
 
-    async ensureBudgetAccount(sandboxId, runId): Promise<string> {
-      const inserted = asRows<{ id: string }>(
-        await db.execute(sql`
-          INSERT INTO nexus.budget_accounts (
-            id, sandbox_id, owner_kind, owner_id, parent_account_id, depth,
-            cap_microusd, used_microusd, reserved_microusd, state, created_at,
-            updated_at
-          ) VALUES (
-            ${randomUUID()}, ${sandboxId}, 'assistant', ${runId}, NULL, 0,
-            50000, 0, 0, 'active', clock_timestamp(), clock_timestamp()
-          )
-          ON CONFLICT (sandbox_id, owner_kind, owner_id) DO NOTHING
-          RETURNING id
-        `),
-      );
-      if (inserted[0]) {
-        return inserted[0].id;
-      }
-      const existing = asRows<{ id: string }>(
-        await db.execute(sql`
-          SELECT id FROM nexus.budget_accounts
-          WHERE sandbox_id = ${sandboxId}
-            AND owner_kind = 'assistant'
-            AND owner_id = ${runId}
-          LIMIT 1
-        `),
-      );
-      const id = existing[0]?.id;
-      if (typeof id !== 'string') {
-        throw new Error('Assistant budget account resolution failed');
-      }
-      return id;
+    async ensureBudgetAccount(run: AssistantRun): Promise<string> {
+      const cap =
+        run.mode === 'live'
+          ? Math.min(
+              Number(run.maxMicrousd),
+              ASSISTANT_BUDGET_CAP_MICROUSD,
+            )
+          : ASSISTANT_BUDGET_CAP_MICROUSD;
+      return db.transaction(async (tx) => {
+        const inserted = asRows<{ id: string }>(
+          await tx.execute(sql`
+            INSERT INTO nexus.budget_accounts (
+              id, sandbox_id, owner_kind, owner_id, parent_account_id, depth,
+              cap_microusd, used_microusd, reserved_microusd, state, created_at,
+              updated_at
+            ) VALUES (
+              ${randomUUID()}, ${run.sandboxId}, 'assistant', ${run.id}, NULL, 0,
+              ${cap}::bigint, 0, 0, 'active', clock_timestamp(),
+              clock_timestamp()
+            )
+            ON CONFLICT (sandbox_id, owner_kind, owner_id) DO NOTHING
+            RETURNING id
+          `),
+        );
+        let accountId = inserted[0]?.id;
+        if (accountId === undefined) {
+          const existing = asRows<{ id: string }>(
+            await tx.execute(sql`
+              SELECT id FROM nexus.budget_accounts
+              WHERE sandbox_id = ${run.sandboxId}
+                AND owner_kind = 'assistant'
+                AND owner_id = ${run.id}
+              LIMIT 1
+            `),
+          );
+          accountId = existing[0]?.id;
+        }
+        if (typeof accountId !== 'string') {
+          throw new Error('Assistant budget account resolution failed');
+        }
+        if (run.admissionId !== null) {
+          await tx.execute(sql`
+            UPDATE nexus.operation_admissions
+            SET budget_account_id = COALESCE(budget_account_id, ${accountId})
+            WHERE sandbox_id = ${run.sandboxId}
+              AND id = ${run.admissionId}
+              AND (budget_account_id IS NULL OR budget_account_id = ${accountId})
+          `);
+        }
+        return accountId;
+      });
     },
 
     async appendEvents(sandboxId, runId, events): Promise<void> {
@@ -574,8 +655,10 @@ export function createAssistantStore(db: NexusDb): AssistantStore {
                 updated_at = clock_timestamp()
             WHERE sandbox_id = ${input.sandboxId} AND id = ${input.runId}
             RETURNING id, sandbox_id, conversation_id, case_id, status, mode,
-                      question, answer, citations, cost_amount_microusd,
-                      cost_basis, error_code, version, created_at, updated_at
+                      admission_id, execution_context, config_revision,
+                      max_microusd, question, answer, citations,
+                      cost_amount_microusd, cost_basis, error_code, version,
+                      created_at, updated_at
           `),
         );
         if (!updated[0]) {
@@ -638,8 +721,10 @@ export function createAssistantStore(db: NexusDb): AssistantStore {
                 updated_at = clock_timestamp()
             WHERE sandbox_id = ${input.sandboxId} AND id = ${input.runId}
             RETURNING id, sandbox_id, conversation_id, case_id, status, mode,
-                      question, answer, citations, cost_amount_microusd,
-                      cost_basis, error_code, version, created_at, updated_at
+                      admission_id, execution_context, config_revision,
+                      max_microusd, question, answer, citations,
+                      cost_amount_microusd, cost_basis, error_code, version,
+                      created_at, updated_at
           `),
         );
         if (!updated[0]) {

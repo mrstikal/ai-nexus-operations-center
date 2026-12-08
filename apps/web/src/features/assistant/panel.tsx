@@ -24,6 +24,10 @@ import {
 import { StatusBadge, UiDescriptorView } from '@nexus/ui';
 import { readProblem } from '../../lib/browser';
 import { idempotencyKey, loadCsrfToken } from '../../lib/commands';
+import {
+  ExecutionAdmissionControls,
+  type ExecutionLaunchInput,
+} from '../execution/controls';
 import { buildAssistantDescriptors } from './catalog';
 import { AssistantConversation, type AssistantChatMessage } from './conversation';
 import { useAssistantStream } from './stream';
@@ -109,6 +113,7 @@ export function AssistantPanel({
   const [activeRunId, setActiveRunId] = useState<string | null>(null);
   const [runQuestion, setRunQuestion] = useState<string | null>(null);
   const [runMode, setRunMode] = useState<AssistantMode | null>(null);
+  const [runConfigRevision, setRunConfigRevision] = useState<string | null>(null);
   const [runCost, setRunCost] = useState<Cost | null>(null);
   const [lastRunStatus, setLastRunStatus] = useState<AssistantRunStatus | null>(null);
   const [conversationError, setConversationError] = useState<string | null>(null);
@@ -173,6 +178,7 @@ export function AssistantPanel({
               lastMode = runParsed.data.mode;
               lastCost = runParsed.data.cost;
               setRunQuestion(runParsed.data.question);
+              setRunConfigRevision(runParsed.data.configRevision);
             }
           }
         }
@@ -220,7 +226,7 @@ export function AssistantPanel({
     focusQuestion();
   }, [caseId, focusQuestion, loadConversation, loaded, open]);
 
-  async function ask(): Promise<void> {
+  async function ask(admissionId: string): Promise<void> {
     const trimmed = question.value.trim();
     if (trimmed === '' || pending) {
       return;
@@ -264,6 +270,7 @@ export function AssistantPanel({
         body: JSON.stringify({
           caseId,
           question: trimmed,
+          admissionId,
           ...(binding === null ? {} : { conversationId: binding.conversationId }),
         }),
       });
@@ -286,6 +293,7 @@ export function AssistantPanel({
       setBinding(nextBinding);
       setRunQuestion(trimmed);
       setRunMode(created.mode);
+      setRunConfigRevision(created.configRevision);
       setRunCost(created.cost);
       setLastRunStatus(created.status);
       setActiveRunId(created.id);
@@ -446,6 +454,11 @@ export function AssistantPanel({
             <span data-testid="assistant-mode">
               {runMode === 'replay' ? 'Replay' : runMode === 'live' ? 'Live' : 'Mode unknown'}
             </span>{' '}
+            {runConfigRevision === null ? null : (
+              <>
+                · <span data-testid="assistant-config-revision">{runConfigRevision}</span>{' '}
+              </>
+            )}
             ·{' '}
             <span data-testid="assistant-cost">
               {runMode === 'replay'
@@ -485,10 +498,31 @@ export function AssistantPanel({
               mode={runMode}
               cost={runCost}
               onQuestionChange={question.setValue}
-              onAsk={() => {
-                void ask();
-              }}
               onCancel={stream.cancel}
+            />
+            <ExecutionAdmissionControls
+              disabled={!canOperate || question.value.trim() === ''}
+              inputParts={[
+                'assistant',
+                caseId,
+                binding?.conversationId ?? '',
+                question.value.trim(),
+              ]}
+              launchTestId="assistant-ask"
+              onLaunch={(input: ExecutionLaunchInput) => {
+                void ask(input.admissionId);
+              }}
+              operationKind="assistant"
+              pending={
+                pending ||
+                stream.state.status === 'queued' ||
+                stream.state.status === 'running'
+              }
+              requiredCapabilities={[
+                'Case access check for the requested scope',
+                'Read-only cases.search, evidence.get and memory.get_approved tools',
+                'Structured assistant reply with validated evidence citations',
+              ]}
             />
             <div className="nexus-stack" data-testid="assistant-descriptors">
               {descriptors.map((descriptor) => (

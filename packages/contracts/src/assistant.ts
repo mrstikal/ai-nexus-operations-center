@@ -9,6 +9,7 @@ import {
   plainTextSchema,
 } from './common.js';
 import { CaseStatusSchema } from './cases.js';
+import { ExecutionAmountSchema } from './execution.js';
 
 export const ASSISTANT_TOOL_NAMES = [
   'cases.search',
@@ -184,6 +185,9 @@ export const AssistantRunSchema = z
     caseId: EntityIdSchema.nullable(),
     status: AssistantRunStatusSchema,
     mode: AssistantModeSchema,
+    admissionId: EntityIdSchema.nullable(),
+    configRevision: z.string().min(1).max(100),
+    maxMicrousd: ExecutionAmountSchema,
     question: z.string().min(1).max(2000),
     answer: z.string().min(1).max(8000).nullable(),
     citations: z.array(AssistantCitationSchema).max(10),
@@ -202,6 +206,11 @@ export const AssistantRunCreateRequestSchema = z
     caseId: EntityIdSchema.nullable().optional(),
     question: plainTextSchema(2000),
     mode: AssistantModeSchema.optional(),
+    /**
+     * F87 explicit admission. A live assistant request must carry an admitted
+     * assistant operation; a request without one is explicit legacy replay.
+     */
+    admissionId: EntityIdSchema.optional(),
   })
   .strict();
 export type AssistantRunCreateRequest = z.infer<
@@ -236,6 +245,7 @@ export const AssistantFinalEventDataSchema = z
     citations: z.array(AssistantCitationSchema).max(10),
     suggestedAction: AssistantSuggestedActionSchema.nullable(),
     mode: AssistantModeSchema,
+    configRevision: z.string().min(1).max(100).optional(),
     cost: CostSchema.nullable(),
   })
   .strict();

@@ -456,6 +456,10 @@
       "types": "./dist/admission/service.d.ts",
       "default": "./dist/admission/service.js"
     },
+    "./admission/operations": {
+      "types": "./dist/admission/operations.d.ts",
+      "default": "./dist/admission/operations.js"
+    },
     "./knowledge/operations": {
       "types": "./dist/knowledge/operations.d.ts",
       "default": "./dist/knowledge/operations.js"
