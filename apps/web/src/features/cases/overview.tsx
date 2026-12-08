@@ -183,6 +183,17 @@ export function Overview({
                 </dd>
               </div>
               <div>
+                <dt>Provider attribution</dt>
+                <dd data-testid="run-provider-attribution">
+                  {run.usage &&
+                  (run.usage.requestedModels?.length ||
+                    run.usage.reportedProviders?.length ||
+                    run.usage.providerRequestIds?.length)
+                    ? `requested ${run.usage.requestedModels?.join(', ') ?? 'unknown'} via ${run.usage.requestedTransports?.join(', ') ?? 'unknown'}${run.usage.upstreamConstraints?.length ? ` (upstream ${run.usage.upstreamConstraints.join(', ')})` : ''}; reported ${run.usage.reportedProviders?.join(', ') ?? 'unknown'} / ${run.usage.reportedModels?.join(', ') ?? 'unknown'}; request ${run.usage.providerRequestIds?.join(', ') ?? 'unknown'}`
+                    : 'No provider reported a serving identity.'}
+                </dd>
+              </div>
+              <div>
                 <dt>Case status</dt>
                 <dd>{run.caseStatus}</dd>
               </div>

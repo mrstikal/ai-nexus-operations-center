@@ -6,6 +6,7 @@ import {
   type DashboardBriefingSection,
   type DashboardSnapshot,
   type ExecutionContext,
+  type GatewayAttribution,
   type ModelUsage,
 } from '@nexus/contracts';
 import { canonicalJsonSha256 } from '@nexus/domain/canonical-json';
@@ -50,6 +51,7 @@ export interface DashboardBriefingStore {
     readonly briefingId: string;
     readonly sections: readonly DashboardBriefingSection[];
     readonly usage: ModelUsage | null;
+    readonly attribution: GatewayAttribution | null;
     readonly cost: Cost;
   }): Promise<DashboardBriefing>;
   failBriefing(input: {
@@ -138,6 +140,7 @@ export class DashboardBriefingService {
 export interface BriefingGenerationResult {
   readonly sections: readonly DashboardBriefingSection[];
   readonly usage: ModelUsage | null;
+  readonly attribution?: GatewayAttribution | null;
   readonly cost: Cost;
 }
 
@@ -300,6 +303,7 @@ export class DashboardBriefingProcessor {
         briefingId: briefing.id,
         sections,
         usage: generated.usage,
+        attribution: generated.attribution ?? null,
         cost: generated.cost,
       });
     } catch (error) {

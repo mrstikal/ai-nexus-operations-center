@@ -66,6 +66,12 @@ export function createRunQueryStore(db: NexusDb): RunQueryStore {
           settledMicrousd: sql<string>`coalesce(sum(${modelCalls.settledMicrousd}), 0)::text`,
           reservedMicrousd: sql<string>`coalesce(sum(${modelCalls.reservedMicrousd}) FILTER (WHERE ${modelCalls.state} = 'reserved'), 0)::text`,
           uncertainCalls: sql<number>`count(*) FILTER (WHERE ${modelCalls.state} = 'uncertain')::int`,
+          requestedModels: sql<string[]>`coalesce(array_agg(DISTINCT ${modelCalls.requestedModel}) FILTER (WHERE ${modelCalls.requestedModel} IS NOT NULL), '{}'::text[])`,
+          requestedTransports: sql<string[]>`coalesce(array_agg(DISTINCT ${modelCalls.requestedTransport}) FILTER (WHERE ${modelCalls.requestedTransport} IS NOT NULL), '{}'::text[])`,
+          upstreamConstraints: sql<string[]>`coalesce(array_agg(DISTINCT ${modelCalls.upstreamConstraint}) FILTER (WHERE ${modelCalls.upstreamConstraint} IS NOT NULL), '{}'::text[])`,
+          reportedProviders: sql<string[]>`coalesce(array_agg(DISTINCT ${modelCalls.reportedProvider}) FILTER (WHERE ${modelCalls.reportedProvider} IS NOT NULL), '{}'::text[])`,
+          reportedModels: sql<string[]>`coalesce(array_agg(DISTINCT ${modelCalls.reportedModel}) FILTER (WHERE ${modelCalls.reportedModel} IS NOT NULL), '{}'::text[])`,
+          providerRequestIds: sql<string[]>`coalesce(array_agg(DISTINCT ${modelCalls.providerRequestId}) FILTER (WHERE ${modelCalls.providerRequestId} IS NOT NULL), '{}'::text[])`,
         })
         .from(modelCalls)
         .where(
@@ -84,6 +90,12 @@ export function createRunQueryStore(db: NexusDb): RunQueryStore {
               settledMicrousd: String(usageRows[0].settledMicrousd),
               reservedMicrousd: String(usageRows[0].reservedMicrousd),
               uncertainCalls: Number(usageRows[0].uncertainCalls),
+              requestedModels: usageRows[0].requestedModels,
+              requestedTransports: usageRows[0].requestedTransports,
+              upstreamConstraints: usageRows[0].upstreamConstraints,
+              reportedProviders: usageRows[0].reportedProviders,
+              reportedModels: usageRows[0].reportedModels,
+              providerRequestIds: usageRows[0].providerRequestIds,
             };
       return {
         id: row.run.id,

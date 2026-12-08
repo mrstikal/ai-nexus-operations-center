@@ -151,6 +151,18 @@ export function DashboardBriefingPanel({ canOperate }: DashboardBriefingPanelPro
                   : `${briefing.cost.amountMicrousd} µUSD · ${briefing.cost.basis}`}
             </span>
           </p>
+          {briefing.attribution ? (
+            <p className="nexus-hint" data-testid="briefing-attribution">
+              Requested {briefing.attribution.requestedModel ?? 'unknown'} via{' '}
+              {briefing.attribution.requestedTransport ?? 'unknown'}
+              {briefing.attribution.upstreamConstraint === null
+                ? ''
+                : ` (upstream ${briefing.attribution.upstreamConstraint})`}
+              ; reported {briefing.attribution.reportedProvider ?? 'unknown'} /{' '}
+              {briefing.attribution.reportedModel ?? 'unknown'}; request{' '}
+              {briefing.attribution.providerRequestId ?? 'not reported'}.
+            </p>
+          ) : null}
           {briefing.status === 'queued' || briefing.status === 'running' ? (
             <p className="nexus-hint" data-testid="briefing-waiting">
               Waiting for the background briefing job. The request is persisted; this page will show

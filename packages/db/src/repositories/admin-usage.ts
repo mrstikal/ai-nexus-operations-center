@@ -27,6 +27,12 @@ function count(value: unknown): number {
   return Number(value ?? 0);
 }
 
+function stringArray(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((entry): entry is string => typeof entry === 'string')
+    : [];
+}
+
 /**
  * F50 admin usage read. It aggregates the immutable model-call ledger for one
  * sandbox: replay spend is zero, provider-reported and tariff-estimated live
@@ -140,7 +146,15 @@ export function createAdminUsageStore(db: NexusDb): {
               WHERE settled_basis = 'estimated' OR settled_basis IS NULL
             ),
             0
-          )::text AS estimated
+          )::text AS estimated,
+          COALESCE(array_agg(DISTINCT requested_transport)
+            FILTER (WHERE requested_transport IS NOT NULL), '{}'::text[]) AS requested_transports,
+          COALESCE(array_agg(DISTINCT upstream_constraint)
+            FILTER (WHERE upstream_constraint IS NOT NULL), '{}'::text[]) AS upstream_constraints,
+          COALESCE(array_agg(DISTINCT reported_provider)
+            FILTER (WHERE reported_provider IS NOT NULL), '{}'::text[]) AS reported_providers,
+          COALESCE(array_agg(DISTINCT provider_request_id)
+            FILTER (WHERE provider_request_id IS NOT NULL), '{}'::text[]) AS provider_request_ids
         FROM nexus.model_calls
         WHERE sandbox_id = ${sandboxId} AND mode = 'live'
         GROUP BY provider, model
@@ -170,6 +184,10 @@ export function createAdminUsageStore(db: NexusDb): {
         calls: count(row['calls']),
         reportedMicrousd: text(row['reported']),
         estimatedMicrousd: text(row['estimated']),
+        requestedTransports: stringArray(row['requested_transports']).slice(0, 10),
+        upstreamConstraints: stringArray(row['upstream_constraints']).slice(0, 10),
+        reportedProviders: stringArray(row['reported_providers']).slice(0, 10),
+        providerRequestIds: stringArray(row['provider_request_ids']).slice(0, 10),
       }));
       const uncertain = (uncertainResult.rows as Row[]).map((row) => ({
         callId: String(row['id']),

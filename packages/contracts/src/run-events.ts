@@ -166,6 +166,13 @@ export const RunUsageSummarySchema = z
     settledMicrousd: z.string().regex(/^\d+$/),
     reservedMicrousd: z.string().regex(/^\d+$/),
     uncertainCalls: z.number().int().nonnegative(),
+    /** F88 requested/reported serving attribution seen on this run. */
+    requestedModels: z.array(z.string().min(1).max(200)).max(10).optional(),
+    requestedTransports: z.array(z.string().min(1).max(100)).max(10).optional(),
+    upstreamConstraints: z.array(z.string().min(1).max(100)).max(10).optional(),
+    reportedProviders: z.array(z.string().min(1).max(200)).max(10).optional(),
+    reportedModels: z.array(z.string().min(1).max(200)).max(10).optional(),
+    providerRequestIds: z.array(z.string().min(1).max(200)).max(10).optional(),
   })
   .strict();
 export type RunUsageSummary = z.infer<typeof RunUsageSummarySchema>;

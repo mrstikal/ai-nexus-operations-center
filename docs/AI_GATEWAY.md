@@ -379,3 +379,27 @@ strict schema and service reject any higher value or unknown security field. The
 resolves the active revision when it schedules a run, clamps the new run's time/attempt limits and
 pins the revision as its `config_revision`. Already-scheduled runs are never rewritten. A live
 readiness failure (key, validation, attestation) is displayed as a reason and never disables replay.
+
+## Provider Attribution and Bounded Native Tools (F88)
+
+Every gateway result now carries a separate attribution record: the requested transport and model
+from the trusted configuration, the reviewed upstream-provider constraint, the serving provider/model
+and request id when the provider actually reports them, the gateway invocation id and the immutable
+metadata identity. A missing reported field stays `null` (unknown); it never proves a match or a
+mismatch. When the provider supplies a reported model or upstream provider that contradicts the
+selected route, the call fails closed with `UNAVAILABLE` and the reported identity is retained in the
+ledger. `nexus.model_calls` stores requested routing before provider I/O and reported identity at
+settlement; the case workbench, assistant final event, briefing result and admin usage view expose
+the two sides separately.
+
+Native read/compute tools reuse the closed application registry. A gateway request may carry a
+trusted `toolContext` and an allow-list of registered tool names. When a provider asks for a tool, the
+gateway validates the name against the allow-list, consumes the bounded tool-round/call caps, and
+dispatches through the registry's schema/argument/permission/sandbox/result checks. The bounded tool
+result is appended as data and the model resumes in the same pinned context, budget and physical
+attempt ceiling. Write, arbitrary HTTP/files/shell/SQL, foreign-sandbox and unregistered tools are
+rejected; no SDK auto-executes a tool. Scenario steps keep their deterministic orchestration.
+
+The F54 live-evaluation CLI remains an opt-in communication-only probe. Its report never substitutes
+for scenario/workflow software, the F89 browser-to-provider gate or a product smoke test; see
+[EVALUATION.md](EVALUATION.md).

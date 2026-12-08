@@ -200,6 +200,8 @@ export function AdminUsageReport() {
                     <thead>
                       <tr>
                         <th scope="col">Provider / model</th>
+                        <th scope="col">Requested routing</th>
+                        <th scope="col">Reported identity</th>
                         <th scope="col" data-align="right">
                           Calls
                         </th>
@@ -217,6 +219,20 @@ export function AdminUsageReport() {
                           <th scope="row">
                             {row.provider}/{row.model}
                           </th>
+                          <td>
+                            {row.requestedTransports?.join(', ') ?? row.provider}
+                            {row.upstreamConstraints?.length
+                              ? ` · upstream ${row.upstreamConstraints.join(', ')}`
+                              : ''}
+                          </td>
+                          <td data-testid="usage-provider-reported">
+                            {row.reportedProviders?.length || row.reportedModels?.length
+                              ? `${row.reportedProviders?.join(', ') ?? 'unknown'} / ${row.reportedModels?.join(', ') ?? 'unknown'}`
+                              : 'Not reported'}
+                            {row.providerRequestIds?.length
+                              ? ` · request ${row.providerRequestIds.join(', ')}`
+                              : ''}
+                          </td>
                           <td data-align="right">{row.calls}</td>
                           <td data-align="right">{formatMicrousd(row.reportedMicrousd)}</td>
                           <td data-align="right">{formatMicrousd(row.estimatedMicrousd)}</td>

@@ -248,6 +248,13 @@ helpfulness (1-5) and grounding (0-5). The deterministic scenario policies, arit
 terminals remain the offline benchmark's responsibility; the live summary records the explicit plan
 deviation `F54-LIVE-COMMUNICATION-PROBE`. A live run never claims live workflow accuracy.
 
+This scope is a **communication-only probe**. It does not exercise scenario admission, document
+extraction, indexing, review, approval, execution or persistent business effects, and it is never
+evidence for the F89 browser-to-provider software gate or a product smoke test. A comparison over
+complete workflows must invoke the ordinary admitted production workflow runner and include its
+document/embedding/review/retry costs; implementing or fake-testing that reuse does not authorize a
+paid run. Running real evaluations remains separate, opt-in and budgeted work.
+
 The judge rubric lives in `packages/ai/src/prompts/evaluation-judge/v1.ts` and is pinned by content
 hash. The judge has no authority over authorization, arithmetic, policy, identity, budgets or business
 outcomes. A citation outside the supplied evidence set is reported as `FORGED_EVIDENCE`, forces

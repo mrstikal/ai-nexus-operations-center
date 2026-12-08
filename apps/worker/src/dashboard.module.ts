@@ -95,6 +95,7 @@ export class LiveBriefingGenerator implements BriefingGenerator {
     return {
       sections: parsed.data.sections,
       usage: result.usage,
+      attribution: result.attribution ?? null,
       cost: result.cost ?? {
         amountMicrousd: '0',
         basis: 'estimated' as const,

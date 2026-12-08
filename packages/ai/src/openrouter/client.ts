@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { findAiOutputRegistration } from '@nexus/contracts/ai-outputs';
-import type { GatewayRequest } from '@nexus/contracts';
+import { JsonValueSchema } from '@nexus/contracts';
+import type { GatewayRequest, GatewayToolCall } from '@nexus/contracts';
 import type { ResolvedRoute } from '../router.js';
 import {
   GatewayProviderError,
@@ -140,6 +141,7 @@ function requestBody(input: {
   readonly messages: ChatMessage[];
   readonly options: OpenRouterClientOptions;
   readonly stream: boolean;
+  readonly toolSchemas?: Readonly<Record<string, unknown>>;
 }): Record<string, unknown> {
   const body: Record<string, unknown> = {
     model: input.route.model,
@@ -169,8 +171,9 @@ function requestBody(input: {
     };
   }
   if (input.request.allowedToolNames.length > 0) {
+    const schemas = input.toolSchemas ?? input.options.toolSchemas ?? {};
     const tools = input.request.allowedToolNames.map((name) => {
-      const schema = input.options.toolSchemas?.[name];
+      const schema = schemas[name];
       if (!schema) {
         throw new GatewayProviderError(
           'SCHEMA_INVALID',
@@ -266,6 +269,7 @@ export class OpenRouterClient implements GatewayProvider {
     readonly route: ResolvedRoute;
     readonly request: GatewayRequest;
     readonly signal?: AbortSignal | undefined;
+    readonly toolSchemas?: Readonly<Record<string, unknown>>;
   }): Promise<GatewayProviderResponse> {
     if (input.route.provider !== 'openrouter') {
       throw new GatewayProviderError(
@@ -288,6 +292,7 @@ export class OpenRouterClient implements GatewayProvider {
       messages,
       options: this.#options,
       stream: false,
+      ...(input.toolSchemas === undefined ? {} : { toolSchemas: input.toolSchemas }),
     });
     const response = await this.#fetch(`${this.#baseUrl}/chat/completions`, {
       method: 'POST',
@@ -334,29 +339,55 @@ export class OpenRouterClient implements GatewayProvider {
     }
     const toolCalls = choice.message?.tool_calls;
     if (Array.isArray(toolCalls) && toolCalls.length > 0) {
-      const names = toolCalls
-        .map((call) =>
-          typeof call === 'object' && call !== null
-            ? (call as { function?: { name?: unknown } }).function?.name
-            : null,
-        )
-        .filter((name): name is string => typeof name === 'string');
-      const unknown = names.filter(
-        (name) =>
-          !(input.request.allowedToolNames as readonly string[]).includes(name),
-      );
-      if (unknown.length > 0) {
+      const parsedCalls = toolCalls
+        .map((call) => {
+          if (typeof call !== 'object' || call === null) {
+            return null;
+          }
+          const record = call as {
+            id?: unknown;
+            function?: { name?: unknown; arguments?: unknown };
+          };
+          const name = record.function?.name;
+          if (typeof name !== 'string' || name.trim() === '') {
+            return null;
+          }
+          let args: unknown = record.function?.arguments;
+          if (typeof args === 'string') {
+            try {
+              args = JSON.parse(args);
+            } catch {
+              return null;
+            }
+          }
+          const parsedArgs = JsonValueSchema.safeParse(args ?? {});
+          if (!parsedArgs.success) {
+            return null;
+          }
+          return {
+            id: typeof record.id === 'string' ? record.id.slice(0, 200) : null,
+            name: name.slice(0, 120),
+            arguments: parsedArgs.data,
+          };
+        })
+        .filter((value): value is GatewayToolCall => value !== null);
+      if (parsedCalls.length === 0) {
         throw new GatewayProviderError(
           'SCHEMA_INVALID',
-          `Provider requested an unregistered tool: ${unknown.join(', ').slice(0, 200)}`,
+          'Provider returned malformed tool calls',
           false,
         );
       }
-      throw new GatewayProviderError(
-        'TOOL_LIMIT',
-        'Provider requested a tool call; this gateway invocation has no tool loop',
-        false,
-      );
+      const usage = parseProviderUsage(parsed['usage']);
+      return {
+        output: null,
+        usage: usage.usage,
+        actualCostMicrousd: usage.actualCostMicrousd,
+        providerRequestId: typeof parsed['id'] === 'string' ? parsed['id'] : null,
+        reportedProvider: typeof parsed['provider'] === 'string' ? parsed['provider'] : null,
+        reportedModel: typeof parsed['model'] === 'string' ? parsed['model'] : null,
+        toolCalls: parsedCalls,
+      };
     }
     const content = messageText(choice.message?.content);
     const output = parseOutput(content);
@@ -366,6 +397,8 @@ export class OpenRouterClient implements GatewayProvider {
       usage: usage.usage,
       actualCostMicrousd: usage.actualCostMicrousd,
       providerRequestId: typeof parsed['id'] === 'string' ? parsed['id'] : null,
+      reportedProvider: typeof parsed['provider'] === 'string' ? parsed['provider'] : null,
+      reportedModel: typeof parsed['model'] === 'string' ? parsed['model'] : null,
     };
   }
 

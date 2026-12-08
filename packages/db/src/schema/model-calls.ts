@@ -42,6 +42,15 @@ export const modelCalls = nexusSchema.table(
     configRevision: text('config_revision').notNull(),
     provider: text('provider').notNull(),
     model: text('model').notNull(),
+    /** F88 requested routing attribution. */
+    requestedModel: text('requested_model'),
+    requestedTransport: text('requested_transport'),
+    upstreamConstraint: text('upstream_constraint'),
+    modelMetadataIdentity: text('model_metadata_identity'),
+    /** F88 provider-reported serving identity. */
+    reportedProvider: text('reported_provider'),
+    reportedModel: text('reported_model'),
+    providerRequestId: text('provider_request_id'),
     mode: text('mode').notNull(),
     replayKey: text('replay_key'),
     requestHash: text('request_hash').notNull(),

@@ -11,6 +11,7 @@ import {
   type DashboardMetric,
   type DashboardSnapshot,
   type ExecutionContext,
+  type GatewayAttribution,
   type ModelUsage,
 } from '@nexus/contracts';
 import type { DashboardAttentionInput } from '@nexus/application/dashboard/alerts';
@@ -41,6 +42,7 @@ interface BriefingRow {
   readonly sections: unknown;
   readonly usage_input_tokens: number | null;
   readonly usage_output_tokens: number | null;
+  readonly attribution: unknown;
   readonly cost_amount_microusd: string | number | null;
   readonly cost_basis: string | null;
   readonly error_code: string | null;
@@ -78,6 +80,10 @@ function mapBriefing(row: BriefingRow): DashboardBriefing {
             inputTokens: row.usage_input_tokens,
             outputTokens: row.usage_output_tokens,
           },
+    attribution:
+      row.attribution === null || row.attribution === undefined
+        ? null
+        : row.attribution,
     cost:
       row.cost_amount_microusd === null || row.cost_basis === null
         ? null
@@ -770,6 +776,7 @@ export function createDashboardStore(db: NexusDb): DashboardStore &
       readonly briefingId: string;
       readonly sections: readonly DashboardBriefingSection[];
       readonly usage: ModelUsage | null;
+      readonly attribution: GatewayAttribution | null;
       readonly cost: Cost;
     }): Promise<DashboardBriefing> {
       const rows = asRows<BriefingRow>(
@@ -779,6 +786,7 @@ export function createDashboardStore(db: NexusDb): DashboardStore &
               sections = ${JSON.stringify(input.sections)}::jsonb,
               usage_input_tokens = ${input.usage?.inputTokens ?? null},
               usage_output_tokens = ${input.usage?.outputTokens ?? null},
+              attribution = ${input.attribution === null ? null : JSON.stringify(input.attribution)}::jsonb,
               cost_amount_microusd = ${input.cost.amountMicrousd}::bigint,
               cost_basis = ${input.cost.basis},
               error_code = NULL,

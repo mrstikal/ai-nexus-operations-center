@@ -5,7 +5,7 @@ import {
   type ModelConfig,
 } from '@nexus/ai/router';
 import { loadPricingSnapshot, OpenRouterClient } from '@nexus/ai/openrouter';
-import { SharedModelGateway, type GatewayProvider } from '@nexus/ai/gateway';
+import { SharedModelGateway, type GatewayProvider, type NativeToolDispatcher } from '@nexus/ai/gateway';
 import type { GatewayLimits, ModelCallLedger, RunModelCaps } from '@nexus/ai/budgets';
 import type { ReplayAdapter } from '@nexus/ai/replay';
 import {
@@ -287,6 +287,8 @@ export interface PinnedGatewayOptions {
   readonly now?: () => Date;
   /** Test/composition seam; production uses the OpenRouter adapter. */
   readonly providerFactory?: (config: ModelConfig) => GatewayProvider | null;
+  /** Trusted registry-backed dispatcher for provider-requested native tools. */
+  readonly toolDispatcher?: NativeToolDispatcher | null;
 }
 
 function operationKindForOwnerKind(ownerKind: string): OperationKind {
@@ -581,6 +583,7 @@ export class PinnedWorkerGateway implements ModelGateway {
       replay: this.options.replay,
       provider: selection.provider as GatewayProvider | null,
       caps: this.options.caps,
+      toolDispatcher: this.options.toolDispatcher ?? null,
     });
     this.#gateways.set(key, gateway);
     return gateway;

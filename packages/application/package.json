@@ -36,6 +36,10 @@
       "types": "./dist/ports/tools.d.ts",
       "default": "./dist/ports/tools.js"
     },
+    "./ports/native-tools": {
+      "types": "./dist/ports/native-tools.d.ts",
+      "default": "./dist/ports/native-tools.js"
+    },
     "./ingress/service": {
       "types": "./dist/ingress/service.d.ts",
       "default": "./dist/ingress/service.js"

@@ -12,6 +12,7 @@ import {
   type AssistantRunEvent,
   type Cost,
   type ExecutionContext,
+  type GatewayAttribution,
   type GatewayRequest,
 } from '@nexus/contracts';
 import { canonicalizeJson } from '@nexus/domain/canonical-json';
@@ -64,6 +65,7 @@ function replyEvent(
   reply: AssistantReplyV1,
   mode: AssistantMode,
   configRevision: string,
+  attribution: GatewayAttribution | null,
   cost: Cost | null,
 ): AssistantEventDraft {
   return {
@@ -76,6 +78,7 @@ function replyEvent(
       suggestedAction: reply.suggestedAction,
       mode,
       configRevision,
+      ...(attribution === null ? {} : { attribution }),
       cost,
     },
   };
@@ -492,7 +495,13 @@ export class AssistantService {
       const cost: Cost | null = result.cost;
       const events: AssistantEventDraft[] = [
         ...assistantTextDeltas(reply.answer),
-        replyEvent(reply, run.mode, run.configRevision, cost),
+        replyEvent(
+          reply,
+          run.mode,
+          run.configRevision,
+          result.attribution ?? null,
+          cost,
+        ),
       ];
       return AssistantRunSchema.parse(
         await this.store.finishRun({

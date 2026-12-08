@@ -64,6 +64,16 @@ async function signIn(page: Page, username: string): Promise<void> {
   await expect(page.getByTestId('account-name')).toBeVisible();
 }
 
+/**
+ * The streamed app-shell fallback is a separate <main>. Wait until React has
+ * replaced it before matching page content so a strict locator cannot match
+ * both the fallback and the resolved page during a slow stream.
+ */
+async function gotoSettled(page: Page, path: string): Promise<void> {
+  await page.goto(path, { waitUntil: 'networkidle' });
+  await expect(page.getByTestId('loading-state')).toHaveCount(0);
+}
+
 let superuser: Client;
 let seedPool: ReturnType<typeof createNexusPool> | null = null;
 
@@ -300,10 +310,12 @@ test.beforeEach(async ({ page }) => {
 test('viewer and operator are denied model and cost administration', async ({ page }) => {
   for (const username of ['f50.viewer', 'f50.operator']) {
     await signIn(page, username);
-    await page.goto('/admin/models');
-    await expect(page.getByTestId('admin-denied')).toBeVisible();
-    await page.goto('/admin/usage');
-    await expect(page.getByTestId('admin-denied')).toBeVisible();
+    await gotoSettled(page, '/admin/models');
+    // A streamed shell can transiently contribute a second copy before React
+    // reconciles it; the denial itself is what this test asserts.
+    await expect(page.getByTestId('admin-denied').first()).toBeVisible();
+    await gotoSettled(page, '/admin/usage');
+    await expect(page.getByTestId('admin-denied').first()).toBeVisible();
     const status = await page.evaluate(async () => {
       const response = await fetch('/api/v1/admin/models', {
         cache: 'no-store',
@@ -343,7 +355,7 @@ test('viewer and operator are denied model and cost administration', async ({ pa
 
 test('admin inspects configuration and cost without leaking a secret', async ({ page }) => {
   await signIn(page, 'f50.admin');
-  await page.goto('/admin/models');
+  await gotoSettled(page, '/admin/models');
   await expect(page.getByTestId('admin-models')).toBeVisible();
   await expect(page.getByTestId('admin-validation')).toBeVisible();
   await expect(page.getByTestId('admin-role-classify')).toContainText(
@@ -378,7 +390,7 @@ test('admin inspects configuration and cost without leaking a secret', async ({ 
     expect(body).not.toContain('OPENROUTER_API_KEY');
   }
 
-  await page.goto('/admin/usage');
+  await gotoSettled(page, '/admin/usage');
   await expect(page.getByTestId('usage-totals')).toBeVisible();
   await expect(page.getByTestId('usage-calls')).toContainText('5 / 1 / 4');
   await expect(page.getByTestId('usage-replay-cost')).toContainText('$0.000000');
@@ -448,7 +460,7 @@ test('admin rejects unsafe changes and activates a bounded revision', async ({ p
   expect(unsafe.disableApproval).toBe(400);
   expect(unsafe.unknownModel).toBe(400);
 
-  await page.goto('/admin/models');
+  await gotoSettled(page, '/admin/models');
   await expect(page.getByTestId('admin-models')).toBeVisible();
   await page.getByTestId('admin-model-revision').fill('f50-e2e-model');
   await page.getByTestId('admin-chat-model').selectOption('anthropic/claude-haiku-5.5');
@@ -460,7 +472,7 @@ test('admin rejects unsafe changes and activates a bounded revision', async ({ p
   await expect(page.getByTestId('admin-models-notice')).toContainText('candidate');
   await expect(page.getByTestId('admin-validation')).toContainText('f50-e2e-model');
 
-  await page.goto('/admin/workflows');
+  await gotoSettled(page, '/admin/workflows');
   await expect(page.getByTestId('admin-workflows')).toBeVisible();
   await page.getByTestId('admin-limit-revision').fill('f50-e2e-limits');
   await page.getByTestId('admin-limit-active-ms').fill('120000');
@@ -508,7 +520,7 @@ test('admin rejects unsafe changes and activates a bounded revision', async ({ p
   await expect(page.getByTestId('admin-limits-notice')).toContainText('is active');
   await expect(page.getByTestId('admin-limit-row-f50-e2e-limits')).toContainText('active');
 
-  await page.goto('/admin/models');
+  await gotoSettled(page, '/admin/models');
   await expect(page.getByText('f11-test-v1', { exact: false })).toBeVisible();
   expect(EXTERNAL_REQUESTS).toEqual([]);
 });

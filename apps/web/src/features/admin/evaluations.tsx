@@ -285,7 +285,7 @@ export function AdminEvaluationDetail({
           <h1>{runId}</h1>
           <p className="nexus-lede">
             {detail?.run.mode === 'live'
-              ? 'Opt-in live comparison report with the independent judge and the required human spot-check. A live run without six recorded human reviews does not pass the live empirical gate.'
+              ? 'Opt-in live comparison report with the independent judge and the required human spot-check. It is a communication-only probe; it is not scenario/workflow software, product smoke or live business evidence, and without six recorded human reviews it does not pass the live empirical gate.'
               : 'Offline replay report with per-case evidence and a separately listed security failure section. Replay results never represent live-model accuracy.'}
           </p>
         </div>

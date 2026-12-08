@@ -418,6 +418,12 @@ export const AdminUsageProviderRowSchema = z
     calls: z.number().int().nonnegative(),
     reportedMicrousd: z.string().regex(/^(?:0|[1-9]\d{0,15})$/),
     estimatedMicrousd: z.string().regex(/^(?:0|[1-9]\d{0,15})$/),
+    /** F88 requested versus reported serving attribution. */
+    requestedTransports: z.array(z.string().min(1).max(100)).max(10).optional(),
+    upstreamConstraints: z.array(z.string().min(1).max(100)).max(10).optional(),
+    reportedProviders: z.array(z.string().min(1).max(200)).max(10).optional(),
+    reportedModels: z.array(z.string().min(1).max(200)).max(10).optional(),
+    providerRequestIds: z.array(z.string().min(1).max(200)).max(10).optional(),
   })
   .strict();
 export type AdminUsageProviderRow = z.infer<typeof AdminUsageProviderRowSchema>;

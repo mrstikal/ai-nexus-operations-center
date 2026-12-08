@@ -3,15 +3,20 @@ import {
   EntityIdSchema,
   GatewayRequestSchema,
   type Cost,
+  type GatewayAttribution,
   type GatewayFailure,
   type GatewayInvocationOptions,
   type GatewayRequest,
   type GatewayResult,
   type GatewaySuccess,
+  type GatewayToolCall,
+  type GatewayToolTrace,
   type JsonValue,
   type ModelFailureCode,
   type ModelGateway,
   type ModelUsage,
+  type ToolInvocationContext,
+  type ToolTrace,
 } from '@nexus/contracts';
 import {
   AiOutputError,
@@ -45,6 +50,11 @@ export interface GatewayProviderResponse {
   /** Provider-reported actual cost, or null to settle from the token tariff. */
   readonly actualCostMicrousd: string | null;
   readonly providerRequestId?: string | null;
+  /** Serving identity reported by the provider, when it supplies one. */
+  readonly reportedProvider?: string | null;
+  readonly reportedModel?: string | null;
+  /** A bounded native tool request; the gateway dispatches it or fails closed. */
+  readonly toolCalls?: readonly GatewayToolCall[];
 }
 
 export interface GatewayProvider {
@@ -52,7 +62,24 @@ export interface GatewayProvider {
     readonly route: ResolvedRoute;
     readonly request: GatewayRequest;
     readonly signal?: AbortSignal | undefined;
+    /** Trusted JSON schemas for the request's allow-listed native tools. */
+    readonly toolSchemas?: Readonly<Record<string, unknown>>;
   }): Promise<GatewayProviderResponse>;
+}
+
+/**
+ * The trusted native-tool boundary. Implementations must validate the tool
+ * name, arguments, permissions, sandbox and result bounds through the shared
+ * application registry; the model never executes anything itself.
+ */
+export interface NativeToolDispatcher {
+  schemaFor(name: string): unknown;
+  execute(input: {
+    readonly name: string;
+    readonly arguments: JsonValue;
+    readonly context: ToolInvocationContext;
+    readonly signal?: AbortSignal;
+  }): Promise<{ readonly output: JsonValue; readonly trace: ToolTrace }>;
 }
 
 export interface GatewayProviderErrorDetails {
@@ -84,6 +111,7 @@ export interface SharedModelGatewayOptions {
   readonly replay?: ReplayAdapter | null;
   readonly provider?: GatewayProvider | null;
   readonly caps?: RunModelCaps | null;
+  readonly toolDispatcher?: NativeToolDispatcher | null;
   readonly now?: () => Date;
 }
 
@@ -99,10 +127,30 @@ interface AttemptOutcome {
   readonly retryable: boolean;
   readonly repairEligible: boolean;
   readonly diagnostics: readonly string[];
+  readonly reportedProvider?: string | null;
+  readonly reportedModel?: string | null;
+  readonly providerRequestId?: string | null;
+  readonly toolCalls?: readonly GatewayToolCall[];
+  readonly toolTraces?: readonly GatewayToolTrace[];
 }
 
 function replayCost(): Cost {
   return { amountMicrousd: '0', basis: 'replay' };
+}
+
+function attribution(
+  input: Partial<GatewayAttribution> = {},
+): GatewayAttribution {
+  return {
+    requestedTransport: input.requestedTransport ?? null,
+    requestedModel: input.requestedModel ?? null,
+    upstreamConstraint: input.upstreamConstraint ?? null,
+    reportedProvider: input.reportedProvider ?? null,
+    reportedModel: input.reportedModel ?? null,
+    providerRequestId: input.providerRequestId ?? null,
+    invocationId: input.invocationId ?? null,
+    metadataIdentity: input.metadataIdentity ?? null,
+  };
 }
 
 function failure(
@@ -116,6 +164,8 @@ function failure(
     readonly cost?: Cost | null;
     readonly promptVersion?: string | null;
     readonly configRevision?: string | null;
+    readonly attribution?: Partial<GatewayAttribution>;
+    readonly toolTraces?: readonly GatewayToolTrace[];
     readonly diagnostics?: readonly string[];
   } = {},
 ): GatewayFailure {
@@ -130,6 +180,8 @@ function failure(
     cost: options.cost ?? null,
     promptVersion: options.promptVersion ?? null,
     configRevision: options.configRevision ?? null,
+    attribution: attribution(options.attribution),
+    toolTraces: [...(options.toolTraces ?? [])].slice(0, 20),
     diagnostics: [...(options.diagnostics ?? [])]
       .map((entry) => entry.slice(0, 1000))
       .slice(0, 20),
@@ -187,6 +239,7 @@ export class SharedModelGateway implements ModelGateway {
   readonly #replay: ReplayAdapter | null;
   readonly #provider: GatewayProvider | null;
   readonly #caps: RunModelCaps | null;
+  readonly #toolDispatcher: NativeToolDispatcher | null;
   readonly #now: () => Date;
 
   constructor(options: SharedModelGatewayOptions) {
@@ -196,6 +249,7 @@ export class SharedModelGateway implements ModelGateway {
     this.#replay = options.replay ?? null;
     this.#provider = options.provider ?? null;
     this.#caps = options.caps ?? null;
+    this.#toolDispatcher = options.toolDispatcher ?? null;
     this.#now = options.now ?? (() => new Date());
   }
 
@@ -306,12 +360,24 @@ export class SharedModelGateway implements ModelGateway {
     const capsOwnerKey =
       request.workflowRunId ?? request.budgetAccountId ?? 'unscoped';
     const attemptIds: string[] = [];
+    const toolTraces: GatewayToolTrace[] = [];
     const startedAt = this.#now();
     let attemptRequest = request;
     let attemptRoute = primaryRoute;
     let repaired = false;
     let usedFallback = false;
     let lastFailure: GatewayFailure | null = null;
+    const attributionFor = (
+      reported: Partial<GatewayAttribution> = {},
+    ): GatewayAttribution =>
+      attribution({
+        requestedTransport: attemptRoute.provider,
+        requestedModel: attemptRoute.model,
+        upstreamConstraint: primaryRoute.upstreamProvider ?? null,
+        invocationId: gatewayInvocationId,
+        metadataIdentity: this.#config.revision,
+        ...reported,
+      });
     const maxAttempts = Math.min(
       this.#limits.maxPhysicalAttempts,
       this.#caps ? this.#caps.limits.maxPhysicalAttempts : this.#limits.maxPhysicalAttempts,
@@ -374,6 +440,10 @@ export class SharedModelGateway implements ModelGateway {
           configRevision: this.#config.revision,
           provider: attemptRoute.provider,
           model: attemptRoute.model,
+          requestedModel: attemptRoute.model,
+          requestedTransport: attemptRoute.provider,
+          upstreamConstraint: attemptRoute.upstreamProvider ?? null,
+          modelMetadataIdentity: this.#config.revision,
           mode,
           replayKey: this.#replay
             ? this.#replay.keyFor(attemptRequest, {
@@ -644,6 +714,198 @@ export class SharedModelGateway implements ModelGateway {
         }
       }
 
+      if (outcome.outcome === 'succeeded' && (outcome.toolCalls?.length ?? 0) > 0) {
+        const calls = outcome.toolCalls ?? [];
+        const attributionNow = attributionFor({
+          reportedProvider: outcome.reportedProvider ?? null,
+          reportedModel: outcome.reportedModel ?? null,
+          providerRequestId: outcome.providerRequestId ?? null,
+        });
+        if (this.#toolDispatcher === null || request.toolContext === undefined) {
+          return failure(
+            'TOOL_LIMIT',
+            'The provider requested a native tool but no bounded dispatcher is installed',
+            {
+              attemptIds,
+              provider: attemptRoute.provider,
+              model: attemptRoute.model,
+              retryable: false,
+              promptVersion: attemptRoute.prompt.contentHash,
+              configRevision: this.#config.revision,
+              attribution: attributionNow,
+              toolTraces,
+              diagnostics: ['tool_dispatcher_missing'],
+            },
+          );
+        }
+        if (attempt >= maxAttempts) {
+          return failure(
+            'TOOL_LIMIT',
+            'Native tool round reached the physical model attempt limit',
+            {
+              attemptIds,
+              provider: attemptRoute.provider,
+              model: attemptRoute.model,
+              retryable: false,
+              promptVersion: attemptRoute.prompt.contentHash,
+              configRevision: this.#config.revision,
+              attribution: attributionNow,
+              toolTraces,
+              diagnostics: ['tool_round_attempt_limit'],
+            },
+          );
+        }
+        try {
+          this.#caps?.consumeToolRound(capsOwnerKey);
+          for (let index = 0; index < calls.length; index += 1) {
+            this.#caps?.consumeToolCall(capsOwnerKey);
+          }
+        } catch (error) {
+          return failure(
+            'TOOL_LIMIT',
+            error instanceof Error ? error.message : String(error),
+            {
+              attemptIds,
+              provider: attemptRoute.provider,
+              model: attemptRoute.model,
+              retryable: false,
+              promptVersion: attemptRoute.prompt.contentHash,
+              configRevision: this.#config.revision,
+              attribution: attributionNow,
+              toolTraces,
+              diagnostics: ['tool_round_limit'],
+            },
+          );
+        }
+        const context: ToolInvocationContext = {
+          requestId: request.toolContext.requestId,
+          correlationId: request.toolContext.correlationId,
+          sandboxId,
+          actor: request.toolContext.actor,
+          scenario: request.toolContext.scenario,
+          workflowStep: request.toolContext.workflowStep,
+          allowedToolNames: [...request.allowedToolNames],
+          ...(request.toolContext.timeoutMsCap === undefined
+            ? {}
+            : { timeoutMsCap: request.toolContext.timeoutMsCap }),
+        };
+        if (request.toolContext.sandboxId !== sandboxId) {
+          return failure(
+            'TOOL_LIMIT',
+            'The native tool context does not match the budget-owner sandbox',
+            {
+              attemptIds,
+              provider: attemptRoute.provider,
+              model: attemptRoute.model,
+              retryable: false,
+              promptVersion: attemptRoute.prompt.contentHash,
+              configRevision: this.#config.revision,
+              attribution: attributionNow,
+              toolTraces,
+              diagnostics: ['tool_sandbox_mismatch'],
+            },
+          );
+        }
+        const results: Array<Record<string, unknown>> = [];
+        for (const call of calls) {
+          if (
+            !(request.allowedToolNames as readonly string[]).includes(call.name)
+          ) {
+            return failure(
+              'TOOL_LIMIT',
+              `Provider requested an unregistered native tool: ${call.name.slice(0, 120)}`,
+              {
+                attemptIds,
+                provider: attemptRoute.provider,
+                model: attemptRoute.model,
+                retryable: false,
+                promptVersion: attemptRoute.prompt.contentHash,
+                configRevision: this.#config.revision,
+                attribution: attributionNow,
+                toolTraces,
+                diagnostics: ['tool_not_allowed'],
+              },
+            );
+          }
+          try {
+            const executed = await this.#toolDispatcher.execute({
+              name: call.name,
+              arguments: call.arguments,
+              context,
+              ...(options.signal === undefined ? {} : { signal: options.signal }),
+            });
+            toolTraces.push({
+              toolName: call.name.slice(0, 120),
+              outcome: 'succeeded',
+              errorCode: null,
+              durationMs: Math.min(executed.trace.durationMs, 600_000),
+            });
+            results.push({
+              toolName: call.name,
+              ok: true,
+              output: executed.output,
+            });
+          } catch (error) {
+            const code =
+              typeof error === 'object' &&
+              error !== null &&
+              typeof (error as { code?: unknown }).code === 'string'
+                ? ((error as { code: string }).code)
+                : 'TOOL_PERMANENT_FAILURE';
+            toolTraces.push({
+              toolName: call.name.slice(0, 120),
+              outcome: 'failed',
+              errorCode: code.slice(0, 100),
+              durationMs: 0,
+            });
+            return failure(
+              'TOOL_LIMIT',
+              `Native tool ${call.name.slice(0, 120)} was rejected: ${code}`,
+              {
+                attemptIds,
+                provider: attemptRoute.provider,
+                model: attemptRoute.model,
+                retryable: false,
+                promptVersion: attemptRoute.prompt.contentHash,
+                configRevision: this.#config.revision,
+                attribution: attributionNow,
+                toolTraces,
+                diagnostics: [`tool:${code}`],
+              },
+            );
+          }
+        }
+        if (attemptRequest.messages.length >= 50) {
+          return failure(
+            'TOOL_LIMIT',
+            'Native tool results cannot fit the bounded message list',
+            {
+              attemptIds,
+              provider: attemptRoute.provider,
+              model: attemptRoute.model,
+              retryable: false,
+              promptVersion: attemptRoute.prompt.contentHash,
+              configRevision: this.#config.revision,
+              attribution: attributionNow,
+              toolTraces,
+              diagnostics: ['tool_message_limit'],
+            },
+          );
+        }
+        const resultsText = `NATIVE_TOOL_RESULTS_JSON\n${JSON.stringify(results).slice(0, 12_000)}`;
+        attemptRequest = GatewayRequestSchema.parse({
+          ...attemptRequest,
+          messages: [
+            ...attemptRequest.messages,
+            {
+              role: 'user',
+              content: [{ kind: 'text', text: resultsText }],
+            },
+          ],
+        });
+        continue;
+      }
+
       if (outcome.outcome === 'succeeded') {
         const cost: Cost = mode === 'replay'
           ? replayCost()
@@ -661,6 +923,12 @@ export class SharedModelGateway implements ModelGateway {
           cost,
           promptVersion: attemptRoute.prompt.contentHash,
           configRevision: this.#config.revision,
+          attribution: attributionFor({
+            reportedProvider: outcome.reportedProvider ?? null,
+            reportedModel: outcome.reportedModel ?? null,
+            providerRequestId: outcome.providerRequestId ?? null,
+          }),
+          toolTraces: [...toolTraces],
           diagnostics: attempt > 1
             ? [repaired ? 'schema_repair_attempt' : 'fallback_attempt']
             : [],
@@ -686,6 +954,12 @@ export class SharedModelGateway implements ModelGateway {
           cost,
           promptVersion: attemptRoute.prompt.contentHash,
           configRevision: this.#config.revision,
+          attribution: attributionFor({
+            reportedProvider: outcome.reportedProvider ?? null,
+            reportedModel: outcome.reportedModel ?? null,
+            providerRequestId: outcome.providerRequestId ?? null,
+          }),
+          toolTraces: [...toolTraces],
           diagnostics: [
             ...outcome.diagnostics,
             attempt === 1 ? 'primary_attempt' : 'second_attempt',
@@ -941,11 +1215,29 @@ export class SharedModelGateway implements ModelGateway {
     if (!this.#provider) {
       throw new GatewayProviderError('UNAVAILABLE', 'Live provider adapter is not configured', false);
     }
+    const toolSchemas =
+      this.#toolDispatcher !== null && input.attemptRequest.allowedToolNames.length > 0
+        ? Object.fromEntries(
+            input.attemptRequest.allowedToolNames.map((name) => [
+              name,
+              this.#toolDispatcher?.schemaFor(name) ?? null,
+            ]),
+          )
+        : undefined;
     const response = await this.#provider.invoke({
       route: input.attemptRoute,
       request: input.attemptRequest,
       signal: input.signal,
+      ...(toolSchemas === undefined ? {} : { toolSchemas }),
     });
+    const reportedProvider =
+      typeof response.reportedProvider === 'string' && response.reportedProvider.trim() !== ''
+        ? response.reportedProvider.slice(0, 200)
+        : null;
+    const reportedModel =
+      typeof response.reportedModel === 'string' && response.reportedModel.trim() !== ''
+        ? response.reportedModel.slice(0, 200)
+        : null;
     if (response.usage) {
       assertModelUsage(response.usage);
     }
@@ -963,6 +1255,101 @@ export class SharedModelGateway implements ModelGateway {
           input.attemptRoute.pricing,
         );
     const costBasis = response.actualCostMicrousd !== null ? 'reported' : 'estimated';
+    const upstreamConstraint = input.attemptRoute.upstreamProvider ?? null;
+    const identityMismatch =
+      (upstreamConstraint !== null &&
+        reportedProvider !== null &&
+        reportedProvider.toLowerCase() !== upstreamConstraint.toLowerCase()) ||
+      (reportedModel !== null && reportedModel !== input.attemptRoute.model);
+    const toolCalls = (response.toolCalls ?? []).slice(0, 8);
+    if (identityMismatch) {
+      const message =
+        reportedModel !== null && reportedModel !== input.attemptRoute.model
+          ? `Provider reported model ${reportedModel} instead of ${input.attemptRoute.model}`
+          : `Provider reported upstream ${reportedProvider ?? 'unknown'} outside the selected constraint ${upstreamConstraint ?? 'none'}`;
+      await this.#ledger.settleCall({
+        sandboxId: input.sandboxId,
+        callId: input.reservation.callId,
+        outcome: 'failed',
+        actualMicrousd: cost.toString(),
+        usage: response.usage,
+        failureCode: 'UNAVAILABLE',
+        costBasis,
+        diagnostics: ['provider_identity_mismatch'],
+        reportedProvider,
+        reportedModel,
+        providerRequestId: response.providerRequestId ?? null,
+        latencyMs: latencyMs(),
+        traceEvent: 'model.call.failed',
+        traceLevel: 'warn',
+        traceData: {
+          ...baseTrace,
+          reportedProvider,
+          reportedModel,
+          failureCode: 'UNAVAILABLE',
+        },
+      });
+      return {
+        callId: input.reservation.callId,
+        outcome: 'failed',
+        usage: response.usage,
+        costMicrousd: cost.toString(),
+        costBasis,
+        failureCode: 'UNAVAILABLE',
+        message,
+        retryable: false,
+        repairEligible: false,
+        diagnostics: ['provider_identity_mismatch'],
+        reportedProvider,
+        reportedModel,
+        providerRequestId: response.providerRequestId ?? null,
+      };
+    }
+    if (toolCalls.length > 0) {
+      await this.#ledger.settleCall({
+        sandboxId: input.sandboxId,
+        callId: input.reservation.callId,
+        outcome: 'succeeded',
+        actualMicrousd: cost.toString(),
+        usage: response.usage,
+        failureCode: null,
+        costBasis,
+        diagnostics: ['native_tool_round'],
+        reportedProvider,
+        reportedModel,
+        providerRequestId: response.providerRequestId ?? null,
+        latencyMs: latencyMs(),
+        traceEvent: 'model.call.succeeded',
+        traceLevel: 'info',
+        traceData: {
+          ...baseTrace,
+          costMicrousd: cost.toString(),
+          costBasis,
+          reportedProvider,
+          reportedModel,
+          toolCalls: toolCalls.length,
+          inputTokens: response.usage?.inputTokens ?? null,
+          outputTokens: response.usage?.outputTokens ?? null,
+        },
+      });
+      return {
+        callId: input.reservation.callId,
+        outcome: 'succeeded',
+        output: null as unknown as JsonValue,
+        usage: response.usage,
+        costMicrousd: cost.toString(),
+        costBasis,
+        failureCode: null,
+        message: null,
+        retryable: false,
+        repairEligible: false,
+        diagnostics: ['native_tool_round'],
+        reportedProvider,
+        reportedModel,
+        providerRequestId: response.providerRequestId ?? null,
+        toolCalls,
+      };
+    }
     let output: JsonValue;
     try {
       output = parseAiOutput(
@@ -980,6 +1367,9 @@ export class SharedModelGateway implements ModelGateway {
         failureCode: 'SCHEMA_INVALID',
         costBasis,
         diagnostics: ['provider_output_schema_invalid'],
+        reportedProvider,
+        reportedModel,
+        providerRequestId: response.providerRequestId ?? null,
         latencyMs: latencyMs(),
         traceEvent: 'model.call.failed',
         traceLevel: 'warn',
@@ -1001,6 +1391,9 @@ export class SharedModelGateway implements ModelGateway {
         retryable: false,
         repairEligible: true,
         diagnostics: ['provider_output_schema_invalid'],
+        reportedProvider,
+        reportedModel,
+        providerRequestId: response.providerRequestId ?? null,
       };
     }
     await this.#ledger.settleCall({
@@ -1014,6 +1407,9 @@ export class SharedModelGateway implements ModelGateway {
       diagnostics: response.providerRequestId
         ? [`provider_request:${response.providerRequestId}`.slice(0, 1000)]
         : [],
+      reportedProvider,
+      reportedModel,
+      providerRequestId: response.providerRequestId ?? null,
       latencyMs: latencyMs(),
       traceEvent: 'model.call.succeeded',
       traceLevel: 'info',
@@ -1021,6 +1417,8 @@ export class SharedModelGateway implements ModelGateway {
         ...baseTrace,
         costMicrousd: cost.toString(),
         costBasis,
+        reportedProvider,
+        reportedModel,
         inputTokens: response.usage?.inputTokens ?? null,
         outputTokens: response.usage?.outputTokens ?? null,
       },
@@ -1037,6 +1435,9 @@ export class SharedModelGateway implements ModelGateway {
       retryable: false,
       repairEligible: false,
       diagnostics: [],
+      reportedProvider,
+      reportedModel,
+      providerRequestId: response.providerRequestId ?? null,
     };
   }
 

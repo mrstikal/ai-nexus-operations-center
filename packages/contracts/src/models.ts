@@ -1,9 +1,11 @@
 import { z } from 'zod';
 import {
+  ActorSchema,
   CostSchema,
   EntityIdSchema,
   JsonValueSchema,
   RoleSchema,
+  UuidSchema,
 } from './common.js';
 
 export const MODEL_ROLES = [
@@ -106,6 +108,35 @@ export const ModelMessageSchema = z
   .strict();
 export type ModelMessage = z.infer<typeof ModelMessageSchema>;
 
+/**
+ * Trusted native-tool context supplied by the worker for a gateway invocation.
+ * The gateway overwrites/validates `sandboxId` against the budget-owner sandbox;
+ * the model itself never supplies this object.
+ */
+export const GatewayToolContextSchema = z
+  .object({
+    sandboxId: UuidSchema,
+    requestId: z.string().min(1).max(128),
+    correlationId: z.string().min(1).max(128),
+    actor: ActorSchema,
+    scenario: z.enum(['A', 'B', 'C']),
+    workflowStep: z
+      .string()
+      .regex(/^[a-z][a-z0-9_.-]{0,127}$/, 'Expected a registered workflow step'),
+    timeoutMsCap: z.number().int().min(1).max(120_000).optional(),
+  })
+  .strict();
+export type GatewayToolContext = z.infer<typeof GatewayToolContextSchema>;
+
+export const GatewayToolCallSchema = z
+  .object({
+    id: z.string().min(1).max(200).nullable(),
+    name: z.string().min(1).max(120),
+    arguments: JsonValueSchema,
+  })
+  .strict();
+export type GatewayToolCall = z.infer<typeof GatewayToolCallSchema>;
+
 export const GatewayRequestSchema = z
   .object({
     role: ModelRoleSchema,
@@ -119,6 +150,8 @@ export const GatewayRequestSchema = z
      * replay key so replay records stay independent of runtime UUIDs.
      */
     evidenceScope: z.array(EntityIdSchema).max(100).optional(),
+    /** Trusted dispatcher context for native read/compute tools. */
+    toolContext: GatewayToolContextSchema.optional(),
     workflowRunId: EntityIdSchema.nullable(),
     budgetAccountId: EntityIdSchema.nullable(),
     maxOutputTokens: z.number().int().positive().max(4000),
@@ -153,6 +186,34 @@ export const ModelUsageSchema = z
   })
   .strict();
 
+export const GatewayAttributionSchema = z
+  .object({
+    /** Transport selected by the trusted configuration (for example openrouter/replay). */
+    requestedTransport: z.string().min(1).max(100).nullable(),
+    requestedModel: z.string().min(1).max(200).nullable(),
+    /** Reviewed upstream provider constraint, not a model-claimed identity. */
+    upstreamConstraint: z.string().min(1).max(100).nullable(),
+    /** Serving identity reported by the provider, when it supplies one. */
+    reportedProvider: z.string().min(1).max(200).nullable(),
+    reportedModel: z.string().min(1).max(200).nullable(),
+    providerRequestId: z.string().min(1).max(200).nullable(),
+    invocationId: EntityIdSchema.nullable(),
+    /** Immutable configuration/validation identity used for the call. */
+    metadataIdentity: z.string().min(1).max(200).nullable(),
+  })
+  .strict();
+export type GatewayAttribution = z.infer<typeof GatewayAttributionSchema>;
+
+export const GatewayToolTraceSchema = z
+  .object({
+    toolName: z.string().min(1).max(120),
+    outcome: z.enum(['succeeded', 'failed']),
+    errorCode: z.string().min(1).max(100).nullable(),
+    durationMs: z.number().int().nonnegative().max(600_000),
+  })
+  .strict();
+export type GatewayToolTrace = z.infer<typeof GatewayToolTraceSchema>;
+
 export const GatewaySuccessSchema = z
   .object({
     ok: z.literal(true),
@@ -164,6 +225,8 @@ export const GatewaySuccessSchema = z
     cost: CostSchema,
     promptVersion: z.string().min(1).max(100),
     configRevision: z.string().min(1).max(100),
+    attribution: GatewayAttributionSchema.optional(),
+    toolTraces: z.array(GatewayToolTraceSchema).max(20).optional(),
     diagnostics: z.array(z.string().max(1000)).max(20),
   })
   .strict();
@@ -181,6 +244,8 @@ export const GatewayFailureSchema = z
     cost: CostSchema.nullable(),
     promptVersion: z.string().min(1).max(100).nullable(),
     configRevision: z.string().min(1).max(100).nullable(),
+    attribution: GatewayAttributionSchema.optional(),
+    toolTraces: z.array(GatewayToolTraceSchema).max(20).optional(),
     diagnostics: z.array(z.string().max(1000)).max(20),
   })
   .strict();

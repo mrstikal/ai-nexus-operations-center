@@ -20,6 +20,11 @@ import {
  * quality score. Missing case results are explicit, and a baseline delta is
  * only produced for a compatible human-selected baseline.
  */
+
+/** The live CLI is a communication probe, never scenario/workflow evidence. */
+export const LIVE_EVALUATION_SCOPE_NOTICE =
+  'Opt-in live results cover communication helpfulness and grounding with the independent rubric; they are a communication-only probe, not scenario/workflow software, product smoke or live business correctness evidence.';
+
 export function buildEvaluationReport(input: {
   readonly dataset: EvaluationDataset;
   readonly datasetHash: string;
@@ -63,7 +68,7 @@ export function buildEvaluationReport(input: {
     offlineNotice:
       input.summary.mode === 'replay'
         ? 'Offline replay results validate the evaluation harness and deterministic scenario rules, not live-model quality.'
-        : 'Opt-in live results cover communication helpfulness and grounding with the independent rubric; they do not certify workflow accuracy or live business correctness.',
+        : LIVE_EVALUATION_SCOPE_NOTICE,
     metrics: input.summary.metrics,
     judge: input.summary.judge,
     humanReview: input.summary.humanReview ?? null,

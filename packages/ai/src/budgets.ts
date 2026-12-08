@@ -95,6 +95,11 @@ export interface ReserveModelCallInput {
   readonly configRevision: string;
   readonly provider: string;
   readonly model: string;
+  /** F88 requested routing attribution, stored before provider I/O. */
+  readonly requestedModel?: string | null;
+  readonly requestedTransport?: string | null;
+  readonly upstreamConstraint?: string | null;
+  readonly modelMetadataIdentity?: string | null;
   readonly mode: 'replay' | 'live';
   readonly replayKey: string;
   readonly requestHash: string;
@@ -125,6 +130,10 @@ export interface SettleModelCallInput {
   readonly traceData: Readonly<Record<string, unknown>>;
   /** Settlement basis; replay is derived from the ledger row and always zero. */
   readonly costBasis?: 'estimated' | 'reported' | 'replay' | null;
+  /** F88 provider-reported serving identity and request id, when supplied. */
+  readonly reportedProvider?: string | null;
+  readonly reportedModel?: string | null;
+  readonly providerRequestId?: string | null;
 }
 
 export interface MarkUncertainInput {

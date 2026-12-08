@@ -20,6 +20,10 @@
       "types": "./dist/tools/registry.d.ts",
       "default": "./dist/tools/registry.js"
     },
+    "./tools/native-dispatcher": {
+      "types": "./dist/tools/native-dispatcher.d.ts",
+      "default": "./dist/tools/native-dispatcher.js"
+    },
     "./tools/enterprise-reads": {
       "types": "./dist/tools/enterprise-reads.d.ts",
       "default": "./dist/tools/enterprise-reads.js"

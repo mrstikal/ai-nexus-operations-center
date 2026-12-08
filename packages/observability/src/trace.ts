@@ -27,6 +27,13 @@ export const TRACE_ALLOWED_KEYS = [
   'fixture',
   'failureCode',
   'uncertain',
+  'reportedProvider',
+  'reportedModel',
+  'providerRequestId',
+  'requestedModel',
+  'requestedTransport',
+  'upstreamConstraint',
+  'toolCalls',
 ] as const;
 export type TraceDataKey = (typeof TRACE_ALLOWED_KEYS)[number];
 export type TraceData = Partial<Record<TraceDataKey, string | number | boolean | null>>;

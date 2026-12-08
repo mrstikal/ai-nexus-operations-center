@@ -448,6 +448,10 @@ export function createModelCallLedger(db: NexusDb): ModelCallLedger {
             configRevision: input.configRevision,
             provider: input.provider,
             model: input.model,
+            requestedModel: input.requestedModel ?? input.model,
+            requestedTransport: input.requestedTransport ?? input.provider,
+            upstreamConstraint: input.upstreamConstraint ?? null,
+            modelMetadataIdentity: input.modelMetadataIdentity ?? input.configRevision,
             mode: input.mode,
             replayKey: input.replayKey,
             requestHash: input.requestHash,
@@ -542,6 +546,9 @@ export function createModelCallLedger(db: NexusDb): ModelCallLedger {
             usage,
             failureCode,
             diagnostics: [...input.diagnostics],
+            reportedProvider: input.reportedProvider ?? null,
+            reportedModel: input.reportedModel ?? null,
+            providerRequestId: input.providerRequestId ?? null,
             settledAt: sql`clock_timestamp()`,
           })
           .where(

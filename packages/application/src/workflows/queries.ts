@@ -29,6 +29,12 @@ export interface RunUsageRow {
   readonly settledMicrousd: string;
   readonly reservedMicrousd: string;
   readonly uncertainCalls: number;
+  readonly requestedModels?: readonly string[];
+  readonly requestedTransports?: readonly string[];
+  readonly upstreamConstraints?: readonly string[];
+  readonly reportedProviders?: readonly string[];
+  readonly reportedModels?: readonly string[];
+  readonly providerRequestIds?: readonly string[];
 }
 
 export interface RunDetailRow {
@@ -269,6 +275,24 @@ export class RunQueryService {
         settledMicrousd: row.usage.settledMicrousd,
         reservedMicrousd: row.usage.reservedMicrousd,
         uncertainCalls: row.usage.uncertainCalls,
+        ...(row.usage.requestedModels === undefined
+          ? {}
+          : { requestedModels: [...row.usage.requestedModels] }),
+        ...(row.usage.requestedTransports === undefined
+          ? {}
+          : { requestedTransports: [...row.usage.requestedTransports] }),
+        ...(row.usage.upstreamConstraints === undefined
+          ? {}
+          : { upstreamConstraints: [...row.usage.upstreamConstraints] }),
+        ...(row.usage.reportedProviders === undefined
+          ? {}
+          : { reportedProviders: [...row.usage.reportedProviders] }),
+        ...(row.usage.reportedModels === undefined
+          ? {}
+          : { reportedModels: [...row.usage.reportedModels] }),
+        ...(row.usage.providerRequestIds === undefined
+          ? {}
+          : { providerRequestIds: [...row.usage.providerRequestIds] }),
       },
       steps: row.steps.map((step) => ({
         stepKey: step.stepKey,

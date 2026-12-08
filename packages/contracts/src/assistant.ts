@@ -10,6 +10,7 @@ import {
 } from './common.js';
 import { CaseStatusSchema } from './cases.js';
 import { ExecutionAmountSchema } from './execution.js';
+import { GatewayAttributionSchema } from './models.js';
 
 export const ASSISTANT_TOOL_NAMES = [
   'cases.search',
@@ -246,6 +247,7 @@ export const AssistantFinalEventDataSchema = z
     suggestedAction: AssistantSuggestedActionSchema.nullable(),
     mode: AssistantModeSchema,
     configRevision: z.string().min(1).max(100).optional(),
+    attribution: GatewayAttributionSchema.optional(),
     cost: CostSchema.nullable(),
   })
   .strict();

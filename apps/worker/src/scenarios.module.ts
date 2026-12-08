@@ -53,6 +53,11 @@ import { createModelCallLedger } from '@nexus/db/repositories/model-calls';
 import { createSupplyWorkflowStore } from '@nexus/db/repositories/supply-workflow';
 import { EnterpriseReadHttpClient } from '@nexus/integrations/enterprise/client';
 import { createEnterpriseCommandPort } from '@nexus/integrations/enterprise/commands';
+import { createToolRegistry } from '@nexus/integrations/tools/registry';
+import { createEnterpriseReadToolDefinitions } from '@nexus/integrations/tools/enterprise-reads';
+import { createFinanceReadToolDefinitions } from '@nexus/integrations/tools/finance-reads';
+import { createCustomerContextToolDefinitions } from '@nexus/integrations/tools/customer-context';
+import { createRegistryNativeToolDispatcher } from '@nexus/integrations/tools/native-dispatcher';
 import type { Pool } from 'pg';
 
 export interface SupplyScenarioRuntimeValue {
@@ -103,12 +108,22 @@ export async function createSupplyScenarioRuntime(
     });
     const executionStore = createExecutionStore(db);
     const commandPort = createEnterpriseCommandPort(process.env);
+    const toolDefinitions = [
+      ...createEnterpriseReadToolDefinitions(enterprise),
+      ...createFinanceReadToolDefinitions(enterprise),
+      ...createCustomerContextToolDefinitions(enterprise),
+    ];
+    const toolDispatcher = createRegistryNativeToolDispatcher({
+      definitions: toolDefinitions,
+      registry: createToolRegistry(toolDefinitions),
+    });
     const gateway = new PinnedWorkerGateway(db, {
       limits: loadGatewayLimits(path.resolve('config/limits.json')),
       ledger: createModelCallLedger(db),
       replay: loadReplayManifest(
         path.resolve('fixtures/replay/v1/manifest.json'),
       ).adapter,
+      toolDispatcher,
       caps: new RunModelCaps({
         // A supply run invokes classify + extract + analyse. Each invocation
         // keeps the documented two-attempt ceiling; counters are keyed by

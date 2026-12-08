@@ -7,7 +7,7 @@ import {
   UuidSchema,
 } from './common.js';
 import { ExecutionAmountSchema, ExecutionModeSchema } from './execution.js';
-import { ModelUsageSchema } from './models.js';
+import { GatewayAttributionSchema, ModelUsageSchema } from './models.js';
 
 const countSchema = z.number().int().nonnegative().max(10_000_000);
 const microusdSchema = z
@@ -191,6 +191,7 @@ export const DashboardBriefingSchema = z
     maxMicrousd: ExecutionAmountSchema,
     sections: z.array(DashboardBriefingSectionSchema).max(8),
     usage: ModelUsageSchema.nullable(),
+    attribution: GatewayAttributionSchema.nullable().optional(),
     cost: CostSchema.nullable(),
     errorCode: z.string().min(1).max(100).nullable(),
     createdAt: IsoUtcTimestampSchema,

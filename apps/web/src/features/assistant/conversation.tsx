@@ -163,6 +163,18 @@ export function AssistantConversation({
           <p className="nexus-hint" data-testid="assistant-cost">
             {costLabel(finalMode, finalCost)}
           </p>
+          {final?.attribution ? (
+            <p className="nexus-hint" data-testid="assistant-attribution">
+              Requested {final.attribution.requestedModel ?? 'unknown'} via{' '}
+              {final.attribution.requestedTransport ?? 'unknown'}
+              {final.attribution.upstreamConstraint === null
+                ? ''
+                : ` (upstream ${final.attribution.upstreamConstraint})`}
+              ; reported {final.attribution.reportedProvider ?? 'unknown'} /{' '}
+              {final.attribution.reportedModel ?? 'unknown'}; request{' '}
+              {final.attribution.providerRequestId ?? 'not reported'}.
+            </p>
+          ) : null}
           {stream.statusMessage && running ? (
             <p className="nexus-hint" data-testid="assistant-status-message">
               {stream.statusMessage}

@@ -5934,6 +5934,80 @@
         }
       ],
       "requiresInfrastructure": true
+    },
+    {
+      "id": "F88",
+      "name": "Provider attribution, bounded native tools and evaluation boundary",
+      "dependencies": [
+        "F82",
+        "F83",
+        "F87"
+      ],
+      "checkpoint": false,
+      "unitTests": [
+        "tests/unit/f88-attribution-tools.test.ts"
+      ],
+      "integrationTests": [
+        "tests/integration/f88-attribution-tools.test.ts"
+      ],
+      "e2eTests": [
+        "tests/e2e/f88-attribution.spec.ts"
+      ],
+      "artifacts": [
+        {
+          "path": "packages/db/migrations/0038_model_attribution.sql",
+          "minBytes": 1000
+        },
+        {
+          "path": "packages/ai/src/gateway.ts",
+          "minBytes": 30000
+        },
+        {
+          "path": "packages/ai/src/openrouter/client.ts",
+          "minBytes": 12000
+        },
+        {
+          "path": "packages/application/src/ports/native-tools.ts",
+          "minBytes": 500
+        },
+        {
+          "path": "packages/integrations/src/tools/native-dispatcher.ts",
+          "minBytes": 800
+        },
+        {
+          "path": "packages/db/src/repositories/model-calls.ts",
+          "minBytes": 12000
+        },
+        {
+          "path": "apps/worker/src/model-runtime.ts",
+          "minBytes": 15000
+        },
+        {
+          "path": "apps/worker/src/scenarios.module.ts",
+          "minBytes": 5000
+        },
+        {
+          "path": "apps/web/src/features/admin/usage.tsx",
+          "minBytes": 5000
+        },
+        {
+          "path": "apps/web/src/features/cases/overview.tsx",
+          "minBytes": 8000
+        },
+        {
+          "path": "tests/unit/f88-attribution-tools.test.ts",
+          "minBytes": 3000
+        },
+        {
+          "path": "tests/integration/f88-attribution-tools.test.ts",
+          "minBytes": 8000
+        },
+        {
+          "path": "tests/e2e/f88-attribution.spec.ts",
+          "minBytes": 5000
+        }
+      ],
+      "requiresInfrastructure": true
     }
   ]
 }
