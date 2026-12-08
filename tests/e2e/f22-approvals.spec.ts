@@ -142,7 +142,7 @@ async function signIn(page: Page, username: string): Promise<void> {
   await page.getByLabel('Password').fill(testPassword);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(`${webOrigin}/`);
-  await expect(page.getByTestId('account-name')).toBeVisible();
+  await expect(page.getByTestId('account-name').last()).toBeVisible();
 }
 
 async function switchUser(page: Page, username: string): Promise<void> {
@@ -152,10 +152,10 @@ async function switchUser(page: Page, username: string): Promise<void> {
 }
 
 async function selectQueueCase(page: Page, caseId: string): Promise<void> {
-  const row = page.getByTestId('approval-table').locator('tbody tr').filter({ hasText: caseId });
+  const row = page.getByTestId('approval-table').last().locator('tbody tr').filter({ hasText: caseId });
   await expect(row).toHaveCount(1);
   await row.getByTestId('approval-select').click();
-  await expect(page.getByTestId('proposal-review')).toBeVisible();
+  await expect(page.getByTestId('proposal-review').last()).toBeVisible();
 }
 
 async function approveInUi(page: Page, reason = ''): Promise<void> {
@@ -503,15 +503,15 @@ test('operator edit creates a new revision, reports a stale conflict and invalid
 }) => {
   await signIn(page, 'f22.ops');
   await page.goto('/approvals');
-  await expect(page.getByTestId('approval-center')).toBeVisible();
+  await expect(page.getByTestId('approval-center').last()).toBeVisible();
   await selectQueueCase(page, MAIN.caseId);
   await approveInUi(page, 'Operations approves the replacement plan.');
-  await expect(page.getByTestId('approval-notice')).toContainText('approver_finance');
+  await expect(page.getByTestId('approval-notice').last()).toContainText('approver_finance');
 
   await switchUser(page, 'f22.operator');
   await page.goto(`/cases/${MAIN.caseId}`);
   await page.getByRole('tab', { name: 'Actions' }).click();
-  await expect(page.getByTestId('proposal-editor')).toBeVisible();
+  await expect(page.getByTestId('proposal-editor').last()).toBeVisible();
   await page.getByTestId('edit-po-quantity').first().fill('6');
   await page.getByTestId('edit-rationale').fill('Raise the replacement quantity after the supplier update.');
 
@@ -531,15 +531,15 @@ test('operator edit creates a new revision, reports a stale conflict and invalid
     await route.continue();
   });
   await page.getByTestId('edit-submit').click();
-  await expect(page.getByTestId('action-notice')).toContainText('changed before the edit was saved');
+  await expect(page.getByTestId('action-notice').last()).toContainText('changed before the edit was saved');
   await page.unroute('**/api/v1/proposals/*');
 
   await page.getByTestId('edit-po-quantity').first().fill('6');
   await page.getByTestId('edit-rationale').fill('Raise the replacement quantity after the supplier update.');
   await page.getByTestId('edit-submit').click();
-  await expect(page.getByTestId('action-notice')).toContainText('Revision 2');
+  await expect(page.getByTestId('action-notice').last()).toContainText('Revision 2');
   await page.getByRole('tab', { name: 'Overview' }).click();
-  await expect(page.getByTestId('case-overview')).toContainText('1,500.00');
+  await expect(page.getByTestId('case-overview').last()).toContainText('1,500.00');
 
   const superseded = await scalar(
     `SELECT count(*)::int AS count FROM nexus.approval_decisions
@@ -562,12 +562,12 @@ test('a last human editor cannot approve their own revision', async ({ page }) =
   await page.getByTestId('edit-po-quantity').first().fill('7');
   await page.getByTestId('edit-rationale').fill('Operator approver adjusts the same plan.');
   await page.getByTestId('edit-submit').click();
-  await expect(page.getByTestId('action-notice')).toContainText('Revision 3');
+  await expect(page.getByTestId('action-notice').last()).toContainText('Revision 3');
 
   await page.goto('/approvals');
   await selectQueueCase(page, MAIN.caseId);
   await approveInUi(page);
-  await expect(page.getByTestId('decision-error')).toContainText('SELF_APPROVAL');
+  await expect(page.getByTestId('decision-error').last()).toContainText('SELF_APPROVAL');
   const decisions = await scalar(
     `SELECT count(*)::int AS count FROM nexus.approval_decisions
      WHERE proposal_id = $1 AND state = 'active'`,
@@ -583,7 +583,7 @@ test('ops fills only its slot, CSRF is required and a duplicate click records on
   await page.goto('/approvals');
   await selectQueueCase(page, MAIN.caseId);
   await approveInUi(page, 'Operations slot for the final revision.');
-  await expect(page.getByTestId('approval-notice')).toContainText('approver_finance');
+  await expect(page.getByTestId('approval-notice').last()).toContainText('approver_finance');
   expect(
     await scalar(
       `SELECT count(*)::int AS count FROM nexus.approval_decisions
@@ -601,7 +601,7 @@ test('ops fills only its slot, CSRF is required and a duplicate click records on
 
   await page.getByTestId('decision-confirm').check();
   await page.getByTestId('decision-submit').click();
-  await expect(page.getByTestId('decision-error')).toContainText('ACTOR_ALREADY_DECIDED');
+  await expect(page.getByTestId('decision-error').last()).toContainText('ACTOR_ALREADY_DECIDED');
 
   const csrfStatus = await page.evaluate(async (proposalId) => {
     const detail = (await fetch(`/api/v1/proposals/${proposalId}`, { cache: 'no-store' }).then(
@@ -633,7 +633,7 @@ test('ops fills only its slot, CSRF is required and a duplicate click records on
     button.click();
     button.click();
   });
-  await expect(page.getByTestId('approval-notice')).toContainText('required roles are complete');
+  await expect(page.getByTestId('approval-notice').last()).toContainText('required roles are complete');
   expect(
     await scalar(
       `SELECT count(*)::int AS count FROM nexus.approval_decisions
@@ -655,7 +655,7 @@ test('ops fills only its slot, CSRF is required and a duplicate click records on
 
   await page.goto(`/cases/${MAIN.caseId}`);
   await page.getByRole('tab', { name: 'History' }).click();
-  await expect(page.getByTestId('case-history')).toContainText(
+  await expect(page.getByTestId('case-history').last()).toContainText(
     'action.proposal_approval_recorded',
   );
 });
@@ -665,7 +665,7 @@ test('an expired revision fails server-side and reloads the current state', asyn
   await page.goto('/approvals');
   await selectQueueCase(page, EXPIRED.caseId);
   await approveInUi(page);
-  await expect(page.getByTestId('approval-conflict')).toContainText('APPROVAL_EXPIRED');
+  await expect(page.getByTestId('approval-conflict').last()).toContainText('APPROVAL_EXPIRED');
   expect(
     await scalar(
       `SELECT count(*)::int AS count FROM nexus.approval_decisions WHERE proposal_id = $1`,
@@ -682,7 +682,7 @@ test('ops rejects an unexecuted plan with an audited reason', async ({ page }) =
   await page.getByTestId('decision-reason').fill('Evidence does not support the split.');
   await page.getByTestId('decision-confirm').check();
   await page.getByTestId('decision-submit').click();
-  await expect(page.getByTestId('approval-notice')).toContainText('Rejection recorded');
+  await expect(page.getByTestId('approval-notice').last()).toContainText('Rejection recorded');
   const proposal = await superuser.query<{ status: string }>(
     'SELECT status FROM nexus.action_proposals WHERE id = $1',
     [REJECT.proposalId],
@@ -698,12 +698,12 @@ test('clarification moves the wait to human input and the operator resumes with 
   await page.getByRole('tab', { name: 'Actions' }).click();
   await page.getByTestId('clarify-reason').fill('Confirm the supplier delay before the plan proceeds.');
   await page.getByTestId('clarify-submit').click();
-  await expect(page.getByTestId('action-notice')).toContainText('Clarification recorded');
-  await expect(page.getByTestId('input-form')).toBeVisible();
+  await expect(page.getByTestId('action-notice').last()).toContainText('Clarification recorded');
+  await expect(page.getByTestId('input-form').last()).toBeVisible();
   await page.getByTestId('input-purchase_order_number').fill('PO-2026-1001');
   await page.getByTestId('input-reason').fill('Operator validated the purchase order reference.');
   await page.getByTestId('input-submit').click();
-  await expect(page.getByTestId('action-notice')).toContainText('Human input recorded');
+  await expect(page.getByTestId('action-notice').last()).toContainText('Human input recorded');
   const run = await superuser.query<{ status: string }>(
     'SELECT status FROM nexus.workflow_runs WHERE id = $1',
     [INPUT.runId],
@@ -719,7 +719,7 @@ test('reanalysis supersedes the unexecuted plan and preserves the old revision',
   await page.getByRole('tab', { name: 'Actions' }).click();
   await page.getByTestId('reanalyse-reason').fill('Recompute the alternatives with new stock data.');
   await page.getByTestId('reanalyse-submit').click();
-  await expect(page.getByTestId('action-notice')).toContainText('Reanalysis requested');
+  await expect(page.getByTestId('action-notice').last()).toContainText('Reanalysis requested');
   const proposal = await superuser.query<{ status: string }>(
     'SELECT status FROM nexus.action_proposals WHERE id = $1',
     [REANALYSE.proposalId],
@@ -741,7 +741,7 @@ test('no-action resolves only through the terminal reducer with an audited reaso
   await page.getByTestId('no-action-reason').fill('No feasible option and no started effect; close manually.');
   await page.getByTestId('no-action-confirm').check();
   await page.getByTestId('no-action-submit').click();
-  await expect(page.getByTestId('action-notice')).toContainText('resolved without action');
+  await expect(page.getByTestId('action-notice').last()).toContainText('resolved without action');
   const resolved = await superuser.query<{ status: string }>(
     'SELECT status FROM nexus.cases WHERE id = $1',
     [NOACTION.caseId],
@@ -752,14 +752,14 @@ test('no-action resolves only through the terminal reducer with an audited reaso
     [NOACTION.runId],
   );
   expect(run.rows[0]?.status).toBe('cancelled');
-  await expect(page.getByTestId('no-action-terminal')).toBeVisible();
+  await expect(page.getByTestId('no-action-terminal').last()).toBeVisible();
 });
 
 test('a viewer sees no approval mutation controls', async ({ page }) => {
   await signIn(page, 'f22.viewer');
   await page.goto(`/cases/${REJECT.caseId}`);
-  await expect(page.getByTestId('case-workbench')).toBeVisible();
+  await expect(page.getByTestId('case-workbench').last()).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Actions' })).toHaveCount(0);
   await page.goto('/approvals');
-  await expect(page.getByTestId('approvals-forbidden')).toBeVisible();
+  await expect(page.getByTestId('approvals-forbidden').last()).toBeVisible();
 });

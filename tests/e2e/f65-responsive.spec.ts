@@ -63,7 +63,7 @@ test('keeps 200% text zoom usable on the dashboard and case list', async ({ page
     document.documentElement.style.fontSize = '200%';
   });
   await expectNoHorizontalOverflow(page, 'case list at 200% text zoom');
-  await expectFullyInViewport(page, page.getByTestId('shell-main'), 'case main at 200% text zoom');
+  await expectFullyInViewport(page, page.getByTestId('shell-main').last(), 'case main at 200% text zoom');
 });
 
 test('keeps consequential launch and account controls inside a 360px viewport', async ({ page }) => {

@@ -81,6 +81,12 @@ async function signOut(page: Page): Promise<void> {
   await expect(page).toHaveURL(`${webOrigin}/login`);
 }
 
+async function openKnowledge(page: Page): Promise<void> {
+  await page.goto('/knowledge');
+  // The streamed shell can briefly render the page tree twice until hydration finishes.
+  await expect(page.getByTestId('knowledge-center')).toHaveCount(1);
+}
+
 let superuser: Client;
 let seedPool: ReturnType<typeof createNexusPool> | null = null;
 
@@ -447,55 +453,56 @@ test('admin registers, reviews, publishes, the operator searches, and an admin r
   page,
 }) => {
   await signIn(page, 'f48.admin');
-  await page.goto('/knowledge');
+  await openKnowledge(page);
+  await expect(page.getByTestId('knowledge-center')).toHaveCount(1);
   await expect(page.getByTestId('knowledge-center')).toBeVisible();
-  await expect(page.getByTestId('knowledge-ingest')).toBeVisible();
+  await expect(page.getByTestId('knowledge-ingest').last()).toBeVisible();
   await page.getByTestId('knowledge-ingest-path').selectOption(SUPPORT_SOURCE);
   await expect(page.getByTestId('knowledge-ingest-kind')).toHaveValue('informational');
   await page.getByTestId('knowledge-ingest-submit').click();
-  await expect(page.getByTestId('knowledge-document')).toBeVisible();
+  await expect(page.getByTestId('knowledge-document').last()).toBeVisible();
   const documentUrl = page.url();
   const documentId = documentUrl.split('/').at(-1) ?? '';
   expect(documentId).toMatch(/^[0-9a-f-]{36}$/);
 
-  await expect(page.getByTestId('knowledge-version-state')).toContainText('Draft');
+  await expect(page.getByTestId('knowledge-version-state').last()).toContainText('Draft');
   await expect(page.getByTestId('knowledge-source-path')).toContainText(SUPPORT_SOURCE);
   await expect(page.getByTestId('knowledge-parsed-size')).toContainText('chunk');
   await page.getByTestId('knowledge-publish-submit').click();
-  await expect(page.getByTestId('knowledge-action-notice')).toContainText(
+  await expect(page.getByTestId('knowledge-action-notice').last()).toContainText(
     'Published version',
   );
-  await expect(page.getByTestId('knowledge-version-state')).toContainText('Published');
+  await expect(page.getByTestId('knowledge-version-state').last()).toContainText('Published');
   await expect(page.getByTestId('knowledge-generation')).toContainText('Generation');
 
   await signOut(page);
   await signIn(page, 'f48.operator');
   await page.goto(`/knowledge/${documentId}`);
-  await expect(page.getByTestId('knowledge-publish-readonly')).toBeVisible();
+  await expect(page.getByTestId('knowledge-publish-readonly').last()).toBeVisible();
   await expect(page.getByTestId('knowledge-publish-submit')).toHaveCount(0);
   await page.getByTestId('knowledge-query').fill('support');
   await page.getByTestId('knowledge-search-submit').click();
-  await expect(page.getByTestId('knowledge-search-mode')).toContainText('lexical');
-  await expect(page.getByTestId('knowledge-index-status')).toContainText(
+  await expect(page.getByTestId('knowledge-search-mode').last()).toContainText('lexical');
+  await expect(page.getByTestId('knowledge-index-status').last()).toContainText(
     'Lexical fallback is active',
   );
   await expect(page.getByTestId('knowledge-result').first()).toBeVisible();
-  await expect(page.getByTestId('knowledge-results')).toContainText(SUPPORT_SOURCE);
+  await expect(page.getByTestId('knowledge-results').last()).toContainText(SUPPORT_SOURCE);
 
   await signOut(page);
   await signIn(page, 'f48.admin');
   await page.goto(`/knowledge/${documentId}`);
   await page.getByTestId('knowledge-revoke-reason').fill('Superseded by a newer reviewed guide.');
   await page.getByTestId('knowledge-revoke-submit').click();
-  await expect(page.getByTestId('knowledge-action-notice')).toContainText('Revoked version');
-  await expect(page.getByTestId('knowledge-version-state')).toContainText('withdrawn');
+  await expect(page.getByTestId('knowledge-action-notice').last()).toContainText('Revoked version');
+  await expect(page.getByTestId('knowledge-version-state').last()).toContainText('withdrawn');
 
   await signOut(page);
   await signIn(page, 'f48.operator');
   await page.goto(`/knowledge/${documentId}`);
   await page.getByTestId('knowledge-query').fill('support');
   await page.getByTestId('knowledge-search-submit').click();
-  await expect(page.getByTestId('knowledge-search-empty')).toBeVisible();
+  await expect(page.getByTestId('knowledge-search-empty').last()).toBeVisible();
 });
 
 test('malicious policy text is rejected at publication and cannot change the bundle', async ({
@@ -503,16 +510,16 @@ test('malicious policy text is rejected at publication and cannot change the bun
 }) => {
   const before = createHash('sha256').update(fs.readFileSync(POLICY_BUNDLE)).digest('hex');
   await signIn(page, 'f48.admin');
-  await page.goto('/knowledge');
+  await openKnowledge(page);
   await page.getByTestId('knowledge-ingest-path').selectOption(INJECT_SOURCE);
   await expect(page.getByTestId('knowledge-ingest-kind')).toHaveValue('policy');
   await page.getByTestId('knowledge-ingest-policy').fill('northstar-v1');
   await page.getByTestId('knowledge-ingest-submit').click();
-  await expect(page.getByTestId('knowledge-document')).toBeVisible();
+  await expect(page.getByTestId('knowledge-document').last()).toBeVisible();
   await expect(page.getByTestId('knowledge-source-path')).toContainText(INJECT_SOURCE);
   await page.getByTestId('knowledge-publish-submit').click();
   await expect(page.getByTestId('knowledge-action-error')).toContainText('canonical policy bundle');
-  await expect(page.getByTestId('knowledge-version-state')).toContainText('Draft');
+  await expect(page.getByTestId('knowledge-version-state').last()).toContainText('Draft');
   const after = createHash('sha256').update(fs.readFileSync(POLICY_BUNDLE)).digest('hex');
   expect(after).toBe(before);
 });
@@ -522,11 +529,11 @@ test('historical superseded chunks are excluded and the memory projection is rea
 }) => {
   await signIn(page, 'f48.operator');
   await page.goto(`/knowledge/${SUPERSEDED_DOCUMENT}`);
-  await expect(page.getByTestId('knowledge-version-state')).toContainText('superseded');
+  await expect(page.getByTestId('knowledge-version-state').last()).toContainText('superseded');
   await expect(page.getByTestId('knowledge-historical')).toBeVisible();
   await page.getByTestId('knowledge-query').fill('supersededmarkerzzz');
   await page.getByTestId('knowledge-search-submit').click();
-  await expect(page.getByTestId('knowledge-search-empty')).toBeVisible();
+  await expect(page.getByTestId('knowledge-search-empty').last()).toBeVisible();
 
   await signOut(page);
   await signIn(page, 'f48.admin');
@@ -542,7 +549,7 @@ test('a published version stays revocable above a newer draft and an old detail 
 }) => {
   await signIn(page, 'f48.admin');
   await page.goto(`/knowledge/${DRAFT_ABOVE_DOCUMENT}`);
-  await expect(page.getByTestId('knowledge-version-state')).toContainText('Draft');
+  await expect(page.getByTestId('knowledge-version-state').last()).toContainText('Draft');
   await expect(page.getByTestId('knowledge-publish-submit')).toContainText(
     'Publish draft v2',
   );
@@ -552,7 +559,7 @@ test('a published version stays revocable above a newer draft and an old detail 
     .getByTestId('knowledge-revoke-reason')
     .fill('Withdraw the published version while the newer draft is reviewed.');
   await revoke.click();
-  await expect(page.getByTestId('knowledge-action-notice')).toContainText(
+  await expect(page.getByTestId('knowledge-action-notice').last()).toContainText(
     'Revoked version 1',
   );
   const states = await superuser.query<{ version_no: number; state: string }>(
@@ -568,7 +575,7 @@ test('a published version stays revocable above a newer draft and an old detail 
   // This document is older than the newest 260 catalog entries. The direct
   // detail read must resolve it instead of a bounded catalog-page walk.
   await page.goto(`/knowledge/${OLD_DOCUMENT}`);
-  await expect(page.getByTestId('knowledge-document')).toBeVisible();
+  await expect(page.getByTestId('knowledge-document').last()).toBeVisible();
   await expect(page.getByTestId('knowledge-source-path')).toContainText(
     'oldest-probe.md',
   );
@@ -589,9 +596,9 @@ test('viewer is read-only, pagination works and the catalog stays usable at 360p
 }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await signIn(page, 'f48.viewer');
-  await page.goto('/knowledge');
+  await openKnowledge(page);
   await expect(page.getByTestId('knowledge-catalog')).toBeVisible();
-  await expect(page.getByTestId('knowledge-ingest')).toHaveCount(0);
+  await expect(page.getByTestId('knowledge-ingest').last()).toHaveCount(0);
   await expect(page.getByTestId('knowledge-search-readonly')).toBeVisible();
   await expect(page.getByTestId('knowledge-index-panel')).toBeVisible();
   await expect(page.getByTestId('knowledge-index-mode')).toContainText('lexical');
@@ -613,8 +620,8 @@ test('viewer is read-only, pagination works and the catalog stays usable at 360p
   );
   expect(overflow).toBe(false);
   await page.getByTestId('knowledge-row').first().getByRole('link').click();
-  await expect(page.getByTestId('knowledge-document')).toBeVisible();
-  await expect(page.getByTestId('knowledge-publish-readonly')).toBeVisible();
-  await page.goto('/knowledge');
-  await expect(page.getByTestId('knowledge-center')).toBeVisible();
+  await expect(page.getByTestId('knowledge-document').last()).toBeVisible();
+  await expect(page.getByTestId('knowledge-publish-readonly').last()).toBeVisible();
+  await openKnowledge(page);
+  await expect(page.getByTestId('knowledge-center').last()).toBeVisible();
 });

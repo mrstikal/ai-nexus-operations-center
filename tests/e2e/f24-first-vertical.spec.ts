@@ -384,7 +384,7 @@ async function selectQueueCase(page: Page, caseId: string): Promise<void> {
   const row = page.getByTestId('approval-table').locator('tbody tr').filter({ hasText: caseId });
   await expect(row).toHaveCount(1);
   await row.getByTestId('approval-select').click();
-  await expect(page.getByTestId('proposal-review')).toBeVisible();
+  await expect(page.getByTestId('proposal-review').last()).toBeVisible();
 }
 
 async function approveInUi(page: Page, reason: string): Promise<void> {
@@ -489,7 +489,7 @@ async function escalateUnknownPurchaseOrder(page: Page, title: string): Promise<
   expect(await runStatusForCase(caseId)).toBe('waiting_input');
 
   await page.goto(`/cases/${caseId}`);
-  await expect(page.getByTestId('case-workbench')).toBeVisible();
+  await expect(page.getByTestId('case-workbench').last()).toBeVisible();
   await page.getByRole('tab', { name: 'Actions' }).click();
   await expect(page.getByTestId('input-form')).toBeVisible();
   await expect(page.getByTestId('input-form')).toContainText('Purchase order number');
@@ -609,6 +609,7 @@ test('completes the replay supply vertical in the browser with real effects and 
 
   const startedAt = Date.now();
   const launchKeys: string[] = [];
+  let launchBody: string | null = null;
   page.on('request', (request) => {
     if (
       request.method() === 'POST' &&
@@ -617,6 +618,7 @@ test('completes the replay supply vertical in the browser with real effects and 
       const key = request.headers()['idempotency-key'];
       if (typeof key === 'string') {
         launchKeys.push(key);
+        launchBody = request.postData();
       }
     }
   });
@@ -642,7 +644,7 @@ test('completes the replay supply vertical in the browser with real effects and 
 
   await page.getByTestId('demo-launch-status').first().getByRole('link', { name: /Open case/ }).click();
   await expect(page).toHaveURL(`${webOrigin}/cases/${caseId}`);
-  await expect(page.getByTestId('case-workbench')).toBeVisible();
+  await expect(page.getByTestId('case-workbench').last()).toBeVisible();
 
   await waitFor(async () => {
     const status = await runStatusForCase(caseId);
@@ -722,17 +724,17 @@ test('completes the replay supply vertical in the browser with real effects and 
 
   await switchUser(page, 'f24.ops');
   await page.goto('/approvals');
-  await expect(page.getByTestId('approval-center')).toBeVisible();
+  await expect(page.getByTestId('approval-center').last()).toBeVisible();
   await selectQueueCase(page, caseId);
   await approveInUi(page, 'Operations approves the two-purchase-order replacement plan.');
-  await expect(page.getByTestId('approval-notice')).toContainText('approver_finance');
+  await expect(page.getByTestId('approval-notice').last()).toContainText('approver_finance');
 
   await switchUser(page, 'f24.finance');
   await page.goto('/approvals');
-  await expect(page.getByTestId('approval-center')).toBeVisible();
+  await expect(page.getByTestId('approval-center').last()).toBeVisible();
   await selectQueueCase(page, caseId);
   await approveInUi(page, 'Finance approves the aggregate additional commitment.');
-  await expect(page.getByTestId('approval-notice')).toBeVisible();
+  await expect(page.getByTestId('approval-notice').last()).toBeVisible();
 
   await waitFor(async () => {
     const status = await runStatusForCase(caseId);
@@ -781,8 +783,8 @@ test('completes the replay supply vertical in the browser with real effects and 
 
   await switchUser(page, 'f24.operator');
   await page.goto(`/cases/${caseId}`);
-  await expect(page.getByTestId('case-workbench')).toBeVisible();
-  await expect(page.getByTestId('case-overview')).toContainText(revision.planHash.slice(0, 16));
+  await expect(page.getByTestId('case-workbench').last()).toBeVisible();
+  await expect(page.getByTestId('case-overview').last()).toContainText(revision.planHash.slice(0, 16));
   await page.getByRole('tab', { name: 'History' }).click();
   await expect(page.getByTestId('case-history')).toContainText('action.execution_succeeded');
   await expect(page.getByTestId('case-history')).toContainText('completed');
@@ -803,14 +805,14 @@ test('completes the replay supply vertical in the browser with real effects and 
           'x-csrf-token': token,
           'idempotency-key': input.key,
         },
-        body: '{}',
+        body: input.body,
       });
       return {
         status: response.status,
         body: (await response.json().catch(() => null)) as Record<string, unknown> | null,
       };
     },
-    { key: launchKey },
+    { key: launchKey, body: launchBody ?? '{}' },
   );
   expect(duplicate.status).toBe(200);
   expect(duplicate.body?.['deduplicated']).toBe(true);

@@ -114,6 +114,7 @@ test.beforeEach(async ({ page }) => {
 test('operator cannot read or start an evaluation run', async ({ page }) => {
   await signIn(page, 'f53.operator');
   await page.goto('/admin/evaluations');
+  await expect(page.getByTestId('admin-denied')).toHaveCount(1);
   await expect(page.getByTestId('admin-denied')).toBeVisible();
   const read = await page.evaluate(async () => {
     const response = await fetch('/api/v1/evaluations', {
@@ -150,8 +151,9 @@ test('admin starts offline runs, inspects per-case evidence and compares a basel
 }) => {
   await signIn(page, 'f53.admin');
   await page.goto('/admin/evaluations');
+  await expect(page.getByTestId('admin-evaluations')).toHaveCount(1);
   await expect(page.getByTestId('admin-evaluations')).toBeVisible();
-  await expect(page.getByTestId('evaluation-start-v1')).toBeVisible();
+  await expect(page.getByTestId('evaluation-start-v1').last()).toBeVisible();
 
   await page.getByTestId('evaluation-start-v1').click();
   await expect(page.getByTestId('evaluation-detail')).toBeVisible({ timeout: 60_000 });

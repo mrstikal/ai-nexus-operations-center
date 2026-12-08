@@ -599,12 +599,12 @@ test.afterAll(async () => {
 test('viewer inspects the real case, calculation, evidence and persisted trace', async ({ page }) => {
   await signIn(page);
   await page.goto('/cases');
-  await expect(page.getByTestId('case-table')).toBeVisible();
+  await expect(page.getByTestId('case-table').last()).toBeVisible();
   await expect(page.getByRole('link', { name: 'Supplier delay PO-2026-1001' })).toBeVisible();
 
-  await page.getByTestId('case-status-filter').selectOption('resolved');
+  await page.getByTestId('case-status-filter').last().selectOption('resolved');
   await expect(page.getByRole('link', { name: 'Supplier delay PO-2026-1001' })).toBeVisible();
-  await expect(page.getByTestId('case-table').locator('tbody tr')).toHaveCount(1);
+  await expect(page.getByTestId('case-table').last().locator('tbody tr')).toHaveCount(1);
 
   await page.getByRole('link', { name: 'Supplier delay PO-2026-1001' }).click();
   await expect(page).toHaveURL(`${webOrigin}/cases/${CASE_A}`);
@@ -699,8 +699,8 @@ test('case list paginates and shows an empty filter state', async ({ page }) => 
   await expect(page.getByTestId('case-row-link')).toHaveCount(25);
   await page.getByRole('button', { name: 'Next' }).click();
   await expect(page.getByTestId('case-row-link')).toHaveCount(3);
-  await page.getByTestId('case-status-filter').selectOption('cancelled');
-  await expect(page.getByTestId('case-table')).toContainText('No cases match this filter.');
+  await page.getByTestId('case-status-filter').last().selectOption('cancelled');
+  await expect(page.getByTestId('case-table').last()).toContainText('No cases match this filter.');
   await expect(page.getByTestId('case-row-link')).toHaveCount(0);
 });
 
@@ -711,7 +711,7 @@ test('case list shows an explicit error and recovers on retry', async ({ page })
   await expect(page.getByTestId('case-list-error')).toBeVisible();
   await page.unroute('**/api/v1/cases?*');
   await page.getByRole('button', { name: 'Retry' }).click();
-  await expect(page.getByTestId('case-table')).toBeVisible();
+  await expect(page.getByTestId('case-table').last()).toBeVisible();
 });
 
 test('viewer sees no cancellation control on a non-terminal run', async ({ page }) => {

@@ -447,7 +447,7 @@ describe('F14 shared replay gateway and budget ledger', () => {
       },
     });
     const caps = new RunModelCaps({ maxPhysicalAttempts: 2, maxToolRounds: 2, maxToolCalls: 12 });
-    caps.consumePhysicalAttempt();
+    caps.consumePhysicalAttempt(account.id);
     const result = await call(
       gateway({ config: fallbackConfig, caps }),
       recordOf('provider-timeout'),

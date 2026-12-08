@@ -6091,6 +6091,31 @@
         }
       ],
       "requiresInfrastructure": false
+    },
+    {
+      "id": "F91",
+      "name": "Independent final functional verification",
+      "dependencies": [
+        "F89",
+        "F90"
+      ],
+      "checkpoint": true,
+      "unitTests": [
+        "tests/unit/f91-closure-map.test.ts"
+      ],
+      "integrationTests": [],
+      "e2eTests": [],
+      "artifacts": [
+        {
+          "path": "docs/checkpoints/F91.md",
+          "minBytes": 6000
+        },
+        {
+          "path": "tests/unit/f91-closure-map.test.ts",
+          "minBytes": 2000
+        }
+      ],
+      "requiresInfrastructure": true
     }
   ]
 }

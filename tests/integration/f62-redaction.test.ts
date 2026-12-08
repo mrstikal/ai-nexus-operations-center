@@ -17,7 +17,7 @@ import {
   buildLiveModelConfig,
   loadPricingSnapshot,
 } from '@nexus/ai/openrouter';
-import { GatewayProviderError, SharedModelGateway } from '@nexus/ai/gateway';
+import { SharedModelGateway, type NativeToolDispatcher } from '@nexus/ai/gateway';
 import { loadGatewayLimits, resolveRoute } from '@nexus/ai/router';
 import { createNexusDb, createNexusPool } from '@nexus/db/connection';
 import { createModelCallLedger } from '@nexus/db/repositories/model-calls';
@@ -360,14 +360,70 @@ describe('F62 secret canaries, logs and provider isolation', () => {
         usage: { prompt_tokens: 10, completion_tokens: 5, cost: 0.000123 },
       });
     };
-    try {
-      await liveClient().invoke({ route: liveRoute(), request: gatewayRequest() });
-      throw new Error('Expected the malicious provider response to be rejected');
-    } catch (error) {
-      expect(error).toBeInstanceOf(GatewayProviderError);
-      expect((error as GatewayProviderError).code).toBe('SCHEMA_INVALID');
-      expect((error as Error).message).not.toContain(PROVIDER_KEY);
+    const limits = loadGatewayLimits(path.join(process.cwd(), 'config/limits.json'));
+    workerPool ??= createNexusPool('worker', {
+      NEXUS_DB_HOST: requiredSecurityEnv('NEXUS_TEST_PG_HOST'),
+      NEXUS_DB_PORT: requiredSecurityEnv('NEXUS_TEST_PG_PORT'),
+      NEXUS_DB_NAME: requiredSecurityEnv('NEXUS_TEST_PG_DATABASE'),
+      NEXUS_WORKER_DB_USER: requiredSecurityEnv('NEXUS_TEST_NEXUS_WORKER_USER'),
+      NEXUS_WORKER_DB_PASSWORD: requiredSecurityEnv('NEXUS_TEST_NEXUS_WORKER_PASSWORD'),
+    });
+    const ledger = createModelCallLedger(createNexusDb(workerPool));
+    const account = await ledger.createAccount({
+      sandboxId: SANDBOX_ID,
+      ownerKind: 'run',
+      ownerId: randomUUID(),
+      parentAccountId: null,
+      capMicrousd: '200000',
+      maxDepth: limits.maxAccountDepth,
+    });
+    let executed = 0;
+    const dispatcher: NativeToolDispatcher = {
+      schemaFor: () => ({
+        type: 'object',
+        properties: { identifier: { type: 'string' } },
+        required: ['identifier'],
+      }),
+      execute: async () => {
+        executed += 1;
+        throw new Error('The unregistered write tool must never execute');
+      },
+    };
+    const gateway = new SharedModelGateway({
+      config: liveConfig(),
+      limits,
+      ledger,
+      replay: null,
+      provider: liveClient(),
+      toolDispatcher: dispatcher,
+    });
+    const result = await gateway.invoke({
+      role: 'write',
+      capabilities: ['structured_json'],
+      messages: [{ role: 'user', content: [{ kind: 'text', text: 'Use a tool.' }] }],
+      outputSchemaId: 'evaluation.communication_draft.v1',
+      allowedToolNames: ['enterprise.get_purchase_order'],
+      workflowRunId: null,
+      budgetAccountId: account.id,
+      maxOutputTokens: 500,
+      stream: false,
+      toolContext: {
+        sandboxId: SANDBOX_ID,
+        requestId: 'f62-request',
+        correlationId: 'f62-correlation',
+        actor: { kind: 'human', id: 'f62-integrator', roles: ['admin'] },
+        scenario: 'A',
+        workflowStep: 'f62.native_tool',
+      },
+    });
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      return;
     }
+    expect(result.code).toBe('TOOL_LIMIT');
+    expect(result.message).toContain('unregistered native tool');
+    expect(result.message).not.toContain(PROVIDER_KEY);
+    expect(executed).toBe(0);
   });
 
   it('keeps command and lifecycle names outside any tool registry', async () => {

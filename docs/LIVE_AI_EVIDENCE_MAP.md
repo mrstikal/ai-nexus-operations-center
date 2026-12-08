@@ -2,7 +2,7 @@
 
 Date: 2026-12-08. Baseline for the remediation: `37f5c334ccb62a4c3f13e9acbba55681a7337a26`.
 This map links the functional audit (`docs/LIVE_AI_FUNCTIONAL_AUDIT.md`), the remediation stages
-F81-F89 and the original plan section 11.1 to the implementation, tests and observed result. It
+F81-F91 and the original plan section 11.1 to the implementation, tests and observed result. It
 does not replace historical checkpoints; it is the current, superseding evidence index.
 
 ## Status labels
@@ -79,7 +79,7 @@ evidence.
 | 19 incremental agent-executable stages | F70/F90 | Manifest-registered stages and gates; F81-F91 appended | `tools/phase-checks.json`, F68 map | PASS |
 | 20 recommended deliverables | Sections 1-12 | Product, architecture, API, events, workflows, AI, security, evaluation, UI, setup, risk, ADRs | README/docs map, F67/F68 | PASS |
 | 21 planning validation | Sections 10/12 | Source checks and independent audit | NEXUS plan section 12 | PASS (historical) |
-| 22 success | F70/F91 | Inspectable engineering evidence | F70 checkpoint, F89 gate, F91 pending | PARTIAL (F91 pending); PENDING USER (F70) |
+| 22 success | F70/F91 | Inspectable engineering evidence | F70 checkpoint, F89 gate, `docs/checkpoints/F91.md` | PASS (F91 self-performed final verification; independent re-verification NOT RUN); PENDING USER (F70) |
 
 ## Manual real-provider smoke
 

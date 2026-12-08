@@ -74,7 +74,7 @@ test('read surfaces pass automated WCAG A/AA checks and keep keyboard focus visi
   ];
   for (const surface of surfaces) {
     await page.goto(surface.path);
-    await expect(page.getByTestId('shell-main')).toBeVisible();
+    await expect(page.getByTestId('shell-main').last()).toBeVisible();
     await expectNoHorizontalOverflow(page, surface.label);
     await auditPage(page, surface.label);
   }
@@ -97,8 +97,8 @@ test('read surfaces pass automated WCAG A/AA checks and keep keyboard focus visi
 
   await switchF65User(page, 'f65.ops');
   await page.goto('/approvals');
-  await expect(page.getByTestId('approval-center')).toBeVisible();
-  await expect(page.getByTestId('approval-table')).toBeVisible();
+  await expect(page.getByTestId('approval-center').last()).toBeVisible();
+  await expect(page.getByTestId('approval-table').last()).toBeVisible();
   await auditPage(page, 'approval center (approver queue)');
 });
 

@@ -195,7 +195,7 @@ test('a seeded account signs in, survives refresh, and signs out', async ({ page
   await expect(page.getByTestId('sandbox-name')).toContainText('Initial sandbox');
   await expect(page.getByTestId('sandbox-business-date')).toBeVisible();
   await expect(page.getByTestId('dashboard-view')).toBeVisible();
-  await expect(page.getByText('Replay', { exact: true })).toBeVisible();
+  await expect(page.getByText('Replay', { exact: true }).last()).toBeVisible();
   await expect(page.getByTestId('mode-badge').last()).toContainText('Replay');
 
   const browserStorage = await page.evaluate(() => ({

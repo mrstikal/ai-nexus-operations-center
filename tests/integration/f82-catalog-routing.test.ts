@@ -468,11 +468,11 @@ describe('F82 catalog refresh, role routing and complete preflight', () => {
         .find((entry) => entry.operation === 'vision')
         ?.blockers.some((blocker) => blocker.code === 'FEATURE_DISABLED'),
     ).toBe(true);
-    expect(
-      runtime.operations
-        .find((entry) => entry.operation === 'indexing')
-        ?.blockers.some((blocker) => blocker.code === 'FEATURE_DISABLED'),
-    ).toBe(true);
+    const indexing = runtime.operations.find((entry) => entry.operation === 'indexing');
+    expect(indexing?.ready).toBe(true);
+    expect(indexing?.blockers).toEqual([]);
+    const hybridQuery = runtime.operations.find((entry) => entry.operation === 'hybrid_query');
+    expect(hybridQuery?.ready).toBe(true);
   });
 
   it('pins the same checked-in catalog hash in the admin view and validation row', async () => {

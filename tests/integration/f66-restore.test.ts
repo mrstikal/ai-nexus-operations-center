@@ -140,7 +140,7 @@ describe('F66 PostgreSQL and blob restore', () => {
         'waiting_approval',
       );
       await page.goto(`${webOrigin()}/cases/${caseId}`);
-      await page.getByTestId('shell-main').waitFor();
+      await page.getByTestId('shell-main').last().waitFor();
 
       const document = sql(
         `SELECT d.id || '|' || v.sha256 FROM nexus.documents d
@@ -244,7 +244,7 @@ describe('F66 PostgreSQL and blob restore', () => {
     try {
       await signIn(restored, 'operator');
       await restored.goto(`${webOrigin()}/cases/${caseId}`);
-      await restored.getByTestId('shell-main').waitFor();
+      await restored.getByTestId('shell-main').last().waitFor();
       const restoredDownload = await downloadDocument(restored, documentId);
       expect(restoredDownload.status, 'post-restore document download').toBe(200);
       expect(restoredDownload.sha256, 'blob bytes are identical after restore').toBe(originalSha);

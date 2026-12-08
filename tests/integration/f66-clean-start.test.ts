@@ -179,7 +179,7 @@ describe('F66 clean packaged start', () => {  beforeAll(async () => {
     try {
       await signIn(page, 'operator');
       await page.goto(`${webOrigin()}/demo`);
-      await page.getByTestId('shell-main').waitFor();
+      await page.getByTestId('shell-main').last().waitFor();
 
       const replayA = await launchScenario(page, 'a-supplier-delay');
       expect(replayA.status, JSON.stringify(replayA)).toBe(201);
@@ -187,7 +187,7 @@ describe('F66 clean packaged start', () => {  beforeAll(async () => {
       firstReplayCaseId = replayA.caseId as string;
       await waitForReplayPause(firstReplayCaseId, ['waiting_approval']);
       await page.goto(`${webOrigin()}/cases/${replayA.caseId}`);
-      await page.getByTestId('shell-main').waitFor();
+      await page.getByTestId('shell-main').last().waitFor();
 
       const replayB = await launchScenario(page, 'b-invoice-reconciliation');
       expect(replayB.status, JSON.stringify(replayB)).toBe(201);
@@ -197,11 +197,11 @@ describe('F66 clean packaged start', () => {  beforeAll(async () => {
         'waiting_dependency',
       ]);
       await page.goto(`${webOrigin()}/cases/${replayB.caseId}`);
-      await page.getByTestId('shell-main').waitFor();
+      await page.getByTestId('shell-main').last().waitFor();
 
       const customerCaseId = await createCustomerCase(page);
       await page.goto(`${webOrigin()}/cases/${customerCaseId}`);
-      await page.getByTestId('shell-main').waitFor();
+      await page.getByTestId('shell-main').last().waitFor();
       const customerHtml = await page.locator('body').innerText();
       expect(customerHtml.length).toBeGreaterThan(0);
 
@@ -271,7 +271,7 @@ describe('F66 clean packaged start', () => {  beforeAll(async () => {
       expect(repeated.caseId).not.toBe(firstReplayCaseId);
       await waitForReplayPause(repeated.caseId as string, ['waiting_approval']);
       await page.goto(`${webOrigin()}/cases/${repeated.caseId}`);
-      await page.getByTestId('shell-main').waitFor();
+      await page.getByTestId('shell-main').last().waitFor();
     } finally {
       await page.close();
     }

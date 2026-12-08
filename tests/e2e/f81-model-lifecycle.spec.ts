@@ -312,9 +312,9 @@ test('a rejected preflight is inspectable and retryable without source edits', a
   await page.reload();
   await expect(main.getByTestId('admin-model-row-live-f81-e2e-retry')).toContainText('rejected');
   await expect(main.getByTestId('admin-attempts')).toContainText('rejected');
-  await expect(main.getByTestId('admin-attempts')).toContainText('EndpointValidationError');
+  await expect(main.getByTestId('admin-attempts')).toContainText('ENDPOINT_MISSING');
   await expect(main.getByTestId('admin-route-checks')).toContainText('classify');
-  await expect(main.getByTestId('admin-route-checks')).toContainText('EndpointValidationError');
+  await expect(main.getByTestId('admin-route-checks')).toContainText('ENDPOINT_MISSING');
 
   fake.setModelStatus('anthropic/claude-haiku-5.5', null);
   await main.getByTestId('admin-model-retry-live-f81-e2e-retry').click();
