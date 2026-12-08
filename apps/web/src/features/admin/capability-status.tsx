@@ -30,6 +30,15 @@ export function CapabilityStatus({ status }: CapabilityStatusProps) {
           Live preflight prerequisites are satisfied for this sandbox.
         </p>
       )}
+      {status.blockers.length > 0 ? (
+        <ul className="nexus-hint" data-testid="capability-blockers">
+          {status.blockers.map((blocker) => (
+            <li key={blocker.code}>
+              {blocker.code}: {blocker.message}
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </section>
   );
 }

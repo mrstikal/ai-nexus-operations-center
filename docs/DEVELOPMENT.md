@@ -115,6 +115,13 @@ Register a real test path or artifact assertion in the owning phase; an empty se
 The demo-tour plan uses the additional `tools/replay-phase-checks.json` with the same validation
 rules and standalone `--manifest` runner commands described above.
 
+The Live AI remediation addendum (`docs/LIVE_AI_REMEDIATION_ADDENDUM.md`) is an additional
+stage-definition source for F81–F91. Its stages are appended to `tools/phase-checks.json` one at a
+time, only when that stage is implemented; the original 74 entries never move. `pnpm docs:check`
+compares the manifest against the final plan followed by the registered addendum stages and fails on
+an order mismatch or an unregistered stage. Register a stage and its real suites/artifacts before
+running `pnpm verify:phase F81` and later selectors.
+
 ## Local runtime behavior
 
 - The browser uses one public origin, the Next.js web application on

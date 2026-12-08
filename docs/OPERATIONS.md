@@ -451,6 +451,31 @@ worker/gateway adapter, enable the reviewed live model/provider configuration th
 configuration flow, and run the F25/F54 preflight and budget recipe. F66 makes no paid call and does
 not validate live quality or cost.
 
+The packaged worker reads the optional, blank-by-default deployment settings below. They are not
+present on the API, web, extractor, simulator or migration services, and the API never reads the key
+value.
+
+```bash
+# optional worker-only values in .env (the template documents the blank defaults)
+OPENROUTER_API_KEY=
+# Optional OpenRouter-compatible metadata/base URL for a controlled fake harness.
+OPENROUTER_BASE_URL=
+# Reload the worker after changing either value.
+docker compose --env-file .env -f infra/compose.yaml --profile app up -d --force-recreate worker
+```
+
+An empty or whitespace-only `OPENROUTER_BASE_URL` means the public OpenRouter
+endpoint; the adapters and the worker metadata preflight trim the value and
+never build a relative URL from a blank value. A configured fake URL is passed
+only to the packaged worker.
+
+A fresh administrator then uses the ordinary `/admin/models` screen: store a candidate from the
+pricing allowlist, wait for the worker metadata preflight (`ready` or an inspectable `rejected`
+attempt), confirm ZDR-only and attest, then activate. Activation makes no inference request. A
+rejected revision can be retried after a metadata/key failure without source edits. The runtime
+badge reads the persisted worker-observed availability signal and the typed blockers; it never
+probes the provider or treats a ready candidate as active execution evidence.
+
 ### Restart, reset and shutdown
 
 ```bash

@@ -4,7 +4,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   MODEL_ROLES,
+  type AdminModelRevisionSummary,
   type AdminModelsView,
+  type ModelLifecycleAction,
   type ModelRevisionRequest,
 } from '@nexus/contracts';
 import {
@@ -15,8 +17,10 @@ import {
 } from '@nexus/ui';
 import {
   AdminRequestError,
+  attestModelRevision,
   createModelRevision,
   fetchAdminModels,
+  lifecycleModelRevision,
 } from './api';
 import { CapabilityStatus } from './capability-status';
 
@@ -42,6 +46,40 @@ const EMPTY_FORM: ModelRevisionRequest = {
   fallbackModel: null,
 };
 
+const DEFAULT_ATTESTATION_SOURCE =
+  'Administrator confirmed the OpenRouter account and guardrails enforce zero data retention for this route.';
+
+interface RouteCheck {
+  readonly role: string;
+  readonly model: string;
+  readonly provider: string;
+  readonly status: string;
+  readonly code: string | null;
+  readonly message: string | null;
+}
+
+function routeChecksOf(revision: AdminModelRevisionSummary): RouteCheck[] {
+  if (!Array.isArray(revision.routeChecks)) {
+    return [];
+  }
+  return revision.routeChecks.flatMap((entry) => {
+    if (typeof entry !== 'object' || entry === null) {
+      return [];
+    }
+    const record = entry as Record<string, unknown>;
+    return [
+      {
+        role: typeof record['role'] === 'string' ? record['role'] : 'unknown',
+        model: typeof record['model'] === 'string' ? record['model'] : '',
+        provider: typeof record['provider'] === 'string' ? record['provider'] : '',
+        status: typeof record['status'] === 'string' ? record['status'] : 'unknown',
+        code: typeof record['code'] === 'string' ? record['code'] : null,
+        message: typeof record['message'] === 'string' ? record['message'] : null,
+      },
+    ];
+  });
+}
+
 export function AdminModelConfiguration() {
   const [view, setView] = useState<AdminModelsView | null>(null);
   const [loading, setLoading] = useState(true);
@@ -49,6 +87,9 @@ export function AdminModelConfiguration() {
   const [notice, setNotice] = useState<string | null>(null);
   const [form, setForm] = useState<ModelRevisionRequest>(EMPTY_FORM);
   const [submitting, setSubmitting] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [attestationSource, setAttestationSource] = useState(DEFAULT_ATTESTATION_SOURCE);
+  const [zdrConfirmed, setZdrConfirmed] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -149,6 +190,97 @@ export function AdminModelConfiguration() {
     }
   }
 
+  async function runLifecycle(
+    revision: AdminModelRevisionSummary,
+    action: ModelLifecycleAction,
+  ): Promise<void> {
+    setBusyId(revision.id);
+    setError(null);
+    setNotice(null);
+    try {
+      const response =
+        action === 'attest'
+          ? await attestModelRevision({
+              id: revision.id,
+              expectedVersion: revision.version,
+              expectedConfigHash: revision.configHash,
+              source: attestationSource,
+            })
+          : await lifecycleModelRevision({
+              id: revision.id,
+              action,
+              expectedVersion: revision.version,
+              expectedConfigHash: revision.configHash,
+            });
+      setNotice(
+        `${action} on ${response.validation.configRevision}: ` +
+          `${response.validation.status} (row version ${response.validation.version}` +
+          `${response.operation.idempotent ? ', idempotent replay' : ''}).`,
+      );
+      await load();
+    } catch (caught) {
+      setError(
+        caught instanceof AdminRequestError
+          ? caught.message
+          : `The ${action} command was rejected.`,
+      );
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  function actions(revision: AdminModelRevisionSummary) {
+    const busy = busyId === revision.id;
+    return (
+      <div className="nexus-form-actions">
+        {['candidate', 'ready', 'rejected'].includes(revision.status) ? (
+          <button
+            className="nexus-button nexus-button--quiet"
+            type="button"
+            disabled={busy || !zdrConfirmed || attestationSource.trim() === ''}
+            onClick={() => void runLifecycle(revision, 'attest')}
+            data-testid={`admin-model-attest-${revision.configRevision}`}
+          >
+            Attest privacy
+          </button>
+        ) : null}
+        {revision.status === 'ready' ? (
+          <button
+            className="nexus-button nexus-button--primary"
+            type="button"
+            disabled={busy}
+            onClick={() => void runLifecycle(revision, 'activate')}
+            data-testid={`admin-model-activate-${revision.configRevision}`}
+          >
+            Activate
+          </button>
+        ) : null}
+        {revision.status === 'ready' || revision.status === 'rejected' ? (
+          <button
+            className="nexus-button nexus-button--quiet"
+            type="button"
+            disabled={busy}
+            onClick={() => void runLifecycle(revision, 'retry')}
+            data-testid={`admin-model-retry-${revision.configRevision}`}
+          >
+            Retry preflight
+          </button>
+        ) : null}
+        {revision.status === 'active' ? (
+          <button
+            className="nexus-button nexus-button--quiet"
+            type="button"
+            disabled={busy}
+            onClick={() => void runLifecycle(revision, 'retire')}
+            data-testid={`admin-model-retire-${revision.configRevision}`}
+          >
+            Retire
+          </button>
+        ) : null}
+      </div>
+    );
+  }
+
   return (
     <div className="nexus-stack" data-testid="admin-models">
       <div className="nexus-page-heading">
@@ -156,9 +288,9 @@ export function AdminModelConfiguration() {
           <p className="nexus-eyebrow">Administration</p>
           <h1>Model configuration</h1>
           <p className="nexus-lede">
-            Inspect the preflighted routing revision and the routes actually used by the ledger.
-            A model revision is immutable and applies to new runs only. API keys, provider URLs and
-            prompts are not editable here.
+            Inspect preflight attempts and the routes actually used by the ledger. A model revision
+            is immutable and applies to new runs only. API keys, provider URLs and prompts are not
+            editable here.
           </p>
         </div>
         <StatusBadge tone="info">Admin only</StatusBadge>
@@ -182,7 +314,7 @@ export function AdminModelConfiguration() {
       </nav>
 
       {notice !== null ? (
-        <Feedback variant="notice" title="Model revision stored" testId="admin-models-notice">
+        <Feedback variant="notice" title="Model lifecycle command applied" testId="admin-models-notice">
           {notice}
         </Feedback>
       ) : null}
@@ -194,7 +326,7 @@ export function AdminModelConfiguration() {
 
       {loading ? (
         <Feedback variant="loading" title="Loading model configuration" testId="admin-models-loading">
-          Reading the latest validation and ledger usage.
+          Reading the latest validation, attempts and ledger usage.
         </Feedback>
       ) : view === null ? (
         <Feedback variant="error" title="No model configuration" testId="admin-models-empty">
@@ -203,6 +335,42 @@ export function AdminModelConfiguration() {
       ) : (
         <>
           <CapabilityStatus status={view.liveStatus} />
+
+          <section className="nexus-panel" aria-labelledby="worker-signal-heading">
+            <div className="nexus-panel__header">
+              <h2 id="worker-signal-heading">Worker-observed availability</h2>
+              <StatusBadge tone={view.workerSignal?.workerAvailable ? 'success' : 'neutral'}>
+                {view.workerSignal?.workerAvailable ? 'Worker observed' : 'No signal'}
+              </StatusBadge>
+            </div>
+            {view.workerSignal === null ? (
+              <p className="nexus-hint" data-testid="admin-worker-signal-none">
+                No worker preflight loop has published a non-secret availability signal yet.
+              </p>
+            ) : (
+              <dl className="nexus-detail-list" data-testid="admin-worker-signal">
+                <div>
+                  <dt>Last observed</dt>
+                  <dd>{view.workerSignal.observedAt}</dd>
+                </div>
+                <div>
+                  <dt>Key configured (worker-observed)</dt>
+                  <dd>{view.workerSignal.keyConfigured ? 'yes (value never exposed)' : 'no'}</dd>
+                </div>
+                <div>
+                  <dt>Live ready</dt>
+                  <dd>{view.workerSignal.liveReady ? 'yes' : 'no'}</dd>
+                </div>
+                <div>
+                  <dt>Configuration identity</dt>
+                  <dd>
+                    {view.workerSignal.configRevision ?? 'none'} /{' '}
+                    {view.workerSignal.configHash?.slice(0, 12) ?? 'none'}
+                  </dd>
+                </div>
+              </dl>
+            )}
+          </section>
 
           <section className="nexus-panel" aria-labelledby="validation-heading">
             <div className="nexus-panel__header">
@@ -241,7 +409,9 @@ export function AdminModelConfiguration() {
                   <dt>ZDR-only attestation</dt>
                   <dd>
                     {view.validation.privacyZdrOnly
-                      ? `attested ${view.validation.privacyAttestedAt ?? ''}`
+                      ? `attested ${view.validation.privacyAttestedAt ?? ''} for ${
+                          view.validation.privacyAttestedConfigHash?.slice(0, 12) ?? 'unknown'
+                        }`
                       : 'missing'}
                   </dd>
                 </div>
@@ -250,6 +420,176 @@ export function AdminModelConfiguration() {
                   <dd>{view.validation.expiresAt ?? 'not validated'}</dd>
                 </div>
               </dl>
+            )}
+          </section>
+
+          <section className="nexus-panel" aria-labelledby="revisions-heading">
+            <div className="nexus-panel__header">
+              <h2 id="revisions-heading">Configured revisions</h2>
+              <span className="nexus-hint">Candidate and active identities stay separate</span>
+            </div>
+            <div className="nexus-form-grid">
+              <TextField
+                id="attestation-source"
+                label="Attestation source"
+                value={attestationSource}
+                onChange={setAttestationSource}
+                hint="Recorded with the admin identity and timestamp; the key value is never read by the API."
+                maxLength={500}
+                testId="admin-model-attest-source"
+              />
+              <label className="nexus-checkbox">
+                <input
+                  type="checkbox"
+                  checked={zdrConfirmed}
+                  onChange={(event) => setZdrConfirmed(event.target.checked)}
+                  data-testid="admin-model-zdr"
+                />
+                I confirm the OpenRouter account/routes enforce ZDR-only handling
+              </label>
+            </div>
+            {view.revisions.length === 0 ? (
+              <p className="nexus-hint" data-testid="admin-revisions-empty">
+                No model revision candidates have been stored.
+              </p>
+            ) : (
+              <div className="nexus-table-wrap">
+                <table className="nexus-table">
+                  <caption>Immutable revisions and their lifecycle actions</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Revision</th>
+                      <th scope="col">Mode</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">Version</th>
+                      <th scope="col">Preflight</th>
+                      <th scope="col">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {view.revisions.map((revision) => (
+                      <tr
+                        key={revision.id}
+                        data-testid={`admin-model-row-${revision.configRevision}`}
+                      >
+                        <th scope="row">{revision.configRevision}</th>
+                        <td>{revision.mode}</td>
+                        <td>
+                          <StatusBadge tone={statusTone(revision.status)}>
+                            {revision.status}
+                          </StatusBadge>
+                        </td>
+                        <td>{revision.version}</td>
+                        <td>
+                          {revision.validatedAt === null
+                            ? 'not validated'
+                            : `validated ${revision.validatedAt}`}
+                          {revision.privacyZdrOnly ? ' · attested' : ''}
+                        </td>
+                        <td>{actions(revision)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+          <section className="nexus-panel" aria-labelledby="route-checks-heading">
+            <div className="nexus-panel__header">
+              <h2 id="route-checks-heading">Preflight route checks</h2>
+              <span className="nexus-hint">One row per role from the last attempt</span>
+            </div>
+            {view.revisions.every((revision) => routeChecksOf(revision).length === 0) ? (
+              <p className="nexus-hint" data-testid="admin-route-checks-empty">
+                No route check has been recorded yet.
+              </p>
+            ) : (
+              <div className="nexus-table-wrap">
+                <table className="nexus-table" data-testid="admin-route-checks">
+                  <thead>
+                    <tr>
+                      <th scope="col">Revision</th>
+                      <th scope="col">Role</th>
+                      <th scope="col">Provider/model</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">Code</th>
+                      <th scope="col">Message</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {view.revisions.flatMap((revision) =>
+                      routeChecksOf(revision).map((check) => (
+                        <tr
+                          key={`${revision.id}-${check.role}-${check.status}`}
+                          data-testid={`admin-route-check-${revision.configRevision}`}
+                        >
+                          <td>{revision.configRevision}</td>
+                          <td>{check.role}</td>
+                          <td>
+                            {check.provider === '' ? 'none' : check.provider}/
+                            {check.model === '' ? 'none' : check.model}
+                          </td>
+                          <td>
+                            <StatusBadge tone={statusTone(check.status)}>
+                              {check.status}
+                            </StatusBadge>
+                          </td>
+                          <td>{check.code ?? 'none'}</td>
+                          <td>{check.message ?? 'none'}</td>
+                        </tr>
+                      )),
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+          <section className="nexus-panel" aria-labelledby="attempts-heading">
+            <div className="nexus-panel__header">
+              <h2 id="attempts-heading">Validation attempt history</h2>
+              <span className="nexus-hint">Transient failures stay inspectable</span>
+            </div>
+            {view.validationAttempts.length === 0 ? (
+              <p className="nexus-hint" data-testid="admin-attempts-empty">
+                No worker preflight attempt has run yet.
+              </p>
+            ) : (
+              <div className="nexus-table-wrap">
+                <table className="nexus-table" data-testid="admin-attempts">
+                  <thead>
+                    <tr>
+                      <th scope="col">Revision</th>
+                      <th scope="col">Attempt</th>
+                      <th scope="col">Outcome</th>
+                      <th scope="col">Started</th>
+                      <th scope="col">Finished</th>
+                      <th scope="col">Error</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {view.validationAttempts.map((attempt) => (
+                      <tr key={attempt.id}>
+                        <td>{attempt.configRevision}</td>
+                        <td>{attempt.attempt}</td>
+                        <td>
+                          <StatusBadge tone={statusTone(attempt.outcome)}>
+                            {attempt.outcome}
+                          </StatusBadge>
+                        </td>
+                        <td>{attempt.startedAt}</td>
+                        <td>{attempt.finishedAt ?? 'open'}</td>
+                        <td>
+                          {attempt.errorCode === null
+                            ? 'none'
+                            : `${attempt.errorCode}: ${attempt.errorMessage ?? ''}`}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </section>
 

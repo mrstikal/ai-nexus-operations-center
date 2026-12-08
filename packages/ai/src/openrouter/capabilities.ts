@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { ModelCapability, ModelRole } from '@nexus/contracts';
 import type { GatewayLimits } from '../budgets.js';
 import type { PricingSnapshot } from './pricing.js';
+import { resolveOpenRouterBaseUrl } from './base-url.js';
 
 const EndpointSchema = z
   .object({
@@ -196,10 +197,7 @@ export interface FetchEndpointCatalogOptions {
 export async function fetchEndpointCatalog(
   options: FetchEndpointCatalogOptions,
 ): Promise<OpenRouterEndpointCatalog> {
-  const baseUrl = (options.baseUrl ?? 'https://openrouter.ai/api/v1').replace(
-    /\/+$/,
-    '',
-  );
+  const baseUrl = resolveOpenRouterBaseUrl(options.baseUrl);
   const modelPath = options.model
     .split('/')
     .map((segment) => encodeURIComponent(segment))

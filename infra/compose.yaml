@@ -266,6 +266,11 @@ services:
       ENTERPRISE_SIM_LIFECYCLE_TOKEN: ${ENTERPRISE_SIM_LIFECYCLE_TOKEN:?}
       NEXUS_EXTRACTOR_URL: http://extractor:8091
       NEXUS_BLOB_ROOT: /data/blobs
+      # Optional live inference key: worker only. Leave blank for replay.
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      # Optional OpenRouter-compatible metadata/base URL for a controlled fake
+      # harness. The production default is the public OpenRouter API.
+      OPENROUTER_BASE_URL: ${OPENROUTER_BASE_URL:-}
     depends_on:
       postgres:
         condition: service_healthy

@@ -19,6 +19,7 @@ const REQUIRED_FILES = [
   'THIRD_PARTY_NOTICES.md',
 ];
 const PLAN_PATH = 'NEXUS_IMPLEMENTATION_PLAN_final.md';
+const ADDENDUM_PATH = 'docs/LIVE_AI_REMEDIATION_ADDENDUM.md';
 
 function walkMarkdown(directory, result = []) {
   if (!fs.existsSync(directory)) {
@@ -148,6 +149,18 @@ function planStageIds() {
   return ids;
 }
 
+function addendumStageIds() {
+  const text = fs.readFileSync(path.join(ROOT, ADDENDUM_PATH), 'utf8');
+  const ids = [];
+  for (const line of text.split('\n')) {
+    const match = line.match(/^## \d+\. (F\d{2}[A-Z]?) — /);
+    if (match) {
+      ids.push(match[1]);
+    }
+  }
+  return ids;
+}
+
 function checkOpenApi() {
   const generatedPath = path.join(ROOT, 'docs/openapi.json');
   const generatorPath = path.join(ROOT, 'tools/generate-openapi.mjs');
@@ -187,17 +200,21 @@ function main() {
 
   const { manifest } = loadManifest(path.join(ROOT, 'tools/phase-checks.json'));
   const manifestIds = manifest.stages.map((stage) => stage.id);
-  const planIds = planStageIds();
+  const planIds = [...planStageIds(), ...addendumStageIds()];
+  const stageSource = `${PLAN_PATH} plus ${ADDENDUM_PATH}`;
 
-  if (planIds.length !== manifestIds.length) {
+  if (new Set(planIds).size !== planIds.length) {
+    problems.push(`Duplicate stage IDs across ${stageSource}`);
+  }
+  if (manifestIds.length > planIds.length) {
     problems.push(
-      `Plan lists ${planIds.length} stages but tools/phase-checks.json lists ${manifestIds.length}`,
+      `Stage manifest lists ${manifestIds.length} stages but ${stageSource} defines only ${planIds.length}`,
     );
   }
-  const mismatchIndex = planIds.findIndex((id, index) => manifestIds[index] !== id);
+  const mismatchIndex = manifestIds.findIndex((id, index) => planIds[index] !== id);
   if (mismatchIndex !== -1) {
     problems.push(
-      `Phase order mismatch at position ${mismatchIndex + 1}: plan has ${planIds[mismatchIndex]}, manifest has ${manifestIds[mismatchIndex]}`,
+      `Phase order mismatch at position ${mismatchIndex + 1}: stage sources have ${planIds[mismatchIndex]}, manifest has ${manifestIds[mismatchIndex]}`,
     );
   }
 

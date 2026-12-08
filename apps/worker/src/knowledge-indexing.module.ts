@@ -28,6 +28,7 @@ import {
   createRuntimeCapabilitiesStore,
 } from '@nexus/db/repositories/model-config-validations';
 import { createNexusDb, createNexusPool } from '@nexus/db/connection';
+import { openRouterBaseUrlOption } from './openrouter-env.js';
 import { loadFeatures } from '@nexus/application/admin/runtime-capabilities';
 import { LedgeredKnowledgeEmbedder } from './knowledge-embedding.js';
 
@@ -96,9 +97,7 @@ class KnowledgeIndexingProcessor {
     const vectorStore = createKnowledgeVectorStore(this.db);
     const ledger = createModelCallLedger(this.db);
     const client = new OpenRouterEmbeddingsClient({
-      ...(process.env['OPENROUTER_BASE_URL'] === undefined
-        ? {}
-        : { baseUrl: process.env['OPENROUTER_BASE_URL'] }),
+      ...openRouterBaseUrlOption(),
       apiKey,
       timeoutMs: 60_000,
       providerConstraint: pricing.providerConstraint,

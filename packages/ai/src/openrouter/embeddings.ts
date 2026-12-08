@@ -1,4 +1,5 @@
 import { GatewayProviderError } from '../gateway.js';
+import { resolveOpenRouterBaseUrl } from './base-url.js';
 
 export interface OpenRouterEmbeddingsOptions {
   readonly baseUrl?: string;
@@ -17,7 +18,6 @@ export interface OpenRouterEmbeddingResult {
   readonly actualCostMicrousd: string | null;
 }
 
-const DEFAULT_BASE_URL = 'https://openrouter.ai/api/v1';
 const MAX_TEXTS = 64;
 const MAX_TEXT_CHARS = 20_000;
 const MAX_TOTAL_CHARS = 100_000;
@@ -70,7 +70,7 @@ export class OpenRouterEmbeddingsClient {
       throw new Error('Embedding dimensions must be a positive integer');
     }
     this.#options = options;
-    this.#baseUrl = (options.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, '');
+    this.#baseUrl = resolveOpenRouterBaseUrl(options.baseUrl);
     this.#fetch = options.fetchImpl ?? fetch;
   }
 

@@ -124,6 +124,9 @@ const {
   LogoutResponseSchema,
   MessagePartSchema,
   ModelCapabilitySchema,
+  ModelAttestationRequestSchema,
+  ModelLifecycleRequestSchema,
+  ModelLifecycleResponseSchema,
   ModelRoleSchema,
   ModelRevisionRequestSchema,
   ModelRevisionResponseSchema,
@@ -273,6 +276,9 @@ const COMPONENTS = [
   ['ModelCapability', ModelCapabilitySchema],
   ['ModelRevisionRequest', ModelRevisionRequestSchema],
   ['ModelRevisionResponse', ModelRevisionResponseSchema],
+  ['ModelAttestationRequest', ModelAttestationRequestSchema],
+  ['ModelLifecycleRequest', ModelLifecycleRequestSchema],
+  ['ModelLifecycleResponse', ModelLifecycleResponseSchema],
   ['AdminModelsView', AdminModelsViewSchema],
   ['AdminUsageView', AdminUsageViewSchema],
   ['AdminLimitsView', AdminLimitsViewSchema],
@@ -2246,6 +2252,9 @@ function registerAdminPaths(registry) {
       liveReady: z.boolean(),
       consequentialLive: z.boolean(),
       disabledReason: z.string().nullable(),
+      blockers: z.array(
+        z.object({ code: z.string(), message: z.string() }).strict(),
+      ),
       sandboxId: z.string(),
       businessDate: z.string(),
       features: z
@@ -2260,12 +2269,28 @@ function registerAdminPaths(registry) {
         .strict(),
       validation: z
         .object({
+          id: z.string(),
           configRevision: z.string(),
+          configHash: z.string(),
+          mode: z.enum(['replay', 'live']),
           status: z.string(),
           keyConfigured: z.boolean(),
           checkedAt: z.string().nullable(),
           expiresAt: z.string().nullable(),
           privacyZdrOnly: z.boolean(),
+          privacyAttestedAt: z.string().nullable(),
+          privacyAttestedConfigHash: z.string().nullable(),
+        })
+        .strict()
+        .nullable(),
+      workerSignal: z
+        .object({
+          observedAt: z.string(),
+          workerAvailable: z.boolean(),
+          keyConfigured: z.boolean(),
+          liveReady: z.boolean(),
+          configRevision: z.string().nullable(),
+          configHash: z.string().nullable(),
         })
         .strict()
         .nullable(),
@@ -2304,29 +2329,10 @@ function registerAdminPaths(registry) {
     security: [{ sessionCookie: [] }],
     responses: {
       200: {
-        description: 'Latest validation summary or null',
+        description: 'Latest validation, revision history, attempts, worker signal and null',
         content: {
           'application/json': {
-            schema: z.object({
-              validation: z
-                .object({
-                  id: z.string(),
-                  configRevision: z.string(),
-                  configHash: z.string(),
-                  mode: z.enum(['replay', 'live']),
-                  status: z.string(),
-                  keyConfigured: z.boolean(),
-                  privacyZdrOnly: z.boolean(),
-                  privacyAttestedAt: z.string().nullable(),
-                  privacyAttestationSource: z.string().nullable(),
-                  expiresAt: z.string().nullable(),
-                  validatedAt: z.string().nullable(),
-                  version: z.number(),
-                  routeChecks: z.unknown(),
-                })
-                .strict()
-                .nullable(),
-            }),
+            schema: AdminModelsViewSchema,
           },
         },
       },
@@ -2351,23 +2357,19 @@ function registerAdminPaths(registry) {
     summary: 'Record an explicit ZDR-only privacy attestation for a model configuration',
     security: [{ sessionCookie: [] }],
     request: {
+      headers: z.object({ 'idempotency-key': UuidSchema }),
       body: {
         content: {
           'application/json': {
-            schema: z.object({
-              id: z.uuid(),
-              expectedVersion: z.number().int().nonnegative(),
-              source: z.string().min(1).max(500),
-              zdrOnly: z.literal(true),
-            }),
+            schema: ModelAttestationRequestSchema,
           },
         },
       },
     },
     responses: {
       201: {
-        description: 'Attestation stored',
-        content: { 'application/json': { schema: z.unknown() } },
+        description: 'Attestation stored with a stable operation result',
+        content: { 'application/json': { schema: ModelLifecycleResponseSchema } },
       },
       400: {
         description: 'Invalid attestation',
@@ -2382,11 +2384,55 @@ function registerAdminPaths(registry) {
         content: { 'application/problem+json': { schema: ProblemSchema } },
       },
       409: {
-        description: 'Stale validation version',
+        description: 'Stale validation version, changed configuration or idempotency conflict',
         content: { 'application/problem+json': { schema: ProblemSchema } },
       },
       503: {
         description: 'Model configuration admin unavailable',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/admin/models/{validationId}/lifecycle',
+    tags: ['admin'],
+    summary: 'Retry, activate or retire a model revision with optimistic concurrency',
+    security: [{ sessionCookie: [] }],
+    request: {
+      params: z.object({ validationId: UuidSchema }),
+      headers: z.object({ 'idempotency-key': UuidSchema }),
+      body: {
+        content: { 'application/json': { schema: ModelLifecycleRequestSchema } },
+      },
+    },
+    responses: {
+      201: {
+        description: 'Lifecycle command applied; an identical idempotent replay returns the same result',
+        content: { 'application/json': { schema: ModelLifecycleResponseSchema } },
+      },
+      400: {
+        description: 'Invalid command, action or expected identity',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      403: {
+        description: 'Admin role, origin or CSRF check failed',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      404: {
+        description: 'Validation not found in the active sandbox',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      409: {
+        description: 'Stale version, mismatched configuration, rejected/expired/unattested row or idempotency conflict',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      503: {
+        description: 'Model configuration admin or active sandbox unavailable',
         content: { 'application/problem+json': { schema: ProblemSchema } },
       },
     },

@@ -310,6 +310,29 @@ explicit privacy attestation) and cannot mark a revision `ready`. A stored candi
 the worker preflight moves it to `ready`, an admin records a ZDR-only attestation and activation
 retires the previous active revision.
 
+### Supported lifecycle commands (F81)
+
+`POST /api/v1/admin/models/attest` and `POST /api/v1/admin/models/{validationId}/lifecycle`
+(`retry`, `activate`, `retire`) carry the validation id, the expected immutable `configHash`, the
+expected row `version`, the authenticated administrator and a UUID `Idempotency-Key`. A narrow
+`SECURITY DEFINER` command enforces the sandbox advisory lock, optimistic version/hash matches,
+privacy attestation identity, unexpired preflight, key presence and an atomic active replacement.
+An identical idempotent replay returns the stored operation result; reuse with a different payload
+(action, validation id, expected version, config hash, actor or attestation source) is rejected. A
+`retry` re-queues only a rejected or ready revision as `candidate` without any
+inference call, so a transient metadata/key failure is recoverable through the UI. Attestation is
+refused while the worker is validating, so a privacy attestation cannot bump the row version and
+discard the preflight outcome; the admin attests the durable `ready`/`rejected` result instead. The
+admin view shows candidate/validating/ready/rejected/active/retired revisions, the bounded
+validation-attempt history, the per-route preflight checks (role, provider/model, status, code and
+message) and actionable typed readiness blockers. An active row whose recorded mode is replay is
+never live-ready. Retiring never rewrites existing run pins. The worker also publishes a non-secret
+availability signal (key presence boolean, active revision identity and observation time); the API
+reads only that record, never the key value.
+The packaged worker receives the optional `OPENROUTER_API_KEY` (and an optional controlled
+`OPENROUTER_BASE_URL` for the metadata fake) from the deployment environment; the API, web,
+extractor and simulator do not.
+
 `GET /api/v1/admin/usage` aggregates the model-call ledger and labels replay zero, provider-reported
 live cost, tariff-estimated live cost, open reservations and uncertain reservations separately; see
 [COSTS.md](COSTS.md). `GET/POST /api/v1/admin/limits...` manages immutable runtime workflow-limit

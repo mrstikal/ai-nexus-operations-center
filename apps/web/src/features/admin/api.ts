@@ -7,6 +7,7 @@ import {
   EvaluationDatasetsViewSchema,
   EvaluationDetailViewSchema,
   ModelRevisionResponseSchema,
+  ModelLifecycleResponseSchema,
   RuntimeLimitRevisionSchema,
   type AdminFailureRetryResult,
   type AdminFailuresView,
@@ -15,6 +16,8 @@ import {
   type AdminUsageView,
   type EvaluationDatasetsView,
   type EvaluationDetailView,
+  type ModelLifecycleAction,
+  type ModelLifecycleResponse,
   type ModelRevisionRequest,
   type ModelRevisionResponse,
   type RuntimeLimitRevision,
@@ -206,6 +209,50 @@ export function createModelRevision(
     request,
     (value) => {
       const parsed = ModelRevisionResponseSchema.safeParse(value);
+      return parsed.success ? parsed.data : null;
+    },
+  );
+}
+
+export function attestModelRevision(input: {
+  readonly id: string;
+  readonly expectedVersion: number;
+  readonly expectedConfigHash: string;
+  readonly source: string;
+}): Promise<ModelLifecycleResponse> {
+  return mutation(
+    '/api/v1/admin/models/attest',
+    {
+      id: input.id,
+      expectedVersion: input.expectedVersion,
+      expectedConfigHash: input.expectedConfigHash,
+      source: input.source,
+      zdrOnly: true,
+    },
+    (value) => {
+      const parsed = ModelLifecycleResponseSchema.safeParse(value);
+      return parsed.success ? parsed.data : null;
+    },
+  );
+}
+
+export function lifecycleModelRevision(input: {
+  readonly id: string;
+  readonly action: Exclude<ModelLifecycleAction, 'attest'>;
+  readonly expectedVersion: number;
+  readonly expectedConfigHash: string;
+}): Promise<ModelLifecycleResponse> {
+  return mutation(
+    `/api/v1/admin/models/${encodeURIComponent(input.id)}/lifecycle`,
+    {
+      action: input.action,
+      expectedVersion: input.expectedVersion,
+      expectedConfigHash: input.expectedConfigHash,
+      source: null,
+      zdrOnly: null,
+    },
+    (value) => {
+      const parsed = ModelLifecycleResponseSchema.safeParse(value);
       return parsed.success ? parsed.data : null;
     },
   );

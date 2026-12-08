@@ -1,4 +1,8 @@
 export {
+  DEFAULT_OPENROUTER_BASE_URL,
+  resolveOpenRouterBaseUrl,
+} from './base-url.js';
+export {
   OpenRouterClient,
   type OpenRouterClientOptions,
   type OpenRouterImage,

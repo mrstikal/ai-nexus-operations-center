@@ -16,6 +16,49 @@ export type ModelConfigStatus =
   | 'active'
   | 'retired';
 
+export type ModelLifecycleAction = 'attest' | 'activate' | 'retire' | 'retry';
+
+export interface ModelValidationAttemptRecord {
+  readonly id: string;
+  readonly validationId: string;
+  readonly sandboxId: string;
+  readonly attempt: number;
+  readonly configRevision: string;
+  readonly configHash: string;
+  readonly workerId: string;
+  readonly outcome: 'validating' | 'ready' | 'rejected' | 'abandoned';
+  readonly keyConfigured: boolean;
+  readonly routeChecks: unknown;
+  readonly errorCode: string | null;
+  readonly errorMessage: string | null;
+  readonly startedAt: string;
+  readonly finishedAt: string | null;
+}
+
+export interface ModelRuntimeSignalRecord {
+  readonly sandboxId: string;
+  readonly workerAvailable: boolean;
+  readonly keyConfigured: boolean;
+  readonly liveReady: boolean;
+  readonly configRevision: string | null;
+  readonly configHash: string | null;
+  readonly observedAt: string;
+}
+
+export interface ModelLifecycleOperationRecord {
+  readonly action: ModelLifecycleAction;
+  readonly status: ModelConfigStatus;
+  readonly version: number;
+  readonly appliedAt: string;
+  readonly idempotent: boolean;
+}
+
+export interface ModelLifecycleCommandResult {
+  readonly idempotent: boolean;
+  readonly operation: ModelLifecycleOperationRecord;
+  readonly validation: ModelConfigValidationRecord;
+}
+
 export interface ModelConfigValidationRecord {
   readonly id: string;
   readonly sandboxId: string;
@@ -30,11 +73,27 @@ export interface ModelConfigValidationRecord {
   readonly privacyAttestedAt: string | null;
   readonly privacyAttestedBy: string | null;
   readonly privacyAttestationSource: string | null;
+  readonly privacyAttestedConfigHash: string | null;
   readonly expiresAt: string | null;
   readonly validatedAt: string | null;
+  readonly activatedAt: string | null;
+  readonly retiredAt: string | null;
   readonly createdAt: string;
   readonly updatedAt: string;
   readonly version: number;
+}
+
+export interface ModelLifecycleCommandInput {
+  readonly idempotencyKey: string;
+  readonly sandboxId: string;
+  readonly validationId: string;
+  readonly action: ModelLifecycleAction;
+  readonly expectedVersion: number;
+  readonly expectedConfigHash: string;
+  readonly actorId: string;
+  readonly source: string | null;
+  readonly zdrOnly: boolean;
+  readonly requestId: string;
 }
 
 export interface ModelConfigAdminStore {
@@ -46,24 +105,16 @@ export interface ModelConfigAdminStore {
   }): Promise<ModelConfigValidationRecord>;
   latestForSandbox(sandboxId: string): Promise<ModelConfigValidationRecord | null>;
   activeForSandbox(sandboxId: string): Promise<ModelConfigValidationRecord | null>;
-  attestPrivacy(input: {
-    readonly id: string;
-    readonly sandboxId: string;
-    readonly expectedVersion: number;
-    readonly actorId: string;
-    readonly source: string;
-    readonly zdrOnly: boolean;
-  }): Promise<ModelConfigValidationRecord | null>;
-  activate(input: {
-    readonly id: string;
-    readonly sandboxId: string;
-    readonly expectedVersion: number;
-  }): Promise<ModelConfigValidationRecord | null>;
-  retire(input: {
-    readonly id: string;
-    readonly sandboxId: string;
-    readonly expectedVersion: number;
-  }): Promise<ModelConfigValidationRecord | null>;
+  recentForSandbox(
+    sandboxId: string,
+    limit: number,
+  ): Promise<readonly ModelConfigValidationRecord[]>;
+  recentAttempts(
+    sandboxId: string,
+    limit: number,
+  ): Promise<readonly ModelValidationAttemptRecord[]>;
+  signalForSandbox(sandboxId: string): Promise<ModelRuntimeSignalRecord | null>;
+  executeLifecycleCommand(input: ModelLifecycleCommandInput): Promise<ModelLifecycleCommandResult>;
 }
 
 export class ModelConfigAdminError extends Error {
@@ -75,12 +126,48 @@ export class ModelConfigAdminError extends Error {
       | 'VALIDATION_EXPIRED'
       | 'UNKNOWN_MODEL'
       | 'INCOMPATIBLE_MODEL'
-      | 'INVALID_CONFIG',
+      | 'INVALID_CONFIG'
+      | 'CONFIG_MISMATCH'
+      | 'IDEMPOTENCY_CONFLICT'
+      | 'KEY_REQUIRED',
     message: string,
   ) {
     super(message);
     this.name = 'ModelConfigAdminError';
   }
+}
+
+function commandErrorCode(code: string): ModelConfigAdminError['code'] {
+  switch (code) {
+    case 'VALIDATION_NOT_FOUND':
+      return 'VALIDATION_NOT_FOUND';
+    case 'CONFIG_MISMATCH':
+      return 'CONFIG_MISMATCH';
+    case 'IDEMPOTENCY_CONFLICT':
+      return 'IDEMPOTENCY_CONFLICT';
+    case 'PRIVACY_NOT_ATTESTED':
+      return 'PRIVACY_NOT_ATTESTED';
+    case 'KEY_REQUIRED':
+      return 'KEY_REQUIRED';
+    case 'VALIDATION_EXPIRED':
+      return 'VALIDATION_EXPIRED';
+    default:
+      return 'INVALID_TRANSITION';
+  }
+}
+
+function mapCommandError(error: unknown): never {
+  if (
+    error instanceof Error &&
+    typeof (error as unknown as { code?: unknown }).code === 'string' &&
+    error.name === 'ModelLifecycleCommandError'
+  ) {
+    throw new ModelConfigAdminError(
+      commandErrorCode((error as unknown as { code: string }).code),
+      error.message,
+    );
+  }
+  throw error;
 }
 
 export class ModelConfigAdminService {
@@ -94,59 +181,124 @@ export class ModelConfigAdminService {
     return this.store.activeForSandbox(sandboxId);
   }
 
+  async revisions(sandboxId: string): Promise<readonly ModelConfigValidationRecord[]> {
+    return this.store.recentForSandbox(sandboxId, 20);
+  }
+
+  async attempts(sandboxId: string): Promise<readonly ModelValidationAttemptRecord[]> {
+    return this.store.recentAttempts(sandboxId, 20);
+  }
+
+  async workerSignal(sandboxId: string): Promise<ModelRuntimeSignalRecord | null> {
+    return this.store.signalForSandbox(sandboxId);
+  }
+
+  async command(input: ModelLifecycleCommandInput): Promise<ModelLifecycleCommandResult> {
+    try {
+      return await this.store.executeLifecycleCommand(input);
+    } catch (error) {
+      mapCommandError(error);
+    }
+  }
+
   async attestPrivacy(input: {
+    readonly idempotencyKey: string;
     readonly id: string;
     readonly sandboxId: string;
     readonly expectedVersion: number;
+    readonly expectedConfigHash: string;
     readonly actorId: string;
     readonly source: string;
     readonly zdrOnly: boolean;
-  }): Promise<ModelConfigValidationRecord> {
+    readonly requestId: string;
+  }): Promise<ModelLifecycleCommandResult> {
     if (!input.zdrOnly) {
       throw new ModelConfigAdminError(
         'PRIVACY_NOT_ATTESTED',
         'Only a ZDR-only account/guardrail attestation may enable live activation',
       );
     }
-    const updated = await this.store.attestPrivacy(input);
-    if (!updated) {
-      throw new ModelConfigAdminError(
-        'INVALID_TRANSITION',
-        'The validation cannot be attested in its current state',
-      );
-    }
-    return updated;
+    return this.command({
+      idempotencyKey: input.idempotencyKey,
+      sandboxId: input.sandboxId,
+      validationId: input.id,
+      action: 'attest',
+      expectedVersion: input.expectedVersion,
+      expectedConfigHash: input.expectedConfigHash,
+      actorId: input.actorId,
+      source: input.source,
+      zdrOnly: true,
+      requestId: input.requestId,
+    });
   }
 
   async activate(input: {
+    readonly idempotencyKey: string;
     readonly id: string;
     readonly sandboxId: string;
     readonly expectedVersion: number;
-    readonly now?: Date;
-  }): Promise<ModelConfigValidationRecord> {
-    const updated = await this.store.activate(input);
-    if (!updated) {
-      throw new ModelConfigAdminError(
-        'INVALID_TRANSITION',
-        'The validation is not ready, is not privacy-attested, has expired or another configuration is active',
-      );
-    }
-    return updated;
+    readonly expectedConfigHash: string;
+    readonly actorId: string;
+    readonly requestId: string;
+  }): Promise<ModelLifecycleCommandResult> {
+    return this.command({
+      idempotencyKey: input.idempotencyKey,
+      sandboxId: input.sandboxId,
+      validationId: input.id,
+      action: 'activate',
+      expectedVersion: input.expectedVersion,
+      expectedConfigHash: input.expectedConfigHash,
+      actorId: input.actorId,
+      source: null,
+      zdrOnly: false,
+      requestId: input.requestId,
+    });
   }
 
   async retire(input: {
+    readonly idempotencyKey: string;
     readonly id: string;
     readonly sandboxId: string;
     readonly expectedVersion: number;
-  }): Promise<ModelConfigValidationRecord> {
-    const updated = await this.store.retire(input);
-    if (!updated) {
-      throw new ModelConfigAdminError(
-        'INVALID_TRANSITION',
-        'Only the active configuration can be retired',
-      );
-    }
-    return updated;
+    readonly expectedConfigHash: string;
+    readonly actorId: string;
+    readonly requestId: string;
+  }): Promise<ModelLifecycleCommandResult> {
+    return this.command({
+      idempotencyKey: input.idempotencyKey,
+      sandboxId: input.sandboxId,
+      validationId: input.id,
+      action: 'retire',
+      expectedVersion: input.expectedVersion,
+      expectedConfigHash: input.expectedConfigHash,
+      actorId: input.actorId,
+      source: null,
+      zdrOnly: false,
+      requestId: input.requestId,
+    });
+  }
+
+  async retry(input: {
+    readonly idempotencyKey: string;
+    readonly id: string;
+    readonly sandboxId: string;
+    readonly expectedVersion: number;
+    readonly expectedConfigHash: string;
+    readonly actorId: string;
+    readonly requestId: string;
+  }): Promise<ModelLifecycleCommandResult> {
+    return this.command({
+      idempotencyKey: input.idempotencyKey,
+      sandboxId: input.sandboxId,
+      validationId: input.id,
+      action: 'retry',
+      expectedVersion: input.expectedVersion,
+      expectedConfigHash: input.expectedConfigHash,
+      actorId: input.actorId,
+      source: null,
+      zdrOnly: false,
+      requestId: input.requestId,
+    });
   }
 
   async queueCandidate(input: {

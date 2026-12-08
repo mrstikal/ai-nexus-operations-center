@@ -16,6 +16,7 @@ import {
   type ModelConfigValidationRecord,
 } from '@nexus/db/repositories/model-config-validations';
 import type { NexusDb } from '@nexus/db/connection';
+import { openRouterBaseUrlOption } from './openrouter-env.js';
 
 export type WorkerModelPurpose = 'consequential' | 'chat' | 'briefing';
 
@@ -57,9 +58,7 @@ function openRouterProvider(config: ModelConfig, pricingPath: string): OpenRoute
       .map((model) => Number(model.outputUsdPerMillion))
       .reduce((left, right) => (right > left ? right : left), 0);
     return new OpenRouterClient({
-      ...(process.env['OPENROUTER_BASE_URL'] === undefined
-        ? {}
-        : { baseUrl: process.env['OPENROUTER_BASE_URL'] }),
+      ...openRouterBaseUrlOption(),
       apiKey,
       timeoutMs: 60_000,
       providerConstraint: pricing.providerConstraint,

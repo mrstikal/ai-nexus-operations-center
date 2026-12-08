@@ -1,19 +1,26 @@
+import { randomUUID } from 'node:crypto';
 import {
   Body,
   Controller,
   Get,
   Inject,
+  Param,
   Post,
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { z } from 'zod';
 import {
   AdminModelsViewSchema,
   MODEL_ROLES,
+  ModelAttestationRequestSchema,
+  ModelLifecycleRequestSchema,
+  ModelLifecycleResponseSchema,
   ModelRevisionRequestSchema,
   UuidSchema,
+  type AdminModelValidationAttempt,
   type AdminModelsView,
+  type ModelLifecycleAction,
+  type ModelLifecycleResponse,
   type ModelRevisionResponse,
   type ModelRole,
 } from '@nexus/contracts';
@@ -23,6 +30,8 @@ import {
   ModelConfigAdminError,
   type ModelConfigAdminService,
   type ModelConfigValidationRecord,
+  type ModelLifecycleCommandResult,
+  type ModelValidationAttemptRecord,
 } from '@nexus/application/admin/model-config';
 import type { RuntimeLimitService } from '@nexus/application/admin/limits';
 import {
@@ -70,15 +79,6 @@ export interface ModelAdminBundle {
   readonly pricingSnapshot: unknown;
 }
 
-const AttestSchema = z
-  .object({
-    id: z.uuid(),
-    expectedVersion: z.number().int().nonnegative(),
-    source: z.string().min(1).max(500),
-    zdrOnly: z.literal(true),
-  })
-  .strict();
-
 function requireBundle(bundle: ModelAdminBundle | null): ModelAdminBundle {
   if (!bundle) {
     throw new ProblemException(
@@ -94,7 +94,7 @@ function headerValue(request: RequestLike, name: string): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
 
-function requireIdempotencyKey(request: RequestLike): void {
+function requireIdempotencyKey(request: RequestLike): string {
   const idempotency = headerValue(request, 'idempotency-key');
   if (idempotency === undefined || !UuidSchema.safeParse(idempotency).success) {
     throw new ProblemException(
@@ -102,6 +102,12 @@ function requireIdempotencyKey(request: RequestLike): void {
       'A UUID Idempotency-Key header is required',
     );
   }
+  return idempotency;
+}
+
+function requestIdFor(request: RequestLike): string {
+  const provided = headerValue(request, 'x-request-id');
+  return provided !== undefined && provided.length <= 128 ? provided : randomUUID();
 }
 
 function summary(record: ModelConfigValidationRecord) {
@@ -114,11 +120,31 @@ function summary(record: ModelConfigValidationRecord) {
     keyConfigured: record.keyConfigured,
     privacyZdrOnly: record.privacyZdrOnly,
     privacyAttestedAt: record.privacyAttestedAt,
+    privacyAttestedConfigHash: record.privacyAttestedConfigHash,
     privacyAttestationSource: record.privacyAttestationSource,
     expiresAt: record.expiresAt,
     validatedAt: record.validatedAt,
+    activatedAt: record.activatedAt,
+    retiredAt: record.retiredAt,
     version: record.version,
     routeChecks: record.routeChecks,
+  };
+}
+
+function attemptSummary(record: ModelValidationAttemptRecord): AdminModelValidationAttempt {
+  return {
+    id: record.id,
+    validationId: record.validationId,
+    attempt: record.attempt,
+    configRevision: record.configRevision,
+    configHash: record.configHash,
+    workerId: record.workerId,
+    outcome: record.outcome,
+    keyConfigured: record.keyConfigured,
+    errorCode: record.errorCode,
+    errorMessage: record.errorMessage,
+    startedAt: record.startedAt,
+    finishedAt: record.finishedAt,
   };
 }
 
@@ -157,15 +183,36 @@ function configuredRoute(content: unknown, role: ModelRole): ConfiguredRoute | n
 
 function modelError(error: unknown): never {
   if (error instanceof ModelConfigAdminError) {
-    if (error.code === 'INVALID_TRANSITION') {
-      throw new ProblemException('STALE_STATE', error.message);
+    switch (error.code) {
+      case 'VALIDATION_NOT_FOUND':
+        throw new ProblemException('NOT_FOUND', error.message);
+      case 'IDEMPOTENCY_CONFLICT':
+        throw new ProblemException('IDEMPOTENCY_MISMATCH', error.message);
+      case 'INVALID_CONFIG':
+      case 'UNKNOWN_MODEL':
+      case 'INCOMPATIBLE_MODEL':
+        throw new ProblemException('VALIDATION_FAILED', error.message);
+      default:
+        throw new ProblemException('STALE_STATE', error.message);
     }
-    throw new ProblemException('VALIDATION_FAILED', error.message);
   }
   throw new ProblemException(
     'DEPENDENCY_UNAVAILABLE',
     'The model configuration admin is unavailable',
   );
+}
+
+function lifecycleResult(result: ModelLifecycleCommandResult): ModelLifecycleResponse {
+  return ModelLifecycleResponseSchema.parse({
+    validation: summary(result.validation),
+    operation: {
+      action: result.operation.action,
+      status: result.operation.status,
+      version: result.operation.version,
+      appliedAt: result.operation.appliedAt,
+      idempotent: result.operation.idempotent,
+    },
+  });
 }
 
 @Controller('api/v1/admin')
@@ -221,16 +268,23 @@ export class ModelsController {
           usedRoutes: [],
         })),
         revisionPins: [],
+        revisions: [],
+        validationAttempts: [],
+        workerSignal: null,
         availableModels: safeAvailableModels(bundle.pricingSnapshot),
         liveStatus: {
           mode: capabilities.mode,
           liveReady: capabilities.liveReady,
           disabledReason: capabilities.disabledReason ?? 'No active sandbox is available',
+          blockers: [...capabilities.blockers],
         },
       });
     }
     const latest = await bundle.admin.latest(sandboxId);
     const active = await bundle.admin.active(sandboxId);
+    const revisions = await bundle.admin.revisions(sandboxId);
+    const attempts = await bundle.admin.attempts(sandboxId);
+    const workerSignal = await bundle.admin.workerSignal(sandboxId);
     const used = await bundle.usage.usageByRole(sandboxId);
     const pins = await bundle.usage.recentPins(sandboxId, 10);
     const content = active?.configContent ?? latest?.configContent ?? null;
@@ -258,11 +312,25 @@ export class ModelsController {
       activeRevision: active?.configRevision ?? capabilities.validation?.configRevision ?? null,
       roles,
       revisionPins: [...pins],
+      revisions: revisions.map(summary),
+      validationAttempts: attempts.map(attemptSummary),
+      workerSignal:
+        workerSignal === null
+          ? null
+          : {
+              observedAt: workerSignal.observedAt,
+              workerAvailable: workerSignal.workerAvailable,
+              keyConfigured: workerSignal.keyConfigured,
+              liveReady: workerSignal.liveReady,
+              configRevision: workerSignal.configRevision,
+              configHash: workerSignal.configHash,
+            },
       availableModels: safeAvailableModels(bundle.pricingSnapshot),
       liveStatus: {
         mode: capabilities.mode,
         liveReady: capabilities.liveReady,
         disabledReason: capabilities.disabledReason,
+        blockers: [...capabilities.blockers],
       },
     });
   }
@@ -313,13 +381,20 @@ export class ModelsController {
   async attest(
     @Body() body: unknown,
     @Req() request: RequestLike,
-  ): Promise<{ validation: ReturnType<typeof summary> }> {
+  ): Promise<ModelLifecycleResponse> {
     if (!request.auth) {
       throw new ProblemException('UNAUTHENTICATED', 'Authentication is required');
     }
-    const parsed = AttestSchema.safeParse(body);
+    const idempotencyKey = requireIdempotencyKey(request);
+    const parsed = ModelAttestationRequestSchema.safeParse(body);
     if (!parsed.success) {
-      throw new ProblemException('VALIDATION_FAILED', 'Invalid privacy attestation');
+      throw new ProblemException(
+        'VALIDATION_FAILED',
+        `Invalid privacy attestation: ${parsed.error.issues
+          .slice(0, 5)
+          .map((issue) => `${issue.path.join('.') || '<root>'}: ${issue.message}`)
+          .join('; ')}`,
+      );
     }
     const bundle = requireBundle(this.bundle);
     const capabilities = await bundle.capabilities.get();
@@ -328,23 +403,82 @@ export class ModelsController {
       throw new ProblemException('DEPENDENCY_UNAVAILABLE', 'No active sandbox is available');
     }
     try {
-      const updated = await bundle.admin.attestPrivacy({
+      const result = await bundle.admin.attestPrivacy({
+        idempotencyKey,
         id: parsed.data.id,
         sandboxId,
         expectedVersion: parsed.data.expectedVersion,
+        expectedConfigHash: parsed.data.expectedConfigHash,
         actorId: request.auth.userId,
         source: parsed.data.source,
         zdrOnly: parsed.data.zdrOnly,
+        requestId: requestIdFor(request),
       });
-      return { validation: summary(updated) };
+      return lifecycleResult(result);
     } catch (error) {
-      if (error instanceof ModelConfigAdminError) {
-        throw new ProblemException(
-          error.code === 'INVALID_TRANSITION' ? 'STALE_STATE' : 'VALIDATION_FAILED',
-          error.message,
-        );
-      }
-      throw error;
+      modelError(error);
+    }
+  }
+
+  @Post('models/:validationId/lifecycle')
+  @UseGuards(SessionAuthGuard, SessionCsrfGuard, RolesGuard)
+  @Roles('admin')
+  async lifecycle(
+    @Param('validationId') validationId: string,
+    @Body() body: unknown,
+    @Req() request: RequestLike,
+  ): Promise<ModelLifecycleResponse> {
+    if (!request.auth) {
+      throw new ProblemException('UNAUTHENTICATED', 'Authentication is required');
+    }
+    if (!UuidSchema.safeParse(validationId).success) {
+      throw new ProblemException('VALIDATION_FAILED', 'The validation id must be a UUID');
+    }
+    const idempotencyKey = requireIdempotencyKey(request);
+    const parsed = ModelLifecycleRequestSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new ProblemException(
+        'VALIDATION_FAILED',
+        `Invalid lifecycle command: ${parsed.error.issues
+          .slice(0, 5)
+          .map((issue) => `${issue.path.join('.') || '<root>'}: ${issue.message}`)
+          .join('; ')}`,
+      );
+    }
+    const action: ModelLifecycleAction = parsed.data.action;
+    if (
+      action === 'attest' &&
+      (parsed.data.zdrOnly !== true ||
+        parsed.data.source === null ||
+        parsed.data.source.trim() === '')
+    ) {
+      throw new ProblemException(
+        'VALIDATION_FAILED',
+        'An attestation requires a source and an explicit ZDR-only confirmation',
+      );
+    }
+    const bundle = requireBundle(this.bundle);
+    const capabilities = await bundle.capabilities.get();
+    const sandboxId = capabilities.sandboxId;
+    if (!sandboxId) {
+      throw new ProblemException('DEPENDENCY_UNAVAILABLE', 'No active sandbox is available');
+    }
+    try {
+      const result = await bundle.admin.command({
+        idempotencyKey,
+        sandboxId,
+        validationId,
+        action,
+        expectedVersion: parsed.data.expectedVersion,
+        expectedConfigHash: parsed.data.expectedConfigHash,
+        actorId: request.auth.userId,
+        source: parsed.data.source,
+        zdrOnly: parsed.data.zdrOnly === true,
+        requestId: requestIdFor(request),
+      });
+      return lifecycleResult(result);
+    } catch (error) {
+      modelError(error);
     }
   }
 }

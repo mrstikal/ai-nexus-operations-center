@@ -8,6 +8,7 @@ import {
   type GatewayProviderResponse,
 } from '../gateway.js';
 import { parseProviderUsage } from './usage.js';
+import { resolveOpenRouterBaseUrl } from './base-url.js';
 import {
   parseOpenRouterStream,
   type OpenRouterStreamEvent,
@@ -32,8 +33,6 @@ export interface OpenRouterClientOptions {
   ) => Promise<OpenRouterImage | null>;
   readonly fetchImpl?: typeof fetch;
 }
-
-const DEFAULT_BASE_URL = 'https://openrouter.ai/api/v1';
 
 interface ChatMessage {
   readonly role: 'system' | 'user' | 'assistant' | 'tool';
@@ -259,7 +258,7 @@ export class OpenRouterClient implements GatewayProvider {
 
   constructor(options: OpenRouterClientOptions) {
     this.#options = options;
-    this.#baseUrl = (options.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, '');
+    this.#baseUrl = resolveOpenRouterBaseUrl(options.baseUrl);
     this.#fetch = options.fetchImpl ?? fetch;
   }
 

@@ -21,6 +21,7 @@ import {
 import type { NexusDb } from '@nexus/db/connection';
 import { createModelCallLedger } from '@nexus/db/repositories/model-calls';
 import path from 'node:path';
+import { openRouterBaseUrlOption } from './openrouter-env.js';
 
 function hash(value: unknown): string {
   return createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -216,9 +217,7 @@ export async function createLiveQueryEmbedder(
       return null;
     }
     const client = new OpenRouterEmbeddingsClient({
-      ...(process.env['OPENROUTER_BASE_URL'] === undefined
-        ? {}
-        : { baseUrl: process.env['OPENROUTER_BASE_URL'] }),
+      ...openRouterBaseUrlOption(),
       apiKey,
       timeoutMs: 60_000,
       providerConstraint: pricing.providerConstraint,

@@ -22723,6 +22723,13 @@
                   "null"
                 ]
               },
+              "privacyAttestedConfigHash": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[a-f0-9]{64}$"
+              },
               "privacyAttestationSource": {
                 "type": [
                   "string",
@@ -22736,6 +22743,18 @@
                 ]
               },
               "validatedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "activatedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "retiredAt": {
                 "type": [
                   "string",
                   "null"
@@ -22756,9 +22775,12 @@
               "keyConfigured",
               "privacyZdrOnly",
               "privacyAttestedAt",
+              "privacyAttestedConfigHash",
               "privacyAttestationSource",
               "expiresAt",
               "validatedAt",
+              "activatedAt",
+              "retiredAt",
               "version"
             ],
             "additionalProperties": false
@@ -22766,6 +22788,247 @@
         },
         "required": [
           "validation"
+        ],
+        "additionalProperties": false
+      },
+      "ModelAttestationRequest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "expectedConfigHash": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "zdrOnly": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "expectedVersion",
+          "expectedConfigHash",
+          "source",
+          "zdrOnly"
+        ],
+        "additionalProperties": false
+      },
+      "ModelLifecycleRequest": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "attest",
+              "activate",
+              "retire",
+              "retry"
+            ]
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "expectedConfigHash": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "zdrOnly": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "action",
+          "expectedVersion",
+          "expectedConfigHash",
+          "source",
+          "zdrOnly"
+        ],
+        "additionalProperties": false
+      },
+      "ModelLifecycleResponse": {
+        "type": "object",
+        "properties": {
+          "validation": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "configRevision": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "configHash": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "replay",
+                  "live"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "candidate",
+                  "validating",
+                  "ready",
+                  "rejected",
+                  "active",
+                  "retired"
+                ]
+              },
+              "keyConfigured": {
+                "type": "boolean"
+              },
+              "privacyZdrOnly": {
+                "type": "boolean"
+              },
+              "privacyAttestedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "privacyAttestedConfigHash": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "privacyAttestationSource": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "expiresAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "validatedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "activatedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "retiredAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "routeChecks": {}
+            },
+            "required": [
+              "id",
+              "configRevision",
+              "configHash",
+              "mode",
+              "status",
+              "keyConfigured",
+              "privacyZdrOnly",
+              "privacyAttestedAt",
+              "privacyAttestedConfigHash",
+              "privacyAttestationSource",
+              "expiresAt",
+              "validatedAt",
+              "activatedAt",
+              "retiredAt",
+              "version"
+            ],
+            "additionalProperties": false
+          },
+          "operation": {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "attest",
+                  "activate",
+                  "retire",
+                  "retry"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "candidate",
+                  "validating",
+                  "ready",
+                  "rejected",
+                  "active",
+                  "retired"
+                ]
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "appliedAt": {
+                "type": "string"
+              },
+              "idempotent": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "action",
+              "status",
+              "version",
+              "appliedAt",
+              "idempotent"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "validation",
+          "operation"
         ],
         "additionalProperties": false
       },
@@ -22821,6 +23084,13 @@
                   "null"
                 ]
               },
+              "privacyAttestedConfigHash": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[a-f0-9]{64}$"
+              },
               "privacyAttestationSource": {
                 "type": [
                   "string",
@@ -22834,6 +23104,18 @@
                 ]
               },
               "validatedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "activatedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "retiredAt": {
                 "type": [
                   "string",
                   "null"
@@ -22854,9 +23136,12 @@
               "keyConfigured",
               "privacyZdrOnly",
               "privacyAttestedAt",
+              "privacyAttestedConfigHash",
               "privacyAttestationSource",
               "expiresAt",
               "validatedAt",
+              "activatedAt",
+              "retiredAt",
               "version"
             ],
             "additionalProperties": false
@@ -23000,6 +23285,249 @@
             },
             "maxItems": 10
           },
+          "revisions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "configRevision": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "configHash": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "mode": {
+                  "type": "string",
+                  "enum": [
+                    "replay",
+                    "live"
+                  ]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "candidate",
+                    "validating",
+                    "ready",
+                    "rejected",
+                    "active",
+                    "retired"
+                  ]
+                },
+                "keyConfigured": {
+                  "type": "boolean"
+                },
+                "privacyZdrOnly": {
+                  "type": "boolean"
+                },
+                "privacyAttestedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "privacyAttestedConfigHash": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "privacyAttestationSource": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "expiresAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "validatedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "activatedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "retiredAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "version": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "routeChecks": {}
+              },
+              "required": [
+                "id",
+                "configRevision",
+                "configHash",
+                "mode",
+                "status",
+                "keyConfigured",
+                "privacyZdrOnly",
+                "privacyAttestedAt",
+                "privacyAttestedConfigHash",
+                "privacyAttestationSource",
+                "expiresAt",
+                "validatedAt",
+                "activatedAt",
+                "retiredAt",
+                "version"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 20
+          },
+          "validationAttempts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "validationId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "attempt": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0
+                },
+                "configRevision": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "configHash": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "workerId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "outcome": {
+                  "type": "string",
+                  "enum": [
+                    "validating",
+                    "ready",
+                    "rejected",
+                    "abandoned"
+                  ]
+                },
+                "keyConfigured": {
+                  "type": "boolean"
+                },
+                "errorCode": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "errorMessage": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "minLength": 1,
+                  "maxLength": 1000
+                },
+                "startedAt": {
+                  "type": "string"
+                },
+                "finishedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "validationId",
+                "attempt",
+                "configRevision",
+                "configHash",
+                "workerId",
+                "outcome",
+                "keyConfigured",
+                "errorCode",
+                "errorMessage",
+                "startedAt",
+                "finishedAt"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 20
+          },
+          "workerSignal": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "observedAt": {
+                "type": "string"
+              },
+              "workerAvailable": {
+                "type": "boolean"
+              },
+              "keyConfigured": {
+                "type": "boolean"
+              },
+              "liveReady": {
+                "type": "boolean"
+              },
+              "configRevision": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "configHash": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            },
+            "required": [
+              "observedAt",
+              "workerAvailable",
+              "keyConfigured",
+              "liveReady",
+              "configRevision",
+              "configHash"
+            ],
+            "additionalProperties": false
+          },
           "availableModels": {
             "type": "array",
             "items": {
@@ -23086,12 +23614,37 @@
                 ],
                 "minLength": 1,
                 "maxLength": 500
+              },
+              "blockers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 50
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 10
               }
             },
             "required": [
               "mode",
               "liveReady",
-              "disabledReason"
+              "disabledReason",
+              "blockers"
             ],
             "additionalProperties": false
           }
@@ -23101,6 +23654,9 @@
           "activeRevision",
           "roles",
           "revisionPins",
+          "revisions",
+          "validationAttempts",
+          "workerSignal",
           "availableModels",
           "liveStatus"
         ],
@@ -65412,6 +65968,25 @@
                         "null"
                       ]
                     },
+                    "blockers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "sandboxId": {
                       "type": "string"
                     },
@@ -65456,8 +66031,21 @@
                         "null"
                       ],
                       "properties": {
+                        "id": {
+                          "type": "string"
+                        },
                         "configRevision": {
                           "type": "string"
+                        },
+                        "configHash": {
+                          "type": "string"
+                        },
+                        "mode": {
+                          "type": "string",
+                          "enum": [
+                            "replay",
+                            "live"
+                          ]
                         },
                         "status": {
                           "type": "string"
@@ -65479,15 +66067,73 @@
                         },
                         "privacyZdrOnly": {
                           "type": "boolean"
+                        },
+                        "privacyAttestedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "privacyAttestedConfigHash": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
+                        "id",
                         "configRevision",
+                        "configHash",
+                        "mode",
                         "status",
                         "keyConfigured",
                         "checkedAt",
                         "expiresAt",
-                        "privacyZdrOnly"
+                        "privacyZdrOnly",
+                        "privacyAttestedAt",
+                        "privacyAttestedConfigHash"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "workerSignal": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "observedAt": {
+                          "type": "string"
+                        },
+                        "workerAvailable": {
+                          "type": "boolean"
+                        },
+                        "keyConfigured": {
+                          "type": "boolean"
+                        },
+                        "liveReady": {
+                          "type": "boolean"
+                        },
+                        "configRevision": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "configHash": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "observedAt",
+                        "workerAvailable",
+                        "keyConfigured",
+                        "liveReady",
+                        "configRevision",
+                        "configHash"
                       ],
                       "additionalProperties": false
                     }
@@ -65497,10 +66143,12 @@
                     "liveReady",
                     "consequentialLive",
                     "disabledReason",
+                    "blockers",
                     "sandboxId",
                     "businessDate",
                     "features",
-                    "validation"
+                    "validation",
+                    "workerSignal"
                   ],
                   "additionalProperties": false
                 }
@@ -65655,7 +66303,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Latest validation summary or null",
+            "description": "Latest validation, revision history, attempts, worker signal and null",
             "content": {
               "application/json": {
                 "schema": {
@@ -65668,13 +66316,17 @@
                       ],
                       "properties": {
                         "id": {
-                          "type": "string"
+                          "type": "string",
+                          "format": "uuid"
                         },
                         "configRevision": {
-                          "type": "string"
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
                         },
                         "configHash": {
-                          "type": "string"
+                          "type": "string",
+                          "pattern": "^[a-f0-9]{64}$"
                         },
                         "mode": {
                           "type": "string",
@@ -65684,7 +66336,15 @@
                           ]
                         },
                         "status": {
-                          "type": "string"
+                          "type": "string",
+                          "enum": [
+                            "candidate",
+                            "validating",
+                            "ready",
+                            "rejected",
+                            "active",
+                            "retired"
+                          ]
                         },
                         "keyConfigured": {
                           "type": "boolean"
@@ -65697,6 +66357,13 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "privacyAttestedConfigHash": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "pattern": "^[a-f0-9]{64}$"
                         },
                         "privacyAttestationSource": {
                           "type": [
@@ -65716,8 +66383,21 @@
                             "null"
                           ]
                         },
+                        "activatedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "retiredAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "version": {
-                          "type": "number"
+                          "type": "integer",
+                          "minimum": 0
                         },
                         "routeChecks": {}
                       },
@@ -65730,17 +66410,531 @@
                         "keyConfigured",
                         "privacyZdrOnly",
                         "privacyAttestedAt",
+                        "privacyAttestedConfigHash",
                         "privacyAttestationSource",
                         "expiresAt",
                         "validatedAt",
+                        "activatedAt",
+                        "retiredAt",
                         "version"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "activeRevision": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "minLength": 1,
+                      "maxLength": 100
+                    },
+                    "roles": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "classify",
+                              "extract",
+                              "vision",
+                              "embed",
+                              "analyse",
+                              "verify",
+                              "write"
+                            ]
+                          },
+                          "configuredProvider": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "configuredModel": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "configuredPromptVersion": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "usedRoutes": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "provider": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 100
+                                },
+                                "model": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                },
+                                "mode": {
+                                  "type": "string",
+                                  "enum": [
+                                    "replay",
+                                    "live"
+                                  ]
+                                },
+                                "calls": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "settledMicrousd": {
+                                  "type": "string",
+                                  "pattern": "^(?:0|[1-9]\\d{0,15})$"
+                                }
+                              },
+                              "required": [
+                                "provider",
+                                "model",
+                                "mode",
+                                "calls",
+                                "settledMicrousd"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "maxItems": 10
+                          }
+                        },
+                        "required": [
+                          "role",
+                          "configuredProvider",
+                          "configuredModel",
+                          "configuredPromptVersion",
+                          "usedRoutes"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 7
+                    },
+                    "revisionPins": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "runId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "definitionName": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "status": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 50
+                          },
+                          "modelRevision": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "configRevision": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "runId",
+                          "definitionName",
+                          "status",
+                          "modelRevision",
+                          "configRevision",
+                          "createdAt"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 10
+                    },
+                    "revisions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "configRevision": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "configHash": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{64}$"
+                          },
+                          "mode": {
+                            "type": "string",
+                            "enum": [
+                              "replay",
+                              "live"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "candidate",
+                              "validating",
+                              "ready",
+                              "rejected",
+                              "active",
+                              "retired"
+                            ]
+                          },
+                          "keyConfigured": {
+                            "type": "boolean"
+                          },
+                          "privacyZdrOnly": {
+                            "type": "boolean"
+                          },
+                          "privacyAttestedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "privacyAttestedConfigHash": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "pattern": "^[a-f0-9]{64}$"
+                          },
+                          "privacyAttestationSource": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "expiresAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "validatedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "activatedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "retiredAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "version": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "routeChecks": {}
+                        },
+                        "required": [
+                          "id",
+                          "configRevision",
+                          "configHash",
+                          "mode",
+                          "status",
+                          "keyConfigured",
+                          "privacyZdrOnly",
+                          "privacyAttestedAt",
+                          "privacyAttestedConfigHash",
+                          "privacyAttestationSource",
+                          "expiresAt",
+                          "validatedAt",
+                          "activatedAt",
+                          "retiredAt",
+                          "version"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 20
+                    },
+                    "validationAttempts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "validationId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "attempt": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0
+                          },
+                          "configRevision": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "configHash": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{64}$"
+                          },
+                          "workerId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "outcome": {
+                            "type": "string",
+                            "enum": [
+                              "validating",
+                              "ready",
+                              "rejected",
+                              "abandoned"
+                            ]
+                          },
+                          "keyConfigured": {
+                            "type": "boolean"
+                          },
+                          "errorCode": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "errorMessage": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "minLength": 1,
+                            "maxLength": 1000
+                          },
+                          "startedAt": {
+                            "type": "string"
+                          },
+                          "finishedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "validationId",
+                          "attempt",
+                          "configRevision",
+                          "configHash",
+                          "workerId",
+                          "outcome",
+                          "keyConfigured",
+                          "errorCode",
+                          "errorMessage",
+                          "startedAt",
+                          "finishedAt"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 20
+                    },
+                    "workerSignal": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "observedAt": {
+                          "type": "string"
+                        },
+                        "workerAvailable": {
+                          "type": "boolean"
+                        },
+                        "keyConfigured": {
+                          "type": "boolean"
+                        },
+                        "liveReady": {
+                          "type": "boolean"
+                        },
+                        "configRevision": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "configHash": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "pattern": "^[a-f0-9]{64}$"
+                        }
+                      },
+                      "required": [
+                        "observedAt",
+                        "workerAvailable",
+                        "keyConfigured",
+                        "liveReady",
+                        "configRevision",
+                        "configHash"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "availableModels": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "modelId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "provider": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "capabilities": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "structured_json",
+                                "tool",
+                                "vision",
+                                "embedding",
+                                "streaming"
+                              ]
+                            },
+                            "maxItems": 5
+                          },
+                          "inputMicrousdPerToken": {
+                            "type": "string",
+                            "pattern": "^(?:0|[1-9]\\d{0,8})$"
+                          },
+                          "outputMicrousdPerToken": {
+                            "type": "string",
+                            "pattern": "^(?:0|[1-9]\\d{0,8})$"
+                          },
+                          "roles": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "classify",
+                                "extract",
+                                "vision",
+                                "embed",
+                                "analyse",
+                                "verify",
+                                "write"
+                              ]
+                            },
+                            "maxItems": 7
+                          }
+                        },
+                        "required": [
+                          "modelId",
+                          "provider",
+                          "capabilities",
+                          "inputMicrousdPerToken",
+                          "outputMicrousdPerToken",
+                          "roles"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 10
+                    },
+                    "liveStatus": {
+                      "type": "object",
+                      "properties": {
+                        "mode": {
+                          "type": "string",
+                          "enum": [
+                            "replay",
+                            "live"
+                          ]
+                        },
+                        "liveReady": {
+                          "type": "boolean"
+                        },
+                        "disabledReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "minLength": 1,
+                          "maxLength": 500
+                        },
+                        "blockers": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 50
+                              },
+                              "message": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 500
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 10
+                        }
+                      },
+                      "required": [
+                        "mode",
+                        "liveReady",
+                        "disabledReason",
+                        "blockers"
                       ],
                       "additionalProperties": false
                     }
                   },
                   "required": [
-                    "validation"
-                  ]
+                    "validation",
+                    "activeRevision",
+                    "roles",
+                    "revisionPins",
+                    "revisions",
+                    "validationAttempts",
+                    "workerSignal",
+                    "availableModels",
+                    "liveStatus"
+                  ],
+                  "additionalProperties": false
                 }
               }
             }
@@ -65891,6 +67085,17 @@
             "sessionCookie": []
           }
         ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+            },
+            "required": true,
+            "name": "idempotency-key",
+            "in": "header"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -65904,6 +67109,10 @@
                   "expectedVersion": {
                     "type": "integer",
                     "minimum": 0
+                  },
+                  "expectedConfigHash": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
                   },
                   "source": {
                     "type": "string",
@@ -65920,19 +67129,181 @@
                 "required": [
                   "id",
                   "expectedVersion",
+                  "expectedConfigHash",
                   "source",
                   "zdrOnly"
-                ]
+                ],
+                "additionalProperties": false
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": "Attestation stored",
+            "description": "Attestation stored with a stable operation result",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "validation": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "configRevision": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "configHash": {
+                          "type": "string",
+                          "pattern": "^[a-f0-9]{64}$"
+                        },
+                        "mode": {
+                          "type": "string",
+                          "enum": [
+                            "replay",
+                            "live"
+                          ]
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "candidate",
+                            "validating",
+                            "ready",
+                            "rejected",
+                            "active",
+                            "retired"
+                          ]
+                        },
+                        "keyConfigured": {
+                          "type": "boolean"
+                        },
+                        "privacyZdrOnly": {
+                          "type": "boolean"
+                        },
+                        "privacyAttestedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "privacyAttestedConfigHash": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "pattern": "^[a-f0-9]{64}$"
+                        },
+                        "privacyAttestationSource": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "expiresAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "validatedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "activatedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "retiredAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "version": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "routeChecks": {}
+                      },
+                      "required": [
+                        "id",
+                        "configRevision",
+                        "configHash",
+                        "mode",
+                        "status",
+                        "keyConfigured",
+                        "privacyZdrOnly",
+                        "privacyAttestedAt",
+                        "privacyAttestedConfigHash",
+                        "privacyAttestationSource",
+                        "expiresAt",
+                        "validatedAt",
+                        "activatedAt",
+                        "retiredAt",
+                        "version"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "operation": {
+                      "type": "object",
+                      "properties": {
+                        "action": {
+                          "type": "string",
+                          "enum": [
+                            "attest",
+                            "activate",
+                            "retire",
+                            "retry"
+                          ]
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "candidate",
+                            "validating",
+                            "ready",
+                            "rejected",
+                            "active",
+                            "retired"
+                          ]
+                        },
+                        "version": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "appliedAt": {
+                          "type": "string"
+                        },
+                        "idempotent": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "action",
+                        "status",
+                        "version",
+                        "appliedAt",
+                        "idempotent"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "validation",
+                    "operation"
+                  ],
+                  "additionalProperties": false
+                }
               }
             }
           },
@@ -66069,7 +67440,7 @@
             }
           },
           "409": {
-            "description": "Stale validation version",
+            "description": "Stale validation version, changed configuration or idempotency conflict",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -66114,6 +67485,523 @@
           },
           "503": {
             "description": "Model configuration admin unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[A-Z][A-Z0-9_]*$"
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {},
+                      "maxItems": 50
+                    },
+                    "retryAfterMs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 86400000
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/models/{validationId}/lifecycle": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Retry, activate or retire a model revision with optimistic concurrency",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+            },
+            "required": true,
+            "name": "validationId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+            },
+            "required": true,
+            "name": "idempotency-key",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "attest",
+                      "activate",
+                      "retire",
+                      "retry"
+                    ]
+                  },
+                  "expectedVersion": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "expectedConfigHash": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "source": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "zdrOnly": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "action",
+                  "expectedVersion",
+                  "expectedConfigHash",
+                  "source",
+                  "zdrOnly"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Lifecycle command applied; an identical idempotent replay returns the same result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "validation": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "configRevision": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "configHash": {
+                          "type": "string",
+                          "pattern": "^[a-f0-9]{64}$"
+                        },
+                        "mode": {
+                          "type": "string",
+                          "enum": [
+                            "replay",
+                            "live"
+                          ]
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "candidate",
+                            "validating",
+                            "ready",
+                            "rejected",
+                            "active",
+                            "retired"
+                          ]
+                        },
+                        "keyConfigured": {
+                          "type": "boolean"
+                        },
+                        "privacyZdrOnly": {
+                          "type": "boolean"
+                        },
+                        "privacyAttestedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "privacyAttestedConfigHash": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "pattern": "^[a-f0-9]{64}$"
+                        },
+                        "privacyAttestationSource": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "expiresAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "validatedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "activatedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "retiredAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "version": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "routeChecks": {}
+                      },
+                      "required": [
+                        "id",
+                        "configRevision",
+                        "configHash",
+                        "mode",
+                        "status",
+                        "keyConfigured",
+                        "privacyZdrOnly",
+                        "privacyAttestedAt",
+                        "privacyAttestedConfigHash",
+                        "privacyAttestationSource",
+                        "expiresAt",
+                        "validatedAt",
+                        "activatedAt",
+                        "retiredAt",
+                        "version"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "operation": {
+                      "type": "object",
+                      "properties": {
+                        "action": {
+                          "type": "string",
+                          "enum": [
+                            "attest",
+                            "activate",
+                            "retire",
+                            "retry"
+                          ]
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "candidate",
+                            "validating",
+                            "ready",
+                            "rejected",
+                            "active",
+                            "retired"
+                          ]
+                        },
+                        "version": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "appliedAt": {
+                          "type": "string"
+                        },
+                        "idempotent": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "action",
+                        "status",
+                        "version",
+                        "appliedAt",
+                        "idempotent"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "validation",
+                    "operation"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid command, action or expected identity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[A-Z][A-Z0-9_]*$"
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {},
+                      "maxItems": 50
+                    },
+                    "retryAfterMs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 86400000
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session missing or expired",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[A-Z][A-Z0-9_]*$"
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {},
+                      "maxItems": 50
+                    },
+                    "retryAfterMs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 86400000
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin role, origin or CSRF check failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[A-Z][A-Z0-9_]*$"
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {},
+                      "maxItems": 50
+                    },
+                    "retryAfterMs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 86400000
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Validation not found in the active sandbox",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[A-Z][A-Z0-9_]*$"
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {},
+                      "maxItems": 50
+                    },
+                    "retryAfterMs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 86400000
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale version, mismatched configuration, rejected/expired/unattested row or idempotency conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[A-Z][A-Z0-9_]*$"
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {},
+                      "maxItems": 50
+                    },
+                    "retryAfterMs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 86400000
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Model configuration admin or active sandbox unavailable",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -66290,6 +68178,13 @@
                             "null"
                           ]
                         },
+                        "privacyAttestedConfigHash": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "pattern": "^[a-f0-9]{64}$"
+                        },
                         "privacyAttestationSource": {
                           "type": [
                             "string",
@@ -66303,6 +68198,18 @@
                           ]
                         },
                         "validatedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "activatedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "retiredAt": {
                           "type": [
                             "string",
                             "null"
@@ -66323,9 +68230,12 @@
                         "keyConfigured",
                         "privacyZdrOnly",
                         "privacyAttestedAt",
+                        "privacyAttestedConfigHash",
                         "privacyAttestationSource",
                         "expiresAt",
                         "validatedAt",
+                        "activatedAt",
+                        "retiredAt",
                         "version"
                       ],
                       "additionalProperties": false

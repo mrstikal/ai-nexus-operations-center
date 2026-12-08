@@ -304,6 +304,10 @@
       "types": "./dist/admin/model-config.d.ts",
       "default": "./dist/admin/model-config.js"
     },
+    "./admin/model-preflight": {
+      "types": "./dist/admin/model-preflight.d.ts",
+      "default": "./dist/admin/model-preflight.js"
+    },
     "./admin/limits": {
       "types": "./dist/admin/limits.d.ts",
       "default": "./dist/admin/limits.js"

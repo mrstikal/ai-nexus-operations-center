@@ -74,14 +74,93 @@ export const AdminModelRevisionSummarySchema = z
     keyConfigured: z.boolean(),
     privacyZdrOnly: z.boolean(),
     privacyAttestedAt: z.string().nullable(),
+    privacyAttestedConfigHash: z.string().regex(/^[a-f0-9]{64}$/).nullable(),
     privacyAttestationSource: z.string().nullable(),
     expiresAt: z.string().nullable(),
     validatedAt: z.string().nullable(),
+    activatedAt: z.string().nullable(),
+    retiredAt: z.string().nullable(),
     version: z.number().int().nonnegative(),
     routeChecks: z.unknown(),
   })
   .strict();
 export type AdminModelRevisionSummary = z.infer<typeof AdminModelRevisionSummarySchema>;
+
+export const AdminModelValidationAttemptSchema = z
+  .object({
+    id: z.uuid(),
+    validationId: z.uuid(),
+    attempt: z.number().int().positive(),
+    configRevision: z.string().min(1).max(100),
+    configHash: z.string().regex(/^[a-f0-9]{64}$/),
+    workerId: z.string().min(1).max(200),
+    outcome: z.enum(['validating', 'ready', 'rejected', 'abandoned']),
+    keyConfigured: z.boolean(),
+    errorCode: z.string().min(1).max(100).nullable(),
+    errorMessage: z.string().min(1).max(1000).nullable(),
+    startedAt: z.string(),
+    finishedAt: z.string().nullable(),
+  })
+  .strict();
+export type AdminModelValidationAttempt = z.infer<typeof AdminModelValidationAttemptSchema>;
+
+export const AdminModelWorkerSignalSchema = z
+  .object({
+    observedAt: z.string(),
+    workerAvailable: z.boolean(),
+    keyConfigured: z.boolean(),
+    liveReady: z.boolean(),
+    configRevision: z.string().min(1).max(100).nullable(),
+    configHash: z.string().regex(/^[a-f0-9]{64}$/).nullable(),
+  })
+  .strict();
+export type AdminModelWorkerSignal = z.infer<typeof AdminModelWorkerSignalSchema>;
+
+export const AdminRuntimeBlockerSchema = z
+  .object({
+    code: z.string().min(1).max(50),
+    message: z.string().min(1).max(500),
+  })
+  .strict();
+export type AdminRuntimeBlocker = z.infer<typeof AdminRuntimeBlockerSchema>;
+
+export const ModelLifecycleActionSchema = z.enum(['attest', 'activate', 'retire', 'retry']);
+export type ModelLifecycleAction = z.infer<typeof ModelLifecycleActionSchema>;
+
+export const ModelLifecycleRequestSchema = z
+  .object({
+    action: ModelLifecycleActionSchema,
+    expectedVersion: z.number().int().nonnegative(),
+    expectedConfigHash: z.string().regex(/^[a-f0-9]{64}$/),
+    source: z.string().min(1).max(500).nullable(),
+    /**
+     * Nullable on the wire because activate/retire/retry send no attestation.
+     * The controller and the database command require exactly `true` for the
+     * attest action, so a null never enables live execution.
+     */
+    zdrOnly: z.boolean().nullable(),
+  })
+  .strict();
+export type ModelLifecycleRequest = z.infer<typeof ModelLifecycleRequestSchema>;
+
+export const ModelLifecycleOperationSchema = z
+  .object({
+    action: ModelLifecycleActionSchema,
+    status: z.enum(['candidate', 'validating', 'ready', 'rejected', 'active', 'retired']),
+    version: z.number().int().nonnegative(),
+    appliedAt: z.string(),
+    idempotent: z.boolean(),
+  })
+  .strict();
+export type ModelLifecycleOperation = z.infer<typeof ModelLifecycleOperationSchema>;
+
+export const ModelLifecycleResponseSchema = z
+  .object({
+    validation: AdminModelRevisionSummarySchema,
+    operation: ModelLifecycleOperationSchema,
+  })
+  .strict();
+export type ModelLifecycleResponse = z.infer<typeof ModelLifecycleResponseSchema>;
 
 export const AdminModelUsageRouteSchema = z
   .object({
@@ -134,6 +213,7 @@ export const AdminLiveStatusSchema = z
     mode: AdminModeSchema,
     liveReady: z.boolean(),
     disabledReason: z.string().min(1).max(500).nullable(),
+    blockers: z.array(AdminRuntimeBlockerSchema).max(10),
   })
   .strict();
 export type AdminLiveStatus = z.infer<typeof AdminLiveStatusSchema>;
@@ -144,11 +224,25 @@ export const AdminModelsViewSchema = z
     activeRevision: z.string().min(1).max(100).nullable(),
     roles: z.array(AdminModelRoleViewSchema).max(7),
     revisionPins: z.array(AdminConfigPinSchema).max(10),
+    revisions: z.array(AdminModelRevisionSummarySchema).max(20),
+    validationAttempts: z.array(AdminModelValidationAttemptSchema).max(20),
+    workerSignal: AdminModelWorkerSignalSchema.nullable(),
     availableModels: z.array(AdminAvailableModelSchema).max(10),
     liveStatus: AdminLiveStatusSchema,
   })
   .strict();
 export type AdminModelsView = z.infer<typeof AdminModelsViewSchema>;
+
+export const ModelAttestationRequestSchema = z
+  .object({
+    id: z.uuid(),
+    expectedVersion: z.number().int().nonnegative(),
+    expectedConfigHash: z.string().regex(/^[a-f0-9]{64}$/),
+    source: z.string().min(1).max(500),
+    zdrOnly: z.literal(true),
+  })
+  .strict();
+export type ModelAttestationRequest = z.infer<typeof ModelAttestationRequestSchema>;
 
 export const ModelRevisionRequestSchema = z
   .object({

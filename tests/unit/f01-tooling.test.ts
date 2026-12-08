@@ -58,15 +58,28 @@ describe('F01 phase manifest and selection', () => {
     expect(() => parseStageSpec('F01-F02-F03', stages, idToIndex)).toThrow(/Invalid phase range/);
   });
 
-  it('keeps the canonical 74-stage manifest ordered with backward dependencies', () => {
+  it('keeps the canonical 74-stage manifest ordered and appends registered remediation stages', () => {
     const { manifest } = loadManifest(manifestPath);
     const ids: string[] = manifest.stages.map((stage: { id: string }) => stage.id);
     const index = new Map<string, number>(ids.map((id: string, position: number) => [id, position]));
 
-    expect(ids).toHaveLength(74);
+    expect(ids.length).toBeGreaterThanOrEqual(74);
+    expect(ids.slice(0, 74)).toHaveLength(74);
     expect(ids[0]).toBe('F01');
-    expect(ids.at(-1)).toBe('F70');
-    expect(new Set(ids).size).toBe(74);
+    expect(ids[73]).toBe('F70');
+    expect(new Set(ids).size).toBe(ids.length);
+
+    // Later remediation stages are appended in the addendum's plan order and
+    // use the same F-number selector grammar; existing stage order never moves.
+    const extension = ids.slice(74);
+    for (let position = 0; position < extension.length; position += 1) {
+      expect(extension[position]).toMatch(/^F(?:8[1-9]|9[01])$/);
+      if (position > 0) {
+        expect(Number(extension[position]!.slice(1))).toBeGreaterThan(
+          Number(extension[position - 1]!.slice(1)),
+        );
+      }
+    }
 
     for (const stage of manifest.stages) {
       const stageIndex = index.get(stage.id) ?? -1;

@@ -5538,6 +5538,56 @@
         }
       ],
       "requiresInfrastructure": true
+    },
+    {
+      "id": "F81",
+      "name": "Model lifecycle, worker key packaging and readiness",
+      "dependencies": [
+        "F25",
+        "F50",
+        "F66"
+      ],
+      "checkpoint": false,
+      "unitTests": [
+        "tests/unit/f81-compose.test.ts"
+      ],
+      "integrationTests": [
+        "tests/integration/f81-model-lifecycle.test.ts"
+      ],
+      "e2eTests": [
+        "tests/e2e/f81-model-lifecycle.spec.ts"
+      ],
+      "artifacts": [
+        {
+          "path": "packages/db/migrations/0031_model_lifecycle.sql",
+          "minBytes": 6000
+        },
+        {
+          "path": "packages/application/src/admin/model-preflight.ts",
+          "minBytes": 6000
+        },
+        {
+          "path": "apps/web/src/features/admin/model-config.tsx",
+          "minBytes": 10000
+        },
+        {
+          "path": "tests/integration/f81-model-lifecycle.test.ts",
+          "minBytes": 8000
+        },
+        {
+          "path": "tests/e2e/f81-model-lifecycle.spec.ts",
+          "minBytes": 5000
+        },
+        {
+          "path": "tests/unit/f81-compose.test.ts",
+          "minBytes": 2000
+        },
+        {
+          "path": "docs/LIVE_AI_REMEDIATION_ADDENDUM.md",
+          "minBytes": 20000
+        }
+      ],
+      "requiresInfrastructure": true
     }
   ]
 }
