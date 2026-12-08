@@ -433,18 +433,29 @@ export function createSupplyWorkflowStore(
     async ensureBudgetAccount(sandboxId: string, runId: string): Promise<string> {
       const runRows = asRows<Row>(
         await db.execute(sql`
-          SELECT definition_name FROM nexus.workflow_runs
+          SELECT definition_name,
+                 execution_context->>'mode' AS execution_mode,
+                 execution_context->>'maxMicrousd' AS execution_max
+          FROM nexus.workflow_runs
           WHERE sandbox_id = ${sandboxId} AND id = ${runId}
           LIMIT 1
         `),
       );
       // The hard per-run ceiling is part of each scenario's specification:
       // supply A allows USD 0.20 while reconciliation B and customer C allow
-      // USD 0.15. An unknown definition gets the stricter ceiling.
-      const capMicrousd =
+      // USD 0.15. An unknown definition gets the stricter ceiling. A live
+      // admission may lower the cap but can never raise it; replay keeps the
+      // scenario ceiling because reservations are still recorded at zero.
+      const scenarioCap =
         runRows[0]?.['definition_name'] === 'supply-v1'
-          ? '200000'
-          : '150000';
+          ? 200000n
+          : 150000n;
+      const requestedMax =
+        runRows[0]?.['execution_mode'] === 'live'
+          ? BigInt(String(runRows[0]?.['execution_max'] ?? '0'))
+          : scenarioCap;
+      const capMicrousd =
+        requestedMax < scenarioCap ? requestedMax : scenarioCap;
       const inserted = asRows<Row>(
         await db.execute(sql`
           INSERT INTO nexus.budget_accounts (
@@ -453,7 +464,7 @@ export function createSupplyWorkflowStore(
             updated_at
           ) VALUES (
             ${randomUUID()}, ${sandboxId}, 'run', ${runId}, NULL, 0,
-            ${capMicrousd}::bigint, 0, 0, 'active', clock_timestamp(),
+            ${capMicrousd.toString()}::bigint, 0, 0, 'active', clock_timestamp(),
             clock_timestamp()
           )
           ON CONFLICT (sandbox_id, owner_kind, owner_id) DO NOTHING

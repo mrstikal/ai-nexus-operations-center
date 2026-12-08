@@ -54,6 +54,12 @@ export const CaseIntakeRequestSchema = z
     source: CaseIntakeSourceSchema,
     // Explicit launcher selection; an ordinary intake defaults to supply.
     scenario: WorkflowScenarioSchema.optional(),
+    /**
+     * F83 admitted execution identity. Absence is explicit legacy replay with
+     * visible provenance; a present identity must be admitted for this
+     * sandbox and operation kind.
+     */
+    admissionId: UuidSchema.optional(),
   })
   .strict();
 export type CaseIntakeRequest = z.infer<typeof CaseIntakeRequestSchema>;

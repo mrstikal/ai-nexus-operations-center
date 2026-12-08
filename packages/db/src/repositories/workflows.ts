@@ -6,6 +6,12 @@ import type {
   WorkflowStepStatus,
   WaitReason,
 } from '@nexus/contracts';
+import {
+  ExecutionContextSchema,
+  legacyReplayExecutionContext,
+  type ExecutionContext,
+  type OperationKind,
+} from '@nexus/contracts';
 import type {
   CommitStepInput,
   CommitStepResult,
@@ -71,6 +77,127 @@ const CONSUMER_NAME = 'nexus.worker.events.v1';
 const DEFAULT_ACTIVE_MS_LIMIT = 300_000;
 const DEFAULT_DEADLINE_MS = 2 * 60 * 60 * 1000;
 const STEP_KEY_DEFAULT_ATTEMPTS = 3;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function operationKindForDefinition(definitionName: string | null): OperationKind {
+  if (definitionName === 'reconciliation-v1') {
+    return 'reconciliation';
+  }
+  if (definitionName === 'customer-v1') {
+    return 'customer';
+  }
+  return 'supply';
+}
+
+interface ResolvedExecution {
+  readonly context: ExecutionContext;
+  readonly admissionId: string | null;
+  readonly errorClass: string | null;
+}
+
+/**
+ * Resolve the persisted F83 execution identity for a scheduled event. A
+ * present but missing/expired/admission row fails closed as a blocked run;
+ * absence is explicit legacy replay with provenance, never inferred live.
+ */
+function isoDate(value: Date | string | null): string | null {
+  if (value === null) {
+    return null;
+  }
+  return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
+}
+
+async function resolveExecutionForInbox(
+  tx: DbTransaction,
+  inbox: typeof eventInbox.$inferSelect,
+  triggerPayload: Readonly<Record<string, unknown>>,
+  definitionName: string | null,
+): Promise<ResolvedExecution> {
+  const now = new Date();
+  const operationKind = operationKindForDefinition(definitionName);
+  const raw = triggerPayload['admissionId'];
+  if (typeof raw !== 'string' || !UUID_PATTERN.test(raw)) {
+    return {
+      context: legacyReplayExecutionContext({
+        sandboxId: inbox.sandboxId,
+        operationKind,
+        inputHash: canonicalJsonSha256(inbox.envelope),
+        now: now.toISOString(),
+      }),
+      admissionId: null,
+      errorClass: null,
+    };
+  }
+  const rows = asRows<{
+    id: string;
+    operation_kind: string;
+    mode: string;
+    config_revision_id: string | null;
+    config_revision: string;
+    config_hash: string;
+    config_content: unknown;
+    prompt_hashes: unknown;
+    price_identity: string;
+    max_microusd: string;
+    input_hash: string;
+    provenance: string;
+    admitted_at: Date | null;
+    expires_at: Date;
+    state: string;
+    sandbox_id: string;
+  }>(
+    await tx.execute(sql`
+      SELECT id, operation_kind, mode, config_revision_id, config_revision,
+             config_hash, config_content, prompt_hashes, price_identity,
+             max_microusd::text AS max_microusd, input_hash, provenance,
+             admitted_at, expires_at, state, sandbox_id
+      FROM nexus.operation_admissions
+      WHERE sandbox_id = ${inbox.sandboxId} AND id = ${raw}
+      LIMIT 1
+    `),
+  );
+  const row = rows[0];
+  const parsed =
+    row && row.state === 'admitted'
+      ? ExecutionContextSchema.safeParse({
+          admissionId: row.id,
+          sandboxId: row.sandbox_id,
+          operationKind: row.operation_kind,
+          mode: row.mode,
+          configRevisionId: row.config_revision_id,
+          configRevision: row.config_revision,
+          configHash: row.config_hash,
+          configContent: asRecord(row.config_content),
+          promptHashes: asStringArray(row.prompt_hashes),
+          priceIdentity: row.price_identity,
+          maxMicrousd: row.max_microusd,
+          inputHash: row.input_hash,
+          provenance: row.provenance,
+          admittedAt: isoDate(row.admitted_at),
+          expiresAt: isoDate(row.expires_at),
+        })
+      : null;
+  if (parsed === null || !parsed.success) {
+    return {
+      context: legacyReplayExecutionContext({
+        sandboxId: inbox.sandboxId,
+        operationKind,
+        inputHash: canonicalJsonSha256(inbox.envelope),
+        now: now.toISOString(),
+      }),
+      admissionId: null,
+      errorClass: 'ADMISSION_INVALID',
+    };
+  }
+  if (new Date(parsed.data.expiresAt).getTime() <= now.getTime()) {
+    return {
+      context: parsed.data,
+      admissionId: raw,
+      errorClass: 'ADMISSION_EXPIRED',
+    };
+  }
+  return { context: parsed.data, admissionId: raw, errorClass: null };
+}
 
 function leaseLost(): Error {
   const error = new Error('Workflow lease is no longer held by this worker');
@@ -82,6 +209,10 @@ function asRecord(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : {};
+}
+
+function asRows<T>(result: { rows: unknown[] }): T[] {
+  return result.rows as T[];
 }
 
 function asWaitReason(value: unknown): WaitReason | null {
@@ -483,6 +614,12 @@ export function createWorkflowJournal(db: NexusDb): WorkflowJournal {
             } satisfies ScheduleOutcome;
           }
           const definition = input.registry.get(trigger.name, trigger.version);
+          const execution = await resolveExecutionForInbox(
+            tx,
+            inbox,
+            triggerPayload,
+            definition?.name ?? trigger.name,
+          );
           const runtimeLimits = await resolveActiveRuntimeLimits(tx, inbox.sandboxId);
           const configuredActiveMs = definition?.activeMsLimit ?? DEFAULT_ACTIVE_MS_LIMIT;
           const effectiveActiveMs = runtimeLimits
@@ -529,13 +666,15 @@ export function createWorkflowJournal(db: NexusDb): WorkflowJournal {
               triggerEventType: inbox.eventType,
               definitionName: trigger?.name ?? 'unknown',
               definitionVersion: trigger?.version ?? 'unknown',
+              admissionId: execution.admissionId,
+              executionContext: execution.context as unknown as Record<string, unknown>,
               status: 'blocked',
               ingress: asRecord(inbox.envelope),
               ingressHash,
               effectiveAt: inbox.occurredAt,
               waitReason: null,
               policyRevision: 'unknown',
-              modelRevision: 'unknown',
+              modelRevision: execution.context.configRevision,
               configRevision: 'unknown',
               promptRevision: null,
               activeMsLimit: DEFAULT_ACTIVE_MS_LIMIT,
@@ -572,6 +711,7 @@ export function createWorkflowJournal(db: NexusDb): WorkflowJournal {
               outcome: 'blocked',
             } satisfies ScheduleOutcome;
           }
+          const admissionBlocked = execution.errorClass !== null;
           await tx.insert(workflowRuns).values({
             id: runId,
             sandboxId: inbox.sandboxId,
@@ -581,13 +721,17 @@ export function createWorkflowJournal(db: NexusDb): WorkflowJournal {
             triggerEventType: inbox.eventType,
             definitionName: definition.name,
             definitionVersion: definition.version,
-            status: 'queued',
+            admissionId: execution.admissionId,
+            executionContext: execution.context as unknown as Record<string, unknown>,
+            status: admissionBlocked ? 'blocked' : 'queued',
             ingress: asRecord(inbox.envelope),
             ingressHash,
             effectiveAt: inbox.occurredAt,
             waitReason: null,
             policyRevision: definition.policyRevision ?? 'f11-v1',
-            modelRevision: definition.modelRevision ?? 'none',
+            // The admitted execution identity pins the same revision on every
+            // retry, restart and lease handoff. Legacy work stays replay.
+            modelRevision: execution.context.configRevision,
             configRevision:
               runtimeLimits?.revision ?? definition.configRevision ?? 'f11-v1',
             promptRevision: definition.promptRevision ?? null,
@@ -598,11 +742,34 @@ export function createWorkflowJournal(db: NexusDb): WorkflowJournal {
             resumeCause: null,
             cancelCause: null,
             partialEffects: [],
-            lastError: null,
+            lastError: admissionBlocked ? execution.errorClass : null,
             version: 0,
             createdAt: sql`clock_timestamp()`,
             updatedAt: sql`clock_timestamp()`,
           });
+          if (admissionBlocked) {
+            await tx
+              .update(eventInbox)
+              .set({ dispatchState: 'scheduled', updatedAt: sql`clock_timestamp()` })
+              .where(eq(eventInbox.id, inbox.id));
+            await appendTraceEventInTransaction(tx, {
+              sandboxId: inbox.sandboxId,
+              runId,
+              level: 'error',
+              event: 'workflow.admission_invalid',
+              data: {
+                status: 'blocked',
+                errorClass: execution.errorClass,
+                correlationId: inbox.correlationId,
+              },
+            });
+            return {
+              inboxId: inbox.id,
+              eventId: inbox.eventId,
+              runId,
+              outcome: 'blocked',
+            } satisfies ScheduleOutcome;
+          }
           await updateStepsForDefinition(
             tx,
             runId,

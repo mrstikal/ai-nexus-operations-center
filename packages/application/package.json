@@ -443,6 +443,10 @@
     "./evaluations/judge": {
       "types": "./dist/evaluations/judge.d.ts",
       "default": "./dist/evaluations/judge.js"
+    },
+    "./admission/service": {
+      "types": "./dist/admission/service.d.ts",
+      "default": "./dist/admission/service.js"
     }
   },
   "scripts": {

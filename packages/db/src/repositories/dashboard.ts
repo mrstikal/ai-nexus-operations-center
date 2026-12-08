@@ -659,7 +659,7 @@ export function createDashboardStore(db: NexusDb): DashboardStore &
             created_at, updated_at
           ) VALUES (
             gen_random_uuid(), ${sandboxId}, 'briefing', ${briefingId}, NULL, 0,
-            50000, 0, 0, 'active', clock_timestamp(), clock_timestamp()
+            30000, 0, 0, 'active', clock_timestamp(), clock_timestamp()
           )
           ON CONFLICT (sandbox_id, owner_kind, owner_id) DO NOTHING
           RETURNING id

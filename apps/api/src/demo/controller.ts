@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import {
+  Body,
   Controller,
   Get,
   Header,
@@ -15,6 +16,7 @@ import {
 import type { Response } from 'express';
 import {
   ActorSchema,
+  DemoLaunchRequestSchema,
   TOOL_CORRELATION_PATTERN,
   type DemoCatalogResponse,
   type DemoLaunchResponse,
@@ -35,6 +37,7 @@ import {
 import {
   DocumentAlreadyAttachedError,
   DocumentReferenceNotFoundError,
+  IngressAdmissionError,
 } from '@nexus/application/ingress/service';
 import {
   DocumentConflictError,
@@ -102,6 +105,9 @@ function problemFor(error: unknown): never {
   }
   if (error instanceof DemoFixtureInvalidError || error instanceof DemoLaunchValidationError) {
     throw new ProblemException('VALIDATION_FAILED', error.message);
+  }
+  if (error instanceof IngressAdmissionError) {
+    throw new ProblemException('STALE_STATE', error.message);
   }
   if (error instanceof DemoLaunchIdempotencyMismatchError) {
     throw new ProblemException('IDEMPOTENCY_MISMATCH', error.message);
@@ -174,10 +180,18 @@ export class DemoController {
     @Req() request: RequestLike,
     @Param('scenarioId') scenarioId: string,
     @Headers('idempotency-key') idempotencyKey: string | undefined,
+    @Body() body: unknown,
     @Res({ passthrough: true }) response: Response,
   ): Promise<DemoLaunchResponse> {
     if (!request.auth) {
       throw new ProblemException('UNAUTHENTICATED', 'Authentication is required');
+    }
+    const launchRequest = DemoLaunchRequestSchema.safeParse(body ?? {});
+    if (!launchRequest.success) {
+      throw new ProblemException(
+        'VALIDATION_FAILED',
+        'The demo launch request does not match its contract',
+      );
     }
     const actor = ActorSchema.parse({
       kind: 'human',
@@ -195,6 +209,7 @@ export class DemoController {
         actor,
         requestId: requestId(request),
         correlationId: correlationId(request),
+        admissionId: launchRequest.data.admissionId ?? null,
       });
       if (result.deduplicated) {
         response.status(200);

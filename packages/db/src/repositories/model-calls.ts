@@ -426,6 +426,9 @@ export function createModelCallLedger(db: NexusDb): ModelCallLedger {
         }
 
         const callId = randomUUID();
+        const operationOwner = chain.find(
+          (account) => account.id === input.accountId,
+        );
         const inserted = await tx
           .insert(modelCalls)
           .values({
@@ -435,6 +438,9 @@ export function createModelCallLedger(db: NexusDb): ModelCallLedger {
             gatewayInvocationId: input.gatewayInvocationId,
             physicalAttempt: input.physicalAttempt,
             workflowRunId: input.workflowRunId,
+            admissionId: input.admissionId ?? null,
+            operationOwnerKind: operationOwner?.ownerKind ?? null,
+            operationOwnerId: operationOwner?.ownerId ?? null,
             role: input.role,
             outputSchemaId: input.outputSchemaId,
             schemaVersion: input.schemaVersion,

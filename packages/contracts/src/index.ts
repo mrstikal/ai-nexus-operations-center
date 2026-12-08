@@ -19,6 +19,7 @@ export * from './customer.js';
 export * from './customer-templates.js';
 export * from './reconciliation.js';
 export * from './models.js';
+export * from './execution.js';
 export * from './documents.js';
 export * from './knowledge.js';
 export * from './memory.js';

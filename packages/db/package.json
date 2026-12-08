@@ -247,6 +247,10 @@
     "./schema/evaluations": {
       "types": "./dist/schema/evaluations.d.ts",
       "default": "./dist/schema/evaluations.js"
+    },
+    "./repositories/operation-admissions": {
+      "types": "./dist/repositories/operation-admissions.d.ts",
+      "default": "./dist/repositories/operation-admissions.js"
     }
   },
   "scripts": {

@@ -5636,6 +5636,59 @@
         }
       ],
       "requiresInfrastructure": true
+    },
+    {
+      "id": "F83",
+      "name": "Explicit operation admission, immutable pins and spending scopes",
+      "dependencies": [
+        "F81",
+        "F82"
+      ],
+      "checkpoint": false,
+      "unitTests": [
+        "tests/unit/f83-admission.test.ts"
+      ],
+      "integrationTests": [
+        "tests/integration/f83-execution-admission.test.ts"
+      ],
+      "e2eTests": [
+        "tests/e2e/f83-admission.spec.ts"
+      ],
+      "artifacts": [
+        {
+          "path": "packages/db/migrations/0033_operation_admissions.sql",
+          "minBytes": 4000
+        },
+        {
+          "path": "packages/contracts/src/execution.ts",
+          "minBytes": 3000
+        },
+        {
+          "path": "packages/application/src/admission/service.ts",
+          "minBytes": 8000
+        },
+        {
+          "path": "packages/db/src/repositories/operation-admissions.ts",
+          "minBytes": 6000
+        },
+        {
+          "path": "apps/worker/src/model-runtime.ts",
+          "minBytes": 8000
+        },
+        {
+          "path": "tests/integration/f83-execution-admission.test.ts",
+          "minBytes": 8000
+        },
+        {
+          "path": "tests/unit/f83-admission.test.ts",
+          "minBytes": 3000
+        },
+        {
+          "path": "tests/e2e/f83-admission.spec.ts",
+          "minBytes": 3000
+        }
+      ],
+      "requiresInfrastructure": true
     }
   ]
 }

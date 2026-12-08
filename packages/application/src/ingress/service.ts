@@ -29,6 +29,7 @@ export interface IngressStoreInput {
   readonly title: string;
   readonly summary: string | null;
   readonly scenario: WorkflowScenario;
+  readonly admissionId: string | null;
   readonly requestId: string;
   readonly correlationId: string;
 }
@@ -37,6 +38,7 @@ export type IngressStoreResult =
   | { readonly status: 'accepted'; readonly response: CaseIntakeResponse }
   | { readonly status: 'duplicate'; readonly response: CaseIntakeResponse }
   | { readonly status: 'conflict' }
+  | { readonly status: 'admission_invalid' }
   | { readonly status: 'document_conflict' }
   | { readonly status: 'sandbox_inactive' }
   | { readonly status: 'sandbox_unavailable' };
@@ -71,6 +73,13 @@ export class DocumentAlreadyAttachedError extends Error {
   constructor(message = 'The referenced document is already attached to another case') {
     super(message);
     this.name = 'DocumentAlreadyAttachedError';
+  }
+}
+
+export class IngressAdmissionError extends Error {
+  constructor(message = 'The execution admission is not valid for this intake') {
+    super(message);
+    this.name = 'IngressAdmissionError';
   }
 }
 
@@ -114,6 +123,7 @@ export class IngressService {
       summary: parsed.summary,
       source,
       scenario,
+      admissionId: parsed.admissionId ?? null,
     });
 
     const result = await this.store.ingest({
@@ -127,6 +137,7 @@ export class IngressService {
       title: parsed.title,
       summary: parsed.summary,
       scenario,
+      admissionId: parsed.admissionId ?? null,
       requestId: input.requestId,
       correlationId: input.correlationId,
     });
@@ -140,6 +151,8 @@ export class IngressService {
         });
       case 'conflict':
         throw new IngressIdempotencyMismatchError();
+      case 'admission_invalid':
+        throw new IngressAdmissionError();
       case 'document_conflict':
         throw new DocumentAlreadyAttachedError();
       case 'sandbox_inactive':

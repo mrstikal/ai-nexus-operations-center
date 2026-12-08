@@ -132,6 +132,24 @@ export function createIngressStore(db: NexusDb): IngressStore {
           };
         }
 
+        if (input.admissionId !== null) {
+          // The admitted execution identity must already exist for this
+          // sandbox, be admitted, unexpired and match the scenario operation.
+          const admission = await tx.execute(sql`
+            SELECT 1
+            FROM nexus.operation_admissions
+            WHERE sandbox_id = ${sandboxId}
+              AND id = ${input.admissionId}
+              AND state = 'admitted'
+              AND operation_kind = ${input.scenario}
+              AND expires_at > clock_timestamp()
+            LIMIT 1
+          `);
+          if (admission.rows.length !== 1) {
+            return { status: 'admission_invalid' };
+          }
+        }
+
         const caseId = randomUUID();
         const eventId = randomUUID();
         const keyId = randomUUID();
@@ -205,7 +223,14 @@ export function createIngressStore(db: NexusDb): IngressStore {
           aggregateType: 'case',
           aggregateId: caseId,
           aggregateVersion: 1,
-          payload: { caseId, title: input.title, scenario: input.scenario },
+          payload: {
+            caseId,
+            title: input.title,
+            scenario: input.scenario,
+            ...(input.admissionId === null
+              ? {}
+              : { admissionId: input.admissionId }),
+          },
           status: 'pending',
           attemptCount: 0,
           nextAttemptAt: sql`clock_timestamp()`,

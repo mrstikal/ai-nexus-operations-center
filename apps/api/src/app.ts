@@ -17,6 +17,7 @@ import { AdminModule } from './admin/module.js';
 import { EvaluationsModule } from './evaluations/module.js';
 import { AssistantModule } from './assistant/module.js';
 import { DocumentsModule } from './documents/module.js';
+import { ExecutionModule } from './execution/module.js';
 import { ActionsModule } from './actions.module.js';
 import { IngressModule } from './ingress/module.js';
 import { KnowledgeModule } from './knowledge/module.js';
@@ -88,6 +89,7 @@ export class HealthController {
     DemoModule,
     DocumentsModule,
     EvaluationsModule,
+    ExecutionModule,
     IngressModule,
     KnowledgeModule,
     MemoryModule,

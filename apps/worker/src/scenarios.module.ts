@@ -38,7 +38,7 @@ import type {
 } from '@nexus/application/workflows/definitions';
 import { createNexusDb, createNexusPool } from '@nexus/db/connection';
 import {
-  RefreshingWorkerGateway,
+  PinnedWorkerGateway,
   selectWorkerModelConfig,
 } from './model-runtime.js';
 import { createLiveQueryEmbedder } from './knowledge-embedding.js';
@@ -103,9 +103,7 @@ export async function createSupplyScenarioRuntime(
     });
     const executionStore = createExecutionStore(db);
     const commandPort = createEnterpriseCommandPort(process.env);
-    const gateway = new RefreshingWorkerGateway(db, {
-      purpose: 'consequential',
-      initialSelection: model,
+    const gateway = new PinnedWorkerGateway(db, {
       limits: loadGatewayLimits(path.resolve('config/limits.json')),
       ledger: createModelCallLedger(db),
       replay: loadReplayManifest(
@@ -159,8 +157,8 @@ export async function createSupplyScenarioRuntime(
       // surface the reconciliation workflow needs.
       executor: dependencies.executor,
       extraction: dependencies.extraction,
-      reviewer: new ReconciliationReviewService(gateway, () =>
-        gateway.isLive(),
+      reviewer: new ReconciliationReviewService(gateway, (runId) =>
+        gateway.isLiveForRun(runId ?? null),
       ),
     };
     const customerDependencies: CustomerWorkflowDependencies = {
@@ -178,24 +176,14 @@ export async function createSupplyScenarioRuntime(
       // A/B child and enters the shared F11A dependency wait.
       linkedCases: new LinkedCaseCoordinator(createLinkedCaseStore(db)),
     };
-    // New runs are pinned to the model revision that this worker actually
-    // loaded. An already scheduled run keeps its persisted revision.
-    const pin = <T extends WorkflowDefinition>(definition: T): T => {
-      Object.defineProperty(definition, 'modelRevision', {
-        enumerable: true,
-        configurable: true,
-        get: () => gateway.currentRevision() ?? model.revision,
-      });
-      return definition;
-    };
+    // New runs are pinned by the persisted admission context at scheduling
+    // time; the worker never substitutes the currently active revision.
     return {
-      definition: pin(createSupplyWorkflowDefinition(dependencies)),
-      reconciliationDefinition: pin(
-        createReconciliationWorkflowDefinition(reconciliationDependencies),
+      definition: createSupplyWorkflowDefinition(dependencies),
+      reconciliationDefinition: createReconciliationWorkflowDefinition(
+        reconciliationDependencies,
       ),
-      customerDefinition: pin(
-        createCustomerWorkflowDefinition(customerDependencies),
-      ),
+      customerDefinition: createCustomerWorkflowDefinition(customerDependencies),
       triggerMap: mergeTriggerMaps(
         createSupplyTriggerMap(),
         createReconciliationTriggerMap(),

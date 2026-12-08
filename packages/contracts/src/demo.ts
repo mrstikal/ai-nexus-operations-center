@@ -16,6 +16,14 @@ export const DemoScenarioIdSchema = z
   .string()
   .regex(DEMO_SCENARIO_ID_PATTERN, 'Expected a bounded scenario identifier');
 
+export const DemoLaunchRequestSchema = z
+  .object({
+    /** Optional F83 admitted execution identity; absent means legacy replay. */
+    admissionId: UuidSchema.optional(),
+  })
+  .strict();
+export type DemoLaunchRequest = z.infer<typeof DemoLaunchRequestSchema>;
+
 export const DemoDocumentMediaTypeSchema = z.enum([
   'text/plain',
   'message/rfc822',

@@ -225,6 +225,8 @@ export interface GatewayInvocationOptions {
    * again. When absent, the gateway generates one for a single invocation.
    */
   readonly invocationId?: string | null;
+  /** F83 admitted execution identity recorded on every physical attempt. */
+  readonly admissionId?: string | null;
   /** Aborts admission before a reservation and is forwarded to provider I/O. */
   readonly signal?: AbortSignal | undefined;
 }

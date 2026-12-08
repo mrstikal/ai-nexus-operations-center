@@ -20,6 +20,7 @@ import type { IngressService } from '@nexus/application/ingress/service';
 import {
   DocumentAlreadyAttachedError,
   DocumentReferenceNotFoundError,
+  IngressAdmissionError,
   IngressIdempotencyMismatchError,
   IngressValidationError,
 } from '@nexus/application/ingress/service';
@@ -78,6 +79,9 @@ function problemFor(error: unknown): never {
   }
   if (error instanceof IngressIdempotencyMismatchError) {
     throw new ProblemException('IDEMPOTENCY_MISMATCH', error.message);
+  }
+  if (error instanceof IngressAdmissionError) {
+    throw new ProblemException('STALE_STATE', error.message);
   }
   if (error instanceof DocumentReferenceNotFoundError) {
     throw new ProblemException('NOT_FOUND', error.message);

@@ -13,10 +13,7 @@ import type { ModelGatewayPort } from '@nexus/application/ports/model-gateway';
 import { createNexusDb, createNexusPool } from '@nexus/db/connection';
 import { createAssistantStore } from '@nexus/db/repositories/assistant';
 import { createModelCallLedger } from '@nexus/db/repositories/model-calls';
-import {
-  RefreshingWorkerGateway,
-  selectWorkerModelConfig,
-} from './model-runtime.js';
+import { PinnedWorkerGateway } from './model-runtime.js';
 
 @Injectable()
 export class AssistantRuntime implements OnModuleInit, OnModuleDestroy {
@@ -42,14 +39,11 @@ export class AssistantRuntime implements OnModuleInit, OnModuleDestroy {
     try {
       const limits = loadGatewayLimits(path.resolve('config/limits.json'));
       const db = createNexusDb(pool);
-      const model = await selectWorkerModelConfig(db, { purpose: 'chat' });
       const ledger = createModelCallLedger(db);
       const replay = loadReplayManifest(
         path.resolve('fixtures/replay/v1/manifest.json'),
       ).adapter;
-      const gateway = new RefreshingWorkerGateway(db, {
-        purpose: 'chat',
-        initialSelection: model,
+      const gateway = new PinnedWorkerGateway(db, {
         limits,
         ledger,
         replay,

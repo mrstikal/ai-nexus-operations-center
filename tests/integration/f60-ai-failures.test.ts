@@ -900,8 +900,11 @@ describe('F60 provider, budget and verification failure gate', () => {
       maxToolRounds: 2,
       maxToolCalls: 12,
     });
-    exhaustedCaps.consumePhysicalAttempt();
-    exhaustedCaps.consumePhysicalAttempt();
+    // F83 scopes physical attempts by durable owner: a standalone gateway
+    // call consumes the bucket of its budget account, not one shared null
+    // bucket. Exhaust that owner's bucket before invoking.
+    exhaustedCaps.consumePhysicalAttempt(exhaustedAccount.id);
+    exhaustedCaps.consumePhysicalAttempt(exhaustedAccount.id);
     const limited = await call(
       gateway({
         config: fallbackLiveConfig(),

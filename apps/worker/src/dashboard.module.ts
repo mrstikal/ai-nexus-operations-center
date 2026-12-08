@@ -23,10 +23,7 @@ import {
 } from '@nexus/contracts';
 import { canonicalizeJson } from '@nexus/domain/canonical-json';
 import { createNexusDb, createNexusPool } from '@nexus/db/connection';
-import {
-  RefreshingWorkerGateway,
-  selectWorkerModelConfig,
-} from './model-runtime.js';
+import { PinnedWorkerGateway } from './model-runtime.js';
 import { createDashboardStore } from '@nexus/db/repositories/dashboard';
 import { createModelCallLedger } from '@nexus/db/repositories/model-calls';
 
@@ -102,7 +99,7 @@ class AutoBriefingGenerator implements BriefingGenerator {
   readonly requiresBudget = true;
 
   constructor(
-    private readonly gateway: RefreshingWorkerGateway,
+    private readonly gateway: PinnedWorkerGateway,
     private readonly createGateway: () => ModelGatewayPort,
   ) {}
 
@@ -137,16 +134,11 @@ export class DashboardBriefingRuntime implements OnModuleInit, OnModuleDestroy {
     try {
       const limits = loadGatewayLimits(path.resolve('config/limits.json'));
       const db = createNexusDb(pool);
-      const model = await selectWorkerModelConfig(db, {
-        purpose: 'briefing',
-      });
       const ledger = createModelCallLedger(db);
       const replay = loadReplayManifest(
         path.resolve('fixtures/replay/v1/manifest.json'),
       ).adapter;
-      const gateway = new RefreshingWorkerGateway(db, {
-        purpose: 'briefing',
-        initialSelection: model,
+      const gateway = new PinnedWorkerGateway(db, {
         limits,
         ledger,
         replay,

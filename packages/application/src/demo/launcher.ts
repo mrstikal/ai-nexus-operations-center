@@ -130,6 +130,7 @@ export class DemoLauncher {
     readonly actor: Actor;
     readonly requestId: string;
     readonly correlationId: string;
+    readonly admissionId?: string | null;
   }): Promise<DemoLaunchResponse> {
     const scenario = this.deps.catalog.find(input.scenarioId);
     const key = UuidSchema.safeParse(input.idempotencyKey);
@@ -150,6 +151,7 @@ export class DemoLauncher {
       scenarioId: scenario.id,
       documentSha256: scenario.sha256,
       businessDate: this.deps.catalog.businessDate(),
+      admissionId: input.admissionId ?? null,
     });
     const existing = await this.deps.store.findLaunchByKey({
       sandboxId: sandbox.id,
@@ -194,6 +196,9 @@ export class DemoLauncher {
           summary: scenario.description,
           source: { type: 'document', documentId: uploaded.document.documentId },
           scenario: scenario.scenario,
+          ...(input.admissionId === null || input.admissionId === undefined
+            ? {}
+            : { admissionId: input.admissionId }),
         },
         idempotencyKey: key.data,
         actor: input.actor,

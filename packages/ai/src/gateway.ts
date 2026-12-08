@@ -300,6 +300,11 @@ export class SharedModelGateway implements ModelGateway {
     }
 
     const gatewayInvocationId = options.invocationId ?? randomUUID();
+    // F83: attempt counters are scoped by durable operation owner. A workflow
+    // run is the owner for consequential work; standalone assistant/briefing
+    // requests use their own budget account instead of sharing one null bucket.
+    const capsOwnerKey =
+      request.workflowRunId ?? request.budgetAccountId ?? 'unscoped';
     const attemptIds: string[] = [];
     const startedAt = this.#now();
     let attemptRequest = request;
@@ -325,7 +330,7 @@ export class SharedModelGateway implements ModelGateway {
       }
       if (
         this.#caps &&
-        this.#caps.snapshotFor(request.workflowRunId).physicalAttemptsUsed >=
+        this.#caps.snapshotFor(capsOwnerKey).physicalAttemptsUsed >=
           this.#caps.limits.maxPhysicalAttempts
       ) {
         return failure(
@@ -360,6 +365,7 @@ export class SharedModelGateway implements ModelGateway {
           gatewayInvocationId,
           physicalAttempt: attempt,
           workflowRunId: request.workflowRunId,
+          admissionId: options.admissionId ?? null,
           maxPhysicalAttempts: this.#caps?.limits.maxPhysicalAttempts ?? null,
           role: request.role,
           outputSchemaId: request.outputSchemaId,
@@ -461,7 +467,7 @@ export class SharedModelGateway implements ModelGateway {
 
       if (this.#caps) {
         try {
-          this.#caps.consumePhysicalAttempt(request.workflowRunId);
+          this.#caps.consumePhysicalAttempt(capsOwnerKey);
         } catch (error) {
           await this.#ledger.settleCall({
             sandboxId,

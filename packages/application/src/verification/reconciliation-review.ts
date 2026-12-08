@@ -49,7 +49,7 @@ export function buildReconciliationReviewMessages(input: {
 export class ReconciliationReviewService {
   constructor(
     private readonly gateway: ModelGatewayPort,
-    private readonly isLive: () => boolean = () => true,
+    private readonly isLive: (workflowRunId: string | null) => boolean = () => true,
   ) {}
 
   async review(input: {
@@ -68,7 +68,7 @@ export class ReconciliationReviewService {
     readonly findings: readonly { readonly code: string }[];
     readonly blockedReason: string | null;
   }> {
-    if (!this.isLive()) {
+    if (!this.isLive(input.workflowRunId)) {
       return { status: 'not_required', findings: [], blockedReason: null };
     }
     const request: GatewayRequest = {

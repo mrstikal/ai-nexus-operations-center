@@ -81,6 +81,11 @@ export interface ReserveModelCallInput {
   readonly gatewayInvocationId: string;
   readonly physicalAttempt: number;
   readonly workflowRunId: string | null;
+  /** F83 admitted execution identity, when the call belongs to one. */
+  readonly admissionId?: string | null;
+  /** Durable operation owner attribution derived from the budget account. */
+  readonly operationOwnerKind?: string | null;
+  readonly operationOwnerId?: string | null;
   /** Durable per-run physical-attempt ceiling; null/absent disables the DB check. */
   readonly maxPhysicalAttempts?: number | null;
   readonly role: string;
