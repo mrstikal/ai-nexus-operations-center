@@ -1,22 +1,34 @@
 # NEXUS Live AI Functional Completeness — Implementation Addendum
 
 Date: 2026-12-06. Baseline: `37f5c334ccb62a4c3f13e9acbba55681a7337a26`.
-Status: **PROPOSED — NOT AUTHORIZED FOR IMPLEMENTATION**.
+Status (2026-12-08): implemented as stages F81–F91; commits `4169ff1`–`bf374cb`, with later review
+fixes in `e50bd6c`; registered in `tools/phase-checks.json`. Current stage and evidence status:
+[PROGRESS](PROGRESS.md), [F89](checkpoints/F89.md), [F90](checkpoints/F90.md),
+[F91](checkpoints/F91.md) and the [evidence map](LIVE_AI_EVIDENCE_MAP.md). F91 is **NOT COMPLETE**:
+the independent reviewer required by section 24 has not executed its re-trace, so no
+LIVE SOFTWARE GATE: PASS is recorded as F91 closure and section 25.1 is not satisfied.
+Implementation authorization: **not recorded in this repository**. This addendum does not itself
+authorize paid requests; section 25 remains **NOT RUN and unauthorized**.
 Evidence: [functional audit and numbered findings](LIVE_AI_FUNCTIONAL_AUDIT.md).
 
 This addendum restores the original brief's Live AI behavior and closes the audited connections.
 It does not replace the business architecture, authorize paid requests, or retrospectively accept
-F70. No stage below has been implemented or verified by this audit.
+F70. The baseline audit did not implement or verify these stages; implemented state, per-stage
+evidence and acceptance are recorded in [PROGRESS](PROGRESS.md) and the
+[evidence map](LIVE_AI_EVIDENCE_MAP.md).
 
 ## 12. Execution and acceptance rules
 
 - Reuse Nest API, Next UI, PostgreSQL jobs/journal/ledger, existing gateway/OpenRouter clients,
   document extractor, knowledge ports, policy/reviewer/HITL/executor and simulator receipts.
   No new framework, production connector, hosted service or deployment is needed.
-- After implementation is explicitly authorized, stages have automatic software acceptance when
-  their executable criteria pass and no Blocker/Major finding remains in their scope. No repeated
-  human acceptance is introduced between these remediation stages. Preserve any separately
-  applicable original F70 user-acceptance requirement; an audit or software pass does not supply it.
+- Implementation authorization for F81–F91 is not recorded in this repository. Once implementation
+  is explicitly authorized, stages have automatic software acceptance when their executable criteria
+  pass and no Blocker/Major finding remains in their scope. No repeated human acceptance is
+  introduced between these remediation stages. Preserve any separately applicable original F70
+  user-acceptance requirement; an audit or software pass does not supply it. The automatic acceptance
+  recorded for F81–F90 in [PROGRESS](PROGRESS.md) therefore rests on an implementation authorization
+  that this repository does not evidence; the recorded stage software evidence itself is unchanged.
 - Paid requests remain unauthorized. Fake-provider contract tests are mandatory software evidence.
   Real-product smoke and empirical model-quality evaluation have separate records and authorization.
 - Keep replay usable without a key or runtime external access. Merely configuring/validating/
@@ -31,17 +43,21 @@ F70. No stage below has been implemented or verified by this audit.
 - Stage evidence states exact revision, changed files, commands/results, operation/provider call
   IDs with secrets redacted, unexecuted checks and acceptance status. Historical tests remain
   historical. A human/visual check may be NOT RUN with reason; a missing software connection may not.
+  The F91 condition that a reviewer independent of the remediation author executes instructions 1–3
+  is not exemptible as NOT RUN: while it is unexecuted, F91 is not complete and the closure labels
+  in section 24 may not be recorded.
 - Apply English to repository artifacts and Czech to user-facing phase reports, per AGENTS.md.
   Do not commit project memory/evidence that is excluded by repository policy.
 
 ### Stage registration and command convention
 
-Use proposed phase IDs **F81–F91** to reuse `tools/lib/phase.mjs`'s existing `Fnn` selectors. Do not
-renumber or relabel historical F01–F70. On authorization, F81 registers its own tests/artifacts and
-the approved addendum as an additional source of stage definitions; extend phase/docs/coverage
-validation to include this addendum without weakening existing checks. Register each subsequent
-stage before invoking its commands, retaining backward-only dependencies. Commands below referring
-to F81–F91 are **future verification commands**, not available or executed audit commands.
+Use phase IDs **F81–F91**, registered in `tools/phase-checks.json`, to reuse `tools/lib/phase.mjs`'s
+existing `Fnn` selectors. Do not renumber or relabel historical F01–F70. The addendum is a registered
+additional source of stage definitions; `tools/check-docs.mjs` and `pnpm docs:check` include it
+without weakening existing checks. Each stage was registered before its commands were invoked,
+retaining backward-only dependencies. Commands below referring to F81–F91 are registered,
+executable verification commands (`pnpm verify:phase Fnn` and the named suites), not future or
+unavailable audit commands.
 
 Use Node/pnpm versions pinned by `.nvmrc` and `package.json`. Run targeted suites for each stage;
 the final checkpoint runs cumulative verification once. Long-running commands use the available
@@ -536,6 +552,12 @@ in the checkpoint.
 
 **Acceptance / explicit completion conditions:**
 
+- A reviewer independent of the remediation author executed instructions 1–3 above. The stage record
+  references that reviewer's identity and re-trace evidence (the per-feature UI-to-adapter trace, the
+  repeated F89 gate, observed traffic/ledger and commands/results); the implementer's own summary
+  does not satisfy this condition. Without it F91 is **not complete**, **LIVE SOFTWARE GATE: PASS**
+  may not be recorded as F91 closure, and section 25.1 is not satisfied. This condition is not
+  exemptible as NOT RUN.
 - G01–G17 reproducibly pass, including fresh no-key replay and novel-input live functionality.
 - Actual production HTTP adapter invocation is observed for every AI-dependent feature, with
   correct persisted mode/model/config/budget/usage/cost attribution and visible deterministic reuse.
@@ -543,20 +565,24 @@ in the checkpoint.
 - No open Blocker/Major, no silent mode substitution, no unknown paid authority and no incomplete
   software hidden behind a NOT RUN quality label; independent closure map is complete.
 - Documentation matches observed functionality; only authorized deliverables changed.
-- Record **LIVE SOFTWARE GATE: PASS (controlled fake HTTP provider)**. Record actual-provider smoke
-  and paid empirical quality independently. Preserve pending F70 user acceptance if applicable.
+- Record **LIVE SOFTWARE GATE: PASS (controlled fake HTTP provider)** as F91 closure only when the
+  independent-reviewer and software conditions above are met. Record actual-provider smoke and paid
+  empirical quality independently. Preserve pending F70 user acceptance if applicable.
 
 ## 25. Separate real OpenRouter product smoke — prepared, NOT RUN
 
-This is a manual operational validation after software completeness. **The audit and proposed
-implementation authorization do not authorize any paid request.** Before running, obtain explicit
-authorization for selected real models/providers, synthetic input scope, concrete total USD maximum
-and validity window. A key, past F54 approval or a budget example is not that authorization.
+This is a manual operational validation after software completeness. **The audit, the F81–F91
+implementation and any implementation authorization do not authorize any paid request.** Before
+running, obtain explicit authorization for selected real models/providers, synthetic input scope,
+concrete total USD maximum and validity window. A key, past F54 approval or a budget example is not
+that authorization.
 
 ### 25.1 Preparation without paid inference
 
-1. Complete F91. Use an owned local sandbox with synthetic company data; do not reuse/reset the
-   user's existing work. Record exact application revision, setup recipe and account roles.
+1. Complete F91, including the independent-reviewer condition in section 24; without it this smoke
+   precondition is not satisfied. Use an owned local sandbox with synthetic company data; do not
+   reuse/reset the user's existing work. Record exact application revision, setup recipe and account
+   roles.
 2. Fetch current free OpenRouter catalog/endpoint/pricing metadata and select suitable real routes
    via the supported admin UI. Confirm account/provider privacy controls, context, JSON/vision/
    embedding capabilities and known conservative image pricing. No model IDs or tariffs from this
@@ -597,7 +623,8 @@ Once the exact smoke scope and ceiling are explicitly authorized:
 6. Select Replay explicitly while live remains available and complete one replay path with zero
    new provider calls. Safely remove/disable worker key or retire config for a new operation and
    confirm visible live unavailability, without deliberately buying a failing external request.
-   Use fake-provider G14 for expensive/uncertain failure injection.
+   Use fake-provider G14 for expensive/uncertain failure injection. This teardown is mandatory at
+   completion and, per 25.3, on every stop or partial-coverage stop.
 
 ### 25.3 Evidence, stop conditions and separate quality work
 
@@ -610,7 +637,9 @@ unnecessary document response enters the report.
 Stop on reached/uncertain aggregate allowance, unpriced route, missing privacy/reviewer, unexpected
 model/provider, wrong attribution, silent replay, invalid evidence, approval breach or duplicate
 effects. Do not retry by CLI/replay, silently change models or expand paid scope to rescue the demo.
-Use ordinary cancellation/recovery and preserve possibly billed reservations.
+Use ordinary cancellation/recovery and preserve possibly billed reservations. Every stop condition,
+every partial-coverage stop and normal completion triggers the mandatory teardown below before the
+run is reported.
 
 Smoke status is **PASS** only when its agreed product operations actually used OpenRouter through
 ordinary interfaces and their required operational outcomes completed within the authorized bound.
@@ -618,3 +647,15 @@ Partial coverage is PARTIAL/NOT RUN, never pass. This smoke is not `pnpm eval:li
 an adapter-only script, a holdout benchmark or a measured accuracy claim. Broader empirical quality
 evaluation remains separately authorized F54 work with its own budget, dataset, thresholds and human
 review; it cannot stand in for the product smoke or the software gate.
+
+### Mandatory end-or-abort teardown
+
+Whether the smoke completes, stops on a condition above or stops with partial coverage, blank or
+remove the real key from the worker environment and recreate the worker as documented in
+[OPERATIONS](OPERATIONS.md#live-mode-optional-not-exercised-by-f66), or retire the live configuration.
+Do not leave both a usable worker key and an active live configuration in the local stack. Then use
+the ordinary UI to confirm that a new live operation is unavailable for a typed reason (for example
+a missing key), record the teardown time and the observed state in the smoke evidence with the run
+IDs, and keep that record with the cost evidence. A run that ended without this teardown is not
+PASS or PARTIAL evidence. Leaving the key enabled beyond the authorized validity window is itself a
+stop violation.

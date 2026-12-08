@@ -1,7 +1,9 @@
 # NEXUS Live AI Functional Completeness Audit
 
 Date: 2026-12-06. Audited revision: `37f5c334ccb62a4c3f13e9acbba55681a7337a26`.
-Status: independent functional audit completed; remediation proposed, not implemented or accepted.
+Status: independent functional audit completed; remediation implemented as F81–F91 (current stage and
+closure status in the [addendum](LIVE_AI_REMEDIATION_ADDENDUM.md) and
+[evidence map](LIVE_AI_EVIDENCE_MAP.md)).
 Companion: [staged implementation addendum](LIVE_AI_REMEDIATION_ADDENDUM.md).
 
 ## 1. Conclusion and evidence boundary

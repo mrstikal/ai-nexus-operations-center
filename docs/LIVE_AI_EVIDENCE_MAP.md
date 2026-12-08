@@ -18,7 +18,10 @@ does not replace historical checkpoints; it is the current, superseding evidence
 Actual-provider smoke (`docs/LIVE_AI_REMEDIATION_ADDENDUM.md` section 25) is **NOT RUN** and
 unauthorized. Paid empirical quality is **NOT RUN** and remains separately authorized F54 work. A
 fake HTTP software pass never means measured live accuracy, billed spend, production readiness or
-final user acceptance.
+final user acceptance. F91 final closure is **NOT COMPLETE**: addendum section 24 requires a reviewer
+independent of the remediation author to execute the final re-trace, and that independent
+re-verification is **NOT RUN**; the implementer-run software gate result therefore is not F91 closure
+and the section 25.1 precondition is not satisfied.
 
 ## Audit findings LA-01 to LA-16
 
@@ -79,7 +82,7 @@ evidence.
 | 19 incremental agent-executable stages | F70/F90 | Manifest-registered stages and gates; F81-F91 appended | `tools/phase-checks.json`, F68 map | PASS |
 | 20 recommended deliverables | Sections 1-12 | Product, architecture, API, events, workflows, AI, security, evaluation, UI, setup, risk, ADRs | README/docs map, F67/F68 | PASS |
 | 21 planning validation | Sections 10/12 | Source checks and independent audit | NEXUS plan section 12 | PASS (historical) |
-| 22 success | F70/F91 | Inspectable engineering evidence | F70 checkpoint, F89 gate, `docs/checkpoints/F91.md` | PASS (F91 self-performed final verification; independent re-verification NOT RUN); PENDING USER (F70) |
+| 22 success | F70/F91 | Inspectable engineering evidence | F70 checkpoint, F89 gate, `docs/checkpoints/F91.md` | IMPLEMENTER SOFTWARE GATE PASS; F91 NOT COMPLETE (independent re-verification NOT RUN); PENDING USER (F70) |
 
 ## Manual real-provider smoke
 
