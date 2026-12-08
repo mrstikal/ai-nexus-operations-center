@@ -140,12 +140,16 @@ and described in [the F61 checkpoint](checkpoints/F61.md).
 
 ## AI gateway and the live boundary
 
-Replay is the default and the only mode used by the demo. A model call is keyed by prompt,
+Replay is the default and the zero-spend path used by the demo. A model call is keyed by prompt,
 configuration, schema and attempt identity; outputs are schema-validated; reservations, settlements,
-uncertain charges and hard budget caps are persisted. Live mode is a separate, explicit admission
-path and is not enabled by an API key alone. No paid model call is made by the F65/F66 evidence
+uncertain charges and hard budget caps are persisted. Live mode is a separate, explicit per-operation
+admission: the operator previews the pinned configuration, capability readiness and server ceiling,
+lowers the maximum if desired and records specific spending consent, and the worker dispatches by the
+persisted execution context rather than a global runtime flag. An API key alone enables nothing. The
+F89 controlled fake-HTTP gate exercises the actual browser-to-worker-to-adapter path without a paid
+call; real-provider smoke and quality remain separately authorized
 ([shared gateway ADR](adr/010-shared-live-replay-gateway.md), [docs/COSTS.md](COSTS.md),
-[docs/EVALUATION.md](EVALUATION.md)).
+[docs/EVALUATION.md](EVALUATION.md), [evidence map](LIVE_AI_EVIDENCE_MAP.md)).
 
 ## Runtime and packaging boundaries
 

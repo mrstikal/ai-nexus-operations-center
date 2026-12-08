@@ -335,8 +335,8 @@ Admin routes (all admin-only; mutations also require the session CSRF token and 
   diagnostic counts, cutoffs).
 - `POST /api/v1/admin/storage/holds` — `{ subjectType: "blob"|"document"|"sandbox"|"case",
   subjectId, reason }`; `GET /api/v1/admin/storage/holds` lists active holds and
-  `POST .../holds/:id/release` releases one. An unreleased hold on any related subject blocks the
-  blob from being eligible.
+  `POST /api/v1/admin/storage/holds/:id/release` releases one. An unreleased hold on any related
+  subject blocks the blob from being eligible.
 
 Retention windows are configurable with `NEXUS_RETENTION_RAW_BLOB_DAYS` (default 30) and
 `NEXUS_RETENTION_DIAGNOSTIC_DAYS` (default 30), each bounded to 1-3650 days. The raw admission cap
@@ -427,10 +427,15 @@ identity accounts, the enterprise supply fixtures, historical cases and the publ
 replay policy for the active sandbox, then validates the checked-in scenario document and replay
 fixture paths. A rerun creates no duplicate knowledge document and never calls a model.
 
-The packaged demo is replay-only: scenario A/B/C use checked-in replay fixtures, make no live model
-call and cost zero inference. After the images are built/pulled, the replay flows need no Internet
-access. Building the images and pulling base images/npm packages does need network access; those
-cold downloads are the only external prerequisite.
+The packaged stack defaults to replay: scenario A/B/C launch with checked-in replay fixtures, make
+no live model call and cost zero inference. After the images are built/pulled, replay needs no
+Internet access. The operation surfaces (demo launch, document or customer case creation, standalone
+document AI, knowledge indexing and query, assistant and briefing) expose explicit Live controls when
+an approved live configuration and operation readiness exist; Live always requires a preview, a
+maximum no higher than the operation ceiling (which a caller may lower) and specific spending
+consent, and it never silently falls back to replay. Building the
+images and pulling base images/npm packages does need network access; those cold downloads are the
+only external prerequisite.
 
 Local accounts are seeded by the `migrate` service from `NEXUS_LOCAL_PASSWORD_OPERATOR`,
 `NEXUS_LOCAL_PASSWORD_OPS_APPROVER` and `NEXUS_LOCAL_PASSWORD_FINANCE_ADMIN` in the ignored `.env`
@@ -447,9 +452,15 @@ administration change; do not assume an `.env` edit rotates the account.
 
 The packaged stack defaults to replay. Live inference requires an explicit operator action and a
 real budget: keep `OPENROUTER_API_KEY` out of the API/web environment and provide it only to the
-worker/gateway adapter, enable the reviewed live model/provider configuration through the admin
-configuration flow, and run the F25/F54 preflight and budget recipe. F66 makes no paid call and does
-not validate live quality or cost.
+worker/gateway adapter, then use the ordinary admin lifecycle (F81/F82 metadata preflight, attest,
+activate) and the per-operation admission control (F83/F84 preview, lower maximum, consent). F66
+makes no paid call and does not validate live quality or cost. The F54 live CLI remains a separate
+opt-in communication-probe evaluation; it is not the setup path and not scenario/workflow evidence.
+
+The operation hard ceilings are supply 200000, reconciliation/customer 150000, standalone document
+50000, assistant 50000, briefing 30000 and indexing 500000 micro-USD. A caller may lower the maximum;
+no operation can exceed these ceilings or the remaining budget. Missing key/configuration, expiry,
+privacy revocation or an unready capability produces a typed failure and never selects replay.
 
 The packaged worker reads the optional, blank-by-default deployment settings below. They are not
 present on the API, web, extractor, simulator or migration services, and the API never reads the key

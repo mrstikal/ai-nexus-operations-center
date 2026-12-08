@@ -457,14 +457,20 @@ keep the heading path and text. The OpenAPI paths are `GET /api/v1/knowledge`,
 
 ## Demo launcher contracts (F23)
 
-`packages/contracts/src/demo.ts` declares the replay-only launcher vocabulary. `DemoScenario` is
+`packages/contracts/src/demo.ts` declares the demo launcher and cost vocabulary. `DemoScenario` is
 the closed scenario description: bounded ID/title/description, expected situation, capabilities,
-`mode: 'replay'`, a `DemoCostLabel` whose basis is `replay` and micro-USD amount is `"0"`, the
-fixture document filename/media type/hash, supplier and purchase-order reference, and an explicit
-launchable/unavailable reason. `DemoCatalogScenario` adds the latest `DemoLaunchStatus`;
-`DemoCatalogResponse` carries the replay mode, simulated business date, active sandbox, scenarios,
-the validated `tours` and rejection-only `DemoSecurityVariant` entries. The catalog never claims a
-prewritten resolution.
+the authored replay baseline `mode: 'replay'`, a `DemoCostLabel` whose basis is `replay` and
+micro-USD amount is `"0"`, the fixture document filename/media type/hash, supplier and
+purchase-order reference, and an explicit launchable/unavailable reason. The live side is a separate
+`DemoLiveCost` that carries the catalog-level allowance plus explicit enabled/disabled reasons; the
+per-operation hard ceilings are the sibling `operations` array of `DemoCostPreviewSchema`, where each
+entry carries `operationKind` and `hardCapMicrousd`. The catalog-level USD 5 figure is a demo-library
+evaluation allowance, never a workflow cap. The actual Replay/Live
+choice, preview, maximum and consent come from the shared execution contracts in
+`packages/contracts/src/execution.ts` (F83/F84), not from a mutable catalog mode. `DemoCatalogScenario`
+adds the latest `DemoLaunchStatus`; `DemoCatalogResponse` carries the replay baseline, simulated
+business date, active sandbox, scenarios, the validated `tours` and rejection-only
+`DemoSecurityVariant` entries. The catalog never claims a prewritten resolution.
 
 Manifest version 3 owns `tours` instead of authored `guidedPaths`. Each `DemoTour` has one of the
 four stable ids, a launch, customer-case or no binding, declared accounts, prerequisites and 2-12

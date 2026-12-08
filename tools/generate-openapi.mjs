@@ -2188,7 +2188,7 @@ function registerDemoPaths(registry) {
     method: 'get',
     path: '/api/v1/demo/scenarios',
     tags: ['demo'],
-    summary: 'Read the replay-only demo catalog and latest launch state',
+    summary: 'Read the demo catalog and its latest replay/live launch state',
     security: [{ sessionCookie: [] }],
     responses: {
       200: {

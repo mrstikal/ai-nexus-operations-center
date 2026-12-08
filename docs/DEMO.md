@@ -15,7 +15,8 @@ them into evidence, screenshots or tickets.
    (`grep '^NEXUS_LOCAL_PASSWORD_' .env`); `ops.approver` and `finance.admin` unlock the approval
    slots.
 2. Open `/demo` and press **Start** on the supply tour (`supply-5m`). The catalog shows the zero
-   replay cost; live mode is disabled. The tour player docks at the edge of every authenticated
+   replay cost; Replay is the default, while explicit Live controls appear only when the configuration
+   and operation readiness are available. The tour player docks at the edge of every authenticated
    screen and names the current step, state and action; it never launches or approves anything for
    you.
 3. In the case workbench, follow the dock: open the evidence/source panel, compare the source
@@ -58,14 +59,18 @@ to a digital replay.
 ### Cost and mode labels
 
 - Replay actual cost is exactly zero and is labeled as authored replay, not measured model behavior.
-- The live maximum is the configured USD 5.00 hard ceiling per live evaluation invocation. It is a
-  ceiling, not an estimate or a charge.
+- The per-operation live maximum is the server hard ceiling shown with the launch controls: supply
+  200000, reconciliation/customer 150000, standalone document 50000, assistant 50000, briefing
+  30000 and indexing 500000 micro-USD. The catalog-level USD 5 figure is a demo-library evaluation
+  allowance, never a workflow or per-launch cap. Each maximum is a ceiling, not an estimate or a
+  charge.
 - The tariff-date estimate is explicitly `unknown`; per-run token use depends on extraction and
   workflow context, and no paid demo run is authorized or enabled.
-- Live launch is disabled in this build. The page lists its prerequisites: an opted-in budget, an
-  active checked server key, worker-recorded key and ZDR validation, the current pricing snapshot,
-  an independent reviewer and the privacy preflight. There is no live button and no silent
-  live-to-replay substitution.
+- Live launch is available only after an explicit preview under an active, attested model
+  configuration and operation-specific readiness. It requires a maximum no higher than the operation
+  ceiling (the default equals it; lower it if desired) and a specific spending consent; a missing
+  key/configuration or unready capability is a typed blocker. There is no silent live-to-replay or
+  replay-to-live substitution.
 
 ### Demo tours
 
@@ -122,7 +127,7 @@ The launcher is available at `/demo` and needs no CLI command, API key or prewri
 1. Start the local stack and initialize the demo exactly as in [DEVELOPMENT.md](DEVELOPMENT.md):
    `pnpm infra:up`, `pnpm demo:init`, then `pnpm dev` (API, worker, document extractor as locally
    configured, and web). Sign in as `operator`.
-2. Open **Demo**. The catalog shows the replay-only scenarios with:
+2. Open **Demo**. The catalog shows the launchable scenarios with:
    - the expected situation, not a prepared outcome;
    - the digital intake/extraction, exact matching, deterministic calculation, approval and
      simulated execution capabilities;

@@ -6055,6 +6055,42 @@
         }
       ],
       "requiresInfrastructure": true
+    },
+    {
+      "id": "F90",
+      "name": "Correct onboarding, feature documentation and evidence maps",
+      "dependencies": [
+        "F89"
+      ],
+      "checkpoint": false,
+      "unitTests": [
+        "tests/unit/f90-docs.test.ts"
+      ],
+      "integrationTests": [],
+      "e2eTests": [],
+      "artifacts": [
+        {
+          "path": "docs/LIVE_AI_EVIDENCE_MAP.md",
+          "minBytes": 6000
+        },
+        {
+          "path": "docs/checkpoints/F90.md",
+          "minBytes": 1500
+        },
+        {
+          "path": "README.md",
+          "minBytes": 5000
+        },
+        {
+          "path": "docs/AI_GATEWAY.md",
+          "minBytes": 15000
+        },
+        {
+          "path": "tests/unit/f90-docs.test.ts",
+          "minBytes": 4000
+        }
+      ],
+      "requiresInfrastructure": false
     }
   ]
 }

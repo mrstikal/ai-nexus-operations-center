@@ -373,8 +373,8 @@ extractor and simulator do not.
 
 `GET /api/v1/admin/usage` aggregates the model-call ledger and labels replay zero, provider-reported
 live cost, tariff-estimated live cost, open reservations and uncertain reservations separately; see
-[COSTS.md](COSTS.md). `GET/POST /api/v1/admin/limits...` manages immutable runtime workflow-limit
-revisions. Only `maxActiveMs` and `maxStepAttempts` may be lowered within hard code bounds; the
+[COSTS.md](COSTS.md). `GET /api/v1/admin/limits` reads the immutable runtime workflow-limit
+revisions and `POST /api/v1/admin/limits/revisions` appends one. Only `maxActiveMs` and `maxStepAttempts` may be lowered within hard code bounds; the
 strict schema and service reject any higher value or unknown security field. The workflow scheduler
 resolves the active revision when it schedules a run, clamps the new run's time/attempt limits and
 pins the revision as its `config_revision`. Already-scheduled runs are never rewritten. A live
@@ -403,3 +403,26 @@ rejected; no SDK auto-executes a tool. Scenario steps keep their deterministic o
 The F54 live-evaluation CLI remains an opt-in communication-only probe. Its report never substitutes
 for scenario/workflow software, the F89 browser-to-provider gate or a product smoke test; see
 [EVALUATION.md](EVALUATION.md).
+
+## Controlled Provider Gate (F89)
+
+F89 closes the software-evidence gap with a controlled OpenRouter-compatible HTTP boundary that
+serves metadata, structured chat, SSE streaming, native tool calls and embeddings, records bounded
+request/model/schema/tool/image/sentinel/usage data and can schedule deterministic 401/403/429/5xx,
+malformed, timeout and truncated responses. Only the external provider is fake: gateway, admission,
+preflight, registry, worker, output validation, database ledger, reviewer, approval and executor
+remain production implementations. The fake is selected only through the worker's
+`OPENROUTER_BASE_URL`; a synthetic worker-only key canary is asserted absent from the API and
+browser.
+
+`tests/integration/f89-provider-gate.test.ts` covers replay zero-calls, refused admissions, live
+attribution/cost, extraction/vision, the embeddings protocol, typed failures, pin/change races,
+native tools and restart persistence. `tests/e2e/f89-provider-gate.spec.ts` runs the real built web,
+API, worker, simulator and extractor in an isolated Compose project and covers G01-G17 through the
+ordinary UI, including fresh admin activation, novel live A/B/C inputs, role-separated approvals,
+persistent effects, standalone extraction, indexing/hybrid retrieval, assistant/briefing and
+post-restart inspection. See [checkpoints/F89.md](checkpoints/F89.md) and
+[LIVE_AI_EVIDENCE_MAP.md](LIVE_AI_EVIDENCE_MAP.md).
+
+This is fake-provider software evidence. Actual OpenRouter smoke (section 25 of the remediation
+addendum) and paid empirical quality are **NOT RUN** and require separate authorization.

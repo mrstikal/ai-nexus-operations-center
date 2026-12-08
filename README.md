@@ -3,8 +3,10 @@
 NEXUS is a replay-first operations workbench for a fictional distributor, **Northstar Commerce**. It
 shows how an AI assistant can help a human investigate a business exception while deterministic
 code keeps authority: exact stock and deadline calculations, policy-bound proposals, role-separated
-approvals and receipt-backed simulated execution. Every demo path is replay-only and costs zero
-inference; a model key alone is not consent to spend.
+approvals and receipt-backed simulated execution. Every replay path costs zero inference and needs
+no key. Live AI is opt-in per operation: it requires an approved model configuration, an explicit
+preview, a maximum no higher than the operation ceiling (lower it if desired) and spending consent,
+and a key is never consent to spend.
 
 This is a local, auditable implementation of the product brief, not a hosted service or a production
 readiness claim. The evidence, limitations and `NOT RUN` items are listed below and linked to their
@@ -55,6 +57,27 @@ Credentials are generated into the ignored `.env` (local passwords are write-onc
 them. The sandbox reset path and backup/restore procedure are in
 [docs/OPERATIONS.md](docs/OPERATIONS.md).
 
+### Enabling live AI
+
+Replay works with no key. To use live AI, put `OPENROUTER_API_KEY` in the worker's environment only
+(the packaged template documents the blank optional value; the API, web, extractor and simulator
+never receive it), restart/reload the worker, then sign in as an administrator:
+
+1. Open `/admin/models`, choose the role routes from the reviewed catalog and store an immutable
+   `candidate`.
+2. Wait for the worker metadata preflight (`ready`, or an inspectable `rejected` attempt that can be
+   retried without source edits).
+3. Confirm the OpenRouter privacy/ZDR settings, attest, and activate. These configuration steps
+   make no inference request and spend nothing.
+4. On any operation screen, select Live, read the pinned revision/required capabilities/readiness,
+   set a maximum no higher than the operation ceiling, preview and record explicit consent.
+
+The per-operation ceilings are supply 200000, B/C 150000, standalone document 50000, assistant
+50000, briefing 30000 and indexing 500000 micro-USD. The catalog-level USD 5 figure is a demo-library
+evaluation allowance, never a workflow cap. Live failures are typed and visible; they never silently
+select replay. See [docs/LIVE_AI_EVIDENCE_MAP.md](docs/LIVE_AI_EVIDENCE_MAP.md) for the current
+software, replay and `NOT RUN` status of each feature.
+
 ## Three review paths
 
 1. **60 seconds:** read this page and the status table below. The core claim is that deterministic
@@ -83,7 +106,10 @@ not a result; `NOT RUN` means no execution or human observation was performed.
 | Eight audited browser surfaces have no serious/critical axe violations | **Observed** (Chromium); not a WCAG certification | [F65 checkpoint](docs/checkpoints/F65.md), `tests/e2e/f65-accessibility.spec.ts` |
 | Manual screen-reader/keyboard walkthrough | **NOT RUN**; the exact script is recorded | [F65 checkpoint](docs/checkpoints/F65.md#accessibility-and-responsive-evidence) |
 | Full packaged application steady-state RAM under 8 GiB | **NOT RUN**; F65 measured only three infrastructure containers (264,713,011 bytes) and F66 did not measure steady state | [F65 checkpoint](docs/checkpoints/F65.md#measurements-docsevidencef65local-baselinejson) |
-| Live model quality, live latency and billed cost | **NOT RUN**; no paid call was made. Live admission is separately gated and live quality is unverified | [docs/EVALUATION.md](docs/EVALUATION.md), [docs/COSTS.md](docs/COSTS.md) |
+| Fresh administrator activates a reviewed model configuration through the UI | **Observed** with the controlled metadata fake; no inference on configuration steps | [F81 evidence row](docs/LIVE_AI_EVIDENCE_MAP.md), `tests/e2e/f81-model-lifecycle.spec.ts` |
+| Browser-to-provider software gate G01-G17 (fresh setup, replay, live A/B/C, documents, embeddings, assistant/briefing, failures, restart) | **Observed with the controlled fake HTTP provider**; not a real-provider result | [F89 checkpoint](docs/checkpoints/F89.md), [evidence map](docs/LIVE_AI_EVIDENCE_MAP.md) |
+| Real OpenRouter product smoke (section 25) | **NOT RUN**; no paid authorization or key was used | [evidence map](docs/LIVE_AI_EVIDENCE_MAP.md#manual-real-provider-smoke), [remediation addendum](docs/LIVE_AI_REMEDIATION_ADDENDUM.md) |
+| Live model quality, live latency and billed cost | **NOT RUN**; no paid call was made. Live software is separately gated and measured quality remains unverified | [docs/EVALUATION.md](docs/EVALUATION.md), [docs/COSTS.md](docs/COSTS.md) |
 | Production scalability, multi-host behavior and hosted deployment | **NOT RUN** (excluded) | [F65 checkpoint](docs/checkpoints/F65.md#residual-limitations) |
 
 Verification commands and exact results live in the checkpoints and the F65/F66 tests. The build is
@@ -139,14 +165,17 @@ operator action, budget and provider configuration and is not enabled by possess
 - A Docker CLI without the buildx plugin must use the documented `docker build` fallback.
 - Manual assistive-technology checks, real browser zoom, Firefox/WebKit, multi-host scaling and live
   model quality remain `NOT RUN`; no WCAG certification or production-readiness claim is made.
-- Replay is deterministic fixture behavior, not measured model behavior. Live evaluation and paid
-  spend require separate authorization.
+- Replay is deterministic fixture behavior, not measured model behavior. Live AI software paths are
+  validated with a controlled fake HTTP provider; real-provider smoke, paid spend and empirical
+  quality require separate authorization.
 
 ## Documentation map
 
 - Setup and troubleshooting: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md),
   [docs/OPERATIONS.md](docs/OPERATIONS.md)
 - Product walkthrough: [docs/DEMO.md](docs/DEMO.md)
+- Live AI status and audit finding map: [docs/LIVE_AI_EVIDENCE_MAP.md](docs/LIVE_AI_EVIDENCE_MAP.md),
+  [F89 checkpoint](docs/checkpoints/F89.md)
 - Architecture and decisions: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
   [ADR 001-012](docs/adr/), [docs/CONTRACTS.md](docs/CONTRACTS.md)
 - Security and isolation: [docs/SECURITY.md](docs/SECURITY.md),

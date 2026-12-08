@@ -7,8 +7,9 @@ requires the normal typed proposal and the approval center.
 ## Request and execution flow
 
 1. An operator previews and admits an `assistant` operation through the ordinary execution boundary:
-   explicit Replay/Live mode, a caller-lowered maximum and explicit live spending consent. The
-   admission records the immutable model configuration, readiness, actor and input identity.
+   explicit Replay/Live mode, a maximum no higher than the operation ceiling (lower it if desired)
+   and explicit live spending consent. The admission records the immutable model configuration,
+   readiness, actor and input identity.
 2. The browser posts the question (optionally bound to a case or an existing conversation) to
    `POST /api/v1/assistant/runs` with a UUID `Idempotency-Key` and the `admissionId`. The server
    re-checks the admission kind, state, expiry and the exact input hash before it persists a

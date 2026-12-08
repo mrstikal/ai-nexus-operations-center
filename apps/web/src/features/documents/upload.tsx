@@ -64,7 +64,7 @@ export function DocumentUpload({ canOperate, onUploaded }: DocumentUploadProps) 
       }
       setNotice(
         parsed.data.duplicateOf === null
-          ? `Stored ${parsed.data.document.originalFilename}. The extractor and structured extraction run in the background.`
+          ? `Stored ${parsed.data.document.originalFilename}. Deterministic parsing runs in the background; structured AI extraction starts only from the document's Standalone document AI panel with an explicit admitted operation.`
           : `Stored ${parsed.data.document.originalFilename}; identical bytes already exist as document ${parsed.data.duplicateOf}.`,
       );
       if (inputRef.current) {

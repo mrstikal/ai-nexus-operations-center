@@ -1,9 +1,10 @@
 # Documents: upload, admission, blob storage and download
 
-This document describes the F15 document intake boundary, the F16 isolated digital parser and the
-F26 OCR/image path. It covers inert byte storage, digital page text, email attachments, scanned
-pages, image inputs, job status and the bounded vision-fallback policy. Structured extraction and
-human corrections are F17, and the document workbench UI is F35.
+This document describes the F15 document intake boundary, the F16 isolated digital parser, the
+F26 OCR/image path and the F85 standalone document AI composition. It covers inert byte storage,
+digital page text, email attachments, scanned pages, image inputs, job status and the bounded
+vision-fallback policy. Structured extraction and human corrections are F17, the document workbench
+UI is F35, and the standalone admitted extraction command is F85.
 
 ## Contract
 
@@ -308,9 +309,36 @@ is intentionally not enabled: the source bytes are offered as a restricted attac
 The reconciliation report and finance approval link are rendered on the case Reconciliation tab,
 not duplicated in the document page.
 
+## Standalone document AI (F85)
+
+The document detail page exposes **Standalone document AI** for an un-attached document once
+deterministic parsing has produced page text (`ready`) or the parser needs review. The panel shows
+parser, model and human-review status separately. Uploading and parsing never spend inference money.
+
+- An operator previews and admits a `document` operation (explicit Replay/Live, a maximum no higher
+  than the 50000 micro-USD document ceiling and, for Live, explicit spending consent). The accepted
+  request creates a durable `nexus.structured_extraction_jobs` row pinned to the immutable execution
+  context; an absent or invalid admission cannot start provider I/O.
+- The worker claims the job after parser readiness, runs the ordinary classify/extract services with
+  a document-owned budget account, and may invoke the bounded vision fallback only for unreadable
+  required fields when the capability is enabled, admitted and conservatively priced. Crop bytes
+  come from the controlled worker fetch; the parser has no database or model key.
+- The first extraction is a normal model revision; a human correction creates the F17 corrected
+  revision and invalidates dependent proposals. Earlier independent document spend is disclosed when
+  the document is later attached to a case; attaching does not rewrite the ledger ownership. A case
+  run uses its own admitted parent context and cap for work it owns.
+- Replay uses recorded inference fixtures and costs zero. Disabled, unpriced or failed vision and
+  deterministic OCR reuse are shown with their typed reason; uncertain values stay null and require
+  review.
+
+`tests/integration/f85-document-ai.test.ts` and `tests/e2e/f85-document-ai.spec.ts` cover the
+standalone flow, and `tests/e2e/f89-provider-gate.spec.ts` exercises the live path with unique source
+text and source-derived fields against the controlled fake HTTP provider. No real provider request,
+real image price or paid spend is involved.
+
 ## Out of scope
 
 The F15/F16 stages do not implement OCR, rasterization, vision fallback, image field extraction,
-preview rendering, content searching or document workbench UI; F26 implements the OCR/image path and
-the vision-fallback service, while the workbench and preview remain F35. The API never executes a
-document, and parsing never runs in the API or browser process.
+preview rendering, content searching or document workbench UI; F26 implements the OCR/image path,
+F35 the workbench, and F85 the bounded standalone extraction/vision composition. The API never
+executes a document, and parsing never runs in the API or browser process.

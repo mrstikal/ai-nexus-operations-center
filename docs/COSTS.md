@@ -27,16 +27,29 @@ A deployed limits revision cannot raise a ceiling or remove the buffer.
 
 | Account owner | Hard ceiling (USD micro-units) | USD |
 |---|---:|---:|
-| case / run | 200,000 | 0.20 |
+| supply workflow run | 200,000 | 0.20 |
+| reconciliation / customer workflow run | 150,000 | 0.15 |
 | document | 50,000 | 0.05 |
 | assistant | 50,000 | 0.05 |
 | briefing | 30,000 | 0.03 |
 | indexing | 500,000 | 0.50 |
 | evaluation | 5,000,000 | 5.00 |
 
+The per-operation admission ceiling in `packages/contracts/src/execution.ts` is the same server-owned
+value: a caller may only lower the maximum, and a configuration switch or refreshed catalog cannot
+raise it. The evaluation USD 5 ceiling applies only to the separately authorized F54 evaluation
+invocation; it is never a workflow or demo-launch cap.
+
 Scenario defaults are A 0.20, B 0.15 and C 0.15 USD per run, enforced by the scenario budget account
 parent at its owner stage. Operators may lower a cap; an explicit extension may restore budget only
 within the hard ceiling. A child account can never admit a call that would exceed any ancestor cap.
+
+A linked A/B child inherits the admitted mode and configuration and consumes a disclosed envelope;
+it never receives a hidden extra root allowance. If the child needs a new scope, the workflow pauses
+for a separately previewed child authorization. Standalone document work performed before a case
+attachment keeps its own document account and spend; attaching discloses that earlier spend and
+deduplicates call ids instead of rewriting ownership or charging the run twice. Indexing, assistant
+and briefing requests each use their own bounded account, even in the same worker process.
 
 Replay actual spend is always zero. Replay fixtures may record token usage for demonstration, but the
 ledger labels it demo metadata and the cost basis is `replay`.
