@@ -22,6 +22,7 @@ export interface VisionPageCrop {
 
 export interface VisionCropProvider {
   cropsFor(input: {
+    readonly sandboxId: string;
     readonly documentVersionId: string;
     readonly pageNumbers: readonly number[];
     readonly maxCrops: number;
@@ -46,6 +47,7 @@ export type VisionFallbackOutcome =
 export interface VisionFallbackInput {
   readonly enabled: boolean;
   readonly priceKnown: boolean;
+  readonly sandboxId: string;
   readonly documentVersionId: string;
   readonly pageNumbers: readonly number[];
   readonly fields: readonly string[];
@@ -92,6 +94,7 @@ export class VisionFallbackService {
     let crops: readonly VisionPageCrop[];
     try {
       crops = await this.crops.cropsFor({
+        sandboxId: input.sandboxId,
         documentVersionId: input.documentVersionId,
         pageNumbers: pages,
         maxCrops: MAX_VISION_CROPS,

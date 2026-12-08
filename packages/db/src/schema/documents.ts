@@ -215,6 +215,81 @@ export const extractionJobs = nexusSchema.table(
   ],
 );
 
+export const structuredExtractionJobs = nexusSchema.table(
+  'structured_extraction_jobs',
+  {
+    id: uuid('id').primaryKey(),
+    sandboxId: uuid('sandbox_id').notNull(),
+    documentId: uuid('document_id').notNull(),
+    documentVersionId: uuid('document_version_id').notNull(),
+    admissionId: uuid('admission_id').notNull(),
+    budgetAccountId: uuid('budget_account_id'),
+    mode: text('mode').notNull(),
+    state: text('state').notNull(),
+    maxMicrousd: bigint('max_microusd', { mode: 'bigint' }).notNull(),
+    parserStatus: text('parser_status').notNull(),
+    inputHash: text('input_hash').notNull(),
+    idempotencyKey: text('idempotency_key').notNull(),
+    attemptCount: integer('attempt_count').notNull(),
+    maxAttempts: integer('max_attempts').notNull(),
+    leaseOwner: text('lease_owner'),
+    leaseExpiresAt: timestamp('lease_expires_at', { withTimezone: true }),
+    revisionId: uuid('revision_id'),
+    reviewRequired: boolean('review_required'),
+    reviewReason: text('review_reason'),
+    visionStatus: text('vision_status'),
+    visionReason: text('vision_reason'),
+    errorClass: text('error_class'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+    finishedAt: timestamp('finished_at', { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex('structured_extraction_jobs_sandbox_id_id_key').on(
+      table.sandboxId,
+      table.id,
+    ),
+    uniqueIndex('structured_extraction_jobs_idempotency_key').on(
+      table.sandboxId,
+      table.idempotencyKey,
+    ),
+    index('structured_extraction_jobs_claim_idx').on(
+      table.state,
+      table.leaseExpiresAt,
+      table.createdAt,
+    ),
+    index('structured_extraction_jobs_document_idx').on(
+      table.sandboxId,
+      table.documentId,
+      table.createdAt,
+    ),
+    check(
+      'structured_extraction_jobs_mode_check',
+      sql`${table.mode} IN ('replay','live')`,
+    ),
+    check(
+      'structured_extraction_jobs_state_check',
+      sql`${table.state} IN ('queued','running','succeeded','failed','cancelled')`,
+    ),
+    check(
+      'structured_extraction_jobs_amount_check',
+      sql`${table.maxMicrousd} >= 0 AND ${table.maxMicrousd} <= 50000`,
+    ),
+    check(
+      'structured_extraction_jobs_parser_check',
+      sql`${table.parserStatus} IN ('ready','needs_review','rejected')`,
+    ),
+    check(
+      'structured_extraction_jobs_attempt_check',
+      sql`${table.attemptCount} >= 0 AND ${table.attemptCount} <= 3 AND ${table.maxAttempts} BETWEEN 1 AND 3`,
+    ),
+    check(
+      'structured_extraction_jobs_vision_check',
+      sql`${table.visionStatus} IS NULL OR ${table.visionStatus} IN ('not_needed','skipped','extracted','review','unavailable')`,
+    ),
+  ],
+);
+
 export const documentUploads = nexusSchema.table(
   'document_uploads',
   {
@@ -569,3 +644,5 @@ export type DocumentExtractionFieldRow =
   typeof documentExtractionFields.$inferSelect;
 export type DocumentExtractionCorrectionRow =
   typeof documentExtractionCorrections.$inferSelect;
+export type StructuredExtractionJobRow =
+  typeof structuredExtractionJobs.$inferSelect;

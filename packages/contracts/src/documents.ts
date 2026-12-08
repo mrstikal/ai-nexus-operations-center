@@ -411,3 +411,122 @@ export const DocumentPagesResponseSchema = z
   })
   .strict();
 export type DocumentPagesResponse = z.infer<typeof DocumentPagesResponseSchema>;
+
+/**
+ * F85 durable standalone structured extraction. The job pins the admitted
+ * document execution identity and records parser, model, vision and human
+ * review states separately.
+ */
+export const STRUCTURED_EXTRACTION_STATES = [
+  'queued',
+  'running',
+  'succeeded',
+  'failed',
+  'cancelled',
+] as const;
+export const StructuredExtractionStateSchema = z.enum(
+  STRUCTURED_EXTRACTION_STATES,
+);
+export type StructuredExtractionState = z.infer<
+  typeof StructuredExtractionStateSchema
+>;
+
+export const STRUCTURED_EXTRACTION_VISION_STATUSES = [
+  'not_needed',
+  'skipped',
+  'extracted',
+  'review',
+  'unavailable',
+] as const;
+export const StructuredExtractionVisionStatusSchema = z.enum(
+  STRUCTURED_EXTRACTION_VISION_STATUSES,
+);
+export type StructuredExtractionVisionStatus = z.infer<
+  typeof StructuredExtractionVisionStatusSchema
+>;
+
+export const StructuredExtractionRequestSchema = z
+  .object({
+    admissionId: UuidSchema,
+  })
+  .strict();
+export type StructuredExtractionRequest = z.infer<
+  typeof StructuredExtractionRequestSchema
+>;
+
+export const StructuredExtractionJobSchema = z
+  .object({
+    id: UuidSchema,
+    sandboxId: UuidSchema,
+    documentId: UuidSchema,
+    documentVersionId: UuidSchema,
+    admissionId: UuidSchema,
+    mode: z.enum(['replay', 'live']),
+    state: StructuredExtractionStateSchema,
+    maxMicrousd: z.string().regex(/^(?:0|[1-9]\d{0,15})$/),
+    parserStatus: DocumentExtractionStatusSchema,
+    attemptCount: z.number().int().nonnegative().max(3),
+    maxAttempts: z.number().int().min(1).max(3),
+    revisionId: UuidSchema.nullable(),
+    reviewRequired: z.boolean().nullable(),
+    reviewReason: z.string().min(1).max(1000).nullable(),
+    visionStatus: StructuredExtractionVisionStatusSchema.nullable(),
+    visionReason: z.string().min(1).max(1000).nullable(),
+    errorClass: z.string().min(1).max(100).nullable(),
+    createdAt: IsoUtcTimestampSchema,
+    updatedAt: IsoUtcTimestampSchema,
+    finishedAt: IsoUtcTimestampSchema.nullable(),
+  })
+  .strict();
+export type StructuredExtractionJob = z.infer<
+  typeof StructuredExtractionJobSchema
+>;
+
+export const StructuredExtractionResponseSchema = z
+  .object({
+    job: StructuredExtractionJobSchema,
+  })
+  .strict();
+export type StructuredExtractionResponse = z.infer<
+  typeof StructuredExtractionResponseSchema
+>;
+
+export const StructuredExtractionLatestResponseSchema = z
+  .object({
+    job: StructuredExtractionJobSchema.nullable(),
+  })
+  .strict();
+export type StructuredExtractionLatestResponse = z.infer<
+  typeof StructuredExtractionLatestResponseSchema
+>;
+
+export class StructuredExtractionValidationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'StructuredExtractionValidationError';
+  }
+}
+
+export class StructuredExtractionConflictError extends Error {
+  constructor(
+    readonly code: 'DOCUMENT_OWNED_BY_CASE' | 'DUPLICATE_JOB' | 'IDEMPOTENCY_MISMATCH',
+    message: string,
+  ) {
+    super(message);
+    this.name = 'StructuredExtractionConflictError';
+  }
+}
+
+export class StructuredExtractionNotFoundError extends Error {
+  constructor(message = 'The document or admitted execution was not found') {
+    super(message);
+    this.name = 'StructuredExtractionNotFoundError';
+  }
+}
+
+export class StructuredExtractionUnavailableError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'StructuredExtractionUnavailableError';
+  }
+}

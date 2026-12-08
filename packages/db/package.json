@@ -164,6 +164,10 @@
       "types": "./dist/repositories/document-extraction.d.ts",
       "default": "./dist/repositories/document-extraction.js"
     },
+    "./repositories/structured-extraction-jobs": {
+      "types": "./dist/repositories/structured-extraction-jobs.d.ts",
+      "default": "./dist/repositories/structured-extraction-jobs.js"
+    },
     "./schema/knowledge": {
       "types": "./dist/schema/knowledge.d.ts",
       "default": "./dist/schema/knowledge.js"

@@ -324,6 +324,14 @@
       "types": "./dist/documents/vision-fallback.d.ts",
       "default": "./dist/documents/vision-fallback.js"
     },
+    "./documents/crops": {
+      "types": "./dist/documents/crops.d.ts",
+      "default": "./dist/documents/crops.js"
+    },
+    "./documents/structured-extraction": {
+      "types": "./dist/documents/structured-extraction.d.ts",
+      "default": "./dist/documents/structured-extraction.js"
+    },
     "./knowledge/index-generation": {
       "types": "./dist/knowledge/index-generation.d.ts",
       "default": "./dist/knowledge/index-generation.js"

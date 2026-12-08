@@ -23,6 +23,7 @@ import { CorrectionForm } from './correction';
 import { ExtractedFields } from './extracted-fields';
 import { SourceViewer } from './viewer';
 import { DocumentCaseLauncher } from './case-launch';
+import { StructuredExtractionPanel } from './structured-extraction';
 
 export interface DocumentDetailProps {
   readonly documentId: string;
@@ -295,6 +296,19 @@ export function DocumentDetail({ documentId, canOperate }: DocumentDetailProps) 
           documentId={document.documentId}
           filename={document.originalFilename}
           canOperate={canOperate}
+        />
+      ) : null}
+
+      {document.caseId === null &&
+      (document.status === 'ready' || document.status === 'needs_review') ? (
+        <StructuredExtractionPanel
+          documentId={document.documentId}
+          blobHash={document.blobHash}
+          parserStatus={document.status}
+          canOperate={canOperate}
+          onCompleted={() =>
+            refresh('Structured extraction revision saved. Review fields and sources below.')
+          }
         />
       ) : null}
 

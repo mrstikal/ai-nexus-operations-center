@@ -92,6 +92,9 @@ const {
   DocumentExtractionRevisionSchema,
   DocumentExtractionViewSchema,
   DocumentPagesResponseSchema,
+  StructuredExtractionLatestResponseSchema,
+  StructuredExtractionRequestSchema,
+  StructuredExtractionResponseSchema,
   EntityRefSchema,
   ErrorCodeSchema,
   EvidenceKindSchema,
@@ -1475,6 +1478,82 @@ function registerDocumentPaths(registry) {
       },
       503: {
         description: 'Extraction repository unavailable',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/documents/{documentId}/structured-extractions',
+    tags: ['documents'],
+    summary: 'Queue durable standalone structured extraction under an admitted document operation',
+    security: [{ sessionCookie: [] }],
+    request: {
+      params: z.object({ documentId: UuidSchema }),
+      headers: z.object({ 'idempotency-key': z.string().min(1).max(200) }),
+      body: {
+        content: {
+          'application/json': { schema: StructuredExtractionRequestSchema },
+        },
+      },
+    },
+    responses: {
+      202: {
+        description: 'The durable queued extraction job with parser/model/review identity',
+        content: {
+          'application/json': { schema: StructuredExtractionResponseSchema },
+        },
+      },
+      400: {
+        description: 'Invalid request, document id or idempotency key',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      403: {
+        description: 'Operator role or CSRF token denied',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      404: {
+        description: 'Document or admitted execution not found',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      409: {
+        description: 'Attached document, duplicate job or idempotency mismatch',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      503: {
+        description: 'Structured extraction storage unavailable',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+    },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/documents/{documentId}/structured-extractions/latest',
+    tags: ['documents'],
+    summary: 'Read the latest standalone structured extraction job for a document',
+    security: [{ sessionCookie: [] }],
+    request: { params: z.object({ documentId: UuidSchema }) },
+    responses: {
+      200: {
+        description: 'Latest job or null when no standalone extraction was requested',
+        content: {
+          'application/json': { schema: StructuredExtractionLatestResponseSchema },
+        },
+      },
+      400: {
+        description: 'Invalid document id',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      401: {
+        description: 'Session missing or expired',
+        content: { 'application/problem+json': { schema: ProblemSchema } },
+      },
+      503: {
+        description: 'Structured extraction storage unavailable',
         content: { 'application/problem+json': { schema: ProblemSchema } },
       },
     },
@@ -3064,8 +3143,8 @@ export function generateOpenApiDocument() {
   document['x-nexus-implementation-status'] = {
     stage: 'F73',
     contracts: 'declared-and-frozen',
-    httpControllers: 'auth, case reads, durable case intake, proposal create/edit/read and progress read, human decisions/clarification/reanalysis, no-action control, run control and run read/SSE, document upload/list/detail/content, extraction read/pages and extraction corrections, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, admin sandbox reset request/status/resume, verification review read and disagreement, runtime capabilities and model configuration admin, bounded model-revision, usage and runtime-limit administration, admin failure inspection with safe dead-letter retry, admin storage retention/holds status and run request, and versioned offline evaluation catalog/run/report reads and offline-run start',
-    openapiPaths: 'auth, sandbox, case/evidence reads, case intake, proposal create/edit/read and progress read, human decision/clarification/reanalysis/no-action control, run control, run detail/event pages and persisted SSE, document upload/list/detail/content, extraction read/pages and extraction correction, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, admin sandbox reset request/status/resume, verification review read and disagreement, runtime capabilities and model configuration admin, bounded model-revision, usage and runtime-limit administration, admin failure inspection/retry, admin storage retention/holds status and run request, and evaluation catalog/detail/offline start; later controllers are declared in their owner stages',
+    httpControllers: 'auth, case reads, durable case intake, proposal create/edit/read and progress read, human decisions/clarification/reanalysis, no-action control, run control and run read/SSE, document upload/list/detail/content, extraction read/pages and extraction corrections, standalone structured-extraction commands and job reads, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, admin sandbox reset request/status/resume, verification review read and disagreement, runtime capabilities and model configuration admin, bounded model-revision, usage and runtime-limit administration, admin failure inspection with safe dead-letter retry, admin storage retention/holds status and run request, and versioned offline evaluation catalog/run/report reads and offline-run start',
+    openapiPaths: 'auth, sandbox, case/evidence reads, case intake, proposal create/edit/read and progress read, human decision/clarification/reanalysis/no-action control, run control, run detail/event pages and persisted SSE, document upload/list/detail/content, extraction read/pages and extraction correction, standalone structured-extraction commands and job reads, knowledge catalog/ingest/publication/revocation, document detail and index status, and lexical search, dashboard snapshot and worker briefing, replay demo catalog and launch, admin sandbox reset request/status/resume, verification review read and disagreement, runtime capabilities and model configuration admin, bounded model-revision, usage and runtime-limit administration, admin failure inspection/retry, admin storage retention/holds status and run request, and evaluation catalog/detail/offline start; later controllers are declared in their owner stages',
   };
 
   return document;

@@ -40,6 +40,13 @@ const REQUIRED_FIELDS: Record<DocumentKind, readonly ExtractionFieldName[]> = {
   unknown: [],
 };
 
+/** Fields an extraction of this kind must contain before normal use. */
+export function requiredFieldNames(
+  kind: DocumentKind,
+): readonly ExtractionFieldName[] {
+  return REQUIRED_FIELDS[kind];
+}
+
 const MONEY_FIELDS = new Set<ExtractionFieldName>([
   'net_amount_minor',
   'tax_amount_minor',

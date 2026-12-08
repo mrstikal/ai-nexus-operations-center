@@ -472,6 +472,7 @@ export function createDocumentExtractionStore(
     async loadReadyDocument(input: {
       readonly sandboxId: string;
       readonly documentId: string;
+      readonly allowNeedsReview?: boolean;
     }): Promise<ReadyDocumentForExtraction | null> {
       const rows = asRows<{
         document_id: string;
@@ -495,8 +496,12 @@ export function createDocumentExtractionStore(
       const row = rows[0];
       if (
         !row ||
-        row.status !== 'ready' ||
-        row.version_status !== 'ready'
+        !(
+          (row.status === 'ready' && row.version_status === 'ready') ||
+          (input.allowNeedsReview === true &&
+            (row.status === 'needs_review' ||
+              row.version_status === 'needs_review'))
+        )
       ) {
         return null;
       }

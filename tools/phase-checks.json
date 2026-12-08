@@ -5737,6 +5737,59 @@
         }
       ],
       "requiresInfrastructure": true
+    },
+    {
+      "id": "F85",
+      "name": "Standalone document intelligence and bounded vision fallback",
+      "dependencies": [
+        "F83",
+        "F84"
+      ],
+      "checkpoint": false,
+      "unitTests": [
+        "tests/unit/f85-document-ai.test.ts"
+      ],
+      "integrationTests": [
+        "tests/integration/f85-document-ai.test.ts"
+      ],
+      "e2eTests": [
+        "tests/e2e/f85-document-ai.spec.ts"
+      ],
+      "artifacts": [
+        {
+          "path": "packages/db/migrations/0035_structured_extraction_jobs.sql",
+          "minBytes": 2000
+        },
+        {
+          "path": "packages/application/src/documents/structured-extraction.ts",
+          "minBytes": 8000
+        },
+        {
+          "path": "packages/application/src/documents/crops.ts",
+          "minBytes": 2000
+        },
+        {
+          "path": "packages/db/src/repositories/structured-extraction-jobs.ts",
+          "minBytes": 8000
+        },
+        {
+          "path": "apps/web/src/features/documents/structured-extraction.tsx",
+          "minBytes": 5000
+        },
+        {
+          "path": "tests/integration/f85-document-ai.test.ts",
+          "minBytes": 8000
+        },
+        {
+          "path": "tests/e2e/f85-document-ai.spec.ts",
+          "minBytes": 5000
+        },
+        {
+          "path": "tests/unit/f85-document-ai.test.ts",
+          "minBytes": 2000
+        }
+      ],
+      "requiresInfrastructure": true
     }
   ]
 }
