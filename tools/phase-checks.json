@@ -6008,6 +6008,53 @@
         }
       ],
       "requiresInfrastructure": true
+    },
+    {
+      "id": "F89",
+      "name": "Mandatory browser-to-provider functional acceptance suite",
+      "dependencies": [
+        "F81",
+        "F82",
+        "F83",
+        "F84",
+        "F85",
+        "F86",
+        "F87",
+        "F88"
+      ],
+      "checkpoint": false,
+      "unitTests": [
+        "tests/unit/f89-provider-gate.test.ts"
+      ],
+      "integrationTests": [
+        "tests/integration/f89-provider-gate.test.ts"
+      ],
+      "e2eTests": [
+        "tests/e2e/f89-provider-gate.spec.ts"
+      ],
+      "artifacts": [
+        {
+          "path": "tests/helpers/f81-metadata-fake.ts",
+          "minBytes": 12000
+        },
+        {
+          "path": "tests/unit/f89-provider-gate.test.ts",
+          "minBytes": 3000
+        },
+        {
+          "path": "tests/integration/f89-provider-gate.test.ts",
+          "minBytes": 8000
+        },
+        {
+          "path": "tests/e2e/f89-provider-gate.spec.ts",
+          "minBytes": 8000
+        },
+        {
+          "path": "docs/checkpoints/F89.md",
+          "minBytes": 1500
+        }
+      ],
+      "requiresInfrastructure": true
     }
   ]
 }

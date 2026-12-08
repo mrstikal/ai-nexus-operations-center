@@ -92,7 +92,7 @@ test('A/B scenarios and a C request case remain operable with readable evidence/
   const caseA = await launch(page, 'a-supplier-delay');
   await waitForPause(caseA, ['waiting_approval']);
   await page.goto(`/cases/${caseA}`);
-  await expect(page.getByTestId('shell-main')).toBeVisible();
+  await expect(page.getByTestId('shell-main').last()).toBeVisible();
   const historyA = await page.evaluate(async (caseId) => {
     const response = await fetch(`/api/v1/cases/${caseId}/history?limit=25`, {
       credentials: 'same-origin',
@@ -106,11 +106,11 @@ test('A/B scenarios and a C request case remain operable with readable evidence/
   const caseB = await launch(page, 'b-invoice-reconciliation');
   await waitForPause(caseB, ['waiting_input', 'waiting_approval', 'waiting_dependency']);
   await page.goto(`/cases/${caseB}`);
-  await expect(page.getByTestId('shell-main')).toBeVisible();
+  await expect(page.getByTestId('shell-main').last()).toBeVisible();
 
   const caseC = await createF65Case(page, 'F70 final acceptance customer request');
   await page.goto(`/cases/${caseC}`);
-  await expect(page.getByTestId('shell-main')).toBeVisible();
+  await expect(page.getByTestId('shell-main').last()).toBeVisible();
   const detail = await page.evaluate(async (caseId) => {
     const response = await fetch(`/api/v1/cases/${caseId}`, { credentials: 'same-origin' });
     return response.status;
@@ -126,7 +126,7 @@ test('all primary screens load at desktop and mobile without clipping', async ({
   await signInF65(page, 'f65.operator');
   for (const surface of surfaces) {
     await page.goto(surface);
-    await expect(page.getByTestId('shell-main')).toBeVisible();
+    await expect(page.getByTestId('shell-main').last()).toBeVisible();
     if (surface === '/documents') {
       await expect(page.getByTestId('document-table')).toBeVisible();
       expect(await page.getByTestId('document-table').locator('tbody tr').count()).toBeGreaterThan(0);
@@ -136,7 +136,7 @@ test('all primary screens load at desktop and mobile without clipping', async ({
   await page.setViewportSize({ width: 360, height: 800 });
   for (const surface of surfaces) {
     await page.goto(surface);
-    await expect(page.getByTestId('shell-main')).toBeVisible();
+    await expect(page.getByTestId('shell-main').last()).toBeVisible();
     if (surface === '/documents') {
       await expect(page.getByTestId('document-table')).toBeVisible();
       expect(await page.getByTestId('document-table').locator('tbody tr').count()).toBeGreaterThan(0);
