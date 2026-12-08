@@ -204,7 +204,7 @@ describe('F62 forged authority and scope attacks', () => {
       {
         title: 'F62 forged intake',
         summary: null,
-        source: { type: 'text', identity: `f62-forged-${randomUUID()}` },
+        source: { type: 'text', identity: `f62-forged-${randomUUID()}`, content: 'F62 forged synthetic source content.' },
         sandboxId: randomUUID(),
         actor: { kind: 'human', id: randomUUID(), roles: ['admin', 'approver_finance'] },
         status: 'resolved',
@@ -246,7 +246,7 @@ describe('F62 forged authority and scope attacks', () => {
       {
         title: 'F62 server-authored intake',
         summary: 'The session decides the actor and the active sandbox.',
-        source: { type: 'text', identity: `f62-intake-${randomUUID()}` },
+        source: { type: 'text', identity: `f62-intake-${randomUUID()}`, content: 'F62 intake synthetic source content.' },
       },
       { 'Idempotency-Key': randomUUID() },
     );

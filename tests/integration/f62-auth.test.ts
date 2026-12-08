@@ -180,7 +180,7 @@ describe('F62 route authentication and session controls', () => {
     const body = {
       title: 'F62 CSRF control',
       summary: 'Security gate mutation check',
-      source: { type: 'text', identity: `f62-csrf-${randomUUID()}` },
+      source: { type: 'text', identity: `f62-csrf-${randomUUID()}`, content: 'F62 CSRF synthetic source content.' },
     };
     const missingOrigin = await securityRequest(api.baseUrl, '/api/v1/cases', {
       method: 'POST',
@@ -247,7 +247,7 @@ describe('F62 route authentication and session controls', () => {
     const viewerIntake = await securityMutation(api.baseUrl, 'POST', '/api/v1/cases', viewer, {
       title: 'Viewer must not ingest',
       summary: null,
-      source: { type: 'text', identity: `f62-viewer-${randomUUID()}` },
+      source: { type: 'text', identity: `f62-viewer-${randomUUID()}`, content: 'F62 viewer synthetic source content.' },
     }, { 'Idempotency-Key': randomUUID() });
     expectSecurityProblem(viewerIntake, 403, 'FORBIDDEN');
 
@@ -357,7 +357,7 @@ describe('F62 route authentication and session controls', () => {
       {
         title: 'F62 rotated CSRF',
         summary: null,
-        source: { type: 'text', identity: `f62-rotated-${randomUUID()}` },
+        source: { type: 'text', identity: `f62-rotated-${randomUUID()}`, content: 'F62 rotated synthetic source content.' },
       },
       { 'Idempotency-Key': randomUUID() },
     );

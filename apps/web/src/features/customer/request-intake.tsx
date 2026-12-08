@@ -13,6 +13,10 @@ import { Feedback, StatusBadge, TextAreaField, TextField } from '@nexus/ui';
 import { tourAnchorProps } from '../tour/tour-anchor-attributes';
 import { readProblem } from '../../lib/browser';
 import { idempotencyKey, loadCsrfToken, parseCommandResponse, sendCommand } from '../../lib/commands';
+import {
+  ExecutionAdmissionControls,
+  type ExecutionLaunchInput,
+} from '../execution/controls';
 
 interface TemplateAddress {
   readonly line1: string;
@@ -167,10 +171,13 @@ interface CustomerIntakeValues {
   countryCode: string;
 }
 
-function initialValues(template: CustomerClaimTemplate | undefined): CustomerIntakeValues {
+function initialValues(
+  template: CustomerClaimTemplate | undefined,
+  initialMessage: string | undefined,
+): CustomerIntakeValues {
   return {
     intent: template?.intent ?? 'delivery_status',
-    message: template?.message ?? '',
+    message: initialMessage ?? template?.message ?? '',
     customerReference: template?.customerReference ?? '',
     orderReference: template?.orderReference ?? '',
     requestedQuantity: template?.requestedQuantity ?? '',
@@ -186,6 +193,7 @@ export interface CustomerRequestIntakeProps {
   readonly caseId: string;
   readonly prompt: string;
   readonly templateId: CustomerTemplateId | null;
+  readonly initialMessage?: string | null;
   readonly onSubmitted: (message: string) => void;
 }
 
@@ -193,10 +201,13 @@ export function CustomerRequestIntake({
   caseId,
   prompt,
   templateId,
+  initialMessage,
   onSubmitted,
 }: CustomerRequestIntakeProps) {
   const template = CUSTOMER_CLAIM_TEMPLATES.find((entry) => entry.id === templateId);
-  const [values, setValues] = useState<CustomerIntakeValues>(() => initialValues(template));
+  const [values, setValues] = useState<CustomerIntakeValues>(() =>
+    initialValues(template, initialMessage ?? undefined),
+  );
   const [reason, setReason] = useState('Operator recorded the synthetic inbound customer request.');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -454,7 +465,10 @@ export function CustomerRequestLauncher({ canLaunch }: { readonly canLaunch: boo
   const [notice, setNotice] = useState<string | null>(null);
   const keysRef = useRef(new Map<string, string>());
 
-  async function create(template: CustomerClaimTemplate): Promise<void> {
+  async function create(
+    template: CustomerClaimTemplate,
+    admissionId: string,
+  ): Promise<void> {
     if (pendingId !== null) {
       return;
     }
@@ -487,8 +501,10 @@ export function CustomerRequestLauncher({ canLaunch }: { readonly canLaunch: boo
           source: {
             type: 'text',
             identity: `customer-request:${template.id}:${key}`,
+            content: template.message,
           },
           scenario: 'customer',
+          admissionId,
         }),
       });
       if (!response.ok) {
@@ -570,20 +586,174 @@ export function CustomerRequestLauncher({ canLaunch }: { readonly canLaunch: boo
                 <dd>{INTENT_LABELS[template.intent]}</dd>
               </div>
             </dl>
-            <div className="nexus-form-actions">
-              <button
-                className="nexus-button nexus-button--primary"
-                data-testid={`customer-launch-${template.id}`}
-                disabled={!canLaunch || pendingId !== null}
-                onClick={() => void create(template)}
-                type="button"
-              >
-                {pendingId === template.id ? 'Creating…' : 'Create customer case'}
-              </button>
-            </div>
+            <ExecutionAdmissionControls
+              disabled={!canLaunch || pendingId !== null}
+              inputParts={[
+                'customer-template',
+                template.id,
+                template.customerReference,
+                template.orderReference,
+                template.intent,
+                template.message,
+              ]}
+              launchTestId={`customer-launch-${template.id}`}
+              onLaunch={(input: ExecutionLaunchInput) =>
+                create(template, input.admissionId)
+              }
+              operationKind="customer"
+              pending={pendingId === template.id}
+              requiredCapabilities={[
+                'Exact customer and order identity',
+                'Deterministic enterprise context reads',
+                'Typed response draft with independent review',
+              ]}
+            />
           </article>
         ))}
       </div>
+      <CustomerCustomIntake canLaunch={canLaunch} />
+    </section>
+  );
+}
+
+/**
+ * F84 non-template customer intake. The operator supplies the actual message
+ * content and the case records it as accessible source content; exact
+ * identity, intent and quantity are still entered and revalidated in the
+ * ordinary workbench intake.
+ */
+function CustomerCustomIntake({ canLaunch }: { readonly canLaunch: boolean }) {
+  const router = useRouter();
+  const [title, setTitle] = useState('');
+  const [message, setMessage] = useState('');
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const keysRef = useRef<string | null>(null);
+
+  async function create(admissionId: string): Promise<void> {
+    if (pending) {
+      return;
+    }
+    if (title.trim() === '' || message.trim() === '') {
+      setError('A title and the actual customer message are required.');
+      return;
+    }
+    setPending(true);
+    setError(null);
+    setNotice(null);
+    keysRef.current ??= idempotencyKey();
+    try {
+      const token = await loadCsrfToken();
+      if (token.token === null) {
+        setError(token.message ?? 'The security token could not be loaded.');
+        return;
+      }
+      const response = await fetch('/api/v1/cases', {
+        method: 'POST',
+        cache: 'no-store',
+        credentials: 'same-origin',
+        headers: {
+          'content-type': 'application/json',
+          'x-csrf-token': token.token,
+          'idempotency-key': keysRef.current,
+        },
+        body: JSON.stringify({
+          title: title.trim(),
+          summary: message.trim().slice(0, 5000),
+          source: {
+            type: 'text',
+            identity: `customer-request:custom:${keysRef.current}`,
+            content: message.trim(),
+          },
+          scenario: 'customer',
+          admissionId,
+        }),
+      });
+      if (!response.ok) {
+        keysRef.current = null;
+        const problem = await readProblem(response);
+        setError(problem.message ?? 'The customer case could not be created.');
+        return;
+      }
+      const parsed = CaseIntakeResponseSchema.safeParse(await response.json());
+      if (!parsed.success) {
+        keysRef.current = null;
+        setError('The customer intake response was not valid.');
+        return;
+      }
+      keysRef.current = null;
+      setNotice(
+        `Customer case ${parsed.data.case.id} created from the recorded source message.`,
+      );
+      router.push(`/cases/${parsed.data.case.id}?customerTemplate=custom`);
+    } catch {
+      setError('The customer intake request could not reach the server.');
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <section
+      className="nexus-panel nexus-panel--nested"
+      aria-labelledby="customer-custom-heading"
+      data-testid="customer-custom-intake"
+    >
+      <div className="nexus-panel__header">
+        <h3 id="customer-custom-heading">Your own customer request</h3>
+        <StatusBadge tone="info">Actual source content</StatusBadge>
+      </div>
+      <p className="nexus-hint">
+        Create a normal customer case from a message that is not in the demo catalog. The source
+        message is recorded with the case; the exact customer identity, intent and quantity are
+        still operator fields in the workbench and are never inferred from this text.
+      </p>
+      {!canLaunch ? (
+        <StatusBadge tone="neutral">Custom customer intake requires the operator role</StatusBadge>
+      ) : null}
+      <TextField
+        id="customer-custom-title"
+        label="Case title"
+        value={title}
+        onChange={setTitle}
+        maxLength={200}
+        required
+        testId="customer-custom-title"
+      />
+      <TextAreaField
+        id="customer-custom-message"
+        label="Actual customer message"
+        value={message}
+        onChange={setMessage}
+        hint="This is recorded as the accessible intake source, not only as a message id."
+        maxLength={5000}
+        required
+        testId="customer-custom-message"
+      />
+      <ExecutionAdmissionControls
+        disabled={!canLaunch || pending}
+        inputParts={['customer-custom', title.trim(), message.trim()]}
+        launchTestId="customer-custom-launch"
+        onLaunch={(input: ExecutionLaunchInput) => create(input.admissionId)}
+        operationKind="customer"
+        pending={pending}
+        requiredCapabilities={[
+          'Exact customer and order identity',
+          'Deterministic enterprise context reads',
+          'Typed response draft with independent review',
+        ]}
+      />
+      {notice !== null ? (
+        <Feedback variant="notice" title="Customer case created" testId="customer-custom-notice">
+          {notice}
+        </Feedback>
+      ) : null}
+      {error !== null ? (
+        <Feedback variant="error" title="Customer case was not created" testId="customer-custom-error">
+          {error}
+        </Feedback>
+      ) : null}
     </section>
   );
 }

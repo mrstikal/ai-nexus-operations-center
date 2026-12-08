@@ -209,6 +209,10 @@ function catalogWithScenario(
     capabilities: ['deterministic'],
     mode: 'replay',
     cost: { basis: 'replay', amountMicrousd: '0', label: 'Replay only' },
+    operationKind: 'supply',
+    liveMaximumMicrousd: '200000',
+    liveEstimateStatus: 'unknown',
+    liveEstimateLabel: 'Tariff-date estimate is unknown.',
     document: {
       filename: 'delay.txt',
       mediaType: 'text/plain',

@@ -96,6 +96,22 @@ export const DemoCostPreviewSchema = z
     replayActualMicrousd: z.literal('0'),
     replayLabel: z.string().min(1).max(120),
     live: DemoLiveCostSchema,
+    /**
+     * Per-operation server hard ceilings. The catalog-level USD 5 figure is a
+     * demo-library evaluation allowance, never a workflow or per-launch cap.
+     */
+    operations: z
+      .array(
+        z
+          .object({
+            operationKind: z.enum(['supply', 'reconciliation', 'customer']),
+            hardCapMicrousd: z.string().regex(/^\d+$/),
+            label: z.string().min(1).max(200),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(6),
   })
   .strict();
 export type DemoCostPreview = z.infer<typeof DemoCostPreviewSchema>;
@@ -607,6 +623,12 @@ export const DemoLaunchStatusSchema = z
 export type DemoLaunchStatus = z.infer<typeof DemoLaunchStatusSchema>;
 
 export const DemoCatalogScenarioSchema = DemoScenarioSchema.extend({
+  /** Operation kind used by the reusable execution-admission controls. */
+  operationKind: z.enum(['supply', 'reconciliation']),
+  /** Per-scenario server hard ceiling, not the catalog evaluation allowance. */
+  liveMaximumMicrousd: z.string().regex(/^\d+$/),
+  liveEstimateStatus: z.enum(['unknown', 'estimated']),
+  liveEstimateLabel: z.string().min(1).max(300),
   latestLaunch: DemoLaunchStatusSchema.nullable(),
   launchState: z.enum(['fresh', 'launched', 'fixture_conflict']),
   launchMessage: z.string().min(1).max(300).nullable(),

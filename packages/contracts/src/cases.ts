@@ -40,6 +40,11 @@ export type CaseSummary = z.infer<typeof CaseSummarySchema>;
 
 export const CaseDetailSchema = CaseSummarySchema.extend({
   summary: z.string().min(1).max(5000).nullable(),
+  /**
+   * Accessible non-document source content recorded at intake. Document
+   * sources keep their content in the private document blob instead.
+   */
+  sourceContent: z.string().max(5000).nullable().optional(),
   entityRefs: z.array(EntityRefSchema).max(50),
 }).strict();
 export type CaseDetail = z.infer<typeof CaseDetailSchema>;

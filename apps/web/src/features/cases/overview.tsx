@@ -87,6 +87,22 @@ export function Overview({
         </dl>
       </section>
 
+      {caseDetail.sourceContent ? (
+        <section className="nexus-panel" aria-labelledby="case-source-heading">
+          <div className="nexus-panel__header">
+            <h2 id="case-source-heading">Recorded source content</h2>
+            <StatusBadge tone="info">Intake evidence</StatusBadge>
+          </div>
+          <pre className="nexus-source-text" data-testid="case-source-content">
+            {caseDetail.sourceContent}
+          </pre>
+          <p className="nexus-hint">
+            This is the exact non-document content recorded at intake. It is evidence of what was
+            received, not an approved request or an enterprise fact.
+          </p>
+        </section>
+      ) : null}
+
       <div className="nexus-card-grid">
         <section className="nexus-panel" aria-labelledby="proposal-heading">
           <div className="nexus-panel__header">
@@ -148,6 +164,22 @@ export function Overview({
                 <dt>Definition</dt>
                 <dd>
                   {run.definitionName}@{run.definitionVersion}
+                </dd>
+              </div>
+              <div>
+                <dt>Execution identity</dt>
+                <dd data-testid="run-execution-identity">
+                  {run.execution
+                    ? `${run.execution.mode} · ${run.execution.configRevision} · cap ${run.execution.maxMicrousd} µUSD · ${run.execution.provenance}`
+                    : 'Legacy row without a persisted execution context'}
+                </dd>
+              </div>
+              <div>
+                <dt>Actual model usage</dt>
+                <dd data-testid="run-model-usage">
+                  {run.usage
+                    ? `${run.usage.calls} call(s): ${run.usage.liveCalls} live, ${run.usage.replayCalls} replay; settled ${run.usage.settledMicrousd} µUSD; reserved ${run.usage.reservedMicrousd} µUSD${run.usage.uncertainCalls > 0 ? `; ${run.usage.uncertainCalls} uncertain` : ''}`
+                    : 'No model call is recorded for this run.'}
                 </dd>
               </div>
               <div>

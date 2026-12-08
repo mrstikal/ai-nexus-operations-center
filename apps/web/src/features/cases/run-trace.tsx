@@ -70,7 +70,11 @@ export function RunTrace({
           <h2 id="trace-heading">Execution trace</h2>
           <div className="nexus-inline-status">
             <StatusBadge tone="info">{connection}</StatusBadge>
-            <StatusBadge tone="info">Replay · zero actual spend</StatusBadge>
+            <StatusBadge tone={run.execution?.mode === 'live' ? 'review' : 'info'}>
+              {run.execution?.mode === 'live'
+                ? `Live · ${run.execution.configRevision} · cap ${run.execution.maxMicrousd} µUSD`
+                : 'Replay · zero actual inference spend'}
+            </StatusBadge>
           </div>
         </div>
         <dl className="nexus-detail-list">

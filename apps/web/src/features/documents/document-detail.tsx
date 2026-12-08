@@ -22,6 +22,7 @@ import { formatUtcTimestamp } from '../cases/format';
 import { CorrectionForm } from './correction';
 import { ExtractedFields } from './extracted-fields';
 import { SourceViewer } from './viewer';
+import { DocumentCaseLauncher } from './case-launch';
 
 export interface DocumentDetailProps {
   readonly documentId: string;
@@ -288,6 +289,14 @@ export function DocumentDetail({ documentId, canOperate }: DocumentDetailProps) 
           </Feedback>
         ) : null}
       </section>
+
+      {document.caseId === null && canOperate ? (
+        <DocumentCaseLauncher
+          documentId={document.documentId}
+          filename={document.originalFilename}
+          canOperate={canOperate}
+        />
+      ) : null}
 
       {extraction === null || latest === null ? (
         <>

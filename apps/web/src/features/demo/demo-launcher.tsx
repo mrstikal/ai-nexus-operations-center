@@ -68,7 +68,7 @@ export function DemoLauncher({ canLaunch, canReset }: DemoLauncherProps) {
     return () => controller.abort();
   }, [load, reloadToken]);
 
-  async function launch(scenario: DemoCatalogScenario): Promise<void> {
+  async function launch(scenario: DemoCatalogScenario, admissionId: string): Promise<void> {
     if (pendingId !== null) {
       return;
     }
@@ -88,7 +88,7 @@ export function DemoLauncher({ canLaunch, canReset }: DemoLauncherProps) {
       }
       const response = await sendCommand(
         `/api/v1/demo/scenarios/${scenario.id}/launch`,
-        { method: 'POST', key, body: {} },
+        { method: 'POST', key, body: { admissionId } },
         token.token,
       );
       const outcome = await parseCommandResponse(response, (value) => {

@@ -8,6 +8,10 @@ import type {
 import { Feedback, StatusBadge } from '@nexus/ui';
 import { tourAnchorProps } from '../tour/tour-anchor-attributes';
 import { formatUtcTimestamp } from '../cases/format';
+import {
+  ExecutionAdmissionControls,
+  type ExecutionLaunchInput,
+} from '../execution/controls';
 
 const FAMILY_ORDER: readonly DemoFamily[] = ['A', 'B', 'C', 'Safety', 'Recovery'];
 
@@ -65,14 +69,16 @@ function launchLabel(scenario: DemoCatalogScenario): string {
 
 function ScenarioCard({
   scenario,
+  sandboxId,
   canLaunch,
   pendingId,
   onLaunch,
 }: {
   readonly scenario: DemoCatalogScenario;
+  readonly sandboxId: string;
   readonly canLaunch: boolean;
   readonly pendingId: string | null;
-  readonly onLaunch: (scenario: DemoCatalogScenario) => void;
+  readonly onLaunch: (scenario: DemoCatalogScenario, admissionId: string) => void;
 }) {
   return (
     <article
@@ -168,20 +174,28 @@ function ScenarioCard({
           </div>
         </div>
       ) : (
-        <div className="nexus-form-actions">
-          <button
-            className="nexus-button nexus-button--primary"
-            data-testid={`demo-launch-${scenario.id}`}
+        <div className="nexus-stack">
+          <div className="nexus-form-actions">
+            <span className="nexus-hint">
+              A successful launcher never resets mutable fixture records. Relaunching the same
+              scenario conflicts until the F56 reset flow retires this sandbox.
+            </span>
+          </div>
+          <ExecutionAdmissionControls
             disabled={!canLaunch || pendingId !== null || !scenario.launchable}
-            onClick={() => onLaunch(scenario)}
-            type="button"
-          >
-            {pendingId === scenario.id ? 'Launching…' : 'Launch replay'}
-          </button>
-          <span className="nexus-hint">
-            A successful launcher never resets mutable fixture records. Relaunching the same
-            scenario conflicts until the F56 reset flow retires this sandbox.
-          </span>
+            inputParts={[
+              'demo-launch',
+              sandboxId,
+              scenario.id,
+              scenario.document.sha256,
+              scenario.operationKind,
+            ]}
+            launchTestId={`demo-launch-${scenario.id}`}
+            onLaunch={(input: ExecutionLaunchInput) => onLaunch(scenario, input.admissionId)}
+            operationKind={scenario.operationKind}
+            pending={pendingId === scenario.id}
+            requiredCapabilities={scenario.capabilities}
+          />
         </div>
       )}
     </article>
@@ -281,7 +295,7 @@ export interface DemoCatalogPanelProps {
   readonly data: DemoCatalogResponse;
   readonly canLaunch: boolean;
   readonly pendingId: string | null;
-  readonly onLaunch: (scenario: DemoCatalogScenario) => void;
+  readonly onLaunch: (scenario: DemoCatalogScenario, admissionId: string) => void;
 }
 
 export function DemoCatalogPanel({
@@ -307,18 +321,18 @@ export function DemoCatalogPanel({
       {...tourAnchorProps('demo.catalog')}
     >
       <div className="nexus-page-heading">
-        <p className="nexus-eyebrow">Replay catalog</p>
-        <h1 id="demo-catalog-heading">Launch a replay scenario</h1>
+        <p className="nexus-eyebrow">Scenario catalog</p>
+        <h1 id="demo-catalog-heading">Launch a scenario</h1>
         <p className="nexus-lede">
-          Start a supply, reconciliation or customer request without a CLI or API key. A launch
-          creates a new case through the ordinary intake and document services; A and B attach their
-          checked-in source document, while C creates a case whose exact claim is operator intake.
-          Replay is the only enabled mode and its inference cost is zero.
+          Start a supply, reconciliation or customer request without a CLI. A launch creates a new
+          case through the ordinary intake and document services; A and B attach their checked-in
+          source document, while C creates a case whose exact claim is operator intake. Replay is
+          network-free; live requires the per-operation admission shown on each card.
         </p>
       </div>
 
       <div className="nexus-toolbar" role="status" aria-live="polite">
-        <StatusBadge tone="info">Replay only</StatusBadge>
+        <StatusBadge tone="info">Explicit mode per launch</StatusBadge>
         <span className="nexus-hint" data-testid="demo-business-date">
           Simulated business date: {formatUtcTimestamp(data.businessDate)}
         </span>
@@ -332,6 +346,7 @@ export function DemoCatalogPanel({
           <ScenarioCard
             key={scenario.id}
             scenario={scenario}
+            sandboxId={data.sandbox?.id ?? 'no-sandbox'}
             canLaunch={canLaunch}
             pendingId={pendingId}
             onLaunch={onLaunch}

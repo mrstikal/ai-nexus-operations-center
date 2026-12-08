@@ -197,7 +197,7 @@ test('discovers every family, cost mode and tour at 360px with the keyboard', as
   await expect(costPreview.getByTestId('demo-live-maximum')).toContainText('5000000 µUSD');
   await expect(costPreview.getByTestId('demo-live-estimate')).toContainText('unknown');
   await expect(costPreview.getByTestId('demo-live-disabled')).toContainText(
-    'replay-only in this build',
+    'explicit per-operation preview and admission',
   );
   await expect(costPreview.getByTestId('demo-live-disabled')).toContainText('independent reviewer');
   await expect(page.getByRole('button', { name: /launch live/i })).toHaveCount(0);

@@ -18,8 +18,8 @@ export function DemoCostPreviewPanel({ cost }: { readonly cost: DemoCostPreview 
           <p className="nexus-eyebrow">Cost and mode</p>
           <h2 id="demo-cost-heading">What a launch can cost</h2>
         </div>
-        <StatusBadge tone={cost.live.enabled ? 'info' : 'neutral'}>
-          {cost.live.enabled ? 'Live enabled' : 'Live disabled'}
+        <StatusBadge tone="info">
+          Explicit admission per launch
         </StatusBadge>
       </div>
       <dl className="nexus-detail-list">
@@ -30,10 +30,23 @@ export function DemoCostPreviewPanel({ cost }: { readonly cost: DemoCostPreview 
           </dd>
         </div>
         <div>
-          <dt>Live maximum</dt>
+          <dt>Demo-library evaluation allowance</dt>
           <dd data-testid="demo-live-maximum">
-            {cost.live.maximumLabel} · {cost.live.maximumUsdMicrousd} µUSD ceiling, not an estimate
-            or a charge
+            {cost.live.maximumLabel} ({cost.live.maximumUsdMicrousd} µUSD). This catalog-level
+            allowance is not a workflow or per-launch cap.
+          </dd>
+        </div>
+        <div>
+          <dt>Per-operation server ceilings</dt>
+          <dd data-testid="demo-live-operations">
+            <ul>
+              {cost.operations.map((operation) => (
+                <li key={operation.operationKind}>
+                  <strong>{operation.operationKind}</strong>: {operation.hardCapMicrousd} µUSD —{' '}
+                  {operation.label}; a caller may lower but never raise it.
+                </li>
+              ))}
+            </ul>
           </dd>
         </div>
         <div>
@@ -47,7 +60,7 @@ export function DemoCostPreviewPanel({ cost }: { readonly cost: DemoCostPreview 
           <dt>Live prerequisites</dt>
           <dd data-testid="demo-live-disabled">
             {cost.live.enabled ? (
-              'Live mode declares that its admission preflight passed.'
+              'The catalog declares that its live preflight passed.'
             ) : (
               <ul>
                 {cost.live.disabledReasons.map((reason) => (

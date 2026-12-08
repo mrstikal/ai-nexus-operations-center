@@ -19,6 +19,8 @@ export const CaseCreatedPayloadSchema = z
     // F35 selects the workflow family for a created case. Old events without
     // the field keep the supply default.
     scenario: WorkflowScenarioSchema.optional(),
+    // F83 explicit execution admission. Absence stays explicit legacy replay.
+    admissionId: UuidSchema.optional(),
   })
   .strict();
 export type CaseCreatedPayload = z.infer<typeof CaseCreatedPayloadSchema>;

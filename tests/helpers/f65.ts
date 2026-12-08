@@ -387,7 +387,7 @@ export async function createF65Case(page: Page, title: string): Promise<string> 
         body: JSON.stringify({
           title: titleValue,
           summary: 'F65 verification case for responsive and accessibility checks.',
-          source: { type: 'text', identity: `f65-${crypto.randomUUID()}` },
+          source: { type: 'text', identity: `f65-${crypto.randomUUID()}`, content: 'F65 synthetic source content.' },
         }),
       });
       return {

@@ -5689,6 +5689,54 @@
         }
       ],
       "requiresInfrastructure": true
+    },
+    {
+      "id": "F84",
+      "name": "User-accessible live A/B/C and non-fixture intake",
+      "dependencies": [
+        "F83"
+      ],
+      "checkpoint": false,
+      "unitTests": [
+        "tests/unit/f84-live-controls.test.ts"
+      ],
+      "integrationTests": [
+        "tests/integration/f84-live-scenarios.test.ts"
+      ],
+      "e2eTests": [
+        "tests/e2e/f84-live-controls.spec.ts"
+      ],
+      "artifacts": [
+        {
+          "path": "apps/web/src/features/execution/controls.tsx",
+          "minBytes": 5000
+        },
+        {
+          "path": "apps/web/src/features/documents/case-launch.tsx",
+          "minBytes": 3000
+        },
+        {
+          "path": "packages/db/migrations/0034_case_source_content.sql",
+          "minBytes": 300
+        },
+        {
+          "path": "tests/integration/f84-live-scenarios.test.ts",
+          "minBytes": 8000
+        },
+        {
+          "path": "tests/e2e/f84-live-controls.spec.ts",
+          "minBytes": 5000
+        },
+        {
+          "path": "tests/unit/f84-live-controls.test.ts",
+          "minBytes": 2000
+        },
+        {
+          "path": "docs/LIVE_AI_REMEDIATION_ADDENDUM.md",
+          "minBytes": 20000
+        }
+      ],
+      "requiresInfrastructure": true
     }
   ]
 }

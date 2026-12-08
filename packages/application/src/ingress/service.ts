@@ -2,6 +2,7 @@ import {
   CaseIntakeRequestSchema,
   CaseIntakeResponseSchema,
   IdempotencyKeySchema,
+  caseIntakeSourceContent,
   caseIntakeSourceIdentity,
   normalizeCaseIntakeSource,
   type Actor,
@@ -25,6 +26,8 @@ export interface IngressStoreInput {
   readonly requestHash: string;
   readonly sourceType: CaseIntakeSource['type'];
   readonly sourceIdentity: string;
+  /** Actual accessible source content for non-document intake. */
+  readonly sourceContent: string | null;
   readonly source: CaseIntakeSource;
   readonly title: string;
   readonly summary: string | null;
@@ -117,6 +120,7 @@ export class IngressService {
       }
     }
     const sourceIdentity = caseIntakeSourceIdentity(source);
+    const sourceContent = caseIntakeSourceContent(source);
     const scenario = parsed.scenario ?? 'supply';
     const requestHash = canonicalJsonSha256({
       title: parsed.title,
@@ -133,6 +137,7 @@ export class IngressService {
       requestHash,
       sourceType: source.type,
       sourceIdentity,
+      sourceContent,
       source,
       title: parsed.title,
       summary: parsed.summary,

@@ -1,5 +1,6 @@
 import {
   CaseStatusSchema,
+  ExecutionContextSchema,
   RunDetailSchema,
   RunEventSchema,
   RunEventsPageSchema,
@@ -21,6 +22,15 @@ export interface TraceEventRow {
   readonly createdAt: Date;
 }
 
+export interface RunUsageRow {
+  readonly calls: number;
+  readonly liveCalls: number;
+  readonly replayCalls: number;
+  readonly settledMicrousd: string;
+  readonly reservedMicrousd: string;
+  readonly uncertainCalls: number;
+}
+
 export interface RunDetailRow {
   readonly id: string;
   readonly sandboxId: string;
@@ -37,6 +47,8 @@ export interface RunDetailRow {
   readonly deadlineAt: Date;
   readonly createdAt: Date;
   readonly updatedAt: Date;
+  readonly executionContext: Record<string, unknown> | null;
+  readonly usage: RunUsageRow | null;
   readonly steps: ReadonlyArray<{
     readonly stepKey: string;
     readonly stepKind: string;
@@ -217,6 +229,9 @@ export class RunQueryService {
   }
 
   #mapDetail(row: RunDetailRow): RunDetail {
+    const execution = row.executionContext
+      ? ExecutionContextSchema.safeParse(row.executionContext)
+      : null;
     return RunDetailSchema.parse({
       id: row.id,
       sandboxId: row.sandboxId,
@@ -233,6 +248,28 @@ export class RunQueryService {
       deadlineAt: row.deadlineAt.toISOString(),
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
+      execution:
+        execution?.success === true
+          ? {
+              admissionId: execution.data.admissionId,
+              mode: execution.data.mode,
+              operationKind: execution.data.operationKind,
+              configRevisionId: execution.data.configRevisionId,
+              configRevision: execution.data.configRevision,
+              configHash: execution.data.configHash,
+              priceIdentity: execution.data.priceIdentity,
+              maxMicrousd: execution.data.maxMicrousd,
+              provenance: execution.data.provenance,
+            }
+          : null,
+      usage: row.usage === null ? null : {
+        calls: row.usage.calls,
+        liveCalls: row.usage.liveCalls,
+        replayCalls: row.usage.replayCalls,
+        settledMicrousd: row.usage.settledMicrousd,
+        reservedMicrousd: row.usage.reservedMicrousd,
+        uncertainCalls: row.usage.uncertainCalls,
+      },
       steps: row.steps.map((step) => ({
         stepKey: step.stepKey,
         stepKind: step.stepKind,

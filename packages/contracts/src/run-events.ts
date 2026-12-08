@@ -143,6 +143,33 @@ export const RunStepSummarySchema = z
   .strict();
 export type RunStepSummary = z.infer<typeof RunStepSummarySchema>;
 
+export const RunExecutionIdentitySchema = z
+  .object({
+    admissionId: UuidSchema.nullable(),
+    mode: z.enum(['replay', 'live']),
+    operationKind: z.string().min(1).max(100),
+    configRevisionId: UuidSchema.nullable(),
+    configRevision: z.string().min(1).max(100),
+    configHash: z.string().regex(/^[a-f0-9]{64}$/),
+    priceIdentity: z.string().min(1).max(200),
+    maxMicrousd: z.string().regex(/^(?:0|[1-9]\d{0,15})$/),
+    provenance: z.string().min(1).max(100),
+  })
+  .strict();
+export type RunExecutionIdentity = z.infer<typeof RunExecutionIdentitySchema>;
+
+export const RunUsageSummarySchema = z
+  .object({
+    calls: z.number().int().nonnegative(),
+    liveCalls: z.number().int().nonnegative(),
+    replayCalls: z.number().int().nonnegative(),
+    settledMicrousd: z.string().regex(/^\d+$/),
+    reservedMicrousd: z.string().regex(/^\d+$/),
+    uncertainCalls: z.number().int().nonnegative(),
+  })
+  .strict();
+export type RunUsageSummary = z.infer<typeof RunUsageSummarySchema>;
+
 export const RunDetailSchema = z
   .object({
     id: UuidSchema,
@@ -160,6 +187,8 @@ export const RunDetailSchema = z
     deadlineAt: z.string().datetime(),
     createdAt: z.string().datetime(),
     updatedAt: z.string().datetime(),
+    execution: RunExecutionIdentitySchema.nullable().optional(),
+    usage: RunUsageSummarySchema.nullable().optional(),
     steps: z.array(RunStepSummarySchema).max(100),
   })
   .strict();

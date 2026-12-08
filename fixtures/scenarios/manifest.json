@@ -15,15 +15,15 @@
     "live": {
       "enabled": false,
       "maximumUsdMicrousd": "5000000",
-      "maximumLabel": "USD 5.00 hard ceiling per live evaluation invocation",
+      "maximumLabel": "USD 5.00 demo-library live evaluation allowance; this is not a workflow or per-launch cap",
       "tariffDate": "2026-11-26",
       "pricingSnapshotPath": "config/pricing.snapshot.json",
       "pricingSnapshotRevision": "pricing-snapshot-2026-11-26",
       "estimateStatus": "unknown",
-      "estimateLabel": "Tariff-date estimate is unknown: no paid demo run is enabled and per-run token use depends on extraction and workflow context.",
+      "estimateLabel": "Tariff-date estimate is unknown: per-run token use depends on the admitted scenario input, extraction and workflow context; the display is never a charge.",
       "disabledReasons": [
-        "The demo launcher is replay-only in this build; no live launch route exists and replay is never silently substituted for a live attempt.",
-        "Live use additionally requires an explicit opted-in budget, an active checked server key, worker-recorded key and ZDR validation, the current pricing snapshot, an independent reviewer and the privacy preflight."
+        "Live launch exists only through an explicit per-operation preview and admission; replay is never silently substituted for a live attempt.",
+        "Live use additionally requires an active checked server key, worker-recorded key and ZDR validation, the current pricing snapshot, an independent reviewer and the privacy preflight."
       ]
     }
   },

@@ -65,6 +65,7 @@ async function detailFromRow(
   return CaseDetailSchema.parse({
     ...summaryFromRow(row),
     summary: row.summary,
+    sourceContent: row.sourceContent,
     entityRefs: links.map((link) => ({
       system: link.system,
       type: link.entityType,

@@ -5,6 +5,7 @@ import path from 'node:path';
 import {
   DemoCatalogResponseSchema,
   DemoTourSchema,
+  OPERATION_HARD_CAP_MICROUSD,
   RoleSchema,
   type CaseTab,
   type DemoCatalogResponse,
@@ -312,6 +313,18 @@ function parseCost(source: Record<string, unknown>): DemoCostPreview {
       estimateLabel: textValue(live, 'estimateLabel', 300),
       disabledReasons,
     },
+    operations: (
+      ['supply', 'reconciliation', 'customer'] as const
+    ).map((operationKind) => ({
+      operationKind,
+      hardCapMicrousd: OPERATION_HARD_CAP_MICROUSD[operationKind],
+      label:
+        operationKind === 'supply'
+          ? 'Supply exception scenario hard ceiling'
+          : operationKind === 'reconciliation'
+            ? 'Reconciliation scenario hard ceiling'
+            : 'Customer request scenario hard ceiling',
+    })),
   };
 }
 
@@ -1169,6 +1182,10 @@ export class DemoCatalog {
         capabilities: [...scenario.capabilities],
         mode: 'replay',
         cost: { ...scenario.cost },
+        operationKind: scenario.scenario,
+        liveMaximumMicrousd: OPERATION_HARD_CAP_MICROUSD[scenario.scenario],
+        liveEstimateStatus: this.manifest.cost.live.estimateStatus,
+        liveEstimateLabel: this.manifest.cost.live.estimateLabel,
         document: {
           filename: scenario.documentFilename,
           mediaType: scenario.mediaType,
@@ -1226,6 +1243,18 @@ export class DemoCatalog {
           ...this.manifest.cost.live,
           disabledReasons: [...this.manifest.cost.live.disabledReasons],
         },
+        operations: (
+          ['supply', 'reconciliation', 'customer'] as const
+        ).map((operationKind) => ({
+          operationKind,
+          hardCapMicrousd: OPERATION_HARD_CAP_MICROUSD[operationKind],
+          label:
+            operationKind === 'supply'
+              ? 'Supply exception scenario hard ceiling'
+              : operationKind === 'reconciliation'
+                ? 'Reconciliation scenario hard ceiling'
+                : 'Customer request scenario hard ceiling',
+        })),
       },
       fixtureProvenance: { ...this.manifest.fixtureProvenance },
       securityVariants,

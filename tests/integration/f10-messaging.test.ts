@@ -266,11 +266,15 @@ async function intake(
 function intakeBody(
   sourceIdentity: string,
   title = 'F10 durable intake',
-): { title: string; summary: string; source: { type: 'text'; identity: string } } {
+): {
+  title: string;
+  summary: string;
+  source: { type: 'text'; identity: string; content: string };
+} {
   return {
     title,
     summary: 'F10 durable intake summary',
-    source: { type: 'text', identity: sourceIdentity },
+    source: { type: 'text', identity: sourceIdentity, content: 'F10 synthetic source content.' },
   };
 }
 

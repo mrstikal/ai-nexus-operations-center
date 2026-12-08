@@ -632,7 +632,7 @@ describe('F83 execution admission and pinned dispatch', () => {
       body: {
         title: 'F83 intake',
         summary: 'Admitted intake',
-        source: { type: 'text', identity: 'f83-intake-source' },
+        source: { type: 'text', identity: 'f83-intake-source', content: 'F83 synthetic intake content.' },
         scenario: 'supply',
         admissionId: admitted.admissionId,
       },
@@ -654,7 +654,7 @@ describe('F83 execution admission and pinned dispatch', () => {
         body: {
           title: 'F83 invalid intake',
           summary: 'Wrong admission',
-          source: { type: 'text', identity: 'f83-invalid-source' },
+          source: { type: 'text', identity: 'f83-invalid-source', content: 'F83 synthetic invalid intake content.' },
           scenario: 'customer',
           admissionId: admitted.admissionId,
         },

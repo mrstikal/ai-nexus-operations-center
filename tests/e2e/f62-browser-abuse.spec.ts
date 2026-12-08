@@ -209,7 +209,7 @@ test('keeps the session cookie out of script reach and rejects markup input', as
         body: JSON.stringify({
           title: '<img src=x onerror=window.__f62Xss=true>',
           summary: '<script>window.__f62Xss=true</script>',
-          source: { type: 'text', identity: input.identity },
+          source: { type: 'text', identity: input.identity, content: 'F62 synthetic source content.' },
         }),
       });
       return { status: response.status, body: await response.json() };
@@ -228,7 +228,7 @@ test('keeps the session cookie out of script reach and rejects markup input', as
       body: JSON.stringify({
         title: 'F62 missing CSRF',
         summary: null,
-        source: { type: 'text', identity },
+        source: { type: 'text', identity, content: 'F62 synthetic source content.' },
       }),
     });
     return response.status;
@@ -254,7 +254,7 @@ test('renders hostile plain text inert on the case list', async ({ page }) => {
         body: JSON.stringify({
           title: input.title,
           summary: input.summary,
-          source: { type: 'text', identity: input.identity },
+          source: { type: 'text', identity: input.identity, content: 'F62 synthetic source content.' },
         }),
       });
       return { status: response.status, body: await response.json() };
@@ -303,7 +303,7 @@ test('records no case or approval for a rejected cross-site mutation', async ({ 
     data: {
       title: 'F62 cross-site create',
       summary: null,
-      source: { type: 'text', identity: `f62-e2e-cross-site-${randomUUID()}` },
+      source: { type: 'text', identity: `f62-e2e-cross-site-${randomUUID()}`, content: 'F62 synthetic source content.' },
     },
   });
   expect(response.status()).toBe(401);

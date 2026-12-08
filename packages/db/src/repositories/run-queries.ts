@@ -1,12 +1,14 @@
-import { and, desc, eq, gt } from 'drizzle-orm';
+import { and, desc, eq, gt, sql } from 'drizzle-orm';
 import type {
   RunDetailRow,
   RunEventPageRow,
   RunQueryStore,
+  RunUsageRow,
   TraceEventRow,
 } from '@nexus/application/workflows/queries';
 import type { NexusDb } from '../connection.js';
 import { activeSandbox, cases, sandboxes } from '../schema/cases.js';
+import { modelCalls } from '../schema/model-calls.js';
 import { traceEvents } from '../schema/trace.js';
 import { workflowRuns, workflowSteps } from '../schema/workflows.js';
 
@@ -56,6 +58,33 @@ export function createRunQueryStore(db: NexusDb): RunQueryStore {
         .from(workflowSteps)
         .where(eq(workflowSteps.runId, runId))
         .orderBy(workflowSteps.stepKey);
+      const usageRows = await db
+        .select({
+          calls: sql<number>`count(*)::int`,
+          liveCalls: sql<number>`count(*) FILTER (WHERE ${modelCalls.mode} = 'live')::int`,
+          replayCalls: sql<number>`count(*) FILTER (WHERE ${modelCalls.mode} = 'replay')::int`,
+          settledMicrousd: sql<string>`coalesce(sum(${modelCalls.settledMicrousd}), 0)::text`,
+          reservedMicrousd: sql<string>`coalesce(sum(${modelCalls.reservedMicrousd}) FILTER (WHERE ${modelCalls.state} = 'reserved'), 0)::text`,
+          uncertainCalls: sql<number>`count(*) FILTER (WHERE ${modelCalls.state} = 'uncertain')::int`,
+        })
+        .from(modelCalls)
+        .where(
+          and(
+            eq(modelCalls.sandboxId, sandboxId),
+            eq(modelCalls.workflowRunId, runId),
+          ),
+        );
+      const usage: RunUsageRow | null =
+        usageRows[0] === undefined || Number(usageRows[0].calls) === 0
+          ? null
+          : {
+              calls: Number(usageRows[0].calls),
+              liveCalls: Number(usageRows[0].liveCalls),
+              replayCalls: Number(usageRows[0].replayCalls),
+              settledMicrousd: String(usageRows[0].settledMicrousd),
+              reservedMicrousd: String(usageRows[0].reservedMicrousd),
+              uncertainCalls: Number(usageRows[0].uncertainCalls),
+            };
       return {
         id: row.run.id,
         sandboxId: row.run.sandboxId,
@@ -72,6 +101,8 @@ export function createRunQueryStore(db: NexusDb): RunQueryStore {
         deadlineAt: row.run.deadlineAt,
         createdAt: row.run.createdAt,
         updatedAt: row.run.updatedAt,
+        executionContext: row.run.executionContext,
+        usage,
         steps: steps.map((step) => ({
           stepKey: step.stepKey,
           stepKind: step.stepKind,

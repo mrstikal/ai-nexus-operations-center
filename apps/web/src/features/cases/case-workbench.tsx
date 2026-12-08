@@ -868,6 +868,7 @@ export function CaseWorkbench({
                         caseId={caseId}
                         prompt={waitPrompt}
                         templateId={customerTemplateId}
+                        initialMessage={data.caseDetail.sourceContent ?? null}
                         onSubmitted={refreshAfterAction}
                       />
                     ) : (

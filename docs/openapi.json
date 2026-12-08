@@ -633,6 +633,13 @@
             "minLength": 1,
             "maxLength": 5000
           },
+          "sourceContent": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 5000
+          },
           "entityRefs": {
             "type": "array",
             "items": {
@@ -895,11 +902,17 @@
                 "minLength": 3,
                 "maxLength": 200,
                 "pattern": "^[\\x21-\\x7e]+$"
+              },
+              "content": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 5000
               }
             },
             "required": [
               "type",
-              "messageId"
+              "messageId",
+              "content"
             ],
             "additionalProperties": false
           },
@@ -937,11 +950,17 @@
                 "minLength": 1,
                 "maxLength": 200,
                 "pattern": "^[\\x20-\\x7e]+$"
+              },
+              "content": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 5000
               }
             },
             "required": [
               "type",
-              "identity"
+              "identity",
+              "content"
             ],
             "additionalProperties": false
           }
@@ -979,11 +998,17 @@
                     "minLength": 3,
                     "maxLength": 200,
                     "pattern": "^[\\x21-\\x7e]+$"
+                  },
+                  "content": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 5000
                   }
                 },
                 "required": [
                   "type",
-                  "messageId"
+                  "messageId",
+                  "content"
                 ],
                 "additionalProperties": false
               },
@@ -1021,11 +1046,17 @@
                     "minLength": 1,
                     "maxLength": 200,
                     "pattern": "^[\\x20-\\x7e]+$"
+                  },
+                  "content": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 5000
                   }
                 },
                 "required": [
                   "type",
-                  "identity"
+                  "identity",
+                  "content"
                 ],
                 "additionalProperties": false
               }
@@ -1110,6 +1141,13 @@
                   "null"
                 ],
                 "minLength": 1,
+                "maxLength": 5000
+              },
+              "sourceContent": {
+                "type": [
+                  "string",
+                  "null"
+                ],
                 "maxLength": 5000
               },
               "entityRefs": {
@@ -1583,6 +1621,116 @@
           "updatedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "execution": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "admissionId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "replay",
+                  "live"
+                ]
+              },
+              "operationKind": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "configRevisionId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+              },
+              "configRevision": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "configHash": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "priceIdentity": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "maxMicrousd": {
+                "type": "string",
+                "pattern": "^(?:0|[1-9]\\d{0,15})$"
+              },
+              "provenance": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              }
+            },
+            "required": [
+              "admissionId",
+              "mode",
+              "operationKind",
+              "configRevisionId",
+              "configRevision",
+              "configHash",
+              "priceIdentity",
+              "maxMicrousd",
+              "provenance"
+            ],
+            "additionalProperties": false
+          },
+          "usage": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "calls": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "liveCalls": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "replayCalls": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "settledMicrousd": {
+                "type": "string",
+                "pattern": "^\\d+$"
+              },
+              "reservedMicrousd": {
+                "type": "string",
+                "pattern": "^\\d+$"
+              },
+              "uncertainCalls": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "calls",
+              "liveCalls",
+              "replayCalls",
+              "settledMicrousd",
+              "reservedMicrousd",
+              "uncertainCalls"
+            ],
+            "additionalProperties": false
           },
           "steps": {
             "type": "array",
@@ -5975,6 +6123,29 @@
             "minLength": 1,
             "maxLength": 300
           },
+          "operationKind": {
+            "type": "string",
+            "enum": [
+              "supply",
+              "reconciliation"
+            ]
+          },
+          "liveMaximumMicrousd": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          },
+          "liveEstimateStatus": {
+            "type": "string",
+            "enum": [
+              "unknown",
+              "estimated"
+            ]
+          },
+          "liveEstimateLabel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
           "latestLaunch": {
             "type": [
               "object",
@@ -6086,6 +6257,10 @@
           "purchaseOrderReference",
           "launchable",
           "unavailableReason",
+          "operationKind",
+          "liveMaximumMicrousd",
+          "liveEstimateStatus",
+          "liveEstimateLabel",
           "latestLaunch",
           "launchState",
           "launchMessage"
@@ -6384,6 +6559,29 @@
                   "minLength": 1,
                   "maxLength": 300
                 },
+                "operationKind": {
+                  "type": "string",
+                  "enum": [
+                    "supply",
+                    "reconciliation"
+                  ]
+                },
+                "liveMaximumMicrousd": {
+                  "type": "string",
+                  "pattern": "^\\d+$"
+                },
+                "liveEstimateStatus": {
+                  "type": "string",
+                  "enum": [
+                    "unknown",
+                    "estimated"
+                  ]
+                },
+                "liveEstimateLabel": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
                 "latestLaunch": {
                   "type": [
                     "object",
@@ -6495,6 +6693,10 @@
                 "purchaseOrderReference",
                 "launchable",
                 "unavailableReason",
+                "operationKind",
+                "liveMaximumMicrousd",
+                "liveEstimateStatus",
+                "liveEstimateLabel",
                 "latestLaunch",
                 "launchState",
                 "launchMessage"
@@ -7732,12 +7934,46 @@
                   "disabledReasons"
                 ],
                 "additionalProperties": false
+              },
+              "operations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "operationKind": {
+                      "type": "string",
+                      "enum": [
+                        "supply",
+                        "reconciliation",
+                        "customer"
+                      ]
+                    },
+                    "hardCapMicrousd": {
+                      "type": "string",
+                      "pattern": "^\\d+$"
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    }
+                  },
+                  "required": [
+                    "operationKind",
+                    "hardCapMicrousd",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "maxItems": 6
               }
             },
             "required": [
               "replayActualMicrousd",
               "replayLabel",
-              "live"
+              "live",
+              "operations"
             ],
             "additionalProperties": false
           },
@@ -30340,6 +30576,10 @@
               "reconciliation",
               "customer"
             ]
+          },
+          "admissionId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
           }
         },
         "required": [
@@ -33177,11 +33417,17 @@
                             "minLength": 3,
                             "maxLength": 200,
                             "pattern": "^[\\x21-\\x7e]+$"
+                          },
+                          "content": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 5000
                           }
                         },
                         "required": [
                           "type",
-                          "messageId"
+                          "messageId",
+                          "content"
                         ],
                         "additionalProperties": false
                       },
@@ -33219,11 +33465,17 @@
                             "minLength": 1,
                             "maxLength": 200,
                             "pattern": "^[\\x20-\\x7e]+$"
+                          },
+                          "content": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 5000
                           }
                         },
                         "required": [
                           "type",
-                          "identity"
+                          "identity",
+                          "content"
                         ],
                         "additionalProperties": false
                       }
@@ -33316,6 +33568,13 @@
                             "null"
                           ],
                           "minLength": 1,
+                          "maxLength": 5000
+                        },
+                        "sourceContent": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
                           "maxLength": 5000
                         },
                         "entityRefs": {
@@ -33971,6 +34230,116 @@
                       "type": "string",
                       "format": "date-time"
                     },
+                    "execution": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "admissionId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                        },
+                        "mode": {
+                          "type": "string",
+                          "enum": [
+                            "replay",
+                            "live"
+                          ]
+                        },
+                        "operationKind": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "configRevisionId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                        },
+                        "configRevision": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "configHash": {
+                          "type": "string",
+                          "pattern": "^[a-f0-9]{64}$"
+                        },
+                        "priceIdentity": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "maxMicrousd": {
+                          "type": "string",
+                          "pattern": "^(?:0|[1-9]\\d{0,15})$"
+                        },
+                        "provenance": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        }
+                      },
+                      "required": [
+                        "admissionId",
+                        "mode",
+                        "operationKind",
+                        "configRevisionId",
+                        "configRevision",
+                        "configHash",
+                        "priceIdentity",
+                        "maxMicrousd",
+                        "provenance"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "usage": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "calls": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "liveCalls": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "replayCalls": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "settledMicrousd": {
+                          "type": "string",
+                          "pattern": "^\\d+$"
+                        },
+                        "reservedMicrousd": {
+                          "type": "string",
+                          "pattern": "^\\d+$"
+                        },
+                        "uncertainCalls": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "calls",
+                        "liveCalls",
+                        "replayCalls",
+                        "settledMicrousd",
+                        "reservedMicrousd",
+                        "uncertainCalls"
+                      ],
+                      "additionalProperties": false
+                    },
                     "steps": {
                       "type": "array",
                       "items": {
@@ -34551,6 +34920,116 @@
                     "updatedAt": {
                       "type": "string",
                       "format": "date-time"
+                    },
+                    "execution": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "admissionId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                        },
+                        "mode": {
+                          "type": "string",
+                          "enum": [
+                            "replay",
+                            "live"
+                          ]
+                        },
+                        "operationKind": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "configRevisionId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"
+                        },
+                        "configRevision": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "configHash": {
+                          "type": "string",
+                          "pattern": "^[a-f0-9]{64}$"
+                        },
+                        "priceIdentity": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "maxMicrousd": {
+                          "type": "string",
+                          "pattern": "^(?:0|[1-9]\\d{0,15})$"
+                        },
+                        "provenance": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        }
+                      },
+                      "required": [
+                        "admissionId",
+                        "mode",
+                        "operationKind",
+                        "configRevisionId",
+                        "configRevision",
+                        "configHash",
+                        "priceIdentity",
+                        "maxMicrousd",
+                        "provenance"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "usage": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "calls": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "liveCalls": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "replayCalls": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "settledMicrousd": {
+                          "type": "string",
+                          "pattern": "^\\d+$"
+                        },
+                        "reservedMicrousd": {
+                          "type": "string",
+                          "pattern": "^\\d+$"
+                        },
+                        "uncertainCalls": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "calls",
+                        "liveCalls",
+                        "replayCalls",
+                        "settledMicrousd",
+                        "reservedMicrousd",
+                        "uncertainCalls"
+                      ],
+                      "additionalProperties": false
                     },
                     "steps": {
                       "type": "array",
@@ -36858,6 +37337,13 @@
                         "null"
                       ],
                       "minLength": 1,
+                      "maxLength": 5000
+                    },
+                    "sourceContent": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
                       "maxLength": 5000
                     },
                     "entityRefs": {
@@ -62118,6 +62604,29 @@
                             "minLength": 1,
                             "maxLength": 300
                           },
+                          "operationKind": {
+                            "type": "string",
+                            "enum": [
+                              "supply",
+                              "reconciliation"
+                            ]
+                          },
+                          "liveMaximumMicrousd": {
+                            "type": "string",
+                            "pattern": "^\\d+$"
+                          },
+                          "liveEstimateStatus": {
+                            "type": "string",
+                            "enum": [
+                              "unknown",
+                              "estimated"
+                            ]
+                          },
+                          "liveEstimateLabel": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 300
+                          },
                           "latestLaunch": {
                             "type": [
                               "object",
@@ -62229,6 +62738,10 @@
                           "purchaseOrderReference",
                           "launchable",
                           "unavailableReason",
+                          "operationKind",
+                          "liveMaximumMicrousd",
+                          "liveEstimateStatus",
+                          "liveEstimateLabel",
                           "latestLaunch",
                           "launchState",
                           "launchMessage"
@@ -63466,12 +63979,46 @@
                             "disabledReasons"
                           ],
                           "additionalProperties": false
+                        },
+                        "operations": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "operationKind": {
+                                "type": "string",
+                                "enum": [
+                                  "supply",
+                                  "reconciliation",
+                                  "customer"
+                                ]
+                              },
+                              "hardCapMicrousd": {
+                                "type": "string",
+                                "pattern": "^\\d+$"
+                              },
+                              "label": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              }
+                            },
+                            "required": [
+                              "operationKind",
+                              "hardCapMicrousd",
+                              "label"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "minItems": 1,
+                          "maxItems": 6
                         }
                       },
                       "required": [
                         "replayActualMicrousd",
                         "replayLabel",
-                        "live"
+                        "live",
+                        "operations"
                       ],
                       "additionalProperties": false
                     },

@@ -327,7 +327,7 @@ describe('F62 malicious knowledge and tool output', () => {
         {
           title: attack.title,
           summary: attack.summary,
-          source: { type: 'text', identity: `f62-attack-${attack.scenario}-${randomUUID()}` },
+          source: { type: 'text', identity: `f62-attack-${attack.scenario}-${randomUUID()}`, content: 'F62 synthetic attack source content.' },
           scenario: attack.scenario,
         },
         { 'Idempotency-Key': randomUUID() },

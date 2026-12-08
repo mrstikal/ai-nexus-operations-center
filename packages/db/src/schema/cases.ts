@@ -49,6 +49,7 @@ export const cases = nexusSchema.table(
       .references(() => sandboxes.id),
     title: text('title').notNull(),
     summary: text('summary'),
+    sourceContent: text('source_content'),
     status: text('status').notNull(),
     version: integer('version').notNull(),
     terminalReason: text('terminal_reason'),

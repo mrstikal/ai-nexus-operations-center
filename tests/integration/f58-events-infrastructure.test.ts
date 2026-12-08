@@ -243,11 +243,15 @@ async function login(baseUrl: string, username: string): Promise<ApiSession> {
 function intakeBody(
   sourceIdentity: string,
   title = 'F58 durable intake',
-): { title: string; summary: string; source: { type: 'text'; identity: string } } {
+): {
+  title: string;
+  summary: string;
+  source: { type: 'text'; identity: string; content: string };
+} {
   return {
     title,
     summary: 'F58 fault-gate intake summary',
-    source: { type: 'text', identity: sourceIdentity },
+    source: { type: 'text', identity: sourceIdentity, content: 'F58 synthetic source content.' },
   };
 }
 

@@ -79,7 +79,7 @@ async function createCustomerCase(page: Page): Promise<string> {
         body: JSON.stringify({
           title: 'F66 packaged C customer flow',
           summary: 'Customer-v1 intake case created through the packaged web proxy.',
-          source: { type: 'text', identity: `f66-${globalThis.crypto.randomUUID()}` },
+          source: { type: 'text', identity: `f66-${globalThis.crypto.randomUUID()}`, content: 'F66 synthetic source content.' },
         }),
       });
       const body = (await response.json()) as { id?: string; case?: { id?: string } };

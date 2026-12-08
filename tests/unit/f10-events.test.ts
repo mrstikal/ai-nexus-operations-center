@@ -78,17 +78,23 @@ describe('F10 event envelope and intake contracts', () => {
     const source = CaseIntakeSourceSchema.parse({
       type: 'email',
       messageId: ' <F10@Example.COM> ',
+      content: 'Synthetic email body used only by the F10 unit test.',
     });
     expect(normalizeCaseIntakeSource(source)).toEqual({
       type: 'email',
       messageId: '<f10@example.com>',
+      content: 'Synthetic email body used only by the F10 unit test.',
     });
     expect(caseIntakeSourceIdentity(source)).toBe('email:<f10@example.com>');
     expect(
       CaseIntakeRequestSchema.safeParse({
         title: 'Intake title',
         summary: null,
-        source: { type: 'text', identity: ' f10-source ' },
+        source: {
+          type: 'text',
+          identity: ' f10-source ',
+          content: 'Synthetic text source used only by the F10 unit test.',
+        },
       }).success,
     ).toBe(true);
     expect(IdempotencyKeySchema.safeParse('f10-key:1').success).toBe(true);

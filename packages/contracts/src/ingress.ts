@@ -25,6 +25,12 @@ export const CaseIntakeSourceSchema = z.discriminatedUnion('type', [
         .min(3)
         .max(200)
         .regex(/^[\x21-\x7e]+$/, 'Expected a normalized email message ID'),
+      /**
+       * The accessible source content. An email identity alone is not a
+       * source: the operator must supply the actual message body so the case
+       * records what was received rather than only a dedupe key.
+       */
+      content: plainTextSchema(5000),
     })
     .strict(),
   z
@@ -42,6 +48,7 @@ export const CaseIntakeSourceSchema = z.discriminatedUnion('type', [
         .min(1)
         .max(200)
         .regex(/^[\x20-\x7e]+$/, 'Expected a printable text source identity'),
+      content: plainTextSchema(5000),
     })
     .strict(),
 ]);
@@ -94,10 +101,28 @@ export function normalizeCaseIntakeSource(
       return {
         type: 'email',
         messageId: source.messageId.trim().toLowerCase(),
+        content: source.content,
       };
     case 'document':
       return { type: 'document', documentId: source.documentId };
     case 'text':
-      return { type: 'text', identity: source.identity.trim() };
+      return {
+        type: 'text',
+        identity: source.identity.trim(),
+        content: source.content,
+      };
+  }
+}
+
+/** The actual accessible source bytes/text; documents carry their own blob. */
+export function caseIntakeSourceContent(
+  source: CaseIntakeSource,
+): string | null {
+  switch (source.type) {
+    case 'email':
+    case 'text':
+      return source.content;
+    case 'document':
+      return null;
   }
 }
